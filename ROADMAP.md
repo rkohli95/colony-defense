@@ -1,31 +1,41 @@
 # Roadmap
 
-## Phase 1: Playable core (done in POC)
+## Phase 1: Playable core (done in POC, space theme)
 - [x] Free placement on canvas
-- [x] 4 base elements: Laser, Cryo, Plasma, Tesla
-- [x] Fusion into 2-, 3- and 4-element hybrids
-- [x] Upgrades (Lv1–3) and selling
-- [x] 4 enemy types, scaling waves, boss wave per planet
-- [x] 3 planets with modifiers, speed toggle
+- [x] Fusion into 2-, 3- and 4-way hybrids
+- [x] Upgrades and selling
+- [x] Scaling waves with a boss wave, 3 maps with modifiers, speed toggle
 
 ## Phase 2: Make it feel good
-- [ ] Playtest and rebalance (credits, wave scaling, fusion synergy)
-- [ ] Projectile/beam polish, hit sparks, screen shake on big hits
+- [ ] Playtest and rebalance (gold, wave scaling, multiclass synergy, class/ability balance)
+- [ ] Projectile polish per class (arrows, fire bolts, frost, lightning), hit sparks, screen shake on big hits
 - [ ] Sound effects
 - [x] Wave preview (show what's coming next)
-- [x] Fusion preview: show the hybrid's name and stats before confirming
+- [x] Fusion (multiclass) preview before confirming
+
+## Phase 2.5: Fantasy re-theme (done in POC)
+- [x] Towers are species (Human, Elf, Dwarf, Halfling) with traits
+- [x] Training levels (Lv1-6); Lv3 class pick, Lv5/Lv6 ability picks
+- [x] Classes with damage types (Fighter, Wizard, Druid, Sorcerer, Cleric); multiclass names (Paladin, Ranger, Spellblade...)
+- [x] Enemy factions chosen by the player (Goblin Horde, Restless Dead, Dragon Cult) with weaknesses/resistances and a boss
+- [x] 4 regions with modifiers; clearing the world restarts it at Phase N+1
+- [x] Character sheet with portrait and cosmetic customization
 
 ## Phase 3: Meta progression
-- [ ] Research tree that carries between planets (persistent upgrades)
+- [ ] Hero roster: customized heroes persist between regions (name, look, favorite class) and gain renown
+- [ ] Camp between regions: research tree that carries between regions (persistent upgrades)
 - [ ] Save progress (localStorage first)
-- [ ] Star map screen: systems -> planets, unlock flow
-- [ ] Star ratings per planet (lives remaining) to encourage replays
+- [ ] World map screen: regions -> worlds, unlock flow, per-phase rewards
+- [ ] Star ratings per region (lives remaining) to encourage replays
+- [ ] Unlockable cosmetics (hats, cloaks, armor tints) earned by play, never sold as power
 
 ## Phase 4: Content depth
-- [ ] More elements (e.g. Gravity, Nanite) and the fusion names that go with them
-- [ ] Enemy abilities: shields, splitters, flyers that ignore the path, healers
-- [ ] Planet hazards: meteor showers, day/night, terrain that blocks placement
-- [ ] Hero/commander unit
+- [ ] More species (Dragonborn, Gnome, Tiefling, Half-Orc) and classes (Rogue, Ranger, Bard, Warlock, Paladin as base classes)
+- [ ] More abilities per class; Lv-gated subclass picks
+- [ ] Enemy abilities: shields, splitters, flyers that ignore the road, healers, necromancers raising the dead
+- [ ] More factions (Gnolls, Fiends, Giants) and a dragon boss with phases
+- [ ] Region hazards: fog, rockslides, terrain that blocks placement
+- [ ] Dice feedback: visible d20 rolls on crits/procs
 
 ## Phase 5: Ship
 - [ ] Move to a proper project structure (Vite + TypeScript, or a game engine) once the design is proven

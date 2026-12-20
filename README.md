@@ -1,9 +1,9 @@
-# Colony Defense
+# Warden's Watch (working title)
 
-Space-colony tower defense with free placement and tower fusion.
+Fantasy tower defense with free placement, heroes that level into classes, and multiclassing. Repo name `colony-defense` is from the original space theme.
 
-**Run:** open `index.html` in a browser.
+**Run:** open `index.html` in a browser, or play at https://rkohli95.github.io/colony-defense/
 
-**Play:** pick a tower, tap the map to place it, then tap Start wave. To fuse, tap a tower, tap Fuse, then tap a nearby highlighted tower to preview the hybrid (name, DPS, range, effects). Tap it again or press Confirm fuse to merge. The strip under the HUD shows the next wave's enemies.
+**Play:** choose the enemy faction, pick a species, tap the map to place a hero, then tap Start wave. Select a hero and tap **Train** to level it: Lv3 picks a class, Lv5 and Lv6 pick an ability (★ on the Train button means the next level unlocks something). To multiclass, select a classed hero, tap **Multiclass**, then tap a nearby highlighted hero to preview the result; tap again or Confirm to merge. Tap **Sheet** (or tap a selected hero again) to see its character sheet and customize its look. Clear all regions to start the next Phase.
 
 See `CLAUDE.md` for design pillars and code layout, and `ROADMAP.md` for what's next.
