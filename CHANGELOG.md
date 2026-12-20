@@ -6,6 +6,10 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Changed
+- **Progress carries over between regions and phases.** Heroes (level, classes, abilities, looks) and leftover gold now follow you into the next region and into Phase N+1, plus +100 gold on entering each new region. Previously every region started from scratch with 200 + 100 x region gold.
+- **Difficulty is one continuous curve** to match: enemy HP = `1 + 0.2 x (global wave - 1)`, where global wave counts every wave since the start (8 per region, 32 per phase). Replaces the per-region offset (region x 2 waves) and the Phase multiplier x1.6 -> x1.25 per phase on top of the curve. Wave size stops growing at global wave 24 (54 enemies + 48 swarm); HP keeps climbing. Example HP multipliers: region 4 wave 1 x3.08 -> x8.12; Phase 2 wave 1 x1.6 -> x9.25. Tuned with a no-multiclass greedy bot: clears Phase 1 for all factions, stalls in Phase 2 (Dragon Cult) or Phase 3 (others), so later phases need multiclassing.
+- **Retry region** restores your heroes and gold as they were when you entered the region, instead of a fresh start.
+
 - **Fantasy re-theme.** Space colony -> fantasy realm (working title *Warden's Watch*). Credits -> gold, planets -> regions, colony -> the line. Generic fantasy / SRD 5.1 only.
 - **Towers are now species heroes** (replaces the 4 elements). `SPECIES`: Human 50g (range 105, 0.5s, 11 dmg, training -20% cost), Elf 60g (135, 0.35s, 8), Dwarf 70g (85, 0.9s, 20, ignores 4 armor), Halfling 45g (95, 0.3s, 6, 20% crit x2). Base single-target DPS is ~22-24 vs. old Laser's 28, since effects now come from classes.
 - **Upgrades -> Training, max level 3 -> 6.** Damage +30%/level (was +40%), range +5%/level (was +8%). Cost `0.6 x base x level` -> `0.5 x base x level` (to offset 6 levels).
@@ -17,6 +21,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 - Enemy HP scaling moved into `hpScale()` (same formula) so spawn and preview share it.
 
 ### Added
+- **Move** button: reposition a selected hero for free between waves. Heroes whose spot lands on the new road are nudged to the nearest legal spot automatically.
 - **Classes** (`CLASSES`, picked at Lv3): Fighter (physical, 30% faster), Wizard (fire, slow splash bolts), Druid (cold, slow), Sorcerer (lightning, chain), Cleric (radiant, aura: heroes within 80 deal +15%).
 - **Multiclass names** (`MULTICLASS_NAMES`): Paladin, Ranger, Spellblade, Battlemage, Oracle, Zealot, Theurge, Stormcaller, Hexwarden, Arcanist; 3 classes = Champion, 4+ = Legend.
 - **Abilities** (`ABILITIES`, pick 1 of 3 at Lv5 and Lv6): two per class plus Sharpshooter and Keen Eye for anyone.

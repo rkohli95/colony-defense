@@ -8,15 +8,15 @@ Use generic fantasy and the open SRD 5.1 (species, classes, monsters). Don't use
 1. **Free placement**: heroes (towers) go anywhere that isn't the road or overlapping another hero. No fixed slots.
 2. **Heroes grow**: each tower is a species (Human, Elf, Dwarf, Halfling) with base stats and a trait. Training raises its power every level; certain levels unlock a class pick, others an ability pick (see `UNLOCKS`).
 3. **Multiclassing (fusion)**: two nearby heroes with different classes merge into a multiclass hero that keeps every effect (slow, splash, chain, aura) plus a synergy bonus. This is the main source of strategic depth.
-4. **Region campaign with phases**: each region has its own map and rule modifier. Beat the last region and the world restarts at Phase N+1 (enemy HP x`PHASE_HP` per phase). The player picks the enemy faction at the start of each phase.
+4. **Region campaign with phases**: each region has its own map and rule modifier. Beat the last region and the world restarts at Phase N+1. The player picks the enemy faction at the start of each phase. **Progress carries over**: heroes (levels, classes, abilities, looks) and gold follow you into every new region and phase, so difficulty runs on one continuous curve (`globalWave()`) instead of resetting.
 5. **Character sheet**: the map view stays generic top-down; opening a hero (Sheet button, or tap a selected hero) shows a portrait, stats and cosmetic customization (name, skin, hair, style, cloak).
 
 ## Current state
 - `index.html`: single-file HTML5 canvas POC with no build step and no dependencies. Open it directly in a browser.
 - World is a fixed 480x720 portrait space scaled to fit the screen. Mobile (touch) is a first-class target.
-- Everything tunable lives in data tables at the top of the script: `SPECIES`, `CLASSES`, `MULTICLASS_NAMES`, `ABILITIES`, `FACTIONS`, `REGIONS`, `LOOKS`, plus constants (`UNLOCKS`, `MAX_LEVEL`, `REGION_STEP`, `PHASE_HP`, `WEAK_MULT`, `RESIST_MULT`).
+- Everything tunable lives in data tables at the top of the script: `SPECIES`, `CLASSES`, `MULTICLASS_NAMES`, `ABILITIES`, `FACTIONS`, `REGIONS`, `LOOKS`, plus constants (`UNLOCKS`, `MAX_LEVEL`, `HP_PER_WAVE`, `PHASE_HP`, `WAVE_SIZE_CAP`, `START_GOLD`, `REGION_GOLD`, `WEAK_MULT`, `RESIST_MULT`).
 - Hero math is in `towerStats()` (species base -> class DPS/effects -> multiclass synergy -> abilities -> cleric aura). Level-ups and unlock picks: `train()`, `chooseClass()`, `chooseAbility()`. Multiclass rules: `canFuse()` / `fusedCls()` / `fusedHero()`, preview in `previewFuse()`. Combat is in `fire()` / `hit()` (damage types vs. enemy `weak` / `resist`). Wave composition is in `makeWave()` (roles: scout, grunt, tank, swarm, boss); waves are rolled one ahead into `S.nextQueue` so `renderNext()` previews exactly what spawns.
-- State: `G` persists across regions (phase, faction, speed, selected species); `S` is per-region and rebuilt by `loadRegion()`.
+- State: `G` persists across regions (phase, faction, speed, selected species); `S` is per-region and rebuilt by `loadRegion(i, carry)`. `carry` = `{gold, towers}` from `carryOver()` (next region/phase) or `S.start` (the snapshot Retry restores). Heroes whose old spot is illegal on the new map are nudged by `freeSpot()`; the Move button repositions a hero between waves (`canStand()`).
 - Portrait drawing is in `drawPortrait()`; map tokens in `drawToken()`.
 
 ## Conventions
