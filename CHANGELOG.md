@@ -6,6 +6,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Changed
+- **Cartoon hero portraits.** The character sheet portrait is redrawn as a layered SVG cartoon icon (replaces the flat canvas drawing): ink outlines, cel shading, expressive eyes with glints, brows, nose and an open smile, and a badge background tinted by the hero's class. Species have their own head shapes (Elf slim with long pointed ears, Dwarf broad with a big nose, beard and moustache, Halfling round with big ears and freckles). Every class has its own outfit and headgear (Fighter plumed helm and breastplate, Wizard starry hat and robe, Druid antlers and leaf wreath, Sorcerer circlet and glowing eyes, Cleric sun circlet and halo). Multiclass heroes layer each extra class's accessory (pauldrons, mage collar, leaf mantle, holy pendant) and backdrop, with one emblem badge per class. Art lives in the `SPECIES_ART` and `CLASS_ART` tables; rendering is `portraitSVG()`.
 - **Fantasy re-theme.** Space colony -> fantasy realm (working title *Warden's Watch*). Credits -> gold, planets -> regions, colony -> the line. Generic fantasy / SRD 5.1 only.
 - **Towers are now species heroes** (replaces the 4 elements). `SPECIES`: Human 50g (range 105, 0.5s, 11 dmg, training -20% cost), Elf 60g (135, 0.35s, 8), Dwarf 70g (85, 0.9s, 20, ignores 4 armor), Halfling 45g (95, 0.3s, 6, 20% crit x2). Base single-target DPS is ~22-24 vs. old Laser's 28, since effects now come from classes.
 - **Upgrades -> Training, max level 3 -> 6.** Damage +30%/level (was +40%), range +5%/level (was +8%). Cost `0.6 x base x level` -> `0.5 x base x level` (to offset 6 levels).
@@ -17,6 +18,8 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 - Enemy HP scaling moved into `hpScale()` (same formula) so spawn and preview share it.
 
 ### Added
+- **Eye colour** customization on the character sheet (`LOOKS.eyes`, 7 colours). New heroes roll a random eye colour.
+- The class pick shows the hero's portrait wearing each class.
 - **Classes** (`CLASSES`, picked at Lv3): Fighter (physical, 30% faster), Wizard (fire, slow splash bolts), Druid (cold, slow), Sorcerer (lightning, chain), Cleric (radiant, aura: heroes within 80 deal +15%).
 - **Multiclass names** (`MULTICLASS_NAMES`): Paladin, Ranger, Spellblade, Battlemage, Oracle, Zealot, Theurge, Stormcaller, Hexwarden, Arcanist; 3 classes = Champion, 4+ = Legend.
 - **Abilities** (`ABILITIES`, pick 1 of 3 at Lv5 and Lv6): two per class plus Sharpshooter and Keen Eye for anyone.
