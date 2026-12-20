@@ -14,10 +14,10 @@ Use generic fantasy and the open SRD 5.1 (species, classes, monsters). Don't use
 ## Current state
 - `index.html`: single-file HTML5 canvas POC with no build step and no dependencies. Open it directly in a browser.
 - World is a fixed 480x720 portrait space scaled to fit the screen. Mobile (touch) is a first-class target.
-- Everything tunable lives in data tables at the top of the script: `SPECIES`, `CLASSES`, `MULTICLASS_NAMES`, `ABILITIES`, `FACTIONS`, `REGIONS`, `LOOKS`, plus constants (`UNLOCKS`, `MAX_LEVEL`, `REGION_STEP`, `PHASE_HP`, `WEAK_MULT`, `RESIST_MULT`).
+- Everything tunable lives in data tables at the top of the script: `SPECIES`, `CLASSES`, `MULTICLASS_NAMES`, `ABILITIES`, `FACTIONS`, `REGIONS`, `LOOKS`, `SPECIES_ART`, `CLASS_ART`, `REGION_ART`, `SPECIES_FIG`, `CLASS_FIG`, `UNIT_ART`, plus constants (`UNLOCKS`, `MAX_LEVEL`, `REGION_STEP`, `PHASE_HP`, `WEAK_MULT`, `RESIST_MULT`).
 - Hero math is in `towerStats()` (species base -> class DPS/effects -> multiclass synergy -> abilities -> cleric aura). Level-ups and unlock picks: `train()`, `chooseClass()`, `chooseAbility()`. Multiclass rules: `canFuse()` / `fusedCls()` / `fusedHero()`, preview in `previewFuse()`. Combat is in `fire()` / `hit()` (damage types vs. enemy `weak` / `resist`). Wave composition is in `makeWave()` (roles: scout, grunt, tank, swarm, boss); waves are rolled one ahead into `S.nextQueue` so `renderNext()` previews exactly what spawns.
 - State: `G` persists across regions (phase, faction, speed, selected species); `S` is per-region and rebuilt by `loadRegion()`.
-- Portrait drawing is in `drawPortrait()`; map tokens in `drawToken()`.
+- Portraits are layered cartoon SVG from `portraitSVG(t)` (character sheet and class pick); head shapes per species in `SPECIES_ART`, outfit/headgear/accessory/backdrop/emblem per class in `CLASS_ART`. Map art is in the MAP ART section: `terrainLayer()` paints ground, road and props once per region (palettes in `REGION_ART`), `drawHero()` / `drawEnemy()` draw figures (looks in `SPECIES_FIG`, `CLASS_FIG`, `UNIT_ART`), `drawFx()` draws projectiles, explosions and comic words (`COMIC`).
 
 ## Conventions
 - Keep new content data-driven: adding a species, class, ability, enemy faction or region should mean editing a table, not game logic.
