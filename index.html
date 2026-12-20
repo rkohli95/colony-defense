@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<!--
+  COLONY DEFENSE — Proof of Concept
+  Single-file HTML5 canvas tower defense. Open in any browser (works on phone).
+
+  Core pillars in this POC:
+    1. Free placement  — tap anywhere that isn't the path or another tower.
+    2. Tower fusion    — select a tower, tap Fuse, tap a nearby tower with a
+                         different element. Elements merge into a hybrid that
+                         keeps every effect (slow, splash, chain) plus a synergy bonus.
+    3. Planet campaign — each planet has its own map + modifier. Clear all waves
+                         to warp to the next planet.
+
+  Extend by editing the data tables near the top:
+    ELEMENTS      -> add a new base tower element
+    FUSION_NAMES  -> name new element pairs (keys are alphabetically sorted)
+    ENEMIES       -> add enemy types
+    PLANETS       -> add planets (path = polyline in a 480x720 world)
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Colony Defense POC</title>
+<style>
+  html,body{margin:0;height:100%;background:#05060f;color:#dfe6ff;font-family:system-ui,-apple-system,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  #wrap{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto}
+  #hud{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;font-size:13px;background:#0b0f24;border-bottom:1px solid #1c2450}
+  #cv{flex:1;min-height:0;width:100%;display:block}
+  #panel{background:#0b0f24;padding:6px 6px 10px;border-top:1px solid #1c2450}
+  .row{display:flex;gap:6px;margin-top:6px}
+  button{flex:1;background:#151b3d;color:#dfe6ff;border:1px solid #2a3470;border-radius:10px;padding:9px 4px;font-size:12px;line-height:1.2}
+  button.sel{border-color:#7cf;box-shadow:0 0 10px #7cf8}
+  button.poor{opacity:.45}
+  button:disabled{opacity:.35}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
+  #msg{text-align:center;font-size:12px;min-height:30px;color:#9fb0ff;display:flex;align-items:center;justify-content:center;padding:0 6px}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hud">
+    <span id="planet"></span><span id="wave"></span>
+    <span>❤ <b id="lives"></b></span><span>⚡ <b id="credits"></b></span>
+  </div>
+  <canvas id="cv"></canvas>
+  <div id="panel">
+    <div id="msg"></div>
+    <div class="row" id="build"></div>
+    <div class="row">
+      <button id="bUp">Upgrade</button><button id="bFuse">Fuse</button><button id="bSell">Sell</button>
+    </div>
+    <div class="row">
+      <button id="bWave">Start wave</button><button id="bSpeed">Speed 1x</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== DATA =====================
+const W = 480, H = 720;
+const FUSE_COST = 50, FUSE_RANGE = 90, MAX_LEVEL = 3, WAVES_PER_PLANET = 8;
+
+const ELEMENTS = {
+  laser:  { name:'Laser',  cost:50, range:110, rate:0.25, dmg:7,  color:'#ff4d6d' },
+  cryo:   { name:'Cryo',   cost:60, range:90,  rate:0.8,  dmg:3,  color:'#5ad1ff', slow:0.5 },
+  plasma: { name:'Plasma', cost:80, range:100, rate:1.2,  dmg:18, color:'#ffb347', splash:55 },
+  tesla:  { name:'Tesla',  cost:90, range:95,  rate:0.9,  dmg:10, color:'#c77dff', chain:3 },
+};
+
+const FUSION_NAMES = {
+  'cryo+laser':'Frost Lance', 'laser+plasma':'Solar Beam', 'laser+tesla':'Arc Laser',
+  'cryo+plasma':'Shatter Cannon', 'cryo+tesla':'Static Frost', 'plasma+tesla':'Storm Core',
+};
+
+const ENEMIES = {
+  scout: { hp:28,  speed:75, reward:4,  r:7,  color:'#9effa0' },
+  grunt: { hp:60,  speed:45, reward:6,  r:10, color:'#e6e6e6' },
+  tank:  { hp:230, speed:28, reward:14, r:14, color:'#ff7b54', armor:4 },
+  swarm: { hp:14,  speed:62, reward:2,  r:5,  color:'#f9f871' },
+};
+
+const PLANETS = [
+  { name:'Kepler Outpost', desc:'Training ground. No modifiers.', tint:['#0a1230','#1b2a5a'],
+    path:[[-20,100],[380,100],[380,260],[100,260],[100,420],[380,420],[380,580],[240,580],[240,740]],
+    speedMult:1, hpMult:1, splashMult:1 },
+  { name:'Cryon IV', desc:'Ice world: enemies slide 20% faster.', tint:['#06202b','#123c4f'],
+    path:[[240,-20],[240,120],[60,120],[60,320],[420,320],[420,500],[120,500],[120,640],[500,640]],
+    speedMult:1.2, hpMult:1.15, splashMult:1 },
+  { name:'Vulcan Prime', desc:'Magma world: tougher enemies, plasma splash +40%.', tint:['#1f0805','#4a1a12'],
+    path:[[-20,620],[120,620],[120,80],[260,80],[260,560],[400,560],[400,140],[500,140]],
+    speedMult:1, hpMult:1.4, splashMult:1.4 },
+];
+
+// ===================== HELPERS =====================
+const $ = id => document.getElementById(id);
+const dist = (a,b,c,d) => Math.hypot(a-c, b-d);
+const STARS = Array.from({length:130}, () => ({x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.4+0.2, p:Math.random()*6}));
+
+function buildPath(pts){
+  const segs=[]; let total=0;
+  for(let i=0;i<pts.length-1;i++){
+    const [x1,y1]=pts[i],[x2,y2]=pts[i+1], len=Math.hypot(x2-x1,y2-y1);
+    segs.push({x1,y1,x2,y2,len,start:total}); total+=len;
+  }
+  return {segs,total,pts};
+}
+function posAt(d){
+  for(const s of S.path.segs){
+    if(d<=s.start+s.len){ const t=(d-s.start)/s.len; return [s.x1+(s.x2-s.x1)*t, s.y1+(s.y2-s.y1)*t]; }
+  }
+  const s=S.path.segs[S.path.segs.length-1]; return [s.x2,s.y2];
+}
+function distToSeg(px,py,s){
+  const dx=s.x2-s.x1, dy=s.y2-s.y1;
+  let t=((px-s.x1)*dx+(py-s.y1)*dy)/(s.len*s.len); t=Math.max(0,Math.min(1,t));
+  return Math.hypot(px-(s.x1+dx*t), py-(s.y1+dy*t));
+}
+
+// ===================== TOWERS =====================
+function towerName(t){
+  if(t.els.length===1) return ELEMENTS[t.els[0]].name;
+  if(t.els.length===2) return FUSION_NAMES[t.els.join('+')] || 'Hybrid';
+  return t.els.length===3 ? 'Prism Nexus' : 'Singularity';
+}
+// Fused towers average their fire rate, keep each element's DPS, gain a synergy bonus,
+// and inherit every special effect (slow / splash / chain).
+function towerStats(t){
+  const els=t.els.map(k=>ELEMENTS[k]), fused=els.length>1, lvl=1+0.4*(t.level-1);
+  const rate=els.reduce((a,e)=>a+e.rate,0)/els.length;
+  let dmg=0; for(const e of els) dmg+=e.dmg*(rate/e.rate);
+  const synergy=fused?1+0.15*els.length:1;
+  const st={ rate, dmg:dmg*synergy*lvl,
+    range:Math.max(...els.map(e=>e.range))*(1+0.08*(t.level-1))*(fused?1.1:1) };
+  for(const e of els){
+    if(e.slow)   st.slow=fused?0.45:e.slow;
+    if(e.splash) st.splash=e.splash*S.planet.splashMult*(fused?1.2:1);
+    if(e.chain)  st.chain=e.chain+(fused?1:0);
+  }
+  return st;
+}
+const baseCost = t => t.els.reduce((a,k)=>a+ELEMENTS[k].cost,0);
+const upCost   = t => Math.round(baseCost(t)*0.6*t.level);
+const sellVal  = t => Math.round(t.spent*0.7);
+const towerAt  = (x,y) => S.towers.find(t=>dist(x,y,t.x,t.y)<20);
+
+function tryPlace(x,y){
+  const e=ELEMENTS[S.build];
+  if(x<16||x>W-16||y<16||y>H-16) return;
+  if(S.path.segs.some(s=>distToSeg(x,y,s)<30)) return msg('Can\'t build on the enemy path');
+  if(S.towers.some(t=>dist(x,y,t.x,t.y)<32)) return msg('Too close to another tower');
+  if(S.credits<e.cost) return msg(`Need ${e.cost}⚡ for ${e.name}`);
+  S.credits-=e.cost;
+  S.towers.push({x,y,els:[S.build],level:1,spent:e.cost,cd:0,shot:0});
+  burst(x,y,e.color,8);
+}
+
+function tryFuse(a,b){
+  if(dist(a.x,a.y,b.x,b.y)>FUSE_RANGE) return msg('Too far apart. Towers must be close to fuse.');
+  const els=[...new Set([...a.els,...b.els])].sort();
+  if(els.length<=Math.max(a.els.length,b.els.length)) return msg('Fusion needs a new element');
+  if(S.credits<FUSE_COST) return msg(`Fusion costs ${FUSE_COST}⚡`);
+  S.credits-=FUSE_COST;
+  a.els=els; a.level=Math.max(a.level,b.level); a.spent+=b.spent+FUSE_COST;
+  S.towers=S.towers.filter(t=>t!==b);
+  S.fuseMode=false;
+  for(const k of els) burst(a.x,a.y,ELEMENTS[k].color,14);
+  S.fx.push({k:'ring',x:a.x,y:a.y,r:40,c:'#ffffff',t:0.4,m:0.4});
+  msg(`Fused: ${towerName(a)}!`);
+}
+
+// ===================== COMBAT =====================
+function hit(e,dmg,st){
+  if(e.dead) return;
+  e.hp-=Math.max(dmg*0.25, dmg-e.armor);
+  if(st.slow){ e.slowF=st.slow; e.slowT=1.5; }
+  if(e.hp<=0){ e.dead=true; S.credits+=e.reward; burst(e.x,e.y,e.color,10); }
+}
+function fire(t,st,target){
+  const col=ELEMENTS[t.els[t.shot++ % t.els.length]].color;
+  S.fx.push({k:'line',x1:t.x,y1:t.y,x2:target.x,y2:target.y,c:col,t:0.12,m:0.12,w:t.els.length>1?4:2.5});
+  const tx=target.x, ty=target.y;
+  hit(target,st.dmg,st);
+  if(st.splash){
+    S.fx.push({k:'ring',x:tx,y:ty,r:st.splash,c:ELEMENTS.plasma.color,t:0.25,m:0.25});
+    for(const o of S.enemies) if(o!==target && dist(o.x,o.y,tx,ty)<st.splash) hit(o,st.dmg*0.5,st);
+  }
+  if(st.chain){
+    const seen=new Set([target]); let cx=tx, cy=ty;
+    for(let i=0;i<st.chain;i++){
+      let best=null, bd=85;
+      for(const o of S.enemies){ if(o.dead||seen.has(o)) continue; const d=dist(o.x,o.y,cx,cy); if(d<bd){bd=d;best=o;} }
+      if(!best) break;
+      seen.add(best);
+      S.fx.push({k:'line',x1:cx,y1:cy,x2:best.x,y2:best.y,c:ELEMENTS.tesla.color,t:0.15,m:0.15,w:1.5});
+      cx=best.x; cy=best.y;
+      hit(best,st.dmg*0.6,st);
+    }
+  }
+}
+function burst(x,y,c,n){
+  for(let i=0;i<n;i++){ const a=Math.random()*6.28, v=40+Math.random()*90;
+    S.fx.push({k:'p',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,c,t:0.5,m:0.5}); }
+}
+
+// ===================== WAVES =====================
+function makeWave(n){
+  const g=n+S.planetIdx*3, q=[], count=6+g*2;
+  for(let i=0;i<count;i++){
+    const r=Math.random(); let type='grunt';
+    if(g>=2 && r<0.25) type='scout';
+    if(g>=3 && r>0.85) type='tank';
+    q.push(type);
+  }
+  if(g>=4) for(let i=0;i<g*2;i++) q.push('swarm');
+  if(n===WAVES_PER_PLANET) q.push('tank','tank','tank');
+  return q;
+}
+function spawn(type){
+  const b=ENEMIES[type], g=S.wave+S.planetIdx*3;
+  const hp=b.hp*(1+0.2*(g-1))*S.planet.hpMult;
+  const [x,y]=posAt(0);
+  S.enemies.push({type,hp,maxHp:hp,speed:b.speed*(0.9+Math.random()*0.2),reward:b.reward,
+    r:b.r,armor:b.armor||0,color:b.color,d:0,x,y,slowT:0,slowF:1});
+}
+function startWave(){
+  if(S.waveActive||S.state!=='play') return;
+  S.wave++; S.queue=makeWave(S.wave); S.waveActive=true; S.spawnT=0;
+  msg(`Wave ${S.wave} incoming`);
+}
+
+// ===================== STATE =====================
+let S={};
+function loadPlanet(i){
+  const p=PLANETS[i];
+  S={ planetIdx:i, planet:p, path:buildPath(p.path), wave:0, lives:20, credits:200+100*i,
+      towers:[], enemies:[], fx:[], queue:[], spawnT:0, waveActive:false,
+      speed:S.speed||1, build:S.build||'laser', selected:null, fuseMode:false, state:'play', banner:3, time:0 };
+  msg(`${p.name}: ${p.desc}`);
+}
+function msg(t){ $('msg').textContent=t; }
+
+// ===================== UPDATE =====================
+function update(dt){
+  S.time+=dt;
+  if(S.banner>0) S.banner-=dt;
+  for(const f of S.fx){ f.t-=dt; if(f.k==='p'){ f.x+=f.vx*dt; f.y+=f.vy*dt; f.vx*=0.94; f.vy*=0.94; } }
+  S.fx=S.fx.filter(f=>f.t>0);
+  if(S.state!=='play') return;
+
+  if(S.waveActive && S.queue.length){
+    S.spawnT-=dt;
+    if(S.spawnT<=0){ spawn(S.queue.shift()); S.spawnT=S.queue[0]==='swarm'?0.25:0.6; }
+  }
+  for(const e of S.enemies){
+    let sp=e.speed*S.planet.speedMult;
+    if(e.slowT>0){ sp*=e.slowF; e.slowT-=dt; }
+    e.d+=sp*dt;
+    if(e.d>=S.path.total){ e.dead=true; S.lives--; continue; }
+    [e.x,e.y]=posAt(e.d);
+  }
+  for(const t of S.towers){
+    t.cd-=dt;
+    if(t.cd>0) continue;
+    const st=towerStats(t);
+    let target=null;
+    for(const e of S.enemies){ if(e.dead) continue;
+      if(dist(e.x,e.y,t.x,t.y)<=st.range && (!target||e.d>target.d)) target=e; }
+    if(target){ t.cd=st.rate; fire(t,st,target); }
+  }
+  S.enemies=S.enemies.filter(e=>!e.dead);
+
+  if(S.lives<=0){ S.state='lost'; S.waveActive=false; msg('Colony overrun! Tap Retry planet.'); }
+  else if(S.waveActive && !S.queue.length && !S.enemies.length){
+    S.waveActive=false;
+    const bonus=20+5*S.wave; S.credits+=bonus;
+    if(S.wave>=WAVES_PER_PLANET){
+      S.state=S.planetIdx<PLANETS.length-1?'cleared':'won';
+      msg(S.state==='won'?'Star system secured. You win!':`${S.planet.name} secured! Warp to the next planet.`);
+    } else msg(`Wave cleared  +${bonus}⚡`);
+  }
+}
+
+// ===================== DRAW =====================
+const cv=$('cv'), ctx=cv.getContext('2d');
+let view={s:1,ox:0,oy:0,dpr:1};
+function resize(){
+  const r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
+  const s=Math.min(r.width/W, r.height/H);
+  view={s, ox:(r.width-W*s)/2, oy:(r.height-H*s)/2, dpr};
+}
+function toWorld(ev){ const r=cv.getBoundingClientRect(); return [(ev.clientX-r.left-view.ox)/view.s, (ev.clientY-r.top-view.oy)/view.s]; }
+
+function strokePath(){ ctx.beginPath(); S.path.pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.stroke(); }
+
+function draw(){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle='#05060f'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.setTransform(view.dpr*view.s,0,0,view.dpr*view.s,view.dpr*view.ox,view.dpr*view.oy);
+  ctx.save(); ctx.beginPath(); ctx.rect(0,0,W,H); ctx.clip();
+
+  // backdrop: gradient, stars, distant planet
+  const [c1,c2]=S.planet.tint, g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,c1); g.addColorStop(1,c2); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  for(const s of STARS){ ctx.globalAlpha=0.4+0.6*Math.abs(Math.sin(S.time*0.8+s.p)); ctx.fillStyle='#fff'; ctx.fillRect(s.x,s.y,s.r,s.r); }
+  ctx.globalAlpha=0.18; ctx.fillStyle=c2; ctx.beginPath(); ctx.arc(W-40,H-30,140,0,7); ctx.fill(); ctx.globalAlpha=1;
+
+  // path
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.strokeStyle='rgba(140,170,255,0.13)'; ctx.lineWidth=46; strokePath();
+  ctx.strokeStyle='rgba(140,170,255,0.4)'; ctx.lineWidth=2; ctx.setLineDash([8,10]); ctx.lineDashOffset=-S.time*30; strokePath(); ctx.setLineDash([]);
+
+  // selection / fuse helpers
+  const sel=S.selected;
+  if(sel){
+    const st=towerStats(sel);
+    ctx.strokeStyle='rgba(255,255,255,0.35)'; ctx.fillStyle='rgba(255,255,255,0.05)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(sel.x,sel.y,st.range,0,7); ctx.fill(); ctx.stroke();
+    if(S.fuseMode){
+      ctx.strokeStyle='#ffe066'; ctx.setLineDash([5,5]); ctx.beginPath(); ctx.arc(sel.x,sel.y,FUSE_RANGE,0,7); ctx.stroke(); ctx.setLineDash([]);
+      for(const t of S.towers){ if(t===sel||dist(t.x,t.y,sel.x,sel.y)>FUSE_RANGE) continue;
+        const u=new Set([...sel.els,...t.els]); if(u.size<=Math.max(sel.els.length,t.els.length)) continue;
+        ctx.strokeStyle='#ffe066'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(t.x,t.y,21+2*Math.sin(S.time*8),0,7); ctx.stroke(); }
+    }
+  }
+
+  // towers
+  for(const t of S.towers){
+    const n=t.els.length;
+    ctx.fillStyle='#0d1230'; ctx.beginPath(); ctx.arc(t.x,t.y,16,0,7); ctx.fill();
+    for(let i=0;i<n;i++){
+      ctx.fillStyle=ELEMENTS[t.els[i]].color; ctx.beginPath(); ctx.moveTo(t.x,t.y);
+      ctx.arc(t.x,t.y,11,i/n*Math.PI*2-Math.PI/2,(i+1)/n*Math.PI*2-Math.PI/2); ctx.closePath(); ctx.fill();
+    }
+    ctx.strokeStyle=n>1?'#ffffff':'#3a4590'; ctx.lineWidth=n>1?2:1.5; ctx.beginPath(); ctx.arc(t.x,t.y,16,0,7); ctx.stroke();
+    if(t===sel){ ctx.strokeStyle='#7cf'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(t.x,t.y,19,0,7); ctx.stroke(); }
+    ctx.fillStyle='#fff'; for(let i=0;i<t.level;i++) ctx.fillRect(t.x-7+i*5,t.y+19,3,3);
+  }
+
+  // enemies
+  for(const e of S.enemies){
+    ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,7); ctx.fill();
+    if(e.armor){ ctx.strokeStyle='#999'; ctx.lineWidth=2.5; ctx.stroke(); }
+    if(e.slowT>0){ ctx.strokeStyle=ELEMENTS.cryo.color; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(e.x,e.y,e.r+3,0,7); ctx.stroke(); }
+    if(e.hp<e.maxHp){ ctx.fillStyle='#300'; ctx.fillRect(e.x-e.r,e.y-e.r-6,e.r*2,3);
+      ctx.fillStyle='#5f5'; ctx.fillRect(e.x-e.r,e.y-e.r-6,e.r*2*Math.max(0,e.hp/e.maxHp),3); }
+  }
+
+  // effects (additive glow)
+  ctx.globalCompositeOperation='lighter';
+  for(const f of S.fx){
+    const a=Math.max(0,f.t/f.m); ctx.globalAlpha=a;
+    if(f.k==='line'){ ctx.strokeStyle=f.c; ctx.lineWidth=f.w; ctx.beginPath(); ctx.moveTo(f.x1,f.y1); ctx.lineTo(f.x2,f.y2); ctx.stroke(); }
+    else if(f.k==='ring'){ ctx.strokeStyle=f.c; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(f.x,f.y,f.r*(1.2-a*0.5),0,7); ctx.stroke(); }
+    else { ctx.fillStyle=f.c; ctx.fillRect(f.x-1.5,f.y-1.5,3,3); }
+  }
+  ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
+
+  // planet banner
+  if(S.banner>0){
+    ctx.globalAlpha=Math.min(1,S.banner); ctx.fillStyle='rgba(0,0,0,0.5)'; ctx.fillRect(0,H/2-50,W,100);
+    ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.font='bold 30px system-ui'; ctx.fillText(S.planet.name,W/2,H/2);
+    ctx.font='14px system-ui'; ctx.fillStyle='#9fb0ff'; ctx.fillText(S.planet.desc,W/2,H/2+26); ctx.globalAlpha=1;
+  }
+  ctx.restore();
+}
+
+// ===================== UI =====================
+const buildBtns={};
+for(const [k,e] of Object.entries(ELEMENTS)){
+  const b=document.createElement('button');
+  b.innerHTML=`<span class="dot" style="background:${e.color}"></span>${e.name}<br>${e.cost}⚡`;
+  b.onclick=()=>{ S.build=k; S.selected=null; S.fuseMode=false; msg(`Tap the map to place ${e.name}`); };
+  $('build').appendChild(b); buildBtns[k]=b;
+}
+$('bUp').onclick=()=>{ const t=S.selected; if(!t||t.level>=MAX_LEVEL) return; const c=upCost(t);
+  if(S.credits<c) return msg(`Need ${c}⚡`); S.credits-=c; t.spent+=c; t.level++; burst(t.x,t.y,'#ffffff',10); describe(t); };
+$('bFuse').onclick=()=>{ if(!S.selected) return; S.fuseMode=!S.fuseMode;
+  msg(S.fuseMode?'Tap a highlighted nearby tower to fuse':'Fuse cancelled'); };
+$('bSell').onclick=()=>{ const t=S.selected; if(!t) return; S.credits+=sellVal(t);
+  S.towers=S.towers.filter(x=>x!==t); S.selected=null; S.fuseMode=false; };
+$('bWave').onclick=()=>{
+  if(S.state==='lost') loadPlanet(S.planetIdx);
+  else if(S.state==='cleared') loadPlanet(S.planetIdx+1);
+  else if(S.state==='won') loadPlanet(0);
+  else startWave();
+};
+$('bSpeed').onclick=()=>{ S.speed=S.speed===1?2:S.speed===2?3:1; };
+
+function describe(t){
+  const st=towerStats(t), fx=[];
+  if(st.slow) fx.push('slows'); if(st.splash) fx.push('splash'); if(st.chain) fx.push(`chains ×${st.chain}`);
+  msg(`${towerName(t)} Lv${t.level} · ${(st.dmg/st.rate).toFixed(0)} DPS · range ${st.range|0}${fx.length?' · '+fx.join(', '):''}`);
+}
+
+cv.addEventListener('pointerdown',ev=>{
+  const [x,y]=toWorld(ev), t=towerAt(x,y);
+  if(S.fuseMode && S.selected){
+    if(t && t!==S.selected) tryFuse(S.selected,t); else { S.fuseMode=false; msg('Fuse cancelled'); }
+    return;
+  }
+  if(t){ S.selected=t; describe(t); return; }
+  if(S.selected){ S.selected=null; return; }
+  if(S.state==='play') tryPlace(x,y);
+});
+
+function updateUI(){
+  $('planet').textContent=`${S.planet.name} ${S.planetIdx+1}/${PLANETS.length}`;
+  $('wave').textContent=`Wave ${S.wave}/${WAVES_PER_PLANET}`;
+  $('lives').textContent=Math.max(0,S.lives);
+  $('credits').textContent=Math.floor(S.credits);
+  for(const [k,b] of Object.entries(buildBtns)){
+    b.classList.toggle('sel',S.build===k && !S.selected);
+    b.classList.toggle('poor',S.credits<ELEMENTS[k].cost);
+  }
+  const t=S.selected, bu=$('bUp'), bf=$('bFuse'), bs=$('bSell'), bw=$('bWave');
+  bu.disabled=!t||t.level>=MAX_LEVEL;
+  bu.textContent=!t?'Upgrade':t.level>=MAX_LEVEL?'Max level':`Upgrade ${upCost(t)}⚡`;
+  bf.disabled=!t||(!S.fuseMode&&t.els.length>=Object.keys(ELEMENTS).length);
+  bf.textContent=S.fuseMode?'Cancel fuse':`Fuse ${FUSE_COST}⚡`;
+  bs.disabled=!t; bs.textContent=t?`Sell +${sellVal(t)}⚡`:'Sell';
+  bw.disabled=S.state==='play'&&S.waveActive;
+  bw.textContent= S.state==='lost'?'Retry planet' : S.state==='cleared'?'Warp to next planet ▶'
+    : S.state==='won'?'Play again' : S.waveActive?'Wave in progress' : `Start wave ${S.wave+1}`;
+  $('bSpeed').textContent=`Speed ${S.speed}x`;
+}
+
+// ===================== LOOP =====================
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  for(let i=0;i<S.speed;i++) update(dt);
+  draw(); updateUI();
+  requestAnimationFrame(frame);
+}
+window.addEventListener('resize',resize);
+loadPlanet(0); resize(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
