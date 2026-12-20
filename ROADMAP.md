@@ -12,8 +12,8 @@
 - [ ] Playtest and rebalance (credits, wave scaling, fusion synergy)
 - [ ] Projectile/beam polish, hit sparks, screen shake on big hits
 - [ ] Sound effects
-- [ ] Wave preview (show what's coming next)
-- [ ] Fusion preview: show the hybrid's name and stats before confirming
+- [x] Wave preview (show what's coming next)
+- [x] Fusion preview: show the hybrid's name and stats before confirming
 
 ## Phase 3: Meta progression
 - [ ] Research tree that carries between planets (persistent upgrades)
