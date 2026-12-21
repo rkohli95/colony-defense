@@ -6,6 +6,9 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Sound.** Every sound is synthesized with Web Audio (no audio files): a different shot per damage type (physical thunk, fire whoosh, cold chime, lightning zap, radiant ring), kills, crits, leaks, placing a hero, level-ups, multiclassing, wave horn, a coin jingle when calling early, a boss rumble, and short tunes for clearing a wave, clearing a region and losing. The same sound plays at most once every 50 ms so 3x speed stays listenable. Tunable in `SFX`.
+- **🔊 / 🔇 mute button** in the HUD, remembered between visits (`wardens-watch:settings`). Audio starts after your first tap, as browsers require.
+- **Screen shake** when an enemy leaks (0.25 s, 4 px), a boss arrives (0.4 s, 5 px) or a boss dies (0.5 s, 6 px). Off when the device asks for reduced motion. Tunable in `SHAKE`.
 - **Targeting priority.** Select a hero and tap **🎯** to cycle what it shoots: **First** (furthest along the road, the old behaviour and still the default), **Last** (furthest back), **Strong** (most HP left) or **Close** (nearest). Saved with the hero and kept through multiclassing and region changes. Data-driven in `TARGETING`.
 - **Call the next wave early.** While a wave is on the field, the wave button becomes **Call early +X🪙**. Calling pays 5 gold + 1 per enemy of the latest wave still queued or alive (`CALL_EARLY_BASE`, `CALL_EARLY_PER_ENEMY`), and the next wave joins the field right away. The wave preview moves on to the wave after.
   - The boss wave (wave 8) can't be called early.
@@ -22,6 +25,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - The **Retry region** snapshot (heroes and gold on entering the region) is saved too, so a retry after a reload still brings your heroes back.
 
 ### Changed
+- **Crits roll a natural 20.** The floating "CRIT!" text is replaced by a small gold d20 that tumbles up and lands showing 20.
 - **Progress carries over between regions and phases.** Heroes (level, classes, abilities, looks) and leftover gold now follow you into the next region and into Phase N+1, plus +100 gold on entering each new region. Previously every region started from scratch with 200 + 100 x region gold.
 - **Difficulty is one continuous curve** to match: enemy HP = `1 + 0.2 x (global wave - 1)`, where global wave counts every wave since the start (8 per region, 32 per phase). Replaces the per-region offset (region x 2 waves) and the Phase multiplier x1.6 -> x1.25 per phase on top of the curve. Wave size stops growing at global wave 24 (54 enemies + 48 swarm); HP keeps climbing. Example HP multipliers: region 4 wave 1 x3.08 -> x8.12; Phase 2 wave 1 x1.6 -> x9.25. Tuned with a no-multiclass greedy bot: clears Phase 1 for all factions, stalls in Phase 2 (Dragon Cult) or Phase 3 (others), so later phases need multiclassing.
 - **Retry region** restores your heroes and gold as they were when you entered the region, instead of a fresh start.

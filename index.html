@@ -27,7 +27,7 @@
   body{background:radial-gradient(ellipse 70% 55% at 50% 35%,rgba(255,150,60,.16),transparent 70%),repeating-linear-gradient(90deg,#3b2414 0 44px,#24150b 44px 47px,#432a16 47px 92px,#24150b 92px 95px)}
   #wrap{position:relative;box-shadow:0 0 40px #000;display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto}
   #hud{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;font-size:13px;font-weight:bold;background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 2px,transparent 2px 13px),linear-gradient(#6b4423,#3a2414);border-bottom:3px solid #1a0f07;box-shadow:inset 0 -2px 0 #b8925a;text-shadow:0 1px 0 #000}
-  #hud #bHome{flex:none;padding:3px 8px;font-size:15px;border-radius:9px}
+  #hud #bHome,#hud #bMute{flex:none;padding:3px 8px;font-size:15px;border-radius:9px}
   #cv{flex:1;min-height:0;width:100%;display:block;background:radial-gradient(ellipse at 50% 50%,rgba(255,150,60,.12),transparent 70%),repeating-linear-gradient(0deg,#2c1b0e 0 28px,#1a1009 28px 30px)}
   #panel{background:repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 2px,transparent 2px 96px),repeating-linear-gradient(0deg,rgba(255,220,160,.03) 0 3px,transparent 3px 9px),linear-gradient(#4a2d17,#2a190d);padding:6px 6px 10px;border-top:3px solid #1a0f07;box-shadow:inset 0 2px 0 #b8925a}
   .row{display:flex;gap:6px;margin-top:6px}
@@ -89,7 +89,7 @@
 <body>
 <div id="wrap">
   <div id="hud">
-    <button id="bHome" title="Back to the tavern">🍺</button><span id="region"></span><span id="wave"></span>
+    <button id="bHome" title="Back to the tavern">🍺</button><button id="bMute" title="Sound on/off">🔊</button><span id="region"></span><span id="wave"></span>
     <span>❤ <b id="lives"></b></span><span>🪙 <b id="gold"></b></span>
   </div>
   <div id="next"></div>
@@ -234,6 +234,10 @@ const NAMES = ['Aria','Bram','Corin','Dara','Eryn','Finn','Galen','Hilde','Ivo',
 const $ = id => document.getElementById(id);
 const dist = (a,b,c,d) => Math.hypot(a-c, b-d);
 const pick = a => a[Math.floor(Math.random()*a.length)];
+// Game events: combat and UI code emit, feedback systems (sound, shake) subscribe. Add listeners with on().
+const BUS = {};
+const on = (k, f) => (BUS[k] ||= []).push(f);
+const emit = (k, d={}) => { for(const f of BUS[k]||[]) f(d); };
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 function rng(seed){ return () => { seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed);
   t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
@@ -321,14 +325,14 @@ function tryPlace(x,y){
   S.gold-=sp.cost;
   const t={x,y,sp:G.build,target:'first',cls:[],abil:[],level:1,baseCost:sp.cost,spent:sp.cost,cd:0,shot:0,look:newLook(G.build)};
   S.towers.push(t);
-  burst(x,y,sp.color,8);
+  burst(x,y,sp.color,8); emit('place',{t});
   msg(`${t.look.name} the ${sp.name} joins. ${sp.trait}`);
 }
 
 function train(t){
   if(t.level>=MAX_LEVEL) return;
   const c=upCost(t); if(S.gold<c) return msg(`Need ${c}🪙`);
-  S.gold-=c; t.spent+=c; t.level++; burst(t.x,t.y,'#ffd27a',10);
+  S.gold-=c; t.spent+=c; t.level++; burst(t.x,t.y,'#ffd27a',10); emit('level',{t});
   const u=UNLOCKS[t.level];
   if(u==='class' && !t.cls.length) return chooseClass(t);
   if(u==='ability') return chooseAbility(t);
@@ -360,7 +364,7 @@ function tryFuse(a,b){
   S.towers=S.towers.filter(t=>t!==b);
   S.fuseMode=false; S.fuseTarget=null;
   for(const k of a.cls) burst(a.x,a.y,CLASSES[k].color,14);
-  S.fx.push({k:'ring',x:a.x,y:a.y,r:40,c:'#ffffff',t:0.4,m:0.4});
+  S.fx.push({k:'ring',x:a.x,y:a.y,r:40,c:'#ffffff',t:0.4,m:0.4}); emit('fuse',{t:a});
   msg(`${a.look.name} is now a ${towerName(a)}! (${b.look.name} joined the party)`);
 }
 
@@ -371,15 +375,15 @@ function hit(e,dmg,st,dtype){
   const armor=Math.max(0,e.armor-(st.pierce||0));
   e.hp-=Math.max(dmg*0.25, dmg-armor);
   if(st.slow){ e.slowF=st.slow; e.slowT=1.5; }
-  if(e.hp<=0){ e.dead=true; S.gold+=e.reward; burst(e.x,e.y,e.color,10); }
+  if(e.hp<=0){ e.dead=true; S.gold+=e.reward; burst(e.x,e.y,e.color,10); emit('kill',{e}); }
 }
 function fire(t,st,target){
   const ck=t.cls.length?t.cls[t.shot++ % t.cls.length]:null;
   const col=ck?CLASSES[ck].color:SPECIES[t.sp].color, dtype=ck?CLASSES[ck].dtype:'physical';
   S.fx.push({k:'shot',x1:t.x,y1:t.y-14,x2:target.x,y2:target.y-target.r,c:col,d:dtype,t:0.16,m:0.16,w:t.cls.length>1?4:2.5});
-  t.fireAt=S.time; t.face=target.x<t.x?-1:1;
+  t.fireAt=S.time; t.face=target.x<t.x?-1:1; emit('shot',{dtype});
   let dmg=st.dmg;
-  if(st.crit && Math.random()<st.crit){ dmg*=2; S.fx.push({k:'txt',x:target.x,y:target.y-14,s:'CRIT!',c:'#ffd27a',t:0.7,m:0.7}); }
+  if(st.crit && Math.random()<st.crit){ dmg*=2; S.fx.push({k:'d20',x:target.x,y:target.y-16,t:0.8,m:0.8}); emit('crit'); }
   const tx=target.x, ty=target.y;
   hit(target,dmg,st,dtype);
   if(target.dead && Math.random()<0.5) comicWord(tx,ty,pick(COMIC[dtype]||COMIC.physical),col);
@@ -427,6 +431,7 @@ function spawn({role, n}){   // n = the wave this enemy belongs to, so overlappi
   const [x,y]=posAt(0);
   S.enemies.push({role,n,hp,maxHp:hp,speed:b.speed*(0.9+Math.random()*0.2),reward:b.reward,
     r:b.r,armor:b.armor||0,color:b.color,weak:b.weak||f.weak,resist:b.resist||f.resist,d:0,x,y,slowT:0,slowF:1});
+  if(role==='boss') emit('boss');
 }
 // Waves are rolled one ahead so the preview always matches what actually spawns.
 const rollNext = () => S.wave<WAVES_PER_REGION ? makeWave(S.wave+1) : null;
@@ -444,6 +449,7 @@ function startWave(){
   S.nextQueue=rollNext(); S.waveActive=true;
   msg(bonus?`Wave ${S.wave} called early! +${bonus}🪙`:`Wave ${S.wave}: the ${faction().name} advances`);
   if(bonus) S.fx.push({k:'txt',x:W/2,y:H*0.78,s:`+${bonus} gold, called early!`,c:'#ffd27a',t:1.2,m:1.2});
+  emit('wave',{n:S.wave, early:bonus>0});
 }
 function renderNext(){
   const q=S.nextQueue, el=$('next'), key=S.state+G.faction;
@@ -566,6 +572,71 @@ function loadSave(){   // true if a saved run was restored
     loadRegion(0); return false;
   }
 }
+// ===================== SOUND & FEEDBACK =====================
+// Every sound is synthesized with Web Audio, so there are no asset files. An entry is either one tone that
+// sweeps f[0] -> f[1] over dur seconds, or a short tune (notes, one every step seconds). noise:true = filtered noise.
+const SFX = {
+  physical:  { wave:'triangle', f:[220,110],  dur:0.07, vol:0.10 },
+  fire:      { noise:true,      f:[1200,250], dur:0.18, vol:0.16 },
+  cold:      { wave:'sine',     f:[1500,950], dur:0.12, vol:0.07 },
+  lightning: { wave:'sawtooth', f:[1800,300], dur:0.08, vol:0.05 },
+  radiant:   { wave:'sine',     f:[880,1320], dur:0.15, vol:0.06 },
+  kill:      { wave:'square',   f:[330,700],  dur:0.06, vol:0.04 },
+  crit:      { wave:'triangle', f:[700,1400], dur:0.12, vol:0.10 },
+  leak:      { wave:'sawtooth', f:[220,70],   dur:0.35, vol:0.14 },
+  place:     { wave:'triangle', f:[300,480],  dur:0.09, vol:0.10 },
+  coin:      { wave:'square',   notes:[988,1319],           step:0.06, dur:0.09, vol:0.05 },
+  level:     { wave:'triangle', notes:[523,659,784],        step:0.07, dur:0.14, vol:0.10 },
+  fuse:      { wave:'triangle', notes:[392,523,659,784,1047], step:0.06, dur:0.18, vol:0.10 },
+  wave:      { wave:'square',   notes:[196,262],            step:0.16, dur:0.22, vol:0.06 },
+  boss:      { wave:'sawtooth', notes:[110,104,98],         step:0.2,  dur:0.32, vol:0.12 },
+  clear:     { wave:'triangle', notes:[523,659,784],        step:0.09, dur:0.16, vol:0.09 },
+  regionClear:{ wave:'triangle', notes:[523,659,784,1047],  step:0.11, dur:0.25, vol:0.10 },
+  lost:      { wave:'triangle', notes:[392,330,262,196],    step:0.18, dur:0.3,  vol:0.10 },
+};
+const SFX_GAP = 0.05;         // the same sound plays at most once per 50 ms (shots are very frequent at 3x)
+const SHAKE = { leak:[0.25,4], boss:[0.4,5], bossKill:[0.5,6] };   // [seconds, pixels]
+const SETTINGS_KEY = 'wardens-watch:settings';
+const settings = (()=>{ try{ return {muted:false, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}; }catch(e){ return {muted:false}; } })();
+const saveSettings = () => { try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }catch(e){} };
+const reducedMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const audio = { ctx:null, out:null, noise:null, last:{} };
+function audioUnlock(){   // browsers only allow audio after a user gesture
+  if(!audio.ctx){
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    audio.ctx=new AC(); audio.out=audio.ctx.createGain(); audio.out.gain.value=0.8; audio.out.connect(audio.ctx.destination);
+    const n=audio.ctx.createBuffer(1,audio.ctx.sampleRate,audio.ctx.sampleRate), d=n.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    audio.noise=n;
+  }
+  if(audio.ctx.state==='suspended') audio.ctx.resume();
+}
+function tone(sd, f0, f1, at){
+  const c=audio.ctx, g=c.createGain(); let src, sweep;
+  if(sd.noise){ src=c.createBufferSource(); src.buffer=audio.noise; sweep=c.createBiquadFilter(); sweep.type='bandpass'; sweep.Q.value=1.2;
+    src.connect(sweep); sweep.connect(g); sweep=sweep.frequency; }
+  else { src=c.createOscillator(); src.type=sd.wave; src.connect(g); sweep=src.frequency; }
+  sweep.setValueAtTime(f0,at); sweep.exponentialRampToValueAtTime(Math.max(20,f1),at+sd.dur);
+  g.gain.setValueAtTime(0.0001,at); g.gain.exponentialRampToValueAtTime(sd.vol,at+0.01); g.gain.exponentialRampToValueAtTime(0.0001,at+sd.dur);
+  g.connect(audio.out); src.start(at); src.stop(at+sd.dur+0.02);
+}
+function sfx(k){
+  const sd=SFX[k]; if(!sd || settings.muted || !audio.ctx || audio.ctx.state!=='running') return;
+  const now=audio.ctx.currentTime; if(now-(audio.last[k]||-1)<SFX_GAP) return; audio.last[k]=now;
+  if(sd.notes) sd.notes.forEach((f,i)=>tone(sd,f,f,now+i*sd.step)); else tone(sd,sd.f[0],sd.f[1],now);
+}
+function shake(kind){ if(reducedMotion()) return; const [t,amp]=SHAKE[kind]; if(!(S.shake>0) || amp>=S.shakeAmp){ S.shake=t; S.shakeAmp=amp; } }
+on('shot', d=>sfx(d.dtype));
+on('kill', d=>{ sfx('kill'); if(d.e.role==='boss') shake('bossKill'); });
+on('crit', ()=>sfx('crit'));
+on('leak', ()=>{ sfx('leak'); shake('leak'); });
+on('wave', d=>sfx(d.early?'coin':'wave'));
+on('boss', ()=>{ sfx('boss'); shake('boss'); });
+for(const k of ['place','level','fuse','clear','regionClear','lost']) on(k, ()=>sfx(k));
+window.addEventListener('pointerdown', audioUnlock, true);
+window.addEventListener('keydown', audioUnlock, true);
+$('bMute').onclick=()=>{ settings.muted=!settings.muted; saveSettings(); };
+
 // Picks that were open when the game was closed: class at Lv3, abilities at their unlock levels.
 const abilityUnlocks = lv => Object.entries(UNLOCKS).filter(([l,u])=>u==='ability' && +l<=lv).length;
 function pendingPick(){
@@ -584,6 +655,7 @@ function resumePending(){
 // ===================== UPDATE =====================
 function update(dt){
   S.time+=dt;
+  if(S.shake>0) S.shake-=dt;
   if(S.banner>0) S.banner-=dt;
   for(const f of S.fx){ f.t-=dt; if(f.k==='p'){ f.x+=f.vx*dt; f.y+=f.vy*dt; f.vx*=0.94; f.vy*=0.94; } if(f.k==='txt') f.y-=20*dt; }
   S.fx=S.fx.filter(f=>f.t>0);
@@ -597,7 +669,7 @@ function update(dt){
     let sp=e.speed*S.region.speedMult;
     if(e.slowT>0){ sp*=e.slowF; e.slowT-=dt; }
     e.d+=sp*dt;
-    if(e.d>=S.path.total){ e.dead=true; S.lives-=e.role==='boss'?5:1; continue; }
+    if(e.d>=S.path.total){ e.dead=true; S.lives-=e.role==='boss'?5:1; emit('leak',{e}); continue; }
     [e.x,e.y]=posAt(e.d);
   }
   for(const t of S.towers){
@@ -612,11 +684,11 @@ function update(dt){
   }
   S.enemies=S.enemies.filter(e=>!e.dead);
 
-  if(S.lives<=0){ S.state='lost'; S.waveActive=false; msg('The line has fallen! Tap Retry region.'); saveGame(); }
+  if(S.lives<=0){ S.state='lost'; S.waveActive=false; msg('The line has fallen! Tap Retry region.'); emit('lost'); saveGame(); }
   else if(S.waveActive && !S.queue.length && !S.enemies.length){
     S.waveActive=false;
     let bonus=0; for(let n=(S.clearedThrough||0)+1;n<=S.wave;n++) bonus+=20+5*n;   // one clear bonus per wave, called early or not
-    S.clearedThrough=S.wave; S.gold+=bonus;
+    S.clearedThrough=S.wave; S.gold+=bonus; emit(S.wave>=WAVES_PER_REGION?'regionClear':'clear');
     if(S.wave>=WAVES_PER_REGION){
       S.state=S.regionIdx<REGIONS.length-1?'cleared':'world';
       msg(S.state==='world'?`The world is safe... for now. Phase ${G.phase+1} awaits.`:`${S.region.name} is safe! March to the next region.`);
@@ -899,6 +971,7 @@ function drawFx(){
     } else if(f.k==='p'){ ctx.globalAlpha=a; circle(f.x,f.y,1+3*a); inked(f.c,1); ctx.globalAlpha=1; }
     else if(f.k==='line'){ ctx.globalAlpha=a; ctx.strokeStyle=f.c; ctx.lineWidth=f.w; ctx.beginPath(); ctx.moveTo(f.x1,f.y1); ctx.lineTo(f.x2,f.y2); ctx.stroke(); ctx.globalAlpha=1; }
   }
+  for(const f of S.fx) if(f.k==='d20') drawD20(f);
   ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
   for(const f of S.fx){
     if(f.k!=='comic' && f.k!=='txt') continue;
@@ -911,6 +984,14 @@ function drawFx(){
     ctx.restore();
   }
   ctx.textBaseline='alphabetic';
+}
+function drawD20(f){   // a natural 20 tumbles up and lands on a crit
+  const a=Math.max(0,f.t/f.m), land=Math.max(0,(a-0.55)/0.45);   // 1 -> 0 while it tumbles, then rests
+  ctx.save(); ctx.globalAlpha=Math.min(1,a*3); ctx.translate(f.x,f.y-(1-a)*14); ctx.rotate(land*land*5); ctx.scale(1+land*0.4,1+land*0.4);
+  const r=11; ctx.beginPath(); for(let i=0;i<6;i++){ const an=Math.PI/6+i*Math.PI/3; ctx.lineTo(Math.cos(an)*r,Math.sin(an)*r); } ctx.closePath(); inked('#ffd27a',1.6);
+  ctx.beginPath(); ctx.moveTo(0,-r*0.95); ctx.lineTo(-r*0.78,r*0.45); ctx.lineTo(r*0.78,r*0.45); ctx.closePath(); ctx.strokeStyle='rgba(42,26,16,.45)'; ctx.lineWidth=1; ctx.stroke();
+  ctx.font='900 8.5px "Arial Black",Impact,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=MAP_INK; ctx.fillText('20',0,2);
+  ctx.restore();
 }
 function drawBanner(R){   // parchment ribbon for the region title
   const a=Math.min(1,S.banner), y=H/2-10;
@@ -930,6 +1011,7 @@ function draw(){
   ctx.clearRect(0,0,cv.width,cv.height);   // letterbox shows the tavern floorboards behind the canvas
   ctx.setTransform(view.dpr*view.s,0,0,view.dpr*view.s,view.dpr*view.ox,view.dpr*view.oy);
   ctx.save(); ctx.beginPath(); ctx.rect(0,0,W,H); ctx.clip();
+  if(S.shake>0){ const k=S.shakeAmp*Math.min(1,S.shake/0.15); ctx.translate((Math.random()-0.5)*2*k,(Math.random()-0.5)*2*k); }
   const R=S.region;
   ctx.drawImage(terrainLayer(),0,0,W,H);
   ctx.lineCap='round'; ctx.lineJoin='round';
@@ -1672,6 +1754,7 @@ function updateUI(){
   bw.textContent= S.state==='lost'?'Retry region' : S.state==='cleared'?'March to next region ▶'
     : S.state==='world'?`Begin Phase ${G.phase+1} ▶` : S.waveActive?(canCallEarly()?`Call early +${earlyBonus()}🪙`:'Wave in progress') : `Start wave ${S.wave+1}`;
   $('bSpeed').textContent=`Speed ${G.speed}x`;
+  $('bMute').textContent=settings.muted?'🔇':'🔊';
   renderNext();
 }
 
