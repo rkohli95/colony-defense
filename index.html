@@ -495,9 +495,11 @@ function serialize(){
   return { v:SAVE_VERSION, savedAt:Date.now(),
     G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction },
     S:{ regionIdx:S.regionIdx, wave:S.wave, lives:S.lives, gold:Math.floor(S.gold), state:S.state,
-        towers:S.towers.map(towerData),
-        start:{ gold:Math.floor(S.start.gold), towers:S.start.towers.map(towerData) } } };   // what Retry restores
+        towers:S.towers.map(saveTower),
+        start:{ gold:Math.floor(S.start.gold), towers:S.start.towers.map(saveTower) } } };   // what Retry restores
 }
+const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, cls:[...t.cls], abil:[...t.abil], level:t.level,
+  baseCost:t.baseCost, spent:t.spent, look:{...t.look} });
 function saveGame(){
   if(!G.started) return;
   try{ localStorage.setItem(SAVE_KEY, S.waveActive && S.checkpoint ? S.checkpoint : JSON.stringify(serialize())); }
@@ -520,7 +522,7 @@ function hydrate(d){
   S.lives=num(s.lives,0,999,20);
   S.gold=num(s.gold,0,1e9,S.gold);
   S.state=STATES.includes(s.state)?s.state:'play';
-  const heroes = list => (Array.isArray(list)?list:[]).filter(t=>t && SPECIES[t.sp]).map(t=>({
+  const heroes = a => (Array.isArray(a)?a:[]).filter(t=>t && SPECIES[t.sp]).map(t=>({
     x:num(t.x,16,W-16,W/2), y:num(t.y,16,H-16,H/2), sp:t.sp,
     cls:(Array.isArray(t.cls)?t.cls:[]).filter(k=>CLASSES[k]),
     abil:(Array.isArray(t.abil)?t.abil:[]).filter(k=>ABILITIES[k]),
@@ -528,9 +530,8 @@ function hydrate(d){
     spent:num(t.spent,0,1e9,SPECIES[t.sp].cost), cd:0, shot:0,
     look:{...newLook(t.sp), ...(t.look&&typeof t.look==='object'?t.look:{})} }));
   S.towers=heroes(s.towers);
-  // Retry snapshot (heroes and gold on entering the region). Saves from before carry-over lack it: use the current state.
-  const st=s.start&&typeof s.start==='object'?s.start:null;
-  S.start=st?{ gold:num(st.gold,0,1e9,S.gold), towers:heroes(st.towers) }:{ gold:S.gold, towers:structuredClone(S.towers) };
+  const st=s.start&&typeof s.start==='object'?s.start:null;   // older saves have no retry snapshot: use the current heroes
+  S.start={ gold:num(st?st.gold:S.gold,0,1e9,S.gold), towers:st?heroes(st.towers):structuredClone(S.towers) };
   S.nextQueue=rollNext();
   msg(`Welcome back. ${S.region.name}, wave ${S.wave}/${WAVES_PER_REGION}.`);
   G.started=true;

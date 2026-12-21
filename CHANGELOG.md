@@ -13,6 +13,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - A class or ability pick that was open when the game closed reappears on resume, as does the faction pick at the start of a new phase.
   - Saves carry a version number with a `MIGRATIONS` table for future format changes. An unreadable or newer save is ignored with a note in the tavern instead of crashing; unknown species, classes and abilities in a save are dropped.
   - **New campaign** deletes the save.
+  - The **Retry region** snapshot (heroes and gold on entering the region) is saved too, so a retry after a reload still brings your heroes back.
 
 ### Changed
 - **Progress carries over between regions and phases.** Heroes (level, classes, abilities, looks) and leftover gold now follow you into the next region and into Phase N+1, plus +100 gold on entering each new region. Previously every region started from scratch with 200 + 100 x region gold.
