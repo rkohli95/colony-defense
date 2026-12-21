@@ -54,6 +54,31 @@
   .opt b{font-size:14px}
   .opt small{display:block;color:#c9b48a;margin-top:3px}
   .sheetTop{display:flex;gap:12px;align-items:center}
+  #card.sheet{padding:12px}
+  #card.sheet #portrait{width:96px;height:96px}
+  .shName{font-size:14px;font-weight:bold;color:#ffd27a;margin:6px 0 2px}
+  .pips{display:flex;align-items:center;gap:3px}
+  .pips .pip{width:18px;height:18px;border-radius:50%;border:2px solid #5c4a2e;font-size:10px;line-height:15px;text-align:center;color:#8a7a62;box-sizing:border-box}
+  .pips .pip.on{background:#ffd27a;border-color:#ffd27a;color:#2a1608}
+  .pips .lv{font-size:11px;color:#c9b48a;margin-left:6px}
+  .tabs{display:flex;gap:6px;margin:10px 0 8px}
+  .tabs button{padding:6px}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .tile{background:#2e2416;border:1px solid #5c4a2e;border-radius:10px;padding:6px 4px;text-align:center;min-width:0}
+  .tile small{display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#a8946c}
+  .tile b{display:block;font-size:20px;color:#ffd27a;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile i{display:block;font-style:normal;font-size:10px;color:#c9b48a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 2px}
+  .chips span{font-size:11px;border:1px solid #5c4a2e;background:#2a2014;border-radius:999px;padding:3px 8px}
+  .chips .dot{margin-right:4px}
+  .sec{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#a8946c;margin:10px 0 3px;border-bottom:1px solid #3a2e1e;padding-bottom:2px}
+  .li{font-size:12px;margin:3px 0;line-height:1.35}
+  .li b{color:#f1e6cf;margin-right:6px}
+  .li span{color:#c9b48a}
+  .dim{opacity:.55}
+  .bar{position:relative;height:8px;background:#120e09;border-radius:4px;margin-top:3px;overflow:hidden}
+  .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+  .bar em{position:absolute;right:4px;top:-3px;font-size:9px;font-style:normal;color:#fff}
   #portrait{width:124px;height:124px;flex:none;filter:drop-shadow(0 3px 8px #000)}
   #portrait svg,.opt .pv svg{width:100%;height:100%;display:block}
   .opt .pv{float:left;width:58px;height:58px;margin:0 12px 0 0}
@@ -2566,24 +2591,49 @@ function chooseAbility(t){
   openModal(h);
   $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ t.abil.push(b.dataset.k); closeModal(); burst(t.x,t.y,'#ffffff',16); describe(t); saveGame(); pendingPick(); });
 }
+// Character sheet: a Stats tab (numbers first, as tiles and chips) and a Look tab (cosmetics). sheetTab remembers the last one.
+let sheetTab='stats';
 function openSheet(t){
-  const st=towerStats(t), fx=fxText(st), sp=SPECIES[t.sp];
+  const st=towerStats(t), sp=SPECIES[t.sp];
   const nextTier=RENOWN.tiers[tierIdx(t)+1];
   const legends=Object.entries(P.roster).filter(([u,L])=>L.sp===t.sp && u!==t.uid && !S.towers.some(o=>o.uid===u))
     .sort((a,b)=>b[1].renown-a[1].renown).slice(0,6);
-  const nextU=Object.keys(UNLOCKS).map(Number).filter(l=>l>t.level).sort((a,b)=>a-b)[0];
   const sw=(key,cols)=>`<div class="sw" data-key="${key}">${cols.map(c=>`<span style="background:${c}" data-v="${c}" class="${t.look[key]===c?'on':''}"></span>`).join('')}</div>`;
-  openModal(`
-    <div class="sheetTop"><div id="portrait"></div>
-      <div style="flex:1"><input id="nm" maxlength="16" value="${t.look.name}">
-      <div class="sub" style="margin:6px 0 0">${towerName(t)} · Lv${t.level}/${MAX_LEVEL}</div>
-      <div class="sub" style="margin:2px 0 0">${sp.trait}</div>
-      <div class="sub renown" style="margin:4px 0 0">🏅 <b>${renownTier(t).title}</b> · ${t.renown||0} renown${nextTier?` · ${nextTier.title} at ${nextTier.at}`:''}</div></div></div>
-    <div class="stats"><b>${dps(st).toFixed(0)}</b> DPS · range <b>${st.range|0}</b> · attack every <b>${st.rate.toFixed(2)}s</b>${st.blessed?` · blessed +${Math.round(st.blessed*100)}%`:''}<br>
-      Damage: ${(t.cls.length?t.cls.map(k=>CLASSES[k].dtype):['physical']).map(dtText).join(', ')}${fx?' · '+fx:''}<br>
-      Abilities: ${t.abil.length?t.abil.map(k=>ABILITIES[k].name).join(', '):'none yet'}<br>
-      Skills: ${t.cls.filter(k=>SKILLS[k]).map(k=>`${SKILLS[k].icon} <b>${SKILLS[k].name}</b> (${t.charge?.[k]||0}/${SKILLS[k].need}): ${SKILLS[k].blurb}`).join('<br>')||'pick a class at Lv3'}<br>
-      ${nextU?`Next unlock: ${UNLOCKS[nextU]} at Lv${nextU}`:'All unlocks earned'}</div>
+  const dts=t.cls.length?[...new Set(t.cls.map(k=>CLASSES[k].dtype))]:['physical'];
+  const up=t.level<MAX_LEVEL?towerStats({...t, level:t.level+1}):null;
+  const tile=(label,val,sub='')=>`<div class="tile"><small>${label}</small><b>${val}</b>${sub?`<i>${sub}</i>`:''}</div>`;
+  const pips=Array.from({length:MAX_LEVEL},(_,i)=>{ const l=i+1, u=UNLOCKS[l];
+    return `<span class="pip${l<=t.level?' on':''}" title="Lv${l}${u?': '+u+' pick':''}">${u==='class'?'⚜':u==='ability'?'★':l}</span>`; }).join('');
+  const chips=[];
+  if(st.slow) chips.push(['❄',`Slows ${Math.round((1-st.slow)*100)}%`]);
+  if(st.splash) chips.push(['💥',`Splash ${st.splash|0}`]);
+  if(st.chain) chips.push(['⚡',`Chains to ${st.chain}`]);
+  if(st.auraR) chips.push(['✚',`Aura +${Math.round(st.auraDmg*100)}% · r${st.auraR|0}`]);
+  if(st.pierce) chips.push(['⛏',`Ignores ${st.pierce} armor`]);
+  if(st.blessed) chips.push(['☀',`Blessed +${Math.round(st.blessed*100)}%`]);
+  if(st.sees) chips.push(['👁','Sees invisible']);
+  for(const [k,m] of Object.entries(st.traitMul||{})) chips.push([TRAITS[k]?.icon||'•',`x${m} vs ${(TRAITS[k]?.name||k).toLowerCase()}`]);
+  const abilRows=[...t.abil.map(k=>`<div class="li"><b>${ABILITIES[k].name}</b><span>${ABILITIES[k].blurb}</span></div>`),
+    ...Object.entries(UNLOCKS).filter(([l,u])=>u==='ability' && +l>t.level).map(([l])=>`<div class="li dim"><b>Lv${l}</b><span>Ability pick</span></div>`)];
+  const skillRows=t.cls.filter(k=>SKILLS[k]).map(k=>{ const sk=SKILLS[k], c=t.charge?.[k]||0;
+    return `<div class="li"><b>${sk.icon} ${sk.name}</b><span>${sk.blurb}</span><div class="bar"><i style="width:${Math.min(100,c/sk.need*100)}%;background:${CLASSES[k].color}"></i><em>${c}/${sk.need}</em></div></div>`; });
+  const tgt=TARGETING[t.target]||TARGETING.first;
+  const statsPane=`
+    <div class="tiles">
+      ${tile('DPS',dps(st).toFixed(0),up?`Lv${t.level+1}: ${dps(up).toFixed(0)}`:'max level')}
+      ${tile('Per hit',st.dmg.toFixed(0),`${(1/st.rate).toFixed(1)} hits/s`)}
+      ${tile('Range',st.range|0,up?`Lv${t.level+1}: ${up.range|0}`:'')}
+      ${tile('Crit',`${Math.round((st.crit||0)*100)}%`,'double damage')}
+      ${tile('Damage',dts.map(d=>DTYPES[d].icon).join(' '),dts.join(', '))}
+      ${tile('Targets',tgt.name,tgt.blurb)}
+    </div>
+    ${chips.length?`<div class="chips">${chips.map(([i,l])=>`<span>${i} ${l}</span>`).join('')}</div>`:''}
+    <div class="sec">Class</div>
+    <div class="chips">${t.cls.length?t.cls.map(k=>`<span style="border-color:${CLASSES[k].color}"><i class="dot" style="background:${CLASSES[k].color}"></i>${CLASSES[k].name} · ${DTYPES[CLASSES[k].dtype].icon}</span>`).join(''):'<span class="dim">Picks a class at Lv3</span>'}</div>
+    <div class="sec">Abilities</div>${abilRows.join('')||'<div class="li dim"><span>None</span></div>'}
+    ${skillRows.length?`<div class="sec">Skills</div>${skillRows.join('')}`:''}
+    <div class="sec">Trait</div><div class="li"><span>${sp.trait}</span></div>`;
+  const lookPane=`
     <div class="lbl">Skin</div>${sw('skin',LOOKS.skin)}
     <div class="lbl">Hair</div>${sw('hair',LOOKS.hair)}
     <div class="lbl">Hair style</div><div class="sw" id="styles">${LOOKS.style.map(s=>`<button data-v="${s}" class="${t.look.style===s?'sel':''}">${s}</button>`).join('')}</div>
@@ -2593,8 +2643,21 @@ function openSheet(t){
       ?`<span style="background:${o.c}" data-v="${o.c}" class="${t.look.cloak===o.c?'on':''}" title="${o.title}"></span>`
       :`<span class="lock" style="background:${o.c}" title="Unlocks with ${o.need}">🔒</span>`).join('')}</div>
     ${legends.length&&!(t.renown>0)?`<div class="lbl">Take up a legend's name (Hall of Legends)</div><div class="sw" id="legends">${legends.map(([u,L])=>
-      `<button data-u="${u}">${L.name} · ${L.renown}🏅</button>`).join('')}</div>`:''}
-    <div class="row" style="margin-top:12px"><button id="shClose">Done</button></div>`);
+      `<button data-u="${u}">${L.name} · ${L.renown}🏅</button>`).join('')}</div>`:''}`;
+  openModal(`
+    <div class="sheetTop"><div id="portrait"></div>
+      <div style="flex:1;min-width:0"><input id="nm" maxlength="16" value="${t.look.name}">
+      <div class="shName">${towerName(t)}</div>
+      <div class="pips">${pips}<span class="lv">Lv${t.level}/${MAX_LEVEL}</span></div>
+      <div class="sub" style="margin:4px 0 0">🏅 <b>${renownTier(t).title}</b> · ${t.renown||0} renown${nextTier?` · ${nextTier.title} at ${nextTier.at}`:''}</div></div></div>
+    <div class="tabs"><button data-tab="stats">📊 Stats</button><button data-tab="look">🎨 Look</button></div>
+    <div id="paneStats">${statsPane}</div><div id="paneLook">${lookPane}</div>
+    <div class="row" style="margin-top:12px">
+      <button id="shTrain"${t.level>=MAX_LEVEL||S.state!=='play'&&S.state!=='cleared'&&S.state!=='world'?' disabled':''}>${t.level>=MAX_LEVEL?'Max level':`Train ${upCost(t)}🪙${UNLOCKS[t.level+1]?' ★':''}`}</button>
+      <button id="shAim">🎯 ${tgt.name}</button><button id="shClose">Done</button></div>`, 'sheet');
+  const tabs=()=>{ $('card').querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('sel',b.dataset.tab===sheetTab));
+    $('paneStats').classList.toggle('hidden',sheetTab!=='stats'); $('paneLook').classList.toggle('hidden',sheetTab!=='look'); };
+  $('card').querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ sheetTab=b.dataset.tab; tabs(); }); tabs();
   const redraw=()=>{ $('portrait').innerHTML=portraitSVG(t); }; redraw();
   $('nm').oninput=e=>{ t.look.name=e.target.value.trim()||t.look.name; };
   $('card').querySelectorAll('.sw[data-key]').forEach(row=>row.querySelectorAll('span[data-v]').forEach(s=>s.onclick=()=>{
@@ -2606,6 +2669,8 @@ function openSheet(t){
     msg(`${L.name} returns to the field (${renownTier(t).title}).`); openSheet(t); });
   $('styles').querySelectorAll('button').forEach(b=>b.onclick=()=>{ t.look.style=b.dataset.v;
     $('styles').querySelectorAll('button').forEach(o=>o.classList.toggle('sel',o===b)); redraw(); });
+  $('shTrain').onclick=()=>{ const lv=t.level; train(t); if(t.level>lv && $('shClose')) openSheet(t); };   // a class or ability pick replaces the sheet
+  $('shAim').onclick=()=>{ $('bAim').onclick(); openSheet(t); };
   $('shClose').onclick=()=>{ closeModal(); describe(t); };
 }
 
