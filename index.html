@@ -489,8 +489,6 @@ function msg(t){ $('msg').textContent=t; }
 const SAVE_KEY = 'wardens-watch:save:v1', SAVE_VERSION = 1;
 const MIGRATIONS = {};
 const STATES = ['play','lost','cleared','world'];
-const towerData = t => ({ x:t.x, y:t.y, sp:t.sp, cls:[...t.cls], abil:[...t.abil], level:t.level,
-  baseCost:t.baseCost, spent:t.spent, look:{...t.look} });
 function serialize(){
   return { v:SAVE_VERSION, savedAt:Date.now(),
     G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction },
