@@ -32,4 +32,4 @@ Ask, in this order, and write down their words:
 ## Collect the stats
 On their device: **Settings > Play stats > Export**, then **Copy** or **Download**. Stats stay on the device until they do this; nothing is sent anywhere. Save each file as `playtest-<name>-<date>.json`.
 
-Compare against the harness: typical bot targets are 10 to 16 lives per region and at most 2 retries per region in Phases 1-2.
+Compare against the harness: typical bot targets are 10 to 16 lives per region and at most 2 retries per region in regions 1-8.

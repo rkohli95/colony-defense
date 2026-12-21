@@ -1,6 +1,6 @@
 // Balance harness (F19). Scripted bots play the campaign headless and the result is checked against target bands.
-//   node tests/balance.js                 all profiles x SEEDS, 3 phases, report + check enforced bands (exit 1 on a miss)
-//   node tests/balance.js typical 2       one profile, 2 phases
+//   node tests/balance.js                 all profiles x SEEDS, 12 regions (Phase 1 and into Phase 2), report + check enforced bands (exit 1 on a miss)
+//   node tests/balance.js typical 2       one profile, 2 regions
 //   node tests/balance.js --json          machine-readable output
 // Math.random is seeded (SEEDS), so a run is repeatable. It is not a *.test.js file, so tests/run.js doesn't pick it
 // up; CI runs it as its own step (about 30 s). Change PROFILES / BANDS here, never the game, to tune the bots.
@@ -9,33 +9,33 @@ const { chromium } = require('playwright');
 const URL = 'file://' + path.resolve(process.env.GAME || path.join(__dirname, '..', 'index.html'));   // GAME=path tries a tuned copy
 const SEEDS = [1234, 77, 9001];   // every band must hold on every seed
 
-// What each bot does. want(phase, region) = heroes it tries to keep on the field; species are posted in that order.
+// What each bot does. want(n) = heroes it tries to keep on the field after n regions; species are posted in that order.
 const PROFILES = {
   // A player who posts two heroes and only ever trains them: should not get far.
   lazy:    { species: ['human', 'elf'], want: () => 2, skills: false, powers: false, fuse: false },
   // A player who grows the party, trains, ascends, buys Potential and taps skill bubbles. No powers, no multiclassing.
-  typical: { species: ['human', 'elf', 'dwarf', 'halfling'], want: (p, r) => Math.min(10, 3 + r + (p - 1) * 4), skills: true, powers: false, fuse: false, forts: true },
+  typical: { species: ['human', 'elf', 'dwarf', 'halfling'], want: n => Math.min(10, 3 + n), skills: true, powers: false, fuse: false, forts: true },
   // Typical plus Warden powers on the densest pack and multiclassing whenever two single-class heroes can merge.
-  skilled: { species: ['elf', 'human', 'dwarf', 'halfling'], want: (p, r) => Math.min(10, 3 + r + (p - 1) * 4), skills: true, powers: true, fuse: true, forts: true },
+  skilled: { species: ['elf', 'human', 'dwarf', 'halfling'], want: n => Math.min(10, 3 + n), skills: true, powers: true, fuse: true, forts: true },
 };
 
 // Target bands from the 2026-12-21 review. enforce:false = reported only (turned on by the feature that meets it).
 const BANDS = [
-  { id: 'lazy-falls',     profile: 'lazy',    enforce: true,  why: 'lazy bot gets stuck (4 losses on one region) before the end of Phase 2',
-    test: r => r.stuck && r.firstLoss.phase <= 2 },
+  { id: 'lazy-falls',     profile: 'lazy',    enforce: true,  why: 'lazy bot gets stuck (4 losses on one region) by region 8',
+    test: r => r.stuck && r.stuck.n <= 8 },
   { id: 'typical-lives',  profile: 'typical', enforce: false, why: 'typical bot averages 10-16 lives left per region',
     test: r => r.avgLives >= 10 && r.avgLives <= 16 },
-  { id: 'typical-clears', profile: 'typical', enforce: true,  why: 'typical bot (never multiclasses) clears Phases 1-2 with at most 2 retries per region',
-    test: r => r.rows.filter(w => w.phase <= 2).length === 8 && r.rows.filter(w => w.phase <= 2).every(w => w.retries <= 2) },
-  { id: 'needs-multiclass', profile: 'typical', enforce: true,  why: 'from Phase 3 the party cap means a player who never multiclasses gets stuck',
-    test: r => r.stuck && r.stuck.phase >= 3 },
-  { id: 'typical-gold',   profile: 'typical', enforce: true,  why: 'typical bot ends each phase with under 1,500 gold unspent (fortifications soak the rest)',
-    test: r => r.phaseEndGold.length > 0 && r.phaseEndGold.every(g => g < 1500) },
-  { id: 'skilled-stars',  profile: 'skilled', enforce: true,  why: 'skilled bot clears Phases 1-3, averaging 15+ lives left per region',
+  { id: 'typical-clears', profile: 'typical', enforce: true,  why: 'typical bot (never multiclasses) clears regions 1-8 with at most 2 retries per region',
+    test: r => r.rows.filter(w => w.n <= 8).length === 8 && r.rows.filter(w => w.n <= 8).every(w => w.retries <= 2) },
+  { id: 'needs-multiclass', profile: 'typical', enforce: true,  why: 'from region 9 the party cap means a player who never multiclasses gets stuck',
+    test: r => r.stuck && r.stuck.n >= 9 },
+  { id: 'typical-gold',   profile: 'typical', enforce: true,  why: 'typical bot takes each stronghold with under 1,500 gold unspent (fortifications soak the rest)',
+    test: r => r.strongholdGold.length > 0 && r.strongholdGold.every(g => g < 1500) },
+  { id: 'skilled-stars',  profile: 'skilled', enforce: true,  why: 'skilled bot clears 12 regions (all of Phase 1 and into Phase 2), averaging 15+ lives left per region',
     test: r => r.avgLives >= 15 && !r.stuck },
 ];
 
-async function play(name, phases, seed) {
+async function play(name, regions, seed) {
   const prof = PROFILES[name];
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 420, height: 860 } });
@@ -48,7 +48,7 @@ async function play(name, phases, seed) {
   await page.evaluate(() => { P.tutorial = 999; saveProfile(); });
   await page.click('#hPlay');
   await page.click('#card .opt[data-k="goblins"]');
-  const res = await page.evaluate(({ phases, prof, wantSrc, seed }) => {
+  const res = await page.evaluate(({ regions, prof, wantSrc, seed }) => {
     // Seed Math.random here, after the tavern's frames have drawn from it, so every run starts from the same state.
     // The whole run is one synchronous call, so no animation frame runs (or draws randomness) in the middle of it.
     let s = seed | 0; Math.random = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -94,7 +94,7 @@ async function play(name, phases, seed) {
           if (done) continue;
         }
         const cap = typeof partyCap === 'function' ? partyCap() : Infinity;   // F23, once it exists
-        if (S.towers.length < Math.min(want(G.phase, S.regionIdx), cap)) {
+        if (S.towers.length < Math.min(want((G.phase - 1) * REGIONS.length + S.regionIdx), cap)) {
           G.build = prof.species[S.towers.length % prof.species.length];
           if (S.gold >= placeCost(G.build)) { const sp = bestSpot(); if (sp && tryPlace(sp.x, sp.y)) continue; }
         }
@@ -122,17 +122,17 @@ async function play(name, phases, seed) {
     on('leak', ({ e }) => { const k = [e.role, ...(e.traits || [])].join('+'); leaks[k] = (leaks[k] || 0) + 1; });
     const leakText = () => Object.entries(leaks).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(', ');
     let waveTime = 0;
-    while (G.phase <= phases) {
+    while ((G.phase - 1) * REGIONS.length + S.regionIdx < regions) {
       handleModal();
       if (S.state === 'lost') {
         const k = regionKey(); retries[k] = (retries[k] || 0) + 1;
         if (!firstLoss) firstLoss = { phase: G.phase, region: S.regionIdx, wave: S.wave };
         lossLeaks.push(`P${G.phase} R${S.regionIdx + 1} W${S.wave}: ${leakText()}`); leaks = {};
-        if (retries[k] > 3) { stuck = { phase: G.phase, region: S.regionIdx }; break; }
+        if (retries[k] > 3) { stuck = { n: (G.phase - 1) * REGIONS.length + S.regionIdx + 1, phase: G.phase, region: S.regionIdx }; break; }
         $('bWave').click(); handleModal(); continue;
       }
       if (S.state === 'cleared' || S.state === 'world') {
-        rows.push({ phase: G.phase, region: S.regionIdx, name: S.region.name, lives: S.lives, gold: Math.floor(S.gold), heroes: S.towers.length,
+        rows.push({ n: (G.phase - 1) * REGIONS.length + S.regionIdx + 1, stronghold: !!S.region.stronghold, phase: G.phase, region: S.regionIdx, name: S.region.name, lives: S.lives, gold: Math.floor(S.gold), heroes: S.towers.length,
           levels: S.towers.map(t => t.level).join(','), sigils: G.sigils | 0, retries: retries[regionKey()] || 0,
           waveSecs: Math.round(waveTime / WAVES_PER_REGION), leaks: leakText() });
         waveTime = 0; leaks = {};
@@ -151,8 +151,8 @@ async function play(name, phases, seed) {
     return { rows, firstLoss, lossLeaks, fusions, forts, stuck,
       avgLives: lives.length ? +(lives.reduce((a, b) => a + b, 0) / lives.length).toFixed(1) : 0,
       maxRetries: Math.max(0, ...Object.values(retries)),
-      phaseEndGold: rows.filter(r => r.region === REGIONS.length - 1).map(r => r.gold) };
-  }, { phases, prof: { ...prof, want: undefined }, wantSrc: prof.want.toString(), seed });
+      strongholdGold: rows.filter(r => r.stronghold).map(r => r.gold) };
+  }, { regions, prof: { ...prof, want: undefined }, wantSrc: prof.want.toString(), seed });
   await browser.close();
   if (errors.length) throw new Error(`${name}: page errors: ${errors.join(' | ')}`);
   return res;
@@ -160,9 +160,9 @@ async function play(name, phases, seed) {
 
 (async () => {
   const args = process.argv.slice(2), json = args.includes('--json');
-  const names = args.filter(a => PROFILES[a]); const phases = +(args.find(a => /^\d+$/.test(a)) || 3);
+  const names = args.filter(a => PROFILES[a]); const regions = +(args.find(a => /^\d+$/.test(a)) || 12);
   const list = names.length ? names : Object.keys(PROFILES);
-  const runs = await Promise.all(list.flatMap(n => SEEDS.map(async seed => ({ n, seed, r: await play(n, phases, seed) }))));
+  const runs = await Promise.all(list.flatMap(n => SEEDS.map(async seed => ({ n, seed, r: await play(n, regions, seed) }))));
   if (json) { console.log(JSON.stringify(runs, null, 1)); }
   else for (const { n, seed, r } of runs) {
     console.log(`\n${n} (seed ${seed}): avg lives ${r.avgLives}, first loss ${r.firstLoss ? `P${r.firstLoss.phase} R${r.firstLoss.region + 1} W${r.firstLoss.wave}` : 'none'}, ` +
