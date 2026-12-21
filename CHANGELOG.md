@@ -120,6 +120,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 - **Tapping a hero is much easier.** The tap target was a 20-unit circle on the hero's base (about 12 px on a phone), while the figure is drawn well above it. It now covers the whole figure (24 wide, 56 up, 20 down; `HERO_HIT`), grows on small screens so it never drops under about 40 px tall, and picks the nearest figure when two overlap.
 
 ### Changed
+- Tavern pets are about 30% smaller (`PET_SPOTS` scale 1.25 / 1.2 / 1.35 -> 0.88 / 0.85 / 0.92), so they read as pets next to the party.
 - **Quest Board (pick your foe)**:
   - **You can back out.** The board has a close button, and backdrop tap or Esc works too. When you start a new campaign from the tavern, nothing resets until you pick a foe, so backing out keeps your current run. At a phase change, backing out returns you to the tavern, and Continue asks again.
   - **Difficulty per faction** (`difficulty` on each `FACTIONS` entry, labels in `DIFFICULTY`): Goblin Horde **Easier**, Restless Dead **Normal**, Dragon Cult **Harder**. These come from the lazy balance bot (2 heroes, no powers) on Phase 1 over 3 seeds. Vs. goblins it keeps 20/20 lives in Wildwood every seed and gets stuck in region 3. Vs. the dead it keeps 15-20 and also gets stuck in region 3. Vs. the Dragon Cult it keeps 10-13 and gets stuck a region earlier, in region 2.
