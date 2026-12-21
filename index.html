@@ -56,6 +56,10 @@
   .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
   #next{display:flex;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;align-items:center;gap:4px 10px;padding:3px 8px;font-size:11px;background:#1f140b;border-bottom:2px solid #1a0f07;color:#c9b48a;min-height:18px}
   #next b{color:#f1e6cf}
+  .bsub{display:block;font-size:10.5px;font-weight:normal;color:#e8d3a0;line-height:1.1;margin-top:1px}
+  .bsub .ic{width:1.15em!important;height:1.15em!important;margin:-2px 0!important}
+  /* iOS 26 Safari blurs the strip just under the status bar: keep the HUD's text below it */
+  @supports (-webkit-touch-callout:none){ #hud{padding-top:calc(4px + max(env(safe-area-inset-top),30px))} }
   #next .boss{color:#ff7b54;font-weight:bold;letter-spacing:.05em}
   #msg{text-align:center;font-size:11px;line-height:1.25;min-height:28px;color:#c9b48a;display:flex;align-items:center;justify-content:center;padding:0 6px}
   /* modals: a carved wooden frame (#frame, rivets in the corners) around a scrolling panel (#card).
@@ -222,7 +226,7 @@
   .mode b{display:block;font-size:14px;line-height:1.15}
   .mode small{display:block;font-size:11px;font-weight:normal;color:#f0d9a8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #hDock{display:flex;justify-content:space-around;gap:4px;padding-top:2px}
-  #hDock button{flex:0 0 72px;background:none;border:0;box-shadow:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:bold;color:#f0d9a8;letter-spacing:.03em}
+  #hDock button{flex:1 1 0;min-width:0;max-width:76px;background:none;border:0;box-shadow:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:bold;color:#f0d9a8;letter-spacing:.03em}
   #hDock button:active{transform:translateY(2px)}
   #hDock .ib{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid #1a0f07;
     background:radial-gradient(circle at 40% 35%,#9a6a3a,#5e3b1e 72%);box-shadow:inset 0 2px 0 rgba(255,220,160,.35),0 3px 0 #0a0603}
@@ -260,7 +264,7 @@
       <div id="hModes"><button id="hDaily" class="sign mode"><span data-ic="scroll"></span><span><b>Daily quest</b><small id="hDailySub"></small></span></button>
         <button id="hExp" class="sign mode"><span data-ic="compass"></span><span><b>Expedition</b><small id="hExpSub"></small></span></button></div>
       <nav id="hDock"><button id="hHow"><span class="ib" data-ic="mug"></span>Advice</button><button id="hCodex"><span class="ib" data-ic="book"></span>Codex</button>
-        <button id="hHall"><span class="ib" data-ic="medal"></span>Hall</button><button id="hSet" title="Settings"><span class="ib" data-ic="gear"></span>Settings</button></nav>
+        <button id="hHall"><span class="ib" data-ic="medal"></span>Hall</button><button id="hNewGame" class="hidden"><span class="ib" data-ic="flag"></span>New game</button><button id="hSet" title="Settings"><span class="ib" data-ic="gear"></span>Settings</button></nav>
     </div>
   </div>
   <div id="modal" class="hidden"><div id="frame"><div id="card"></div><button id="mX" class="hidden" aria-label="Close"></button></div></div>
@@ -337,6 +341,7 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 const rich = t => esc(t).replace(ICON_TOKEN, (m,k) => ICONS[k]?ic(k):m);
 const plain = t => String(t).replace(ICON_TOKEN, (m,k) => ICONS[k]?'':m).replace(/\s+/g,' ').trim();
 function setRich(el, t){ if(el._rich!==t){ el._rich=t; el.innerHTML=rich(t); } }
+function setRich2(el, t, sub){ const k=t+'|'+sub; if(el._rich!==k){ el._rich=k; el.innerHTML=rich(t)+(sub?`<small class="bsub">${rich(sub)}</small>`:''); } }   // a label with a small second line (costs)
 const icAt = (k,x,y,size) => `<svg x="${x-size/2}" y="${y-size/2}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#2a1608" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]||''}</svg>`;   // inside another svg
 const icImgs = {};
 function icImg(k){   // the icon as an image for canvas drawing (decoded once, async)
@@ -1174,7 +1179,9 @@ function castPower(k, x, y){
 function renderNext(){
   const q=S.nextQueue, el=$('next'), key=S.state+G.faction;
   if(el._q===q && el._s===key) return; el._q=q; el._s=key;
-  if(S.state!=='play'||!q){ el.textContent=S.state==='play'?'Final wave in progress':''; return; }
+  if(S.state!=='play'||!q){   // never leave the strip blank: say what the region is waiting on
+    el.textContent=S.state==='play'?'Final wave in progress':S.state==='cleared'?`${S.region.name} cleared · march on when ready`
+      :S.state==='world'?`Phase ${G.phase} complete · onward when ready`:S.state==='lost'?'The line broke · try again':S.state==='done'?'Quest complete':''; return; }
   const f=faction(), counts={}, tcount={}; for(const {role,traits} of q){ counts[role]=(counts[role]||0)+1; for(const k of traits) tcount[k]=(tcount[k]||0)+1; }
   let h=`<span>Next · wave ${S.wave+1}</span>`;
   for(const k of Object.keys(f.units)) if(counts[k])
@@ -1230,7 +1237,7 @@ function makeProps(i){
   }
   return out;
 }
-function msg(t){ setRich($('msg'),t); }   // t may carry {icon} tokens
+function msg(t){ const el=$('msg'); if(!el.firstElementChild) el.innerHTML='<span></span>'; setRich(el.firstElementChild,t); }   // one inline span: #msg is flex, so loose icons would split the text   // t may carry {icon} tokens
 
 // ===================== SAVE =====================
 // One run is kept in localStorage. Between waves the live state is saved; during a wave the snapshot taken
@@ -1823,7 +1830,7 @@ function paintBlocks(){   // called from terrainLayer(): scree under rockslide s
 function update(dt){
   S.time+=dt;
   if(S.shake>0) S.shake-=dt;
-  for(const k in S.cd) S.cd[k]=Math.max(0,S.cd[k]-dt);
+  if(S.waveActive) for(const k in S.cd) S.cd[k]=Math.max(0,S.cd[k]-dt);   // powers recharge only while a wave is on the field
   if(S.banner>0) S.banner-=dt;
   for(const f of S.fx){ f.t-=dt; if(f.k==='p'){ f.x+=f.vx*dt; f.y+=f.vy*dt; f.vx*=0.94; f.vy*=0.94; } if(f.k==='txt') f.y-=20*dt; }
   S.fx=S.fx.filter(f=>f.t>0);
@@ -2692,7 +2699,17 @@ function showHome(){
   const d=dailySpec(), best=P.daily.best[d.date], streak=dailyStreak();
   setRich($('hDailySub'),best?`Cleared ${starText(best)}`:streak?`Streak ${streak} · new today`:'New today');
   $('hExpSub').textContent=P.expedition.best?`Best ${P.expedition.best} waves`:'Roguelite run';
+  $('hNewGame').classList.toggle('hidden',!G.started);
   saveGame(); home.rumor=pick(TAVERN_RUMORS);
+}
+function confirmNewGame(){   // New game from the tavern dock: a confirm card, since it ends the run in progress
+  openModal(`<h2>${ic('flag')}New campaign?</h2><div class="sub">Your current run ends here.</div>
+    <div class="facts">
+      <div class="fact">${ic('heart')}<span>Lost: this run's region, gold and party.<small>${S.region.name}, wave ${S.wave}/${WAVES_PER_REGION}, Phase ${G.phase}.</small></span></div>
+      <div class="fact">${ic('medal')}<span>Kept: stars, laurels, research and the codex.<small>Your heroes join the Hall of Legends.</small></span></div>
+    </div>
+    <div class="row"><button id="hNewGo" class="pri">${ic('flag')}Start a new campaign</button></div>`,'parch',{close:true});
+  $('hNewGo').onclick=()=>{ closeModal(); newCampaign(); };
 }
 function leaveHome(){ G.home=false; $('home').classList.add('hidden'); }
 function newCampaign(){
@@ -2777,6 +2794,7 @@ function openHall(){
   openModal(h+`</div>`,'parch',{close:true});
 }
 $('hHall').onclick=openHall;
+$('hNewGame').onclick=confirmNewGame;
 $('hHow').onclick=()=>openModal(`<h2>${ic('mug')}Barkeep's Advice</h2><div class="rumor">${home.rumor||pick(TAVERN_RUMORS)}</div>
   <p>Pick a species below the map and tap anywhere off the road to post a hero. Start the wave when ready.</p>
   <p>Select a hero and <b>Train</b> it. At Lv3 it takes a class; at Lv5 and Lv6 it learns an ability (${ic('star')} on the button).</p>
@@ -3208,7 +3226,6 @@ function openSheet(t, focus){
 
 function openSettings(){
   const chips=(key,opts)=>`<div class="sw" data-set="${key}">${opts.map(([v,l])=>`<button data-v="${v}" class="${String(settings[key])===String(v)?'sel':''}">${l}</button>`).join('')}</div>`;
-  const canNew=G.home && G.started;
   openModal(`<h2>${ic('gear')}Settings</h2><div class="sub">Saved on this device.</div>
     <div class="set"><span>Sound</span>${chips('muted',[[false,ic('sound')+'On'],[true,ic('mute')+'Off']])}</div>
     <div class="set"><span>Volume</span><input id="setVol" type="range" min="0" max="1" step="0.05" value="${settings.volume}"></div>
@@ -3218,11 +3235,7 @@ function openSettings(){
     <div class="set"><span>Speed<small>Also on the Speed button.</small></span>${chips('speed',[[1,'1x'],[2,'2x'],[3,'3x']])}</div>
     <div class="set"><span>Play stats<small>${(()=>{ const v=Object.values(P.stats.regions); return v.length?`${v.reduce((a,r)=>a+r.tries,0)} region attempts, ${v.reduce((a,r)=>a+r.clears,0)} cleared. Kept on this device only.`:'Nothing recorded yet. Kept on this device only.'; })()}</small></span><button id="setStats">${ic('chart')}Export</button></div>
     <div class="sub" style="margin-top:10px">Keys: 1-4 pick a hero card · F forts · Space starts or calls the wave · Esc cancels · M mutes</div>
-    ${canNew?`<div class="danger"><div class="set"><span>Campaign<small>Ends this run. Your heroes go to the Hall of Legends; stars, research and the codex stay.</small></span></div>
-      <button id="hNew">${ic('flag')}New campaign</button></div>`:''}
     <div class="row"><button id="setClose" class="pri">Done</button></div>`,'parch',{close:true});
-  if(canNew) $('hNew').onclick=()=>{ const b=$('hNew');   // two taps so a stray tap can't throw away a run
-    if(b.dataset.armed){ closeModal(); newCampaign(); } else { b.dataset.armed='1'; b.textContent='Abandon this run? Tap again'; } };
   $('card').querySelector('[data-set="speed"]').querySelectorAll('button').forEach(b=>b.classList.toggle('sel',+b.dataset.v===G.speed));
   $('card').querySelectorAll('.sw[data-set]').forEach(row=>row.querySelectorAll('button').forEach(b=>b.onclick=()=>{
     const k=row.dataset.set, v=b.dataset.v, val=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;
@@ -3378,7 +3391,7 @@ function updateUI(){
   const atCap=t&&t.level>=levelCap(t);
   bu.disabled=!t||(atCap&&!canAscend(t));
   const un=t&&UNLOCKS[t.level+1];
-  setRich(bu,!t?'Train':atCap?(canAscend(t)?'{sigil}Ascend':'Max level'):`Train ${upCost(t)}{coin}${un?'{star}':''}`);
+  setRich2(bu,!t?'Train':atCap?(canAscend(t)?'{sigil}Ascend':'Max level'):'Train',t&&!atCap?`${upCost(t)}{coin}${un?'{star}':''}`:'');
   bf.disabled=!t||(!S.fuseMode&&t.cls.length>=Object.keys(CLASSES).length);
   setRich(bf,S.fuseMode?(S.fuseTarget?`Confirm ${fuseCost()}{coin}`:'Cancel'):`Multiclass`);
   $('bSheet').disabled=!t;
@@ -3386,7 +3399,7 @@ function updateUI(){
   $('bAim').disabled=!t; setRich($('bAim'),`{target}${t?(TARGETING[t.target]||TARGETING.first).name:'Target'}`);
   $('bMove').disabled=!t||S.waveActive; $('bMove').textContent=S.moveMode?'Cancel move':'Move';
   if(S.sellArm && S.sellArm!==t) S.sellArm=null;
-  bs.disabled=!t; setRich(bs,!t?'Dismiss':S.sellArm===t?`Confirm +${sellVal(t)}{coin}`:`Dismiss +${sellVal(t)}{coin}`);
+  bs.disabled=!t; setRich2(bs,!t?'Dismiss':S.sellArm===t?'Confirm':'Dismiss',t?`+${sellVal(t)}{coin}`:'');
   bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly();
   const h=canHeroic(); $('bHeroic').classList.toggle('hidden',!h); $('bAim').classList.toggle('hidden',h||!t); $('bMove').classList.toggle('hidden',h||!t);
   $('build').classList.toggle('hidden',!!t||!!G.fortRow); $('forts').classList.toggle('hidden',!!t||!G.fortRow); $('heroRow').classList.toggle('hidden',!t||!!S.more); $('heroMore').classList.toggle('hidden',!t||!S.more);

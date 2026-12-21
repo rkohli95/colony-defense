@@ -9,7 +9,7 @@ const { open, newRun, check } = require('./lib');
     const fit = await page.evaluate(() => [...document.querySelectorAll('#homeUi button, #homeUi b, #homeUi small')]
       .filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map(e => e.id || e.textContent));
     check(fit.length === 0, 'home labels fit at 360 px: ' + fit.join(', '));
-    const tall = await page.evaluate(() => [...document.querySelectorAll('#homeUi button')].every(b => b.getBoundingClientRect().height >= 44));
+    const tall = await page.evaluate(() => [...document.querySelectorAll('#homeUi button')].filter(b => b.offsetParent).every(b => b.getBoundingClientRect().height >= 44));
     check(tall, 'home touch targets are at least 44 px tall');
     check(await page.evaluate(() => !!$('hPlay').querySelector('svg') && !/[\u{1F300}-\u{1FAFF}]/u.test($('homeUi').textContent)), 'home uses the icon set, no emoji');
 
@@ -25,7 +25,7 @@ const { open, newRun, check } = require('./lib');
     check(await page.evaluate(() => $('modal').classList.contains('hidden')), 'Esc closes it');
 
     await page.click('#hSet');
-    check(await page.evaluate(() => !$('hNew')), 'no New campaign before a run starts');
+    check(await page.evaluate(() => $('hNewGame').offsetParent === null), 'no New game button before a run starts');
     await page.evaluate(() => closeModal());
     await newRun(page);
     await page.evaluate(() => { chooseFaction(() => {}); });
@@ -34,10 +34,10 @@ const { open, newRun, check } = require('./lib');
     check(await page.evaluate(() => !$('modal').classList.contains('hidden')), 'and the backdrop does not dismiss it');
     await page.evaluate(() => { closeModal(); showHome(); });
     check(await page.evaluate(() => $('hPlay').textContent.includes('Continue')), 'a run in progress shows Continue');
-    await page.click('#hSet');
-    await page.click('#hNew');
-    check(await page.evaluate(() => G.started && /Tap again/.test($('hNew').textContent)), 'first New campaign tap only arms');
-    await page.click('#hNew');
+    check(await page.evaluate(() => $('hNewGame').offsetParent !== null), 'New game sits in the tavern dock during a run');
+    await page.click('#hNewGame');
+    check(await page.evaluate(() => G.started && /New campaign\?/.test($('card').textContent)), 'New game asks to confirm first');
+    await page.click('#hNewGo');
     check(await page.evaluate(() => !G.started && /Quest Board/.test($('card').textContent)), 'second tap starts a new campaign');
     // no emoji anywhere: HUD, bars, map messages, the sheet, settings, the world map
     await page.click('#card .opt[data-k="goblins"]');
@@ -54,6 +54,14 @@ const { open, newRun, check } = require('./lib');
     check(await page.evaluate(() => { closeModal(); leaveHome(); S.selected = null; S.waveActive = false; S.state = 'play'; S.paused = false; updateUI(); const r = $('bWave').getBoundingClientRect();
       return $('bWave').classList.contains('go') && [...$('bWave').parentElement.children].every(b => b === $('bWave') || b.offsetParent === null || b.getBoundingClientRect().width < r.width); }),
       'Start wave is the widest button in its row and glows while waiting');
+    // playtest fixes: power timers wait for a wave, the message line keeps icons inline, hero buttons don't truncate
+    check(await page.evaluate(() => { S.waveActive = false; S.cd.flameStrike = 10; for (let i = 0; i < 120; i++) update(1 / 60); return S.cd.flameStrike === 10; }), 'power cooldowns pause between waves');
+    check(await page.evaluate(() => { msg('Tap the map to post an Elf ({close} or Esc cancels). Keen sight.'); return $('msg').children.length === 1; }), 'an icon in the message line stays inline');
+    await page.setViewportSize({ width: 360, height: 700 });
+    const cut = await page.evaluate(() => { settings.bigText = true; applySettings(); S.gold = 999; S.selected = S.towers[0] || (G.build = 'elf', tryPlace(240, 180), S.towers[0]); S.selected = S.towers[0];
+      updateUI(); const ids = ['bUp', 'bFuse', 'bSheet', 'bWave', 'bSpeed']; $('heroMore').classList.remove('hidden'); updateUI(); ids.push('bMove', 'bAim', 'bSell');
+      return ids.filter(id => { const b = $(id); return b.offsetParent && b.scrollWidth > b.clientWidth + 1; }); });
+    check(cut.length === 0, 'hero bar labels fit at 360 px with large text: ' + cut.join(', '));
     if (errors.length) throw new Error(errors.join(' | '));
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
