@@ -144,7 +144,7 @@
       <div id="hRumor"></div>
       <button id="hPlay" class="sign big">Take a quest ▶</button>
       <div id="hSub"></div>
-      <div id="homeRow2" class="homeRow"><button id="hDaily" class="sign">📜 Daily quest</button></div>
+      <div id="homeRow2" class="homeRow"><button id="hDaily" class="sign">📜 Daily quest</button><button id="hExp" class="sign">🧭 Expedition</button></div>
       <div id="homeRow"><button id="hHow" class="sign">Barkeep's advice</button><button id="hCodex" class="sign">📖 Codex</button><button id="hHall" class="sign">🏅 Hall</button><button id="hSet" class="sign" style="flex:none;width:auto;padding:11px 12px" title="Settings">⚙</button><button id="hNew" class="sign hidden">New campaign</button></div>
     </div>
   </div>
@@ -210,6 +210,29 @@ const DAILY = {
     silent:  { name:'Dead magic',     blurb:'Warden powers are sealed.', noPowers:true },
     fragile: { name:'Thin line',      blurb:'Only 10 lives.', lives:10 },
   },
+};
+
+// Expedition (F15): a roguelite side mode. A fresh party marches through every region in a shuffled order
+// (EXPEDITION.legs), waves on one flat curve (leg x 8 + wave), with gold carried leg to leg. After every cleared wave
+// you draft 1 of 3 BOONS. Losing ends the run; the best number of waves cleared is kept in P.expedition. No effect on
+// the campaign.
+const EXPEDITION = { gold:250, legGold:100, legs:4, offer:3, legHp:2.2 };   // legHp: enemy HP x per leg on top of the curve (leg 4 = x10.6), since boons stack every wave
+// Boons: mul / add on towerStats() fields (same vocabulary as ABILITIES), for every hero or only those with a class
+// (cls) or species (sp). gold and lives pay out once. max = how many times one boon can be drafted.
+const BOONS = {
+  whetstone: { icon:'🗡', name:'Whetstones',       blurb:'All heroes deal +15% damage.',        mul:{dmg:1.15}, max:3 },
+  drills:    { icon:'🥁', name:'War Drums',        blurb:'All heroes attack 10% faster.',       mul:{rate:0.9}, max:3 },
+  spyglass:  { icon:'🔭', name:'Spyglasses',       blurb:'All heroes get +10% range.',          mul:{range:1.1}, max:2 },
+  charm:     { icon:'🍀', name:'Lucky Charms',     blurb:'All heroes get +8% crit chance.',      add:{crit:0.08}, max:3 },
+  powder:    { icon:'💥', name:'Blasting Powder',  blurb:'Wizard splash +30%.',                  mul:{splash:1.3}, cls:'wizard', max:2 },
+  rime:      { icon:'🧊', name:'Rime Totems',      blurb:'Druid slows are 20% stronger.',        mul:{slow:0.8}, cls:'druid', max:2 },
+  arc:       { icon:'🌩', name:'Lodestones',       blurb:'Sorcerer lightning jumps to 1 more foe.', add:{chain:1}, cls:'sorcerer', max:2 },
+  hymn:      { icon:'🎶', name:'Battle Hymns',     blurb:'Cleric auras +10% damage, +20% radius.', add:{auraDmg:0.1}, mul:{auraR:1.2}, cls:'cleric', max:2 },
+  oath:      { icon:'🛡', name:'Sworn Blades',     blurb:'Fighters deal +30% damage.',           mul:{dmg:1.3}, cls:'fighter', max:2 },
+  stonecut:  { icon:'⛏', name:'Stonecutters',     blurb:'Dwarves ignore 4 more armor.',         add:{pierce:4}, sp:'dwarf', max:2 },
+  fletch:    { icon:'🏹', name:'Elven Fletching',  blurb:'Elves deal +25% damage.',              mul:{dmg:1.25}, sp:'elf', max:2 },
+  plunder:   { icon:'💰', name:'Plunder',          blurb:'+120 gold now.',                       gold:120, max:9 },
+  rally:     { icon:'❤', name:'Rally the Line',   blurb:'+5 lives now.',                        lives:5, max:9 },
 };
 
 // Region ratings. Clearing a region scores stars by lives left (of 20); best per region per phase is kept forever.
@@ -482,6 +505,11 @@ const tColor = t => t.cls.length ? CLASSES[t.cls[0]].color : SPECIES[t.sp].color
 // Species sets base stats. Each class contributes its own DPS (species base x class muls);
 // multiclass heroes average fire rate, sum class DPS, gain a synergy bonus, and keep every effect.
 // Abilities then modify the result. Cleric auras from other heroes apply last.
+// One modifier vocabulary for abilities and boons: add adds (from 0), mul multiplies an existing stat.
+function applyMods(st, m){
+  for(const [s,v] of Object.entries(m.add||{})) st[s]=(st[s]||0)+v;
+  for(const [s,v] of Object.entries(m.mul||{})) if(st[s]) st[s]*=v;
+}
 function towerStats(t, noAura){
   const sp=SPECIES[t.sp], cls=t.cls.map(k=>CLASSES[k]), list=cls.length?cls:[{}];
   const multi=cls.length>1, lvl=1+0.3*(t.level-1);
@@ -497,9 +525,10 @@ function towerStats(t, noAura){
     if(c.chain)  st.chain=c.chain+(multi?1:0);
     if(c.aura){  st.auraR=c.aura.r; st.auraDmg=c.aura.dmg; }
   }
-  for(const k of t.abil){ const a=ABILITIES[k];
-    for(const [s,v] of Object.entries(a.add||{})) st[s]=(st[s]||0)+v;
-    for(const [s,v] of Object.entries(a.mul||{})) if(st[s]) st[s]*=v; }
+  for(const k of t.abil) applyMods(st,ABILITIES[k]);
+  for(const [k,n] of Object.entries(G.side?.boons||{})){ const b=BOONS[k];   // expedition boons
+    if((b.cls && !t.cls.includes(b.cls)) || (b.sp && b.sp!==t.sp)) continue;
+    for(let i=0;i<n;i++) applyMods(st,b); }
   if(st.splash) st.splash*=S.region.splashMult;
   if(!noAura){
     let best=0;
@@ -933,12 +962,13 @@ function loadSave(){   // true if a saved run was restored
 // ===================== PROFILE (forever) =====================
 // Kept apart from the run save: survives New campaign. Stars and laurels by "phase:region".
 const PROFILE_KEY = 'wardens-watch:profile';
-const P = (()=>{ const d={v:1, stars:{}, laurels:{}, seen:{}, codex:{}, tutorial:0, roster:{}, research:{}, seals:{}, daily:{best:{}, streak:0, bestStreak:0, last:null}};
+const P = (()=>{ const d={v:1, stars:{}, laurels:{}, seen:{}, codex:{}, tutorial:0, roster:{}, research:{}, seals:{}, daily:{best:{}, streak:0, bestStreak:0, last:null}, expedition:{best:0, runs:0, wins:0}};
   try{ const o=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');
     if(o && o.v===1) return {...d, stars:{...(o.stars||{})}, laurels:{...(o.laurels||{})}, seen:{...(o.seen||{})}, codex:{...(o.codex||{})},
       roster:o.roster&&typeof o.roster==='object'?{...o.roster}:{},
       research:Object.fromEntries(Object.entries(o.research||{}).filter(([k,v])=>RESEARCH[k]&&Number.isInteger(v)&&v>0)
         .map(([k,v])=>[k,Math.min(v,RESEARCH[k].cost.length)])), seals:{...(o.seals||{})},
+      expedition:{best:o.expedition?.best|0, runs:o.expedition?.runs|0, wins:o.expedition?.wins|0},
       daily:{best:{...(o.daily?.best||{})}, streak:o.daily?.streak|0, bestStreak:o.daily?.bestStreak|0, last:typeof o.daily?.last==='string'?o.daily.last:null}, tutorial:Number.isInteger(o.tutorial)?o.tutorial:999}; }catch(e){}   // profiles from before the tutorial = returning players
   return d; })();
 const saveProfile = () => { try{ localStorage.setItem(PROFILE_KEY, JSON.stringify(P)); }catch(e){} };
@@ -1004,7 +1034,65 @@ function sideSetup(regionIdx, o){   // fresh region for a side mode; o = {gold, 
 }
 const SIDE = {
   daily: { start:()=>startDaily(), retry:()=>startDaily(), clear:()=>dailyCleared() },
+  expedition: { start:()=>startExpedition(), retry:()=>startExpedition(), clear:()=>expeditionLegCleared(),
+    waveClear:n=>expeditionWaveClear(n), lost:()=>expeditionLost() },
 };
+
+// Expedition
+function openExpedition(){
+  const E=P.expedition;
+  openModal(`<h2>🧭 Expedition</h2><div class="sub">A roguelite march, apart from your campaign</div>
+    <p>A fresh party with ${EXPEDITION.gold}🪙 marches through all ${EXPEDITION.legs} regions in a random order against a random foe. Enemies grow tougher with every wave.</p>
+    <p>After each wave you clear, <b>draft 1 of ${EXPEDITION.offer} boons</b> that power up your party for the rest of the run. Fall once and the expedition ends.</p>
+    <p>Best: <b>${E.best} waves</b> · Runs: ${E.runs} · Completed: ${E.wins}</p>
+    <div class="row"><button id="xGo" class="sel">Set out ▶</button><button id="xBack">Not now</button></div>`,'parch');
+  $('xGo').onclick=()=>{ closeModal(); startExpedition(); };
+  $('xBack').onclick=closeModal;
+}
+function startExpedition(){
+  const order=shuffle(REGIONS.map((r,i)=>i)).slice(0,EXPEDITION.legs);
+  enterSide('expedition',{order, leg:0, boons:{}, waves:0, picks:0, lives:null, done:false});   // a retry resets the run in place
+  G.faction=pick(Object.keys(FACTIONS)); P.expedition.runs++; saveProfile();
+  expeditionLeg({gold:EXPEDITION.gold, towers:[]});
+}
+function expeditionLeg(carry){
+  const X=G.side;
+  sideSetup(X.order[X.leg],{ gold:carry.gold, lives:X.lives||20, waveOffset:X.leg*WAVES_PER_REGION, hpMul:Math.pow(EXPEDITION.legHp,X.leg) });
+  S.startLives=20;
+  for(const t of carry.towers){ t.cd=0; t.shot=0; t.surgeT=0; [t.x,t.y]=freeSpot(t.x,t.y); S.towers.push(t); }
+  msg(`🧭 Leg ${X.leg+1}/${X.order.length}: ${S.region.name} vs. ${faction().name}.${S.region.hazard?' ⚠ '+S.region.hazard:''}`);
+}
+function expeditionWaveClear(n){ const X=G.side; X.waves+=n; X.picks+=n;
+  P.expedition.best=Math.max(P.expedition.best,X.waves); saveProfile();
+  if(S.state==='done') msg(X.done?`🧭 Expedition complete! ${X.waves} waves cleared.`:`🧭 Leg ${X.leg+1} done. March on when ready.`);
+  offerBoon(); }
+function offerBoon(){
+  const X=G.side; if(!X || X.picks<=0 || S.state==='lost') return;
+  const ok=Object.keys(BOONS).filter(k=>(X.boons[k]||0)<BOONS[k].max), opts=shuffle(ok).slice(0,EXPEDITION.offer);
+  let h=`<h2>Draft a boon</h2><div class="sub">${X.waves} wave${X.waves===1?'':'s'} cleared · ${X.picks>1?`${X.picks} picks waiting`:'pick one'}</div>`;
+  for(const k of opts){ const b=BOONS[k], n=X.boons[k]||0;
+    h+=`<button class="opt" data-k="${k}"><b>${b.icon} ${b.name}${n?` (${n+1})`:''}</b><small>${b.blurb}</small></button>`; }
+  openModal(h,'parch');
+  $('card').querySelectorAll('.opt').forEach(btn=>btn.onclick=()=>{ const k=btn.dataset.k, b=BOONS[k];
+    X.boons[k]=(X.boons[k]||0)+1; X.picks--;
+    if(b.gold) S.gold+=b.gold; if(b.lives) S.lives+=b.lives;
+    closeModal(); emit('boon',{k}); msg(`${b.icon} ${b.name}: ${b.blurb}`);
+    if(X.picks>0) offerBoon(); else pendingPick(); });
+}
+function expeditionLegCleared(){
+  const X=G.side, last=X.leg>=X.order.length-1;   // the wave-clear hook right after counts the wave and offers its boon
+  if(last){ P.expedition.wins++; saveProfile(); }
+  X.lives=S.lives; X.done=last;
+  S.result={stars:0, t:0, shown:0, expedition:true, last};
+}
+function expeditionNext(){
+  const X=G.side; X.leg++; X.lives=S.lives; S.result=null;
+  expeditionLeg({gold:S.gold+EXPEDITION.legGold, towers:S.towers});
+}
+function expeditionLost(){
+  P.expedition.best=Math.max(P.expedition.best,G.side.waves); saveProfile();
+  msg(`🧭 The expedition ends after ${G.side.waves} waves (best ${P.expedition.best}). Try again?`);
+}
 
 // Daily quest. Dates are the player's local calendar day; the seed hashes the date string.
 const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
@@ -1172,6 +1260,7 @@ on('bossPhase', d=>{ sfx('boss'); shake('boss');
   S.fx.push({k:'txt',x:d.e.x,y:d.e.y-d.e.r*2.6,s:`"${d.ph.say}"`,c:'#ff9a6a',t:BOSS_WARN+0.6,m:BOSS_WARN+0.6});
   msg(`${faction().units.boss.name}: "${d.ph.say}"`); });
 on('bossAct', ()=>sfx('flameStrike'));
+on('boon', ()=>sfx('laurel'));
 on('rockslide', d=>{ sfx('flameStrike'); shake('power'); if(d.hit.length) msg(`Rockslide! ${d.hit.map(t=>t.look.name).join(', ')} stunned.`); });
 on('power', d=>{ sfx(d.k); if(d.k==='flameStrike') shake('power'); });
 for(const k of ['place','level','fuse','clear','regionClear','lost','laurel']) on(k, ()=>sfx(k));
@@ -1288,10 +1377,12 @@ function update(dt){
   }
   S.enemies=S.enemies.filter(e=>!e.dead);
 
-  if(S.lives<=0){ S.state='lost'; S.waveActive=false; msg('The line has fallen! Tap Retry region.'); emit('lost'); saveGame(); }
+  if(S.lives<=0){ S.state='lost'; S.waveActive=false; msg('The line has fallen! Tap Retry region.'); emit('lost'); saveGame();
+    if(G.side && SIDE[G.side.mode].lost) SIDE[G.side.mode].lost(); }
   else if(S.waveActive && !S.queue.length && !S.enemies.length){
     S.waveActive=false;
     let bonus=0; for(let n=(S.clearedThrough||0)+1;n<=S.wave;n++) bonus+=20+5*n;   // one clear bonus per wave, called early or not
+    const nCleared=S.wave-(S.clearedThrough||0);
     S.clearedThrough=S.wave; S.gold+=bonus; emit(S.wave>=WAVES_PER_REGION?'regionClear':'clear');
     if(S.wave>=WAVES_PER_REGION){
       S.state=G.side?'done':S.regionIdx<REGIONS.length-1?'cleared':'world';
@@ -1299,6 +1390,7 @@ function update(dt){
       if(!G.side) msg(S.heroic?'Heroic victory! You earned a laurel.'
         : S.state==='world'?`The world is safe... for now. Phase ${G.phase+1} awaits.`:`${S.region.name} is safe! March to the next region.`);
     } else msg(`Wave cleared  +${bonus}🪙`);
+    if(G.side && SIDE[G.side.mode].waveClear) SIDE[G.side.mode].waveClear(nCleared);
     saveGame();
   }
 }
@@ -1649,8 +1741,11 @@ function drawResult(Rs){   // star rating card after a region clear
   ctx.globalAlpha=a; ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.fillRect(0,0,W,H);
   ctx.beginPath(); ctx.roundRect(W/2-150,y-58,300,Rs.seal?172:150,14); inked('#f0dcae',3);
   ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
-  ctx.font='900 22px Georgia'; ctx.fillStyle='#5a2e12'; ctx.fillText(Rs.heroic?'Heroic victory!':Rs.daily?'Daily quest cleared!':`${S.region.name} cleared!`,W/2,y-32);
-  if(Rs.heroic){ ctx.font='44px sans-serif'; ctx.fillText('🏅',W/2,y+14); ctx.font='bold 13px Georgia'; ctx.fillStyle='#6b4a2e'; ctx.fillText('Laurel earned for this region',W/2,y+58); }
+  ctx.font='900 22px Georgia'; ctx.fillStyle='#5a2e12'; ctx.fillText(Rs.heroic?'Heroic victory!':Rs.daily?'Daily quest cleared!':Rs.expedition?(Rs.last?'Expedition complete!':`Leg ${G.side.leg+1} cleared!`):`${S.region.name} cleared!`,W/2,y-32);
+  if(Rs.expedition){ ctx.font='44px sans-serif'; ctx.fillText('🧭',W/2,y+12); ctx.font='bold 13px Georgia'; ctx.fillStyle='#6b4a2e';
+    ctx.fillText(`${G.side.waves} waves · ${Object.values(G.side.boons).reduce((a,b)=>a+b,0)} boons · ${Math.max(0,S.lives)} lives`,W/2,y+52);
+    ctx.fillText(Rs.last?`Best ever: ${P.expedition.best} waves`:`Next: ${REGIONS[G.side.order[G.side.leg+1]].name} (+${EXPEDITION.legGold}🪙)`,W/2,y+74); }
+  else if(Rs.heroic){ ctx.font='44px sans-serif'; ctx.fillText('🏅',W/2,y+14); ctx.font='bold 13px Georgia'; ctx.fillStyle='#6b4a2e'; ctx.fillText('Laurel earned for this region',W/2,y+58); }
   else {
     for(let i=0;i<3;i++){ const on=i<Rs.shown, pop=on?Math.max(0,1-(Rs.t-0.35*(i+1)-0.3)*4):0;
       const sx=W/2+(i-1)*58, sy=y+12-(i===1?8:0), r=22*(1+pop*0.5);
@@ -2504,6 +2599,7 @@ function openSettings(){
 }
 $('hSet').onclick=openSettings;
 $('hDaily').onclick=openDaily;
+$('hExp').onclick=openExpedition;
 
 // ===================== UI =====================
 const buildBtns={};
@@ -2540,7 +2636,7 @@ $('bSell').onclick=()=>{ const t=S.selected; if(!t) return;
   S.towers=S.towers.filter(x=>x!==t); S.selected=null; S.fuseMode=false; S.fuseTarget=null; };
 $('bHeroic').onclick=()=>{ if(canHeroic()) startHeroic(); };
 $('bWave').onclick=()=>{
-  if(G.side && S.state==='done') leaveSide();
+  if(G.side && S.state==='done') G.side.mode==='expedition' && !G.side.done ? expeditionNext() : leaveSide();
   else if(G.side && S.state==='lost') SIDE[G.side.mode].retry();
   else if(S.state==='lost' && S.heroic) endHeroic();
   else if(S.state==='lost') loadRegion(S.regionIdx,S.start);
@@ -2601,7 +2697,7 @@ window.addEventListener('keydown',ev=>{
 });
 
 function updateUI(){
-  $('region').textContent=G.side?`${G.side.mode==='daily'?'📜 Daily':'🧭 Expedition'} · ${S.region.name}`:`${S.region.name} ${S.regionIdx+1}/${REGIONS.length}${G.phase>1?' · P'+G.phase:''}`;
+  $('region').textContent=G.side?(G.side.mode==='daily'?`📜 Daily · ${S.region.name}`:`🧭 Leg ${G.side.leg+1}/${G.side.order.length} · ${S.region.name.split(' ')[0]}`):`${S.region.name} ${S.regionIdx+1}/${REGIONS.length}${G.phase>1?' · P'+G.phase:''}`;
   $('wave').textContent=`Wave ${S.wave}/${WAVES_PER_REGION}`;
   $('lives').textContent=Math.max(0,S.lives);
   $('gold').textContent=Math.floor(S.gold);
@@ -2627,7 +2723,7 @@ function updateUI(){
   bs.disabled=!t; bs.textContent=!t?'Dismiss':S.sellArm===t?`Confirm +${sellVal(t)}🪙`:`Dismiss +${sellVal(t)}🪙`;
   bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly();
   const h=canHeroic(); $('bHeroic').classList.toggle('hidden',!h); $('bAim').classList.toggle('hidden',h); $('bMove').classList.toggle('hidden',h);
-  bw.textContent= S.state==='done'?'🍺 Back to the tavern' : S.state==='lost'?(G.side?'Try again':S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'?'🗺 March on ▶'
+  bw.textContent= S.state==='done'?(G.side?.mode==='expedition'&&!G.side.done?'🧭 March on ▶':'🍺 Back to the tavern') : S.state==='lost'?(G.side?'Try again':S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'?'🗺 March on ▶'
     : S.state==='world'?`🗺 Onward to Phase ${G.phase+1} ▶` : S.waveActive?(canCallEarly()?`Call early +${earlyBonus()}🪙`:'Wave in progress') : `Start wave ${S.wave+1}`;
   $('bSpeed').textContent=`Speed ${G.speed}x`;
   $('bMute').textContent=settings.muted?'⚙🔇':'⚙';
