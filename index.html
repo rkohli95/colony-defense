@@ -421,6 +421,7 @@ function spawn(role){
 const rollNext = () => S.wave<WAVES_PER_REGION ? makeWave(S.wave+1) : null;
 function startWave(){
   if(S.waveActive||S.state!=='play') return;
+  S.checkpoint=JSON.stringify(serialize());   // what a resume restarts from if the game closes mid-wave
   S.wave++; S.queue=S.nextQueue; S.nextQueue=rollNext(); S.waveActive=true; S.spawnT=0;
   msg(`Wave ${S.wave}: the ${faction().name} advances`);
 }
@@ -440,7 +441,7 @@ function renderNext(){
 }
 
 // ===================== STATE =====================
-const G = { phase:1, faction:'goblins', speed:1, build:'human', started:false, home:false };   // persists across regions
+const G = { phase:1, faction:'goblins', speed:1, build:'human', started:false, home:false, needFaction:false, saveNote:'' };   // persists across regions
 let S = {};
 // carry = {gold, towers} from the previous region (or the retry snapshot). Heroes keep their spot
 // if it's legal on the new map, otherwise they're nudged to the nearest legal spot; Move repositions them.
@@ -457,6 +458,7 @@ function loadRegion(i, carry){
   S.start={ gold:S.gold, towers:structuredClone(S.towers) };   // what Retry restores
   S.nextQueue=rollNext();
   msg(`${r.name}: ${r.desc}${S.towers.length?` Your ${S.towers.length} hero${S.towers.length>1?"es march":" marches"} with you.`:''}`);
+  saveGame();
 }
 const canStand = (x,y,self) => x>=16 && x<=W-16 && y>=16 && y<=H-16 && !onPath(x,y,30)
   && !S.towers.some(t=>t!==self && dist(x,y,t.x,t.y)<32);
@@ -479,6 +481,86 @@ function makeProps(i){
   return out;
 }
 function msg(t){ $('msg').textContent=t; }
+
+// ===================== SAVE =====================
+// One run is kept in localStorage. Between waves the live state is saved; during a wave the snapshot taken
+// when it started is saved instead, so resuming restarts that wave. Enemies and effects are never saved.
+// To change the format: bump SAVE_VERSION and add MIGRATIONS[old] = data => data in the new shape.
+const SAVE_KEY = 'wardens-watch:save:v1', SAVE_VERSION = 1;
+const MIGRATIONS = {};
+const STATES = ['play','lost','cleared','world'];
+const towerData = t => ({ x:t.x, y:t.y, sp:t.sp, cls:[...t.cls], abil:[...t.abil], level:t.level,
+  baseCost:t.baseCost, spent:t.spent, look:{...t.look} });
+function serialize(){
+  return { v:SAVE_VERSION, savedAt:Date.now(),
+    G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction },
+    S:{ regionIdx:S.regionIdx, wave:S.wave, lives:S.lives, gold:Math.floor(S.gold), state:S.state,
+        towers:S.towers.map(towerData),
+        start:{ gold:Math.floor(S.start.gold), towers:S.start.towers.map(towerData) } } };   // what Retry restores
+}
+function saveGame(){
+  if(!G.started) return;
+  try{ localStorage.setItem(SAVE_KEY, S.waveActive && S.checkpoint ? S.checkpoint : JSON.stringify(serialize())); }
+  catch(e){ /* storage full or blocked (private mode): play on without saving */ }
+}
+function clearSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
+const num = (v, lo, hi, d) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
+function hydrate(d){
+  if(!d || typeof d!=='object' || !Number.isInteger(d.v)) throw new Error('not a save');
+  while(d.v<SAVE_VERSION){ const m=MIGRATIONS[d.v]; if(!m) throw new Error(`no migration from v${d.v}`); d=m(d); }
+  if(d.v!==SAVE_VERSION) throw new Error(`save is v${d.v}, game reads v${SAVE_VERSION}`);
+  const g=d.G||{}, s=d.S||{};
+  G.phase=num(g.phase,1,999,1)|0;
+  G.faction=FACTIONS[g.faction]?g.faction:'goblins';
+  G.speed=[1,2,3].includes(g.speed)?g.speed:1;
+  G.build=SPECIES[g.build]?g.build:'human';
+  G.needFaction=!!g.needFaction;
+  loadRegion(num(s.regionIdx,0,REGIONS.length-1,0)|0);   // G.started is still false here, so this doesn't save
+  S.wave=num(s.wave,0,WAVES_PER_REGION,0)|0;
+  S.lives=num(s.lives,0,999,20);
+  S.gold=num(s.gold,0,1e9,S.gold);
+  S.state=STATES.includes(s.state)?s.state:'play';
+  const heroes = list => (Array.isArray(list)?list:[]).filter(t=>t && SPECIES[t.sp]).map(t=>({
+    x:num(t.x,16,W-16,W/2), y:num(t.y,16,H-16,H/2), sp:t.sp,
+    cls:(Array.isArray(t.cls)?t.cls:[]).filter(k=>CLASSES[k]),
+    abil:(Array.isArray(t.abil)?t.abil:[]).filter(k=>ABILITIES[k]),
+    level:num(t.level,1,MAX_LEVEL,1)|0, baseCost:num(t.baseCost,1,1e6,SPECIES[t.sp].cost),
+    spent:num(t.spent,0,1e9,SPECIES[t.sp].cost), cd:0, shot:0,
+    look:{...newLook(t.sp), ...(t.look&&typeof t.look==='object'?t.look:{})} }));
+  S.towers=heroes(s.towers);
+  // Retry snapshot (heroes and gold on entering the region). Saves from before carry-over lack it: use the current state.
+  const st=s.start&&typeof s.start==='object'?s.start:null;
+  S.start=st?{ gold:num(st.gold,0,1e9,S.gold), towers:heroes(st.towers) }:{ gold:S.gold, towers:structuredClone(S.towers) };
+  S.nextQueue=rollNext();
+  msg(`Welcome back. ${S.region.name}, wave ${S.wave}/${WAVES_PER_REGION}.`);
+  G.started=true;
+}
+function loadSave(){   // true if a saved run was restored
+  let raw=null;
+  try{ raw=localStorage.getItem(SAVE_KEY); }catch(e){ return false; }
+  if(!raw) return false;
+  try{ hydrate(JSON.parse(raw)); return true; }
+  catch(e){
+    console.warn('Save ignored:', e);
+    G.started=false; G.phase=1; G.faction='goblins'; G.needFaction=false;
+    G.saveNote="Your saved run couldn't be read, so a new one will start.";
+    loadRegion(0); return false;
+  }
+}
+// Picks that were open when the game was closed: class at Lv3, abilities at their unlock levels.
+const abilityUnlocks = lv => Object.entries(UNLOCKS).filter(([l,u])=>u==='ability' && +l<=lv).length;
+function pendingPick(){
+  if(S.state!=='play' && S.state!=='cleared' && S.state!=='world') return;
+  for(const t of S.towers){
+    if(t.level>=3 && !t.cls.length) return chooseClass(t);
+    const pool=Object.keys(ABILITIES).filter(k=>!t.abil.includes(k) && (!ABILITIES[k].cls || t.cls.includes(ABILITIES[k].cls)));
+    if(t.abil.length<abilityUnlocks(t.level) && pool.length) return chooseAbility(t);
+  }
+}
+function resumePending(){
+  if(G.needFaction) chooseFaction(()=>{ G.needFaction=false; S.banner=3; saveGame(); pendingPick(); });
+  else pendingPick();
+}
 
 // ===================== UPDATE =====================
 function update(dt){
@@ -510,7 +592,7 @@ function update(dt){
   }
   S.enemies=S.enemies.filter(e=>!e.dead);
 
-  if(S.lives<=0){ S.state='lost'; S.waveActive=false; msg('The line has fallen! Tap Retry region.'); }
+  if(S.lives<=0){ S.state='lost'; S.waveActive=false; msg('The line has fallen! Tap Retry region.'); saveGame(); }
   else if(S.waveActive && !S.queue.length && !S.enemies.length){
     S.waveActive=false;
     const bonus=20+5*S.wave; S.gold+=bonus;
@@ -518,6 +600,7 @@ function update(dt){
       S.state=S.regionIdx<REGIONS.length-1?'cleared':'world';
       msg(S.state==='world'?`The world is safe... for now. Phase ${G.phase+1} awaits.`:`${S.region.name} is safe! March to the next region.`);
     } else msg(`Wave cleared  +${bonus}🪙`);
+    saveGame();
   }
 }
 
@@ -1143,16 +1226,18 @@ function showHome(){
   G.home=true; home.last=0; home.party=tavernParty();
   $('home').classList.remove('hidden'); resizeHome();
   $('hPlay').innerHTML=G.started?'Return to the fight ▶':'Take a quest ▶';
-  $('hSub').textContent=G.started?`${S.region.name}, wave ${S.wave}/${WAVES_PER_REGION} · Phase ${G.phase} vs. ${faction().name}`:'';
+  $('hSub').textContent=G.started?`${S.region.name}, wave ${S.wave}/${WAVES_PER_REGION} · Phase ${G.phase} vs. ${faction().name}`:(G.saveNote||'');
+  saveGame();
   $('hNew').classList.toggle('hidden',!G.started); $('hNew').textContent='New campaign'; $('hNew').dataset.armed='';
   $('hRumor').textContent=pick(TAVERN_RUMORS);
 }
 function leaveHome(){ G.home=false; $('home').classList.add('hidden'); }
 function newCampaign(){
-  G.phase=1; G.started=false; loadRegion(0); leaveHome();
-  chooseFaction(()=>{ G.started=true; S.banner=3; msg(`${S.region.name}: ${S.region.desc}`); });
+  clearSave(); G.saveNote='';
+  G.phase=1; G.started=false; G.needFaction=false; loadRegion(0); leaveHome();
+  chooseFaction(()=>{ G.started=true; S.banner=3; msg(`${S.region.name}: ${S.region.desc}`); saveGame(); });
 }
-$('hPlay').onclick=()=>{ if(G.started) leaveHome(); else newCampaign(); };
+$('hPlay').onclick=()=>{ if(G.started){ leaveHome(); resumePending(); } else newCampaign(); };
 $('hNew').onclick=()=>{ const b=$('hNew');   // two taps so a stray tap can't throw away a run
   if(b.dataset.armed){ newCampaign(); } else { b.dataset.armed='1'; b.textContent='Abandon this run? Tap again'; } };
 $('hHow').onclick=()=>openModal(`<h2>The Barkeep's Advice</h2><div class="sub">"Sit, warden. Here's how the old hands do it."</div>
@@ -1448,7 +1533,7 @@ function chooseClass(t){
   for(const [k,c] of Object.entries(CLASSES))
     h+=`<button class="opt" data-k="${k}"><div class="pv">${portraitSVG({...t,cls:[k]})}</div><b>${c.name}</b><small>${c.blurb} Damage: ${c.dtype}.</small></button>`;
   openModal(h);
-  $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ t.cls=[b.dataset.k]; closeModal(); burst(t.x,t.y,CLASSES[t.cls[0]].color,16); describe(t); });
+  $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ t.cls=[b.dataset.k]; closeModal(); burst(t.x,t.y,CLASSES[t.cls[0]].color,16); describe(t); saveGame(); pendingPick(); });
 }
 function chooseAbility(t){
   const pool=Object.keys(ABILITIES).filter(k=>!t.abil.includes(k) && (!ABILITIES[k].cls || t.cls.includes(ABILITIES[k].cls)));
@@ -1458,7 +1543,7 @@ function chooseAbility(t){
   for(const k of opts){ const a=ABILITIES[k];
     h+=`<button class="opt" data-k="${k}"><b>${a.name}</b><small>${a.blurb}${a.cls?' ('+CLASSES[a.cls].name+')':''}</small></button>`; }
   openModal(h);
-  $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ t.abil.push(b.dataset.k); closeModal(); burst(t.x,t.y,'#ffffff',16); describe(t); });
+  $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ t.abil.push(b.dataset.k); closeModal(); burst(t.x,t.y,'#ffffff',16); describe(t); saveGame(); pendingPick(); });
 }
 function openSheet(t){
   const st=towerStats(t), fx=fxText(st), sp=SPECIES[t.sp];
@@ -1508,7 +1593,7 @@ $('bSell').onclick=()=>{ const t=S.selected; if(!t) return; S.gold+=sellVal(t);
 $('bWave').onclick=()=>{
   if(S.state==='lost') loadRegion(S.regionIdx,S.start);
   else if(S.state==='cleared') loadRegion(S.regionIdx+1,carryOver());
-  else if(S.state==='world'){ G.phase++; loadRegion(0,carryOver()); chooseFaction(()=>{ S.banner=3; }); }
+  else if(S.state==='world'){ G.phase++; G.needFaction=true; loadRegion(0,carryOver()); resumePending(); }
   else startWave();
 };
 $('bMove').onclick=()=>{ if(!S.selected||S.waveActive) return;
@@ -1575,7 +1660,11 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 window.addEventListener('resize',()=>{ resize(); if(G.home) resizeHome(); });
-loadRegion(0); resize(); showHome();
+// Save when the page is hidden or closed (the reliable moments on mobile), and every 5 s as a backstop.
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') saveGame(); });
+window.addEventListener('pagehide',saveGame);
+setInterval(saveGame,5000);
+loadRegion(0); loadSave(); resize(); showHome();
 requestAnimationFrame(frame);
 </script>
 </body>

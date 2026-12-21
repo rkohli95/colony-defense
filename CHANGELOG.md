@@ -5,10 +5,19 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 
 ## [Unreleased]
 
+### Added
+- **Save and resume.** Your run is saved in the browser (`localStorage`, key `wardens-watch:save:v1`) and survives a reload or closing the tab. Reopening the game lands in the tavern with **Return to the fight** and the region, wave, phase and faction shown underneath.
+  - Saved: phase, faction, game speed, selected species, region, wave, lives, gold, region state, and every hero (species, classes, abilities, level, position, gold spent, name and look). Enemies and effects are not saved.
+  - Between waves the live state is saved. If the game closes mid-wave, the snapshot from that wave's start is kept, so resuming restarts the wave.
+  - Saves happen at every wave end, region change, defeat, class/ability pick and trip to the tavern, when the page is hidden or closed, and every 5 s as a backstop.
+  - A class or ability pick that was open when the game closed reappears on resume, as does the faction pick at the start of a new phase.
+  - Saves carry a version number with a `MIGRATIONS` table for future format changes. An unreadable or newer save is ignored with a note in the tavern instead of crashing; unknown species, classes and abilities in a save are dropped.
+  - **New campaign** deletes the save.
+
 ### Changed
 - **Progress carries over between regions and phases.** Heroes (level, classes, abilities, looks) and leftover gold now follow you into the next region and into Phase N+1, plus +100 gold on entering each new region. Previously every region started from scratch with 200 + 100 x region gold.
 - **Difficulty is one continuous curve** to match: enemy HP = `1 + 0.2 x (global wave - 1)`, where global wave counts every wave since the start (8 per region, 32 per phase). Replaces the per-region offset (region x 2 waves) and the Phase multiplier x1.6 -> x1.25 per phase on top of the curve. Wave size stops growing at global wave 24 (54 enemies + 48 swarm); HP keeps climbing. Example HP multipliers: region 4 wave 1 x3.08 -> x8.12; Phase 2 wave 1 x1.6 -> x9.25. Tuned with a no-multiclass greedy bot: clears Phase 1 for all factions, stalls in Phase 2 (Dragon Cult) or Phase 3 (others), so later phases need multiclassing.
-- **Retry region** restores your heroes and gold as they were when you entered the region, instead of a fresh start.
+- **Retry region** restores your heroes and gold as they were when you entered the region, instead of a fresh start. The save now stores this snapshot too (optional `S.start` field, so v1 saves without it still load and fall back to the current heroes and gold).
 - **Background is now a tavern.** The page behind the game is a dark plank wall with warm firelight, the HUD and the bottom panel are wooden boards with a brass trim line, and the area around the map shows floorboards instead of flat black (the map canvas now clears to transparent).
 - **The faction pick is now "The Quest Board"**: a parchment notice with each faction as a pinned bounty. Same choices and data as before.
 - **Cartoon hero portraits.** The character sheet portrait is redrawn as a layered SVG cartoon icon (replaces the flat canvas drawing): ink outlines, cel shading, expressive eyes with glints, brows, nose and an open smile, and a badge background tinted by the hero's class. Species have their own head shapes (Elf slim with long pointed ears, Dwarf broad with a big nose, beard and moustache, Halfling round with big ears and freckles). Every class has its own outfit and headgear (Fighter plumed helm and breastplate, Wizard starry hat and robe, Druid antlers and leaf wreath, Sorcerer circlet and glowing eyes, Cleric sun circlet and halo). Multiclass heroes layer each extra class's accessory (pauldrons, mage collar, leaf mantle, holy pendant) and backdrop, with one emblem badge per class. Art lives in the `SPECIES_ART` and `CLASS_ART` tables; rendering is `portraitSVG()`.

@@ -25,7 +25,7 @@
 - [x] Heroes and gold carry over between regions and phases (continuous difficulty curve)
 - [ ] Hero roster that survives a lost run / page reload, with renown
 - [ ] Camp between regions: research tree that carries between regions (persistent upgrades)
-- [ ] Save progress (localStorage first)
+- [x] Save progress (localStorage first)
 - [ ] World map screen: regions -> worlds, unlock flow, per-phase rewards
 - [ ] Star ratings per region (lives remaining) to encourage replays
 - [ ] Unlockable cosmetics (hats, cloaks, armor tints) earned by play, never sold as power
