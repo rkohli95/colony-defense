@@ -151,9 +151,9 @@ const POWER_BTN_R = 22, powerSlot = i => [34+i*56, H-34];
 
 // Who a hero shoots among enemies in range. score(enemy, hero): the highest score is the target. Order = cycle order.
 const TARGETING = {
-  first:  { name:'First',  blurb:'furthest along the road', score:(e)=>e.d },
-  last:   { name:'Last',   blurb:'furthest back',           score:(e)=>-e.d },
-  strong: { name:'Strong', blurb:'most HP left',            score:(e)=>e.hp*1e4+e.d },
+  first:  { name:'First',  blurb:'closest to the exit', score:(e)=>e.d/e.len },
+  last:   { name:'Last',   blurb:'furthest back',       score:(e)=>-e.d/e.len },
+  strong: { name:'Strong', blurb:'most HP left',        score:(e)=>(e.hp+(e.shield||0))*1e4+e.d/e.len },
   close:  { name:'Close',  blurb:'nearest to the hero',     score:(e,t)=>-dist(e.x,e.y,t.x,t.y) },
 };
 const UNLOCKS = { 3:'class', 5:'ability', 6:'ability' };   // level reached -> what the player picks
@@ -161,8 +161,8 @@ const UNLOCKS = { 3:'class', 5:'ability', 6:'ability' };   // level reached -> w
 // Towers are species. Base stats + one passive trait.
 const SPECIES = {
   human:    { name:'Human',    cost:50, range:105, rate:0.5,  dmg:11, color:'#d9c7a3', upDiscount:0.2, trait:'Versatile: training costs 20% less.' },
-  elf:      { name:'Elf',      cost:60, range:135, rate:0.35, dmg:8,  color:'#8fd18a', trait:'Keen sight: longest range.' },
-  dwarf:    { name:'Dwarf',    cost:70, range:85,  rate:0.9,  dmg:20, color:'#c48b5a', pierce:4, trait:'Stout: ignores 4 armor.' },
+  elf:      { name:'Elf',      cost:60, range:135, rate:0.35, dmg:8,  color:'#8fd18a', sees:true, traitMul:{flying:1.5}, trait:'Keen sight: longest range, sees invisible foes, +50% vs. flyers.' },
+  dwarf:    { name:'Dwarf',    cost:70, range:85,  rate:0.9,  dmg:20, color:'#c48b5a', pierce:4, traitMul:{shield:2}, trait:'Stout: ignores 4 armor and smashes shields (x2).' },
   halfling: { name:'Halfling', cost:45, range:95,  rate:0.3,  dmg:6,  color:'#e8b86b', crit:0.2, trait:'Lucky: 20% chance to crit for double damage.' },
 };
 
@@ -196,7 +196,7 @@ const ABILITIES = {
   bless:       { name:'Bless',             cls:'cleric',   blurb:'Aura +10% damage, +30% radius.',add:{auraDmg:0.1}, mul:{auraR:1.3} },
   guidingBolt: { name:'Guiding Bolt',      cls:'cleric',   blurb:'+50% damage.',                  mul:{dmg:1.5} },
   sharpshooter:{ name:'Sharpshooter',      cls:null,       blurb:'Range +25%.',                   mul:{range:1.25} },
-  keenEye:     { name:'Keen Eye',          cls:null,       blurb:'+10% crit chance.',             add:{crit:0.1} },
+  keenEye:     { name:'Keen Eye',          cls:null,       blurb:'+10% crit chance; sees invisible foes.', add:{crit:0.1}, sees:true },
 };
 
 // Enemy factions (player picks one per world phase). Roles: scout, grunt, tank, swarm, boss.
@@ -220,6 +220,23 @@ const FACTIONS = {
     swarm:{ name:'Kobold Pack',    hp:12,  speed:66, reward:2,  r:5,  color:'#e0a070' },
     boss: { name:'Young Red Dragon', hp:1000, speed:26, reward:60, r:19, color:'#e0412b', armor:5, weak:['cold'] } } },
 };
+
+// Enemy traits. A unit of one of these roles rolls the trait with this chance once the campaign reaches global wave
+// `from` (8 waves per region, so Phase 1 meets one new trait per region). Bosses never roll traits.
+// Counters live on species/abilities: traitMul (damage x vs. that trait) and sees (can target invisible foes).
+const TRAITS = {
+  shield:    { name:'Shielded',  icon:'🛡', from:5,  roles:['grunt','tank'],  chance:0.3,  shield:0.6, breakBy:{lightning:2},
+               blurb:'A shield soaks 60% of its HP first. Lightning and Dwarves break it twice as fast.' },
+  flying:    { name:'Flying',    icon:'🪽', from:9,  roles:['scout'],         chance:0.6,  speedMul:0.75,
+               blurb:'Flies straight to the exit at 75% speed, ignoring the road. Elves hit flyers 50% harder.' },
+  healer:    { name:'Healer',    icon:'✚',  from:17, roles:['grunt'],         chance:0.12, heal:0.08, healR:60, healEvery:2,
+               blurb:'Heals nearby allies 8% every 2 s. Kill it first.' },
+  split:     { name:'Splitter',  icon:'✶',  from:21, roles:['tank'],          chance:0.5,  splitInto:2,
+               blurb:'Bursts into 2 swarm enemies when it falls. Splash cleans up.' },
+  invisible: { name:'Invisible', icon:'👁', from:25, roles:['scout','grunt'], chance:0.15,
+               blurb:'Unseen. Only Elves, Keen Eye, Clerics and heroes in a Cleric aura can target it.' },
+};
+const hasTrait = (e,k) => e.traits && e.traits.includes(k);
 
 // Regions of the world. path = polyline in a 480x720 world. Beat the last one -> Phase N+1 from region 1.
 const REGIONS = [
@@ -319,6 +336,8 @@ function towerStats(t, noAura){
       const os=towerStats(o,true); if(dist(o.x,o.y,t.x,t.y)<=os.auraR) best=Math.max(best,os.auraDmg); }
     if(best){ st.dmg*=1+best; st.blessed=best; }
   }
+  st.traitMul=sp.traitMul||{};
+  st.sees=!!(sp.sees || st.blessed || t.cls.includes('cleric') || t.abil.some(k=>ABILITIES[k].sees));
   return st;
 }
 const upCost  = t => Math.round(t.baseCost*0.5*t.level*(1-(SPECIES[t.sp].upDiscount||0)));
@@ -390,10 +409,18 @@ function tryFuse(a,b){
 function hit(e,dmg,st,dtype){
   if(e.dead) return;
   if(e.weak.includes(dtype)) dmg*=WEAK_MULT; else if(e.resist.includes(dtype)) dmg*=RESIST_MULT;
+  for(const k of e.traits||[]) if(k!=='shield') dmg*=(st.traitMul&&st.traitMul[k])||1;
+  if(e.shield>0){   // shields soak damage first; some damage breaks them faster
+    const brk=(TRAITS.shield.breakBy[dtype]||1)*((st.traitMul&&st.traitMul.shield)||1), soak=Math.min(e.shield,dmg*brk);
+    e.shield-=soak; dmg-=soak/brk; if(e.shield<=0) emit('shieldBreak',{e});
+    if(dmg<=0){ if(st.slow){ e.slowF=st.slow; e.slowT=1.5; } return; }
+  }
   const armor=Math.max(0,e.armor-(st.pierce||0));
   e.hp-=Math.max(dmg*0.25, dmg-armor);
   if(st.slow){ e.slowF=st.slow; e.slowT=1.5; }
-  if(e.hp<=0){ e.dead=true; S.gold+=e.reward; burst(e.x,e.y,e.color,10); emit('kill',{e}); }
+  if(e.hp<=0){ e.dead=true; S.gold+=e.reward; burst(e.x,e.y,e.color,10); emit('kill',{e});
+    if(hasTrait(e,'split')) for(let i=0;i<TRAITS.split.splitInto;i++){   // children appear where it fell
+      const c=spawn({role:'swarm', n:e.n}); c.d=Math.max(0,e.d-6-i*8); [c.x,c.y]=posAt(c.d); } }
 }
 function fire(t,st,target){
   const ck=t.cls.length?t.cls[t.shot++ % t.cls.length]:null;
@@ -414,7 +441,7 @@ function fire(t,st,target){
     const seen=new Set([target]); let cx=tx, cy=ty;
     for(let i=0;i<st.chain;i++){
       let best=null, bd=85;
-      for(const o of S.enemies){ if(o.dead||seen.has(o)) continue; const d=dist(o.x,o.y,cx,cy); if(d<bd){bd=d;best=o;} }
+      for(const o of S.enemies){ if(o.dead||seen.has(o)||(hasTrait(o,'invisible')&&!st.sees)) continue; const d=dist(o.x,o.y,cx,cy); if(d<bd){bd=d;best=o;} }
       if(!best) break;
       seen.add(best);
       S.fx.push({k:'shot',x1:cx,y1:cy,x2:best.x,y2:best.y,c:CLASSES.sorcerer.color,d:'lightning',t:0.15,m:0.15,w:1.5});
@@ -440,16 +467,24 @@ function makeWave(n){
   }
   if(g>=4) for(let i=0;i<g*2;i++) q.push('swarm');
   if(n===WAVES_PER_REGION) q.push('boss');
-  return q;
+  const gw=globalWave(n);   // uncapped, for trait unlocks
+  return q.map(role=>({ role, traits:Object.entries(TRAITS)
+    .filter(([k,tr])=>gw>=tr.from && tr.roles.includes(role) && Math.random()<tr.chance).map(([k])=>k) }));
 }
 const globalWave = n => ((G.phase-1)*REGIONS.length + S.regionIdx)*WAVES_PER_REGION + n;
 const hpScale = n => (1+HP_PER_WAVE*(globalWave(n)-1))*S.region.hpMult*Math.pow(PHASE_HP,G.phase-1)*(S.heroic?HEROIC.hpMult:1);
-function spawn({role, n}){   // n = the wave this enemy belongs to, so overlapping waves keep their own HP
+function spawn({role, n, traits=[]}){   // n = the wave this enemy belongs to, so overlapping waves keep their own HP
   const f=faction(), b=f.units[role], hp=b.hp*hpScale(n);
   const [x,y]=posAt(0);
-  S.enemies.push({role,n,hp,maxHp:hp,speed:b.speed*(0.9+Math.random()*0.2),reward:b.reward,
-    r:b.r,armor:b.armor||0,color:b.color,weak:b.weak||f.weak,resist:b.resist||f.resist,d:0,x,y,slowT:0,slowF:1});
+  const e={role,n,hp,maxHp:hp,speed:b.speed*(0.9+Math.random()*0.2),reward:b.reward,traits:[...traits],
+    r:b.r,armor:b.armor||0,color:b.color,weak:b.weak||f.weak,resist:b.resist||f.resist,d:0,x,y,slowT:0,slowF:1,len:S.path.total};
+  if(traits.includes('shield')) e.shield=e.maxShield=hp*TRAITS.shield.shield;
+  if(traits.includes('flying')){ e.from=[x,y]; e.to=posAt(S.path.total); e.len=dist(x,y,...e.to); e.speed*=TRAITS.flying.speedMul; }
+  if(traits.includes('healer')) e.healT=TRAITS.healer.healEvery;
+  S.enemies.push(e);
+  for(const k of traits) if(!P.seen[k]){ P.seen[k]=true; saveProfile(); emit('newTrait',{k}); }
   if(role==='boss') emit('boss');
+  return e;
 }
 // Waves are rolled one ahead so the preview always matches what actually spawns.
 const rollNext = () => S.wave<WAVES_PER_REGION ? makeWave(S.wave+1) : null;
@@ -463,7 +498,7 @@ function startWave(){
   if(S.waveActive){ bonus=earlyBonus(); S.gold+=bonus; for(const k in S.cd) S.cd[k]=Math.max(0,S.cd[k]-POWER_EARLY_CUT); }
   else { S.checkpoint=JSON.stringify(serialize()); S.spawnT=0; S.clearedThrough=S.wave; }   // resume restarts from here
   S.wave++;
-  S.queue=S.queue.concat(S.nextQueue.map(role=>({role, n:S.wave})));
+  S.queue=S.queue.concat(S.nextQueue.map(q=>({...q, n:S.wave})));
   S.nextQueue=rollNext(); S.waveActive=true;
   msg(bonus?`Wave ${S.wave} called early! +${bonus}🪙`:`Wave ${S.wave}: the ${faction().name} advances`);
   if(bonus) S.fx.push({k:'txt',x:W/2,y:H*0.78,s:`+${bonus} gold, called early!`,c:'#ffd27a',t:1.2,m:1.2});
@@ -485,10 +520,11 @@ function renderNext(){
   const q=S.nextQueue, el=$('next'), key=S.state+G.faction;
   if(el._q===q && el._s===key) return; el._q=q; el._s=key;
   if(S.state!=='play'||!q){ el.textContent=S.state==='play'?'Final wave in progress':''; return; }
-  const f=faction(), counts={}; for(const k of q) counts[k]=(counts[k]||0)+1;
+  const f=faction(), counts={}, tcount={}; for(const {role,traits} of q){ counts[role]=(counts[role]||0)+1; for(const k of traits) tcount[k]=(tcount[k]||0)+1; }
   let h=`<span>Next · wave ${S.wave+1}</span>`;
   for(const k of Object.keys(f.units)) if(counts[k])
     h+=`<span><span class="dot" style="background:${f.units[k].color}"></span><b>${counts[k]}</b> ${f.units[k].name}</span>`;
+  for(const [k,c] of Object.entries(tcount)) h+=`<span title="${TRAITS[k].blurb}">${TRAITS[k].icon}<b>${c}</b> ${TRAITS[k].name}</span>`;
   h+=`<span>HP ×${hpScale(S.wave+1).toFixed(2)}</span>`;
   if(f.weak.length) h+=`<span>Weak: ${f.weak.join(', ')}</span>`;
   if(f.resist.length) h+=`<span>Resists: ${f.resist.join(', ')}</span>`;
@@ -611,9 +647,9 @@ function loadSave(){   // true if a saved run was restored
 // ===================== PROFILE (forever) =====================
 // Kept apart from the run save: survives New campaign. Stars and laurels by "phase:region".
 const PROFILE_KEY = 'wardens-watch:profile';
-const P = (()=>{ const d={v:1, stars:{}, laurels:{}};
+const P = (()=>{ const d={v:1, stars:{}, laurels:{}, seen:{}};
   try{ const o=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');
-    if(o && o.v===1) return {...d, stars:{...(o.stars||{})}, laurels:{...(o.laurels||{})}}; }catch(e){}
+    if(o && o.v===1) return {...d, stars:{...(o.stars||{})}, laurels:{...(o.laurels||{})}, seen:{...(o.seen||{})}}; }catch(e){}
   return d; })();
 const saveProfile = () => { try{ localStorage.setItem(PROFILE_KEY, JSON.stringify(P)); }catch(e){} };
 const regionKey = () => `${G.phase}:${S.regionIdx}`;
@@ -710,6 +746,10 @@ on('crit', ()=>sfx('crit'));
 on('leak', ()=>{ sfx('leak'); shake('leak'); });
 on('wave', d=>sfx(d.early?'coin':'wave'));
 on('boss', ()=>{ sfx('boss'); shake('boss'); });
+on('newTrait', d=>{ const tr=TRAITS[d.k]; msg(`New foe: ${tr.icon} ${tr.name}. ${tr.blurb}`); sfx('boss');
+  const stack=S.fx.filter(f=>f.newTrait).length;
+  S.fx.push({k:'txt',newTrait:true,x:W/2,y:H*0.2+stack*20,s:`${tr.icon} New: ${tr.name}!`,c:'#ffd27a',t:2.5,m:2.5}); });
+on('shieldBreak', d=>{ sfx('crit'); comicWord(d.e.x,d.e.y,'CRACK!','#8fd0ff'); });
 on('power', d=>{ sfx(d.k); if(d.k==='flameStrike') shake('power'); });
 for(const k of ['place','level','fuse','clear','regionClear','lost','laurel']) on(k, ()=>sfx(k));
 on('star', d=>{ audio.last.star=-1; sfx('star'); });
@@ -752,8 +792,12 @@ function update(dt){
     if(e.slowT>0){ sp*=e.slowF; e.slowT-=dt; }
     if(e.rootT>0){ sp=0; e.rootT-=dt; }
     e.d+=sp*dt;
-    if(e.d>=S.path.total){ e.dead=true; S.lives-=e.role==='boss'?5:1; emit('leak',{e}); continue; }
-    [e.x,e.y]=posAt(e.d);
+    if(e.d>=e.len){ e.dead=true; S.lives-=e.role==='boss'?5:1; emit('leak',{e}); continue; }
+    if(e.from){ const k=e.d/e.len; e.x=e.from[0]+(e.to[0]-e.from[0])*k; e.y=e.from[1]+(e.to[1]-e.from[1])*k; }
+    else [e.x,e.y]=posAt(e.d);
+    if(e.healT!==undefined && (e.healT-=dt)<=0){ const tr=TRAITS.healer; e.healT=tr.healEvery;
+      for(const o of S.enemies) if(!o.dead && dist(o.x,o.y,e.x,e.y)<=tr.healR) o.hp=Math.min(o.maxHp,o.hp+o.maxHp*tr.heal);
+      S.fx.push({k:'ring',x:e.x,y:e.y,r:tr.healR,c:'#6fe07a',t:0.4,m:0.4}); }
   }
   for(const t of S.towers){
     t.cd-=dt;
@@ -761,7 +805,7 @@ function update(dt){
     const st=towerStats(t);
     const score=(TARGETING[t.target]||TARGETING.first).score;
     let target=null, best=-Infinity;
-    for(const e of S.enemies){ if(e.dead || dist(e.x,e.y,t.x,t.y)>st.range) continue;
+    for(const e of S.enemies){ if(e.dead || dist(e.x,e.y,t.x,t.y)>st.range || (hasTrait(e,'invisible') && !st.sees)) continue;
       const v=score(e,t); if(v>best){ best=v; target=e; } }
     if(target){ t.cd=st.rate; fire(t,st,target); }
   }
@@ -1030,6 +1074,20 @@ function drawEnemy(e){
     ctx.fillStyle=fr>0.5?'#7ddc3a':fr>0.25?'#f0c030':'#e8503a'; ctx.fillRect(e.x-w/2,y,w*fr,3); }
 }
 
+function drawWings(e){   // flapping wings behind a flyer
+  const r=e.r, f=Math.sin(S.time*14+e.d)*0.35;
+  for(const s of [-1,1]){ ctx.save(); ctx.translate(e.x+s*r*0.5,e.y-r*0.3); ctx.rotate(s*(0.5+f));
+    ell(s*r*0.7,-r*0.3,r*0.8,r*0.38); inked('#f4f0e6',1.2); ctx.restore(); }
+}
+function drawTraitMarks(e){
+  if(e.shield>0){ const a=0.25+0.5*e.shield/e.maxShield; circle(e.x,e.y-e.r*0.3,e.r*1.35);
+    ctx.fillStyle=`rgba(120,190,255,${a*0.35})`; ctx.fill(); ctx.strokeStyle=`rgba(150,210,255,${a})`; ctx.lineWidth=2; ctx.stroke(); }
+  const icons=(e.traits||[]).filter(k=>k==='healer'||k==='split');
+  if(icons.length){ ctx.font='bold 10px sans-serif'; ctx.textAlign='center';
+    icons.forEach((k,i)=>{ const x=e.x+e.r+4, y=e.y-e.r*1.2+i*11; ctx.strokeStyle=MAP_INK; ctx.lineWidth=3;
+      ctx.strokeText(TRAITS[k].icon,x,y); ctx.fillStyle=k==='healer'?'#6fe07a':'#ffb03a'; ctx.fillText(TRAITS[k].icon,x,y); }); }
+}
+
 // ---- effects ----
 function comicWord(x,y,word,col){   // throttled so the screen never floods
   if(S.time-(S.lastComic??-9)<0.35) return; S.lastComic=S.time;
@@ -1162,7 +1220,10 @@ function draw(){
 
   // heroes and enemies share one back-to-front pass so overlaps read correctly
   const actors=[...S.towers.map(t=>({y:t.y+8,t})), ...S.enemies.map(e=>({y:e.y,e}))].sort((a,b)=>a.y-b.y);
-  for(const a of actors) a.t ? drawHero(a.t,a.t===sel) : drawEnemy(a.e);
+  for(const a of actors){ if(a.t){ drawHero(a.t,a.t===sel); continue; }
+    const e=a.e, inv=hasTrait(e,'invisible'); if(inv) ctx.globalAlpha=0.35;
+    if(hasTrait(e,'flying')) drawWings(e);
+    drawEnemy(e); drawTraitMarks(e); ctx.globalAlpha=1; }
 
   if(sel && S.fuseMode){
     ctx.textAlign='center'; ctx.font='bold 11px Georgia';
@@ -1204,6 +1265,9 @@ const TAVERN_RUMORS = [
   '"Goblins come in swarms. Splash them, I say."',
   '"Frostpeak Pass is slick this time of year. Enemies move fast there."',
   '"The fog on the Shadowcursed Moor shortens every bow."',
+  '"Shields? A dwarf\'s axe or a bolt of lightning cracks them quick."',
+  '"Winged things fly straight over the road. Elves love a sky full of targets."',
+  '"Some foes walk unseen. Elves spot them, and so does anyone near a cleric."',
 ];
 
 const hcv=$('hcv'); let hctx=hcv.getContext('2d');

@@ -33,7 +33,8 @@
 ## Phase 4: Content depth
 - [ ] More species (Dragonborn, Gnome, Tiefling, Half-Orc) and classes (Rogue, Ranger, Bard, Warlock, Paladin as base classes)
 - [ ] More abilities per class; Lv-gated subclass picks
-- [ ] Enemy abilities: shields, splitters, flyers that ignore the road, healers, necromancers raising the dead
+- [x] Enemy traits: shields, splitters, flyers that ignore the road, healers, invisible
+- [ ] Necromancers raising the dead
 - [ ] More factions (Gnolls, Fiends, Giants) and a dragon boss with phases
 - [ ] Region hazards: fog, rockslides, terrain that blocks placement
 - [ ] Dice feedback: visible d20 rolls on crits/procs
