@@ -20,7 +20,7 @@ Current plan: **M5 to M8** at the bottom, from the critical review of 2026-12-21
 - [x] Training levels (Lv1-6); Lv3 class pick, Lv5/Lv6 ability picks
 - [x] Classes with damage types (Fighter, Wizard, Druid, Sorcerer, Cleric); multiclass names (Paladin, Ranger, Spellblade...)
 - [x] Enemy factions chosen by the player (Goblin Horde, Restless Dead, Dragon Cult) with weaknesses/resistances and a boss
-- [x] 4 regions with modifiers; clearing the world restarts it at Phase N+1
+- [x] 10 regions with modifiers (4 at first), strongholds at 4, 7 and 10; clearing the world restarts it at Phase N+1
 - [x] Character sheet with portrait and cosmetic customization
 
 ## Phase 3: Meta progression

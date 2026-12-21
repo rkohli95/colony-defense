@@ -163,7 +163,17 @@
   .sw span.on{border-color:#ffd27a}
   .sw span.lock{cursor:default;opacity:.45;font-size:11px;line-height:20px;text-align:center}
   #region{cursor:pointer;text-decoration:underline dotted rgba(255,210,122,.5);text-underline-offset:3px}
-  .wm{width:100%;height:auto;display:block;margin:6px 0;background:radial-gradient(ellipse at 50% 50%,#efdcae,#d8b878);border:2px solid #7a5230;border-radius:10px}
+  #frame.realm{max-height:95%}
+  #card.realm{display:flex;flex-direction:column;overflow:hidden;padding:14px 10px 12px}
+  #card.realm>*{flex:none}
+  #card.realm h2{font-size:18px;white-space:nowrap}
+  #card.realm .sub{margin-bottom:6px}
+  #card.realm .row{margin-top:8px}
+  #card.realm .wmBox{flex:0 1 auto;min-height:120px;overflow-y:auto;-webkit-overflow-scrolling:touch;border:2px solid #7a5230;border-radius:10px;background:#e9d3a0}
+  .wm{width:100%;height:auto;display:block}
+  .wm text{font:bold 16.5px Georgia,serif;text-anchor:middle;fill:#2f1c0e;stroke:#f8ebcb;stroke-width:4.5px;stroke-linejoin:round;paint-order:stroke}
+  .wm .stop{cursor:pointer}
+  #wmInfo{font-size:12px;line-height:1.35;color:#4a2f18;margin-top:7px;min-height:3.9em}
   .wm .pulse{animation:wmp 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
   @keyframes wmp{50%{opacity:.35;transform:scale(1.12)}}
   @media (prefers-reduced-motion:reduce){ .wm .pulse{animation:none} }
@@ -342,6 +352,10 @@ const ICONS = {
   tree:    '<path d="M12 17v4.5" stroke-width="3"/><path d="M12 2.5l6 7.5h-3l4.5 6.5h-15L9 10H6z" fill="#3f8a4a"/>',
   peak:    '<path d="M1.5 20.5L9 7l4 6 2.8-3.8 6.7 11.3z" fill="#8a96a3"/><path d="M9 7l-2.6 4.6 2.6-1.1 2 1.3z" fill="#fff" stroke-width="1.2"/>',
   ruin:    '<path d="M4 20.5V10l8-6 8 6v10.5z" fill="#a8927a"/><path d="M10 20.5V15h4v5.5" fill="#3a2414"/><path d="M15 6.8l1.8-1.8M7 13l3 1" stroke-width="1.3"/>',
+  shell:   '<path d="M12 20.5L3 11.5C3.5 6 7.5 3.5 12 3.5s8.5 2.5 9 8z" fill="#f2b89a"/><path d="M12 20V4M12 20L7 5.2M12 20l5-14.8" stroke-width="1.2"/><path d="M8.5 20.5h7" stroke-width="2.6"/>',
+  cactus:  '<path d="M9.5 21V6a2.5 2.5 0 0 1 5 0v15z" fill="#5f9e3a"/><path d="M9.5 15H7a2.5 2.5 0 0 1-2.5-2.5V10M14.5 12.5H17a2.5 2.5 0 0 0 2.5-2.5V8" stroke-width="4.4"/><path d="M9.5 15H7a2.5 2.5 0 0 1-2.5-2.5V10M14.5 12.5H17a2.5 2.5 0 0 0 2.5-2.5V8" stroke="#5f9e3a" stroke-width="2"/>',
+  column:  '<path d="M5 3.5h14v3H5zM5 17.5h14v3H5z" fill="#cfd8c8"/><path d="M7.5 6.5h9v11h-9z" fill="#e8ecdc"/><path d="M10.5 8.5v7M13.5 8.5v7" stroke-width="1.2"/>',
+  castle:  '<path d="M3.5 21V6h3v2.5H9V4h6v4.5h2.5V6h3v15z" fill="#5a4a78"/><path d="M10 21v-4.5a2 2 0 0 1 4 0V21z" fill="#ff8a2a"/><path d="M12 4V1.5M6.8 12v2M17.2 12v2" stroke-width="1.6"/>',
   chart:   '<rect x="3.5" y="3.5" width="17" height="17" rx="2.5" fill="#fff8ea"/><path d="M7.5 17v-4M12 17V8M16.5 17v-6" stroke-width="2.8"/>',
   palette: '<path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 1.5-2-.6-1.2 0-2.5 1.5-2.5H18a3 3 0 0 0 3-3C21 8 17 3 12 3z" fill="#f3dfae"/><circle cx="7.5" cy="11" r="1.7" fill="#c0392b"/><circle cx="10.5" cy="7" r="1.7" fill="#3f6fa8"/><circle cx="15" cy="7.5" r="1.7" fill="#5fbf4a"/>',
   warn:    '<path d="M12 3L22 20.5H2z" fill="#ffd23a"/><path d="M12 9.5v5" stroke-width="2.4"/><circle cx="12" cy="17.4" r="1.3" fill="#2a1608" stroke="none"/>',
@@ -377,12 +391,13 @@ function fillRich(t, x, y, fill, stroke=0, strokeStyle=MAP_INK){
 const W = 480, H = 720;
 const FUSE_COST = 60, FUSE_RANGE = 90, WAVES_PER_REGION = 8;   // MAX_LEVEL comes from ASCENSION
 // Heroes and gold carry over between regions and phases, so difficulty runs on one continuous curve:
-// global wave = (phase-1)*regions*waves + region*waves + wave. Enemy HP = (1 + HP_PER_WAVE*(gw-1)) x HP_GROWTH^(gw-1).
+// global wave = (phase-1)*regions*waves + region*waves + wave. Enemy HP = (1 + HP_PER_WAVE*(gw-1)) x HP_GROWTH^(gw-1)
+// x STRONGHOLD_HP^(strongholds taken).
 // The compounding term keeps pace with Ascension (heroes multiply level x rank x Potential); side modes skip it,
 // since they run short flat curves tuned on their own. Tune with `node tests/balance.js`.
 const HP_PER_WAVE = 0.2;
-const HP_GROWTH = 1.015;              // campaign only: x1.6 by the end of Phase 1, x2.6 by Phase 2, x4.2 by Phase 3
-const PHASE_HP = 1.25;                // extra HP multiplier per phase on top of the curve (Phase 2 = x1.25, Phase 3 = x1.56)
+const HP_GROWTH = 1.015;              // campaign only: x1.6 after 4 regions, x3.2 by the end of Phase 1 (10 regions)
+const STRONGHOLD_HP = 1.25;           // extra HP multiplier per stronghold taken, campaign only (3 strongholds per phase, so Phase 2 opens at x1.95)
 const WAVE_SIZE_CAP = 24;             // wave size stops growing at this global wave; HP keeps climbing
 const START_GOLD = 200, REGION_GOLD = 100;   // gold at a new game; bonus gold when entering each new region
 const WEAK_MULT = 1.5, RESIST_MULT = 0.5;
@@ -415,7 +430,7 @@ const RESEARCH = {
   toll:     { branch:'Economy',  icon:'coin', name:'Road Tolls',        eff:'regionGold', per:0.08, cost:[2,4,6], fmt:'pct+', blurb:'More gold when you march to a new region' },
 };
 const RESEARCH_CAP = 0.25;   // the most any one effect can add (ranks x per stays under this)
-const PHASE_SEAL = 2;        // research points for clearing every region of a phase
+const PHASE_SEAL = 5;        // research points for clearing every region of a phase
 
 // Daily quest (F14): one seeded quest per local calendar day, the same for every player: region, faction, twist and
 // every wave come from the date. Fresh party, not saved mid-run, never touches the campaign. Stars by lives kept
@@ -436,8 +451,8 @@ const DAILY = {
   },
 };
 
-// Expedition (F15): a roguelite side mode. A fresh party marches through every region in a shuffled order
-// (EXPEDITION.legs), waves on one flat curve (leg x 8 + wave), with gold carried leg to leg. After every cleared wave
+// Expedition (F15): a roguelite side mode. A fresh party marches through EXPEDITION.legs regions drawn
+// at random, waves on one flat curve (leg x 8 + wave), with gold carried leg to leg. After every cleared wave
 // you draft 1 of 3 BOONS. Losing ends the run; the best number of waves cleared is kept in P.expedition. No effect on
 // the campaign.
 const EXPEDITION = { gold:250, legGold:100, legs:4, offer:3, legHp:2.2 };   // legHp: enemy HP x per leg on top of the curve (leg 4 = x10.6), since boons stack every wave
@@ -681,37 +696,85 @@ const TERRAIN_KINDS = {
   shrine:  { name:'Shrine',      mul:{dmg:1.1}, add:{crit:0.05}, blurb:'+10% damage, +5% crit' },
   thicket: { name:'Thicket',     block:true, sight:true, blurb:'blocks line of sight; nothing can stand in it' },
 };
-const HAZARD_KINDS = { pond:{name:'the pond', fill:'#3d7fa8'}, crevasse:{name:'the crevasse', fill:'#1c2730'}, lava:{name:'the lava', fill:'#ff6a1a'} };
+const HAZARD_KINDS = { pond:{name:'the pond', fill:'#3d7fa8'}, crevasse:{name:'the crevasse', fill:'#1c2730'}, lava:{name:'the lava', fill:'#ff6a1a'},
+  // kinds with a `rim` use the generic painter: rim, fill, then `lines` (ripples) or `deep` (a darker heart)
+  tidepool:{name:'the tide pool', fill:'#3fa3b8', rim:'#e9d9a8', lines:'#c8f0f0'}, quicksand:{name:'the quicksand', fill:'#c79a55', rim:'#a87a3c', lines:'#8f6630'},
+  flood:{name:'the flooded hall', fill:'#2f7f86', rim:'#9fae9a', lines:'#a8e0d8'}, chasm:{name:'the chasm', fill:'#241d38', rim:'#7d73a0', deep:'#0e0a1a'} };
 
 // Regions of the world. path = polyline in a 480x720 world. Beat the last one -> Phase N+1 from region 1.
+// icon, pos = its stop on the realm map (WM_W x WM_H). stronghold = the end of a stretch of road: clearing it pays
+// SIGIL_GAIN.stronghold, toughens the foes beyond it (STRONGHOLD_HP) and lets the player pick who marches next. The last
+// region must be one. mods (optional) = mul / add on towerStats fields for every hero there, like abilities.
 // hazards (F16): blocks = ellipses heroes can't stand in (kind: HAZARD_KINDS); fog = circles over the road where
 // enemies can only be targeted by heroes that see invisible foes (Elves, Keen Eye, Cleric aura); slides = during a
-// wave, every `every` s a rockslide is telegraphed for `warn` s on one of `spots`, then stuns heroes within r for `stun` s.
+// wave, every `every` s a rockslide is telegraphed for `warn` s on one of `spots`, then stuns heroes within r for `stun` s
+// (look and wording from SLIDE_KINDS, `kind` defaults to rock). fogTint = the fog's r,g,b.
+const SLIDE_KINDS = { rock:{ say:'Rockslide!', c:'#9aa6ad', bed:'110,120,130', bit:'#8a96a0' }, crystal:{ say:'Falling crystals!', c:'#b9a0f0', bed:'110,120,190', bit:'#b9a0f0' },
+  bolt:{ say:'Lightning strike!', c:'#ffe14a', bed:'40,46,66', bit:'#5a6078', icon:'bolt' } };
 const REGIONS = [
-  { name:'Wildwood Grove', desc:'A quiet forest road. No modifiers.', ground:['#18331d','#244a2a'], road:'#6b5536', prop:'tree',
+  { name:'Wildwood Grove', icon:'tree', pos:[78,500], desc:'A quiet forest road. No modifiers.', ground:['#18331d','#244a2a'], road:'#6b5536', prop:'tree',
     path:[[-20,100],[380,100],[380,260],[100,260],[100,420],[380,420],[380,580],[240,580],[240,740]],
     speedMult:1, hpMult:1, splashMult:1, rangeMult:1,
     hazard:'A mill pond blocks the meadow.', hazards:{ blocks:[{kind:'pond',x:250,y:342,rx:62,ry:34}] },
     terrain:[{kind:'hill',x:442,y:180,r:32},{kind:'hill',x:40,y:340,r:32},{kind:'shrine',x:300,y:500,r:22},{kind:'thicket',x:170,y:500,r:28}] },
-  { name:'Frostpeak Pass', desc:'Icy mountain road: enemies move 20% faster.', ground:['#22323d','#3b5664'], road:'#a9b9c4', prop:'rock',
+  { name:'Frostpeak Pass', icon:'peak', pos:[240,488], desc:'Icy mountain road: enemies move 20% faster.', ground:['#22323d','#3b5664'], road:'#a9b9c4', prop:'rock',
     path:[[240,-20],[240,120],[60,120],[60,320],[420,320],[420,500],[120,500],[120,640],[500,640]],
     speedMult:1.2, hpMult:1.15, splashMult:1, rangeMult:1,
     hazard:'Rockslides stun heroes on the scree.', hazards:{
       blocks:[{kind:'crevasse',x:330,y:215,rx:44,ry:18}],
       slides:{ every:16, warn:2, stun:3, r:46, spots:[[150,220],[270,412],[300,570],[420,215]] } },
     terrain:[{kind:'hill',x:190,y:410,r:30},{kind:'hill',x:370,y:570,r:28},{kind:'shrine',x:36,y:560,r:20},{kind:'thicket',x:250,y:225,r:28}] },
-  { name:'Shadowcursed Moor', desc:'Choking gloom: hero range -15%.', ground:['#151022','#2a1f3a'], road:'#4a4058', prop:'deadtree',
+  { name:'Shadowcursed Moor', icon:'ruin', pos:[392,506], desc:'Choking gloom: hero range -15%.', ground:['#151022','#2a1f3a'], road:'#4a4058', prop:'deadtree',
     path:[[500,90],[90,90],[90,250],[300,250],[300,400],[80,400],[80,560],[400,560],[400,740]],
     speedMult:1, hpMult:1.25, splashMult:1, rangeMult:0.85,
     hazard:'Fog hides foes from all but keen eyes.', hazards:{ fog:[{x:300,y:325,r:62},{x:250,y:560,r:62}] },
     terrain:[{kind:'hill',x:200,y:170,r:32},{kind:'hill',x:190,y:480,r:30},{kind:'shrine',x:400,y:330,r:22},{kind:'thicket',x:185,y:325,r:28}] },
-  { name:'Emberforge Undercity', desc:'Furnace streets: tougher enemies, splash +40%.', ground:['#2a0f08','#4a1d12'], road:'#5a4a40', prop:'brazier',
+  { name:'Emberforge Undercity', icon:'fire', pos:[392,356], stronghold:true, desc:'Furnace streets: tougher enemies, splash +40%.', ground:['#2a0f08','#4a1d12'], road:'#5a4a40', prop:'brazier',
     path:[[-20,620],[120,620],[120,80],[260,80],[260,560],[400,560],[400,140],[500,140]],
     speedMult:1, hpMult:1.4, splashMult:1.4, rangeMult:1,
     hazard:'Lava pools leave little room to build.', hazards:{ blocks:[
       {kind:'lava',x:190,y:250,rx:30,ry:46},{kind:'lava',x:330,y:400,rx:30,ry:50},{kind:'lava',x:48,y:330,rx:28,ry:60},{kind:'lava',x:448,y:380,rx:26,ry:56}] },
-    terrain:[{kind:'hill',x:190,y:450,r:28},{kind:'hill',x:330,y:220,r:28},{kind:'shrine',x:56,y:500,r:20},{kind:'thicket',x:190,y:145,r:26}] },
+    terrain:[{kind:'hill',x:190,y:450,r:28},{kind:'hill',x:330,y:220,r:28},{kind:'shrine',x:56,y:500,r:20},{kind:'thicket',x:190,y:145,r:26}] },  { name:'Saltwind Coast', icon:'shell', pos:[240,370], desc:'Clear sea air: hero range +10%, but enemies move 10% faster.', ground:['#2f5a5e','#4a8a86'], road:'#d9c48a', prop:'palm',
+    path:[[-20,80],[200,80],[200,220],[60,300],[60,440],[280,440],[280,260],[420,260],[420,600],[160,600],[160,740]],
+    speedMult:1.1, hpMult:1.05, splashMult:1, rangeMult:1.1,
+    hazard:'Tide pools break up the beach.', hazards:{ blocks:[
+      {kind:'tidepool',x:72,y:178,rx:44,ry:32},{kind:'tidepool',x:385,y:125,rx:52,ry:34},{kind:'tidepool',x:350,y:520,rx:34,ry:38},{kind:'tidepool',x:60,y:560,rx:34,ry:48}] },
+    terrain:[{kind:'hill',x:342,y:350,r:28},{kind:'hill',x:135,y:370,r:28},{kind:'shrine',x:440,y:662,r:20},{kind:'thicket',x:272,y:168,r:26}] },
+  { name:'Sunscorch Dunes', icon:'cactus', pos:[78,358], desc:'Deep sand slows enemies 10%; the heat slows hero attacks 8%.', ground:['#6a4a1e','#a87a34'], road:'#e8c77a', prop:'cactus',
+    path:[[240,-20],[240,90],[420,90],[420,240],[140,240],[60,360],[200,460],[400,380],[440,520],[300,640],[60,600],[-20,600]],
+    speedMult:0.9, hpMult:1.25, splashMult:1, rangeMult:1, mods:{mul:{rate:1.08}},
+    hazard:'Sandstorms hide foes from all but keen eyes.', hazards:{ fogTint:'232,200,140', fog:[{x:420,y:165,r:56},{x:320,y:412,r:60}],
+      blocks:[{kind:'quicksand',x:120,y:130,rx:56,ry:36},{kind:'quicksand',x:240,y:335,rx:42,ry:26},{kind:'quicksand',x:165,y:548,rx:48,ry:24}] },
+    terrain:[{kind:'hill',x:330,y:165,r:30},{kind:'hill',x:330,y:500,r:28},{kind:'shrine',x:442,y:312,r:20},{kind:'thicket',x:150,y:352,r:24}] },
+  { name:'Drowned Temple', icon:'column', pos:[78,212], stronghold:true, desc:'Flooded halls: tougher enemies, and wet stone smothers splash 20%.', ground:['#12353a','#2a6468'], road:'#8fa08e', prop:'column',
+    path:[[500,60],[300,60],[300,180],[80,180],[80,340],[400,340],[400,480],[180,480],[180,620],[340,620],[340,740]],
+    speedMult:1, hpMult:1.35, splashMult:0.8, rangeMult:1,
+    hazard:'Deep water leaves little room to build.', hazards:{ blocks:[
+      {kind:'flood',x:402,y:200,rx:54,ry:66},{kind:'flood',x:235,y:260,rx:66,ry:28},{kind:'flood',x:290,y:550,rx:56,ry:26},{kind:'flood',x:72,y:480,rx:44,ry:56}] },
+    terrain:[{kind:'hill',x:440,y:584,r:30},{kind:'hill',x:180,y:98,r:30},{kind:'shrine',x:70,y:616,r:20},{kind:'thicket',x:290,y:410,r:26}] },
+  { name:'Crystal Hollow', icon:'crystal', pos:[240,226], desc:'Singing crystals guide every blow: hero crit chance +8%.', ground:['#1a2446','#34487e'], road:'#9a8cb8', prop:'crystal',
+    path:[[60,740],[60,560],[400,560],[400,420],[80,420],[80,260],[240,260],[240,110],[400,110],[400,270],[500,270]],
+    speedMult:1, hpMult:1.2, splashMult:1, rangeMult:1, mods:{add:{crit:0.08}},
+    hazard:'Crystals shake loose and stun heroes below.', hazards:{
+      blocks:[{kind:'chasm',x:148,y:128,rx:44,ry:48},{kind:'chasm',x:320,y:190,rx:36,ry:34},{kind:'chasm',x:240,y:490,rx:66,ry:24},{kind:'chasm',x:330,y:662,rx:66,ry:32}],
+      slides:{ kind:'crystal', every:16, warn:2, stun:3, r:44, spots:[[320,345],[160,340],[160,640],[446,490]] } },
+    terrain:[{kind:'hill',x:320,y:340,r:28},{kind:'hill',x:446,y:350,r:26},{kind:'shrine',x:50,y:160,r:20},{kind:'thicket',x:200,y:622,r:26}] },
+  { name:'Stormspire Heights', icon:'storm', pos:[392,208], desc:'Above the clouds: hero range +10%, but the gale drives enemies 15% faster.', ground:['#2a3348','#4c5a78'], road:'#b0a890', prop:'pine',
+    path:[[240,740],[240,620],[60,620],[60,460],[420,460],[420,320],[140,320],[140,180],[340,180],[340,60],[500,60]],
+    speedMult:1.15, hpMult:1.25, splashMult:1, rangeMult:1.1,
+    hazard:'Lightning strikes the peaks and stuns heroes.', hazards:{
+      blocks:[{kind:'chasm',x:150,y:540,rx:54,ry:26},{kind:'chasm',x:58,y:240,rx:38,ry:58},{kind:'chasm',x:275,y:390,rx:66,ry:22},{kind:'chasm',x:430,y:185,rx:34,ry:58}],
+      slides:{ kind:'bolt', every:12, warn:1.6, stun:2.5, r:40, spots:[[235,250],[340,540],[150,390],[240,110]] } },
+    terrain:[{kind:'hill',x:235,y:250,r:28},{kind:'hill',x:340,y:540,r:30},{kind:'shrine',x:440,y:570,r:20},{kind:'thicket',x:345,y:250,r:26}] },
+  { name:'Obsidian Citadel', icon:'castle', pos:[240,76], stronghold:true, desc:'The last gate: enemies are tougher and move 10% faster.', ground:['#1a1226','#3a2a4a'], road:'#6a6078', prop:'obsidian',
+    path:[[400,-20],[400,120],[80,120],[80,280],[240,280],[240,400],[80,400],[80,580],[400,580],[400,360],[500,360]],
+    speedMult:1.1, hpMult:1.3, splashMult:1, rangeMult:1,
+    hazard:'Lava moats and ash clouds guard the walls.', hazards:{ fogTint:'150,130,150', fog:[{x:160,y:580,r:56},{x:400,y:450,r:54}], blocks:[
+      {kind:'lava',x:326,y:222,rx:44,ry:52},{kind:'lava',x:160,y:200,rx:42,ry:24},{kind:'lava',x:320,y:488,rx:42,ry:44},{kind:'lava',x:62,y:680,rx:40,ry:24}] },
+    terrain:[{kind:'hill',x:442,y:250,r:28},{kind:'hill',x:322,y:360,r:28},{kind:'shrine',x:240,y:660,r:20},{kind:'thicket',x:160,y:340,r:26}] },
 ];
+// Strongholds taken before region i of a phase; every phase adds a full set. Drives STRONGHOLD_HP.
+const strongholdsBefore = (phase, i) => (phase-1)*REGIONS.filter(r=>r.stronghold).length + REGIONS.slice(0,i).filter(r=>r.stronghold).length;
 
 // Character sheet customization options (cosmetic only).
 const LOOKS = {
@@ -736,7 +799,7 @@ const RENOWN = {
   hallMax:40,   // the Hall keeps this many legends (highest renown first)
 };
 // Ascension: the long road after Lv6. A hero's rank sets its level cap. At the cap, Ascend spends sigils plus gold
-// to raise it. Sigils come only from play (clearing regions, laurels, finishing a phase): never bought, never timed.
+// to raise it. Sigils come only from play (clearing regions and strongholds, laurels): never bought, never timed.
 // Each rank adds a damage multiplier (`mul`), opens one more node on every Potential route, and changes the hero's
 // look; the last rank is a transformation (`form`). Dismissing a hero refunds the sigils spent on it.
 const ASCENSION = [
@@ -747,7 +810,7 @@ const ASCENSION = [
   { name:'Ascendant', cap:22, sigils:4, gold:800, mul:1.25, color:'#ffd84a', form:'Transformed: a golden aura and a crown of light.' },
 ];
 const MAX_LEVEL = ASCENSION[ASCENSION.length-1].cap;
-const SIGIL_GAIN = { region:2, laurel:2, phase:3 };   // per region cleared, per Heroic laurel, extra for the last region of a phase
+const SIGIL_GAIN = { region:2, laurel:2, stronghold:3 };   // per region cleared, per Heroic laurel, extra for a stronghold
 const TRAIN_LATE = 0.1;   // training past Lv6 costs +10% more per level above 6 (Lv10 -> 11 costs x1.4)
 // Potential board (hidden potential): four routes of five nodes, bought with the hero's own Insight, which it earns by
 // fighting. Node i of a route needs rank >= i (a Novice opens node 1 of each route; an Ascendant opens all five).
@@ -860,6 +923,7 @@ function towerStats(t, noAura){
   for(const [k,n] of Object.entries(G.side?.boons||{})){ const b=BOONS[k];   // expedition boons
     if((b.cls && !t.cls.includes(b.cls)) || (b.sp && b.sp!==t.sp)) continue;
     for(let i=0;i<n;i++) applyMods(st,b); }
+  if(S.region.mods) applyMods(st,S.region.mods);
   if(st.splash) st.splash*=S.region.splashMult;
   if(!noAura){
     let best=0;
@@ -1164,7 +1228,7 @@ function makeWave(n){
 }
 // Side modes run their own flat curve (wave + offset) so the region they borrow doesn't change difficulty.
 const globalWave = n => G.side ? n+(S.waveOffset||0) : ((G.phase-1)*REGIONS.length + S.regionIdx)*WAVES_PER_REGION + n;
-const hpScale = n => (1+HP_PER_WAVE*(globalWave(n)-1))*(G.side?1:Math.pow(HP_GROWTH,globalWave(n)-1))*S.region.hpMult*Math.pow(PHASE_HP,G.phase-1)*(S.heroic?HEROIC.hpMult:1)*(S.hpMul||1);
+const hpScale = n => (1+HP_PER_WAVE*(globalWave(n)-1))*(G.side?1:Math.pow(HP_GROWTH,globalWave(n)-1))*S.region.hpMult*(G.side?1:Math.pow(STRONGHOLD_HP,strongholdsBefore(G.phase,S.regionIdx)))*(S.heroic?HEROIC.hpMult:1)*(S.hpMul||1);
 function spawn({role, n, traits=[], j=Math.random()}){   // j = speed jitter, rolled with the wave so seeded waves match   // n = the wave this enemy belongs to, so overlapping waves keep their own HP
   const f=faction(), b=f.units[role], hp=b.hp*hpScale(n);
   const [x,y]=posAt(0);
@@ -1276,13 +1340,23 @@ function msg(t){ const el=$('msg'); if(!el.firstElementChild) el.innerHTML='<spa
 // One run is kept in localStorage. Between waves the live state is saved; during a wave the snapshot taken
 // when it started is saved instead, so resuming restarts that wave. Enemies and effects are never saved.
 // To change the format: bump SAVE_VERSION and add MIGRATIONS[old] = data => data in the new shape.
-const SAVE_KEY = 'wardens-watch:save:v1', SAVE_VERSION = 2;
+const SAVE_KEY = 'wardens-watch:save:v1', SAVE_VERSION = 3;
+// The realm had 4 regions before save v3 / profile realm 10. Old progress is counted in regions cleared, so a run in
+// old Phase 2, region 1 (its 5th region) continues at Phase 1, region 5 with the same difficulty and party cap.
+const OLD_REALM = 4, REALM_V3 = 10;
+const grownRealm = (phase, i) => { const n=(phase-1)*OLD_REALM+i; return [Math.floor(n/REALM_V3)+1, n%REALM_V3]; };
 const MIGRATIONS = {
   // v2 adds Ascension: G.sigils, plus per-hero rank / pot / ins (hydrate defaults those). Runs already under way get
   // the sigils they would have earned for the regions and phases they have finished, so maxed heroes can ascend at once.
   1: d => { const g=d.G||{}, s=d.S||{}, phase=Math.max(1,g.phase|0);
-    const done=(phase-1)*REGIONS.length + (s.regionIdx|0) + (s.state==='cleared'||s.state==='world'?1:0);
-    return {...d, v:2, G:{...g, sigils:done*SIGIL_GAIN.region + (phase-1+(s.state==='world'?1:0))*SIGIL_GAIN.phase}}; },
+    const done=(phase-1)*OLD_REALM + (s.regionIdx|0) + (s.state==='cleared'||s.state==='world'?1:0);
+    return {...d, v:2, G:{...g, sigils:done*2 + (phase-1+(s.state==='world'?1:0))*3}}; },
+  // v3 grows the realm from 4 to 10 regions. Runs past the old Phase 1 land on another map: heroes are nudged to legal
+  // ground by hydrate, and forts (built for the old road) are paid back in full.
+  2: d => { const g=d.G||{}, s=d.S||{}, old=Math.max(1,g.phase|0), [phase,regionIdx]=grownRealm(old, Math.min(OLD_REALM-1,Math.max(0,s.regionIdx|0)));
+    const won=s.state==='cleared'||s.state==='world', moved=old>1, forts=Array.isArray(s.forts)?s.forts:[];
+    return {...d, v:3, G:{...g, phase}, S:{...s, regionIdx, state:won?(regionIdx===REALM_V3-1?'world':'cleared'):s.state,
+      forts:moved?[]:forts, gold:(+s.gold||0)+(moved?forts.reduce((a,f)=>a+(+f?.cost||0),0):0)}}; },
 };
 const STATES = ['play','lost','cleared','world'];
 function serialize(){
@@ -1337,7 +1411,7 @@ function hydrate(d){
   S.forts=(Array.isArray(s.forts)?s.forts:[]).filter(f=>f && FORTS[f.k] && Number.isFinite(f.d)).slice(0,FORT_MAX).map(f=>({k:f.k,
     d:num(f.d,0,S.path.total,0), x:num(f.x,0,W,0), y:num(f.y,0,H,0), cost:num(f.cost,0,1e9,0),
     ...(FORTS[f.k].uses?{uses:num(f.uses,0,FORTS[f.k].uses,0)|0}:{}), ...(FORTS[f.k].hp?{hp:num(f.hp,0,1e12,0), maxHp:num(f.maxHp,1,1e12,1)}:{})}));
-  for(const t of S.towers) if(blockAt(t.x,t.y,10)) [t.x,t.y]=freeSpot(t.x,t.y,t);   // saves from before hazards
+  for(const t of S.towers) if(!canStand(t.x,t.y,t)) [t.x,t.y]=freeSpot(t.x,t.y,t);   // saves from before hazards, or from another map (v3)
   const st=s.start&&typeof s.start==='object'?s.start:null;   // older saves have no retry snapshot: use the current heroes
   S.start={ gold:num(st?st.gold:S.gold,0,1e9,S.gold), sigils:num(st?.sigils,0,1e6,G.sigils)|0, towers:st?heroes(st.towers):structuredClone(S.towers) };
   S.heroic=!!s.heroic;
@@ -1363,8 +1437,12 @@ function loadSave(){   // true if a saved run was restored
 // ===================== PROFILE (forever) =====================
 // Kept apart from the run save: survives New campaign. Stars and laurels by "phase:region".
 const PROFILE_KEY = 'wardens-watch:profile';
-const P = (()=>{ const d={v:1, stars:{}, laurels:{}, seen:{}, codex:{}, tutorial:0, roster:{}, research:{}, seals:{}, daily:{best:{}, streak:0, bestStreak:0, last:null}, expedition:{best:0, runs:0, wins:0}, stats:{since:null, regions:{}}};
+const P = (()=>{ const d={v:1, realm:REALM_V3, stars:{}, laurels:{}, seen:{}, codex:{}, tutorial:0, roster:{}, research:{}, seals:{}, daily:{best:{}, streak:0, bestStreak:0, last:null}, expedition:{best:0, runs:0, wins:0}, stats:{since:null, regions:{}}};
   try{ const o=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');
+    if(o && o.v===1 && o.realm!==REALM_V3){   // profile from the 4-region realm: move "phase:region" keys to the new realm
+      const move=m=>Object.fromEntries(Object.entries(m||{}).map(([k,v])=>{ const q=/^(H?)(\d+):(\d+)$/.exec(k); return [q?q[1]+grownRealm(+q[2],+q[3]).join(':'):k, v]; }));
+      o.stars=move(o.stars); o.laurels=move(o.laurels); if(o.stats?.regions) o.stats.regions=move(o.stats.regions);
+      o.seals=Object.fromEntries(Object.keys(o.seals||{}).map(k=>['old'+k,2])); }   // still worth the 2 points they paid; the longer phases can be sealed anew
     if(o && o.v===1) return {...d, stars:{...(o.stars||{})}, laurels:{...(o.laurels||{})}, seen:{...(o.seen||{})}, codex:{...(o.codex||{})},
       roster:o.roster&&typeof o.roster==='object'?{...o.roster}:{},
       research:Object.fromEntries(Object.entries(o.research||{}).filter(([k,v])=>RESEARCH[k]&&Number.isInteger(v)&&v>0)
@@ -1403,7 +1481,7 @@ function exportStats(){
 const starsFor = lives => (STAR_RULES.find(r=>lives>=r.lives)||{stars:0}).stars;
 const totalStars = () => Object.values(P.stars).reduce((a,b)=>a+b,0) + Object.keys(P.laurels).length;
 // Research: points = stars + laurels + phase seals; spent = sum of rank costs bought.
-const researchPoints = () => totalStars() + Object.keys(P.seals).length*PHASE_SEAL;
+const researchPoints = () => totalStars() + Object.values(P.seals).reduce((a,v)=>a+(v===true?PHASE_SEAL:v|0),0);
 const researchSpent = () => Object.entries(P.research).reduce((a,[k,n])=>a+RESEARCH[k].cost.slice(0,n).reduce((x,y)=>x+y,0),0);
 const researchLeft = () => researchPoints()-researchSpent();
 function R(eff){ let v=0; for(const [k,n] of Object.entries(P.research)) if(RESEARCH[k]?.eff===eff) v+=RESEARCH[k].per*n;
@@ -1413,7 +1491,7 @@ function regionCleared(){   // called once when the last wave of a region is bea
   if(G.side) return SIDE[G.side.mode].clear();
   const k=regionKey();
   for(const t of S.towers){ addRenown(t, S.heroic?RENOWN.gain.laurel:RENOWN.gain.region); gainInsight(t, INSIGHT.region); }
-  const sig=S.heroic?SIGIL_GAIN.laurel:SIGIL_GAIN.region+(S.regionIdx===REGIONS.length-1?SIGIL_GAIN.phase:0);
+  const sig=S.heroic?SIGIL_GAIN.laurel:SIGIL_GAIN.region+(S.region.stronghold?SIGIL_GAIN.stronghold:0);
   G.sigils=(G.sigils|0)+sig; emit('sigils',{n:sig});
   if(S.heroic){ P.laurels[k]=true; S.result={heroic:true, t:0, shown:0, stars:0}; emit('laurel'); }
   else {
@@ -1472,7 +1550,7 @@ function openExpedition(){
   const E=P.expedition;
   openModal(`<h2>${ic('compass')}Expedition</h2><div class="sub">A roguelite march, apart from your campaign</div>
     <div class="facts">
-      <div class="fact">${ic('map')}<span>All ${EXPEDITION.legs} regions in random order, against a random foe.<small>A fresh party with ${EXPEDITION.gold} gold. Enemies toughen every wave.</small></span></div>
+      <div class="fact">${ic('map')}<span>${EXPEDITION.legs} of the realm's ${REGIONS.length} regions, drawn at random, against a random foe.<small>A fresh party with ${EXPEDITION.gold} gold. Enemies toughen every wave.</small></span></div>
       <div class="fact">${ic('star')}<span>Clear a wave, <b>draft 1 of ${EXPEDITION.offer} boons</b>.<small>Boons last for the rest of the run.</small></span></div>
       <div class="fact">${ic('heart')}<span>Fall once and the expedition ends.</span></div>
     </div>
@@ -1701,7 +1779,7 @@ on('bossPhase', d=>{ sfx('boss'); shake('boss');
   msg(`${faction().units.boss.name}: "${d.ph.say}"`); });
 on('bossAct', ()=>sfx('flameStrike'));
 on('boon', ()=>sfx('laurel'));
-on('rockslide', d=>{ sfx('flameStrike'); shake('power'); if(d.hit.length) msg(`Rockslide! ${d.hit.map(t=>t.look.name).join(', ')} stunned.`); });
+on('rockslide', d=>{ sfx('flameStrike'); shake('power'); if(d.hit.length) msg(`${slideKind(hz().slides).say} ${d.hit.map(t=>t.look.name).join(', ')} stunned.`); });
 on('power', d=>{ sfx(d.k); if(d.k==='flameStrike') shake('power'); });
 for(const k of ['place','level','fuse','clear','regionClear','lost','laurel']) on(k, ()=>sfx(k));
 on('star', d=>{ audio.last.star=-1; sfx('star'); });
@@ -1815,34 +1893,35 @@ function drawForts(){
 
 // ===================== HAZARDS =====================
 // Rockslides tick only while a wave is on the field. S.slide = {x,y,t} is the telegraphed one.
+const slideKind = sl => SLIDE_KINDS[sl.kind||'rock'];
 function updateHazards(dt){
   const sl=hz().slides; if(!sl) return;
   if(S.slide){ if((S.slide.t-=dt)<=0){ const {x,y}=S.slide; S.slide=null;
       const hit=S.towers.filter(t=>dist(t.x,t.y,x,y)<=sl.r); for(const t of hit) t.stunT=Math.max(t.stunT||0,sl.stun);
-      S.fx.push({k:'ring',x,y,r:sl.r,c:'#9aa6ad',t:0.6,m:0.6}); emit('rockslide',{x,y,hit}); }
+      S.fx.push({k:'ring',x,y,r:sl.r,c:slideKind(sl).c,t:0.6,m:0.6}); emit('rockslide',{x,y,hit}); }
     return; }
   if(!S.waveActive) return;
   S.slideT=(S.slideT??sl.every)-dt;
   if(S.slideT<=0){ S.slideT=sl.every; const [x,y]=pick(sl.spots); S.slide={x,y,t:sl.warn}; }
 }
 function drawHazards(){   // live layer: fog banks and the rockslide warning (blocks are painted into the terrain)
-  const h=hz(), calm=reducedMotion();
+  const h=hz(), calm=reducedMotion(), tint=h.fogTint;
   for(const f of h.fog||[]) for(let i=0;i<7;i++){ const a=i/7*Math.PI*2+(calm?0:S.time*0.15), rr=f.r*0.55;
-    ctx.fillStyle='rgba(205,195,230,0.28)'; circle(f.x+Math.cos(a)*rr,f.y+Math.sin(a)*rr*0.6,f.r*0.55); ctx.fill(); }
-  for(const f of h.fog||[]){ ctx.fillStyle='rgba(220,212,240,0.38)'; circle(f.x,f.y,f.r*0.72); ctx.fill();
-    ctx.strokeStyle='rgba(235,228,250,.6)'; ctx.setLineDash([4,7]); ctx.lineWidth=1.5; circle(f.x,f.y,f.r); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.fillStyle=`rgba(${tint||'205,195,230'},0.28)`; circle(f.x+Math.cos(a)*rr,f.y+Math.sin(a)*rr*0.6,f.r*0.55); ctx.fill(); }
+  for(const f of h.fog||[]){ ctx.fillStyle=`rgba(${tint||'220,212,240'},0.38)`; circle(f.x,f.y,f.r*0.72); ctx.fill();
+    ctx.strokeStyle=`rgba(${tint||'235,228,250'},.6)`; ctx.setLineDash([4,7]); ctx.lineWidth=1.5; circle(f.x,f.y,f.r); ctx.stroke(); ctx.setLineDash([]); }
   const sl=h.slides;
   if(sl) for(const [x,y] of sl.spots){ ctx.strokeStyle='rgba(50,60,72,.7)'; ctx.setLineDash([4,6]); ctx.lineWidth=1.8; circle(x,y,sl.r); ctx.stroke(); ctx.setLineDash([]); }
   if(S.slide){ const k=1-S.slide.t/sl.warn, pulse=calm?0.5:0.5+0.5*Math.sin(S.time*14);
     circle(S.slide.x,S.slide.y,sl.r); ctx.fillStyle=`rgba(230,80,40,${0.12+0.18*pulse})`; ctx.fill();
     ctx.strokeStyle='#e8502a'; ctx.lineWidth=3; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(S.slide.x,S.slide.y); ctx.arc(S.slide.x,S.slide.y,sl.r,-Math.PI/2,-Math.PI/2+Math.PI*2*k); ctx.closePath(); ctx.fillStyle='rgba(230,80,40,.18)'; ctx.fill();
-    drawIc('warn',S.slide.x,S.slide.y,24); }
+    drawIc(slideKind(sl).icon||'warn',S.slide.x,S.slide.y,24); }
 }
 function paintBlocks(){   // called from terrainLayer(): scree under rockslide spots, then ponds, crevasses and lava pools
-  const sl=hz().slides, R=rng(S.regionIdx*31+7);
-  if(sl) for(const [x,y] of sl.spots){ circle(x,y,sl.r); ctx.fillStyle='rgba(110,120,130,.35)'; ctx.fill();
-    for(let i=0;i<14;i++){ const a=R()*7, r=R()*sl.r*0.85; ell(x+Math.cos(a)*r,y+Math.sin(a)*r,2+R()*3,1.5+R()*2); inked('#8a96a0',1); } }
+  const sl=hz().slides, sk=sl&&slideKind(sl), R=rng(S.regionIdx*31+7);
+  if(sl) for(const [x,y] of sl.spots){ circle(x,y,sl.r); ctx.fillStyle=`rgba(${sk.bed},.35)`; ctx.fill();
+    for(let i=0;i<14;i++){ const a=R()*7, r=R()*sl.r*0.85; ell(x+Math.cos(a)*r,y+Math.sin(a)*r,2+R()*3,1.5+R()*2); inked(sk.bit,1); } }
   for(const b of hz().blocks||[]){
     ctx.save(); ctx.translate(b.x,b.y);
     if(b.kind==='pond'){ ell(0,2,b.rx+5,b.ry+5); inked('#6b5a3a',2.5); ell(0,0,b.rx,b.ry); inked('#3d7fa8',2);
@@ -1855,6 +1934,10 @@ function paintBlocks(){   // called from terrainLayer(): scree under rockslide s
     else if(b.kind==='lava'){ ell(0,2,b.rx+6,b.ry+6); inked('#2a1410',2.5); ell(0,0,b.rx,b.ry); inked('#ff6a1a',2);
       ctx.fillStyle='#ffd04a'; for(const [px,py,r] of [[0.2,-0.3,0.28],[-0.3,0.25,0.2],[0.1,0.5,0.15]]){ ell(px*b.rx,py*b.ry,r*b.rx,r*b.ry*0.7); ctx.fill(); }
       ctx.strokeStyle='#8a2a10'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(-b.rx*0.5,-b.ry*0.1); ctx.lineTo(0,b.ry*0.05); ctx.lineTo(b.rx*0.4,-b.ry*0.15); ctx.stroke(); }
+    else { const K=HAZARD_KINDS[b.kind]; ell(0,2,b.rx+5,b.ry+5); inked(K.rim,2.5); ell(0,0,b.rx,b.ry); inked(K.fill,2);
+      if(K.deep){ ctx.fillStyle=K.deep; ell(0,b.ry*0.15,b.rx*0.7,b.ry*0.6); ctx.fill(); }
+      if(K.lines){ ctx.strokeStyle=K.lines; ctx.lineWidth=1.6; for(const [px,py,q] of [[-0.3,-0.4,0.3],[0.25,0,0.38],[-0.2,0.45,0.3]]){ const x=px*b.rx, y=py*b.ry, w=q*b.rx;
+        ctx.beginPath(); ctx.moveTo(x-w,y); ctx.quadraticCurveTo(x-w/2,y-4,x,y); ctx.quadraticCurveTo(x+w/2,y+4,x+w,y); ctx.stroke(); } } }
     ctx.restore();
   }
 }
@@ -1968,6 +2051,12 @@ const REGION_ART = {
   'Frostpeak Pass':       { grass:'#cfe0ea', light:'#f2f8fb', dark:'#9fb8c8', road:'#9a9184', roadDark:'#776d61', edge:'#3e3832', bits:'snow' },
   'Shadowcursed Moor':    { grass:'#4f4566', light:'#6a5d85', dark:'#372e4a', road:'#86745f', roadDark:'#625343', edge:'#211812', bits:'mushrooms' },
   'Emberforge Undercity': { grass:'#5c3c31', light:'#7a5442', dark:'#3f2821', road:'#8e8174', roadDark:'#6c6055', edge:'#1d130f', bits:'embers', cobble:true },
+  'Saltwind Coast':       { grass:'#e6d29a', light:'#f5e8bd', dark:'#c9b070', road:'#b98f5a', roadDark:'#94703f', edge:'#5c4020', bits:'shells', thicket:['#4f9a5a','#3f8050'] },
+  'Sunscorch Dunes':      { grass:'#dba651', light:'#efc67a', dark:'#b98238', road:'#f0d79a', roadDark:'#c9a35c', edge:'#6a4218', bits:'ripples', thicket:['#8a9a3a','#6f8030'] },
+  'Drowned Temple':       { grass:'#4a8a80', light:'#6cab9c', dark:'#2f6660', road:'#b9bfa8', roadDark:'#8c937e', edge:'#22342f', bits:'puddles', cobble:true },
+  'Crystal Hollow':       { grass:'#3a4f86', light:'#5470b0', dark:'#283863', road:'#a9a3c2', roadDark:'#7f789c', edge:'#161c36', bits:'shards', thicket:['#3f6a8a','#325672'], shard:['#8fe3f0','#d49af5'] },
+  'Stormspire Heights':   { grass:'#7489a0', light:'#9fb3c4', dark:'#536679', road:'#c9bb98', roadDark:'#9c8f70', edge:'#2b2f3a', bits:'snow', thicket:['#3d6a5a','#305548'] },
+  'Obsidian Citadel':     { grass:'#4a3f55', light:'#62546e', dark:'#322a3c', road:'#8a8096', roadDark:'#665d72', edge:'#150f1c', bits:'embers', cobble:true, thicket:['#5a3550','#472a40'], shard:['#3a2f4a','#54406a'] },
 };
 // Map figures per species (scale on the post, default weapon before a class is picked).
 const SPECIES_FIG = { human:{ scale:1, weapon:'spear' }, elf:{ scale:1, weapon:'bow' }, dwarf:{ scale:0.9, weapon:'axe', beard:true }, halfling:{ scale:0.82, weapon:'sling' } };
@@ -1992,7 +2081,7 @@ function ell(x,y,rx,ry,rot=0){ ctx.beginPath(); ctx.ellipse(x,y,rx,ry,rot,0,Math
 
 // ---- static terrain (painted once per region at 2x) ----
 function paintTerrain(){   // F22 features: hills, shrines, thickets
-  const R=rng(S.regionIdx*53+11);
+  const R=rng(S.regionIdx*53+11), bush=REGION_ART[S.region.name]?.thicket||['#2f5a2a','#3d6e34'];
   for(const f of S.region.terrain||[]){ ctx.save(); ctx.translate(f.x,f.y);
     if(f.kind==='hill'){ ell(0,4,f.r+3,f.r*0.8+3); ctx.fillStyle='rgba(0,0,0,.22)'; ctx.fill();
       ell(0,0,f.r,f.r*0.8); inked('rgba(255,240,200,.22)',2.2);
@@ -2001,7 +2090,7 @@ function paintTerrain(){   // F22 features: hills, shrines, thickets
       for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; ell(Math.cos(a)*f.r*0.85,Math.sin(a)*f.r*0.68,4,3); inked('#a8a090',1.2); }
       ctx.beginPath(); ctx.roundRect(-4,-14,8,16,3); inked('#d8d0bc',1.6); circle(0,-14,3); inked('#ffe066',1.2); }
     else if(f.kind==='thicket'){ for(let i=0;i<11;i++){ const a=R()*7, r=R()*f.r*0.7, x=Math.cos(a)*r, y=Math.sin(a)*r*0.8;
-        circle(x,y,7+R()*6); inked(i%2?'#2f5a2a':'#3d6e34',1.6); }
+        circle(x,y,7+R()*6); inked(bush[i%2?0:1],1.6); }
       ctx.strokeStyle='rgba(20,30,15,.5)'; ctx.lineWidth=1.2; for(let i=0;i<6;i++){ const a=R()*7; ctx.beginPath(); ctx.moveTo(Math.cos(a)*4,Math.sin(a)*4); ctx.lineTo(Math.cos(a)*f.r*0.9,Math.sin(a)*f.r*0.7); ctx.stroke(); } }
     ctx.restore(); }
 }
@@ -2021,6 +2110,10 @@ function terrainLayer(){
     if(A.bits==='flowers'){ ctx.fillStyle=['#fff6d8','#ffd84a','#ff9ab0'][i%3]; for(let k=0;k<4;k++){ circle(x+Math.cos(k*1.57)*1.6,y+Math.sin(k*1.57)*1.6,1.4); ctx.fill(); } ctx.fillStyle='#e0a020'; circle(x,y,0.9); ctx.fill(); }
     else if(A.bits==='snow'){ ctx.fillStyle='#ffffff'; ell(x,y,5+R()*8,2.5+R()*3); ctx.fill(); ctx.fillStyle='rgba(120,150,175,.35)'; ell(x+1,y+1.5,4+R()*6,1.2); ctx.fill(); }
     else if(A.bits==='mushrooms' && i%2){ ctx.fillStyle='#e8dcc8'; ctx.fillRect(x-0.8,y-1,1.6,3); ell(x,y-1.5,3,2); inked(i%4===1?'#b94a6a':'#7ac0b0',1); }
+    else if(A.bits==='shells'){ if(i%3) continue; ctx.beginPath(); ctx.arc(x,y,3.4,Math.PI,0); ctx.closePath(); inked(['#f2b89a','#fff3e0'][i%2],1); }
+    else if(A.bits==='ripples'){ ctx.strokeStyle='rgba(140,90,30,.4)'; ctx.lineWidth=1.6; const w=10+R()*12; ctx.beginPath(); ctx.moveTo(x-w,y); ctx.quadraticCurveTo(x,y-6,x+w,y); ctx.stroke(); }
+    else if(A.bits==='puddles'){ if(i%2) continue; ctx.fillStyle='rgba(40,110,120,.55)'; ell(x,y,6+R()*9,3+R()*3); ctx.fill(); ctx.fillStyle='rgba(220,250,245,.4)'; ell(x-2,y-1,3,1); ctx.fill(); }
+    else if(A.bits==='shards'){ if(i%2) continue; ctx.beginPath(); ctx.moveTo(x-2,y+2); ctx.lineTo(x,y-5); ctx.lineTo(x+2.4,y+2); ctx.closePath(); inked(A.shard[i%4?1:0],0.9); }
     else if(A.bits==='embers'){ ctx.strokeStyle='rgba(255,120,40,.55)'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(x,y);
       for(let k=0;k<3;k++) ctx.lineTo(x+(R()-0.5)*22,y+(R()-0.5)*14); ctx.stroke(); }
   }
@@ -2084,6 +2177,32 @@ function drawProp(kind,p,A){
   } else if(kind==='brazier'){
     ctx.beginPath(); ctx.moveTo(x-9*s,y-3*s); ctx.lineTo(x+9*s,y-3*s); ctx.lineTo(x+6*s,y+6*s); ctx.lineTo(x-6*s,y+6*s); ctx.closePath(); inked('#4a3a32',1.8);
     ell(x,y-3*s,9*s,3*s); inked('#2a1a14',1.6);
+  } else if(kind==='palm'){
+    ctx.lineWidth=6*s; ctx.strokeStyle=MAP_INK; ctx.beginPath(); ctx.moveTo(x-2*s,y+8*s); ctx.quadraticCurveTo(x-3*s,y-4*s,x+3*s,y-13*s); ctx.stroke();
+    ctx.lineWidth=3.2*s; ctx.strokeStyle='#a8743c'; ctx.stroke();
+    for(const [dx,dy] of [[-15,-9],[16,-10],[-12,-21],[13,-22],[1,-4]]){ const ax=x+3*s, ay=y-14*s, bx=ax+dx*s, by=ay+(dy+14)*s*0.9;
+      ctx.beginPath(); ctx.moveTo(ax,ay); ctx.quadraticCurveTo(ax+dx*0.45*s,by-11*s,bx,by); ctx.quadraticCurveTo(ax+dx*0.45*s,by-3*s,ax,ay); ctx.closePath(); inked(dy<-15?'#6fb04a':'#4f8f3a',1.4); }
+    circle(x+1.5*s,y-12*s,2.2*s); inked('#7a4a22',1); circle(x+5*s,y-11.5*s,2.2*s); inked('#7a4a22',1);
+  } else if(kind==='cactus'){
+    const arm=()=>{ ctx.beginPath(); ctx.moveTo(x,y+8*s); ctx.lineTo(x,y-14*s); ctx.moveTo(x,y); ctx.lineTo(x-9*s,y); ctx.lineTo(x-9*s,y-7*s); ctx.moveTo(x,y-4*s); ctx.lineTo(x+9*s,y-4*s); ctx.lineTo(x+9*s,y-12*s); ctx.stroke(); };
+    ctx.strokeStyle=MAP_INK; ctx.lineWidth=9*s; arm(); ctx.strokeStyle='#5f9444'; ctx.lineWidth=6*s; arm(); ctx.strokeStyle='#86ba5e'; ctx.lineWidth=1.8*s; arm();
+    circle(x,y-17*s,2.4*s); inked('#f07a9a',1);
+  } else if(kind==='column'){
+    const h=(p.p%2<1?20:11)*s;   // some stand, some are broken
+    ctx.beginPath(); ctx.roundRect(x-9*s,y+3*s,18*s,6*s,1.5); inked('#a8b3a0',1.8);
+    ctx.fillStyle='#d5dbc8'; ctx.beginPath(); ctx.moveTo(x-6*s,y+3*s); ctx.lineTo(x-6*s,y-h); ctx.lineTo(x+1*s,y-h+(p.p%2<1?0:4*s)); ctx.lineTo(x+6*s,y-h); ctx.lineTo(x+6*s,y+3*s); ctx.closePath(); inked('#d5dbc8',1.8);
+    ctx.strokeStyle='rgba(60,80,70,.45)'; ctx.lineWidth=1.2; for(const o of [-2,2]){ ctx.beginPath(); ctx.moveTo(x+o*s,y+2*s); ctx.lineTo(x+o*s,y-h+4*s); ctx.stroke(); }
+    if(p.p%2<1){ ctx.beginPath(); ctx.roundRect(x-9*s,y-h-5*s,18*s,6*s,1.5); inked('#bcc6b2',1.8); }
+    ctx.fillStyle='#5f9a5a'; ell(x-5*s,y+3*s,4*s,2*s); ctx.fill();
+  } else if(kind==='crystal' || kind==='obsidian'){
+    const c=A.shard||['#8fe3f0','#d49af5'];
+    for(const [ox,w,h,k] of [[-7,5,13,1],[7,5,15,1],[0,6,23,0]]){ const bx=x+ox*s, by=y+7*s, tx=bx+ox*0.35*s;
+      ctx.beginPath(); ctx.moveTo(bx-w*s,by); ctx.lineTo(tx-w*0.7*s,by-h*0.7*s); ctx.lineTo(tx,by-h*s); ctx.lineTo(tx+w*0.7*s,by-h*0.7*s); ctx.lineTo(bx+w*s,by); ctx.closePath(); inked(c[k],1.7);
+      ctx.fillStyle=kind==='crystal'?'rgba(255,255,255,.55)':'rgba(190,150,230,.45)'; ctx.beginPath(); ctx.moveTo(bx-w*0.5*s,by-2*s); ctx.lineTo(tx-w*0.4*s,by-h*0.68*s); ctx.lineTo(tx,by-h*0.9*s); ctx.lineTo(bx-w*0.05*s,by-2*s); ctx.closePath(); ctx.fill(); }
+  } else if(kind==='pine'){
+    ctx.fillStyle='#5a3a1e'; ctx.fillRect(x-2*s,y+3*s,4*s,7*s); ctx.strokeStyle=MAP_INK; ctx.lineWidth=1.4; ctx.strokeRect(x-2*s,y+3*s,4*s,7*s);
+    for(const [w,b,t] of [[12,5,-7],[10,-2,-14],[7,-9,-21]]){ ctx.beginPath(); ctx.moveTo(x-w*s,y+b*s); ctx.lineTo(x,y+t*s); ctx.lineTo(x+w*s,y+b*s); ctx.quadraticCurveTo(x,y+(b+4)*s,x-w*s,y+b*s); ctx.closePath(); inked('#3d6a5a',1.6);
+      ctx.fillStyle='rgba(240,248,255,.75)'; ctx.beginPath(); ctx.moveTo(x-w*0.35*s,y+(t+(b-t)*0.4)*s); ctx.lineTo(x,y+t*s); ctx.lineTo(x+w*0.35*s,y+(t+(b-t)*0.4)*s); ctx.closePath(); ctx.fill(); }
   }
 }
 function drawBrazierFlames(){
@@ -2476,6 +2595,8 @@ const TAVERN_RUMORS = [
   '"Goblins come in swarms. Splash them, I say."',
   '"Frostpeak Pass is slick this time of year. Enemies move fast there."',
   '"The fog on the Shadowcursed Moor shortens every bow."',
+  '"They say past the Emberforge you can smell the sea."',
+  '"Nobody has come back from the Obsidian Citadel. Well, nobody who tips."',
   '"Shields? A dwarf\'s axe or a bolt of lightning cracks them quick."',
   '"Winged things fly straight over the road. Elves love a sky full of targets."',
   '"Some foes walk unseen. Elves spot them, and so does anyone near a cleric."',
@@ -2835,29 +2956,53 @@ function openCodex(){
 $('hCodex').onclick=openCodex;
 // ===================== WORLD MAP & CAMP =====================
 // The world map shows the phase's regions on a winding road with your stars, opens the Camp, and is where you march on.
-const WM_PTS = [[80,180],[200,90],[290,185],[395,75]];   // node positions in the 480x250 map (one per region)
+const WM_W = 480, WM_H = 590;   // the map's own space; each region's `pos` is a point in it
 function marchOn(){
   closeModal();
-  if(S.state==='cleared') loadRegion(S.regionIdx+1,carryOver());
-  else if(S.state==='world'){ G.phase++; G.needFaction=true; loadRegion(0,carryOver()); resumePending(); }
+  if(S.state==='cleared'){ if(S.region.stronghold) G.needFaction=true;   // past a stronghold the player picks the next foe
+    loadRegion(S.regionIdx+1,carryOver()); }
+  else if(S.state==='world'){ G.phase++; G.needFaction=true; loadRegion(0,carryOver()); }
+  if(G.needFaction) resumePending();
+}
+// The road between two stops: a gentle bend along a row; between rows it swings outside the stops, clear of their names.
+function wmLeg([x1,y1],[x2,y2],i){
+  if(Math.abs(y2-y1)<60) return `M${x1} ${y1}Q${(x1+x2)/2} ${(y1+y2)/2+(i%2?16:-16)} ${x2} ${y2}`;
+  const out=x1>WM_W/2?1:-1, k=x=>x+out*88;
+  return `M${x1} ${y1}C${k(x1)} ${y1-12} ${x2===x1?k(x2):x1+out*20} ${y2+(x2===x1?12:0)} ${x2} ${y2}`;
+}
+function wmSplit(name){ const w=name.split(' '); return [w[0], w.slice(1).join(' ')]; }   // names sit on two lines so they fit a phone
+function wmInfo(i){
+  const r=REGIONS[i], bits=[r.desc, r.hazard].filter(Boolean).join(' ');
+  return `<b>${i+1}. ${r.name}</b>${r.stronghold?` ${ic('flag')}Stronghold: +${SIGIL_GAIN.stronghold}${ic('sigil')}, then a new foe.`:''}<br>${bits}`;
 }
 function openWorldMap(){
-  const done=S.state==='cleared'||S.state==='world', cur=S.regionIdx, next=S.state==='world'?0:cur+1;
-  const road=WM_PTS.map(([x,y],i)=>(i?'L':'M')+x+' '+y).join(' ');
-  let g=`<svg viewBox="0 0 480 250" class="wm"><path d="${road}" fill="none" stroke="#8a6a3a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="${road}" fill="none" stroke="#e8d3a0" stroke-width="3" stroke-dasharray="8 8"/>`;
-  REGIONS.forEach((r,i)=>{ const [x,y]=WM_PTS[i]||[60+i*100,150], k=`${G.phase}:${i}`, st=P.stars[k]||0, here=i===cur, locked=i>cur && !(done && i===next);
-    g+=`<g class="${here?'here':''}">${here?`<circle cx="${x}" cy="${y}" r="30" fill="none" stroke="#ffd27a" stroke-width="3" class="pulse"/>`:''}
-      <circle cx="${x}" cy="${y}" r="22" fill="${locked?'#7d7466':r.ground[1]}" stroke="#2a1a0c" stroke-width="3"/>
-      ${icAt(locked?'lock':['tree','peak','ruin','fire'][i]||'flag',x,y,24)}
-      <text x="${x}" y="${y+40}" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#3a2414">${r.name}</text>
-      ${Array.from({length:st},(_,j)=>icAt('star',x+(j-(st-1)/2)*14,y+51,14)).join('')}${P.laurels[k]?icAt('medal',x+(st?st*7+10:0),y+51,16):''}</g>`; });
-  g+=`</svg>`;
+  const done=S.state==='cleared'||S.state==='world', cur=S.regionIdx, next=S.state==='world'?0:cur+1, focus=S.state==='cleared'?next:cur;
+  const reached=done?cur+1:cur;   // legs of road already travelled or open
+  let land='', doodles='', road='', stops='';
+  REGIONS.forEach((r,i)=>{ const [x,y]=r.pos, A=REGION_ART[r.name], k=`${G.phase}:${i}`, st=P.stars[k]||0, here=i===cur, locked=i>cur && !(done && i===next), R=rng(i*131+5);
+    land+=`<ellipse cx="${x}" cy="${y+12}" rx="84" ry="66" fill="${A.grass}" opacity=".75"/><ellipse cx="${x+(R()-.5)*50}" cy="${y+(R()-.5)*40}" rx="52" ry="38" fill="${A.light}" opacity=".5"/>`;
+    for(const [dx,dy] of [[-52,-26],[50,-32],[-58,34],[60,28]]) doodles+=icAt(r.icon,x+dx+(R()-.5)*14,y+dy+(R()-.5)*12,17+R()*7);
+    if(i<REGIONS.length-1){ const d=wmLeg(r.pos,REGIONS[i+1].pos,i), open=i<reached;
+      road+=`<path d="${d}" stroke="#5c3f1f" stroke-width="12" opacity="${open?1:.45}"/><path d="${d}" stroke="${open?'#e8c77a':'#b99c68'}" stroke-width="7"/>${open?'':`<path d="${d}" stroke="#7a5a30" stroke-width="2.5" stroke-dasharray="3 9"/>`}`; }
+    const big=r.stronghold, c=big?27:23, [n1,n2]=wmSplit(r.name), ly=y+c+17;
+    stops+=`<g class="stop${here?' here':''}" data-i="${i}"><circle cx="${x}" cy="${y+24}" r="56" fill="transparent" stroke="none"/>
+      ${here||(done&&i===next)?`<circle cx="${x}" cy="${y}" r="${c+8}" fill="none" stroke="${here?'#fff3d6':'#ffb52e'}" stroke-width="4" class="pulse"/>`:''}
+      ${big?`<circle cx="${x}" cy="${y}" r="${c+3}" fill="#e7c25a" stroke="#2a1a0c" stroke-width="3"/>`:''}
+      <circle cx="${x}" cy="${y}" r="${c-(big?2:0)}" fill="${locked?'#8d8474':shade(r.ground[1],0.12)}" stroke="#2a1a0c" stroke-width="3"/>
+      <g opacity="${locked?.55:1}">${icAt(r.icon,x,y,big?31:27)}</g>${locked?icAt('lock',x+c-4,y+c-6,19):''}
+      <text x="${x}" y="${ly}">${n1}</text><text x="${x}" y="${ly+16}">${n2}</text>
+      ${Array.from({length:st},(_,j)=>icAt('star',x+(j-(st-1)/2)*16,ly+29,16)).join('')}${P.laurels[k]?icAt('medal',x+(st?st*8+11:0),ly+29,18):''}</g>`; });
   const pts=researchLeft(), seal=P.seals[G.phase];
-  const go=done?`<button id="wmGo" class="pri" style="flex:2">${ic('play')}${S.state==='world'?`Begin Phase ${G.phase+1}`:`March to ${REGIONS[next].name}`}</button>`:'';
+  const go=done?`<div class="row"><button id="wmGo" class="pri">${ic('play')}${S.state==='world'?`Begin Phase ${G.phase+1}`:`March to ${REGIONS[next].name}`}</button></div>`:'';
   openModal(`<h2>${ic('map')}The Realm · Phase ${G.phase}</h2>
-    <div class="sub">${seal?`Phase seal earned (+${PHASE_SEAL} research).`:`Clear every region this phase for a seal worth ${PHASE_SEAL} research points.`}</div>${g}
-    <div class="row"><button id="wmCamp">${ic('tent')}Camp${pts>0?` · ${pts} to spend`:''}</button>${go}</div>`,'parch',{close:true});
+    <div class="sub">${seal?`Phase seal earned (+${PHASE_SEAL} research).`:`Clear all ${REGIONS.length} regions for a seal worth ${PHASE_SEAL} research points.`}</div>
+    <div class="wmBox"><svg viewBox="0 0 ${WM_W} ${WM_H}" class="wm"><filter id="wmSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="13"/></filter>
+      <g filter="url(#wmSoft)">${land}</g><g opacity=".3">${doodles}</g><g fill="none" stroke-linecap="round">${road}</g>${stops}</svg></div>
+    <div id="wmInfo">${wmInfo(focus)}</div>${go}
+    <div class="row"><button id="wmCamp">${ic('tent')}Camp${pts>0?` · ${pts} research to spend`:''}</button></div>`,'parch realm',{close:true});
+  const box=$('card').querySelector('.wmBox');   // a short screen scrolls the map: open it on the stop that matters
+  box.scrollTop=REGIONS[focus].pos[1]/WM_H*box.scrollHeight-box.clientHeight/2;
+  $('card').querySelectorAll('.stop').forEach(g=>g.addEventListener('click',()=>{ $('wmInfo').innerHTML=wmInfo(+g.dataset.i); }));
 }
 function openCamp(){
   const left=researchLeft(), busy=S.waveActive;
@@ -3194,7 +3339,7 @@ window.addEventListener('keydown',e=>{ if(e.key==='Escape' && modalClose && !$('
 
 // back: what the ✕ / backdrop / Esc does (leave it out only when there is nowhere to go back to)
 function chooseFaction(after, back){
-  let h=`<h2>${ic('shield')}The Quest Board</h2><div class="sub">Phase ${G.phase}. Pick a bounty: who marches on the realm?</div>`;
+  let h=`<h2>${ic('shield')}The Quest Board</h2><div class="sub">Phase ${G.phase}${G.needFaction&&S.regionIdx?`, ${S.region.name}`:''}. Pick a bounty: who marches on the realm?</div>`;
   for(const [k,f] of Object.entries(FACTIONS)){
     const d=f.difficulty||2, tags=[...f.weak.map(x=>`<span class="tg weak">Weak ${dtText(x)}</span>`), ...f.resist.map(x=>`<span class="tg res">Resists ${dtText(x)}</span>`)];
     h+=`<button class="opt foe" data-k="${k}"><span class="crest">${factionCrest(k)}</span><span class="fb"><b>${f.name}</b>
@@ -3269,7 +3414,7 @@ function openSheet(t, focus){
     <div class="sec">Ascension</div>
     <div class="asc"><div class="li"><b style="color:${rk.color}">${rk.name}</b><span>Level cap ${cap}${rk.mul?` · +${Math.round((rk.mul-1)*100)}% damage`:''}${rk.form?' · '+rk.form:''}</span>
       ${nx?`<br><span>Next: <b style="color:${nx.color}">${nx.name}</b> at Lv${cap}: cap ${nx.cap}, +${Math.round((nx.mul-1)*100)}% damage, opens Potential tier ${(t.rank|0)+2}. Costs ${nx.sigils}${ic('sigil')} ${nx.gold}${ic('coin')}.</span>`:'<br><span>The road is walked to its end.</span>'}
-      <br><span>${ic('sigil')} ${G.sigils|0} sigils in hand. Earned by clearing regions (+${SIGIL_GAIN.region}), Heroic laurels (+${SIGIL_GAIN.laurel}) and finishing a phase (+${SIGIL_GAIN.phase}).</span></div>
+      <br><span>${ic('sigil')} ${G.sigils|0} sigils in hand. Earned by clearing regions (+${SIGIL_GAIN.region}), Heroic laurels (+${SIGIL_GAIN.laurel}) and strongholds (+${SIGIL_GAIN.stronghold}).</span></div>
       ${nx?`<button id="shAscend"${canAscend(t)&&!G.side&&(G.sigils|0)>=nx.sigils&&S.gold>=nx.gold?' class="pri"':' disabled'}>${ic('sigil')}Ascend</button>`:''}</div>
     <div class="sec">Potential · ${ic('orb')} ${t.ins|0} Insight</div>
     <div class="pot">${Object.entries(POTENTIAL).map(([r,R])=>{ const n=t.pot?.[r]||0;
