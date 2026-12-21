@@ -6,6 +6,11 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Warden powers.** Two spells sit in the bottom-left corner of the map. Tap one, then tap the map to cast; tap the button again to cancel. A range circle follows your finger while aiming, and a cooldown sweep shows the seconds left.
+  - 🌿 **Entangle:** roots every enemy within 60 for 2.5 s (bosses 1.25 s). Cooldown 20 s.
+  - 🔥 **Flame Strike:** 120 fire damage x the current wave's HP scale to everything within 50, ignoring armor (so it one-shots grunts at any wave; Dragon Cult resists it). Cooldown 60 s.
+  - Both start ready in every region. Calling a wave early takes 5 s off both cooldowns (`POWER_EARLY_CUT`).
+  - Defined in the `POWERS` table, so new spells are table edits. Barkeep's advice mentions them.
 - **Sound.** Every sound is synthesized with Web Audio (no audio files): a different shot per damage type (physical thunk, fire whoosh, cold chime, lightning zap, radiant ring), kills, crits, leaks, placing a hero, level-ups, multiclassing, wave horn, a coin jingle when calling early, a boss rumble, and short tunes for clearing a wave, clearing a region and losing. The same sound plays at most once every 50 ms so 3x speed stays listenable. Tunable in `SFX`.
 - **🔊 / 🔇 mute button** in the HUD, remembered between visits (`wardens-watch:settings`). Audio starts after your first tap, as browsers require.
 - **Screen shake** when an enemy leaks (0.25 s, 4 px), a boss arrives (0.4 s, 5 px) or a boss dies (0.5 s, 6 px). Off when the device asks for reduced motion. Tunable in `SHAKE`.
