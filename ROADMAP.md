@@ -38,10 +38,12 @@
 - [ ] Necromancers raising the dead
 - [x] Boss phases (each faction's boss changes tactics at 66% and 33% HP)
 - [ ] More factions (Gnolls, Fiends, Giants)
-- [ ] Region hazards: fog, rockslides, terrain that blocks placement
+- [x] Region hazards: fog, rockslides, terrain that blocks placement
 - [ ] Dice feedback: visible d20 rolls on crits/procs
 
 ## Phase 5: Ship
-- [ ] Move to a proper project structure (Vite + TypeScript, or a game engine) once the design is proven
-- [ ] Daily challenge map
+- [ ] Move to a proper project structure (Vite + TypeScript, or a game engine) once the design is proven (deferred 2026-12-21: staying single-file)
+- [x] Daily seeded quest with a forgiving streak
+- [x] Expedition: roguelite mode with a boon draft after every wave
+- [x] Settings and accessibility: volume, reduced motion, damage-type icons, large text, keyboard
 - [ ] Deploy as a web app / PWA
