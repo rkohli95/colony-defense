@@ -351,8 +351,11 @@ function fillRich(t, x, y, fill, stroke=0, strokeStyle=MAP_INK){
 const W = 480, H = 720;
 const FUSE_COST = 60, FUSE_RANGE = 90, WAVES_PER_REGION = 8;   // MAX_LEVEL comes from ASCENSION
 // Heroes and gold carry over between regions and phases, so difficulty runs on one continuous curve:
-// global wave = (phase-1)*regions*waves + region*waves + wave. Enemy HP = 1 + HP_PER_WAVE*(global wave-1).
+// global wave = (phase-1)*regions*waves + region*waves + wave. Enemy HP = (1 + HP_PER_WAVE*(gw-1)) x HP_GROWTH^(gw-1).
+// The compounding term keeps pace with Ascension (heroes multiply level x rank x Potential); side modes skip it,
+// since they run short flat curves tuned on their own. Tune with `node tests/balance.js`.
 const HP_PER_WAVE = 0.2;
+const HP_GROWTH = 1.015;              // campaign only: x1.6 by the end of Phase 1, x2.6 by Phase 2, x4.2 by Phase 3
 const PHASE_HP = 1.25;                // extra HP multiplier per phase on top of the curve (Phase 2 = x1.25, Phase 3 = x1.56)
 const WAVE_SIZE_CAP = 24;             // wave size stops growing at this global wave; HP keeps climbing
 const START_GOLD = 200, REGION_GOLD = 100;   // gold at a new game; bonus gold when entering each new region
@@ -1058,7 +1061,7 @@ function makeWave(n){
 }
 // Side modes run their own flat curve (wave + offset) so the region they borrow doesn't change difficulty.
 const globalWave = n => G.side ? n+(S.waveOffset||0) : ((G.phase-1)*REGIONS.length + S.regionIdx)*WAVES_PER_REGION + n;
-const hpScale = n => (1+HP_PER_WAVE*(globalWave(n)-1))*S.region.hpMult*Math.pow(PHASE_HP,G.phase-1)*(S.heroic?HEROIC.hpMult:1)*(S.hpMul||1);
+const hpScale = n => (1+HP_PER_WAVE*(globalWave(n)-1))*(G.side?1:Math.pow(HP_GROWTH,globalWave(n)-1))*S.region.hpMult*Math.pow(PHASE_HP,G.phase-1)*(S.heroic?HEROIC.hpMult:1)*(S.hpMul||1);
 function spawn({role, n, traits=[], j=Math.random()}){   // j = speed jitter, rolled with the wave so seeded waves match   // n = the wave this enemy belongs to, so overlapping waves keep their own HP
   const f=faction(), b=f.units[role], hp=b.hp*hpScale(n);
   const [x,y]=posAt(0);
