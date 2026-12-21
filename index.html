@@ -72,6 +72,15 @@
   #card.parch .opt:nth-child(odd){transform:rotate(-.6deg)} #card.parch .opt:nth-child(even){transform:rotate(.5deg)}
   #card.parch .opt:active{transform:translateY(2px)}
   .hidden{display:none!important}
+  .codex{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0;max-height:58vh;overflow-y:auto}
+  .codex .page{background:#fbf0d6;border:2px solid #7a5230;border-radius:8px;padding:6px 4px;text-align:center;box-shadow:2px 3px 0 rgba(60,30,10,.3)}
+  .codex .pv{width:56px;height:56px;margin:0 auto 2px}
+  .codex .pv svg{width:100%;height:100%;display:block}
+  .codex b{display:block;font-size:12px;color:#5a2e12}
+  .codex small{display:block;font-size:10px;color:#6b4a2e}
+  .codex i{display:block;font-size:10px;color:#3a2414;margin-top:3px;line-height:1.25}
+  .codex .locked .pv{filter:brightness(0) opacity(.35)}
+  .codex .locked b{color:#8a7a62}
   /* tavern home screen */
   #home{position:absolute;inset:0;z-index:6;background:#24150b;overflow:hidden}
   #hcv{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -110,7 +119,7 @@
       <div id="hRumor"></div>
       <button id="hPlay" class="sign big">Take a quest ▶</button>
       <div id="hSub"></div>
-      <div id="homeRow"><button id="hHow" class="sign">Barkeep's advice</button><button id="hNew" class="sign hidden">New campaign</button></div>
+      <div id="homeRow"><button id="hHow" class="sign">Barkeep's advice</button><button id="hCodex" class="sign">📖 Codex</button><button id="hNew" class="sign hidden">New campaign</button></div>
     </div>
   </div>
   <div id="modal" class="hidden"><div id="card"></div></div>
@@ -182,6 +191,25 @@ const MULTICLASS_NAMES = {
   'druid+sorcerer':'Stormcaller', 'druid+wizard':'Hexwarden', 'sorcerer+wizard':'Arcanist',
 };
 const MULTI_3 = 'Champion', MULTI_4 = 'Legend';
+
+// The tavern codex: one page per multiclass name. Discovering one (first multiclass of that kind, ever) pays
+// CODEX_REWARD gold and reveals its page. Keys: the MULTICLASS_NAMES key, or 'champion' (3 classes) / 'legend' (4+).
+const CODEX_REWARD = 25;
+const CODEX_LORE = {
+  'cleric+fighter':'Steel and sunlight. The line holds wherever a paladin stands.',
+  'druid+fighter':'Blade and bramble. Frost-tipped arrows for anything that runs.',
+  'fighter+sorcerer':'A sword that crackles. Strike once, and lightning finishes the thought.',
+  'fighter+wizard':'Fire at arm\'s length, steel up close.',
+  'cleric+druid':'Reads the storm before it breaks, and blesses those who weather it.',
+  'cleric+sorcerer':'Radiance that leaps from foe to foe.',
+  'cleric+wizard':'Holy fire, carefully aimed.',
+  'druid+sorcerer':'Ice and lightning: the mountain\'s temper.',
+  'druid+wizard':'Frost to slow them, flame to finish them.',
+  'sorcerer+wizard':'Two schools of magic, and no patience for either.',
+  champion:'Three paths walked as one. Bards argue over which came first.',
+  legend:'Four trades or more. The songs are already being written.',
+};
+const codexKey = cls => cls.length===2 ? cls.join('+') : cls.length===3 ? 'champion' : cls.length>3 ? 'legend' : null;
 
 // Picked at Lv5 and Lv6 (pick 1 of 3). cls:null = any class. mul multiplies an existing stat, add adds to it.
 const ABILITIES = {
@@ -389,7 +417,8 @@ function previewFuse(a,b){
   S.fuseTarget=b;
   const h=fusedHero(a,b), st=towerStats(h);
   const before=dps(towerStats(a))+dps(towerStats(b)), fx=fxText(st);
-  msg(`${towerName(h)} Lv${h.level} · ${dps(st).toFixed(0)} DPS (now ${before.toFixed(0)}) · range ${st.range|0}`
+  const fresh=!P.codex[codexKey(h.cls)];
+  msg(`${fresh?'📖 NEW! ':''}${towerName(h)} Lv${h.level} · ${dps(st).toFixed(0)} DPS (now ${before.toFixed(0)}) · range ${st.range|0}`
     +`${fx?' · '+fx:''} · tap again to multiclass for ${FUSE_COST}🪙`);
 }
 function tryFuse(a,b){
@@ -401,8 +430,9 @@ function tryFuse(a,b){
   S.towers=S.towers.filter(t=>t!==b);
   S.fuseMode=false; S.fuseTarget=null;
   for(const k of a.cls) burst(a.x,a.y,CLASSES[k].color,14);
-  S.fx.push({k:'ring',x:a.x,y:a.y,r:40,c:'#ffffff',t:0.4,m:0.4}); emit('fuse',{t:a});
+  S.fx.push({k:'ring',x:a.x,y:a.y,r:40,c:'#ffffff',t:0.4,m:0.4});
   msg(`${a.look.name} is now a ${towerName(a)}! (${b.look.name} joined the party)`);
+  emit('fuse',{t:a});
 }
 
 // ===================== COMBAT =====================
@@ -647,9 +677,9 @@ function loadSave(){   // true if a saved run was restored
 // ===================== PROFILE (forever) =====================
 // Kept apart from the run save: survives New campaign. Stars and laurels by "phase:region".
 const PROFILE_KEY = 'wardens-watch:profile';
-const P = (()=>{ const d={v:1, stars:{}, laurels:{}, seen:{}};
+const P = (()=>{ const d={v:1, stars:{}, laurels:{}, seen:{}, codex:{}};
   try{ const o=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');
-    if(o && o.v===1) return {...d, stars:{...(o.stars||{})}, laurels:{...(o.laurels||{})}, seen:{...(o.seen||{})}}; }catch(e){}
+    if(o && o.v===1) return {...d, stars:{...(o.stars||{})}, laurels:{...(o.laurels||{})}, seen:{...(o.seen||{})}, codex:{...(o.codex||{})}}; }catch(e){}
   return d; })();
 const saveProfile = () => { try{ localStorage.setItem(PROFILE_KEY, JSON.stringify(P)); }catch(e){} };
 const regionKey = () => `${G.phase}:${S.regionIdx}`;
@@ -750,6 +780,10 @@ on('newTrait', d=>{ const tr=TRAITS[d.k]; msg(`New foe: ${tr.icon} ${tr.name}. $
   const stack=S.fx.filter(f=>f.newTrait).length;
   S.fx.push({k:'txt',newTrait:true,x:W/2,y:H*0.2+stack*20,s:`${tr.icon} New: ${tr.name}!`,c:'#ffd27a',t:2.5,m:2.5}); });
 on('shieldBreak', d=>{ sfx('crit'); comicWord(d.e.x,d.e.y,'CRACK!','#8fd0ff'); });
+on('fuse', d=>{ const k=codexKey(d.t.cls); if(!k || P.codex[k]) return;
+  P.codex[k]=true; saveProfile(); S.gold+=CODEX_REWARD;
+  S.fx.push({k:'txt',x:d.t.x,y:d.t.y-46,s:`📖 New codex page! +${CODEX_REWARD}🪙`,c:'#ffd27a',t:2.2,m:2.2});
+  msg(`📖 Codex: ${className(d.t.cls)} discovered! "${CODEX_LORE[k]}" +${CODEX_REWARD}🪙`); sfx('laurel'); });
 on('power', d=>{ sfx(d.k); if(d.k==='flameStrike') shake('power'); });
 for(const k of ['place','level','fuse','clear','regionClear','lost','laurel']) on(k, ()=>sfx(k));
 on('star', d=>{ audio.last.star=-1; sfx('star'); });
@@ -1538,10 +1572,25 @@ function newCampaign(){
 $('hPlay').onclick=()=>{ if(G.started){ leaveHome(); resumePending(); } else newCampaign(); };
 $('hNew').onclick=()=>{ const b=$('hNew');   // two taps so a stray tap can't throw away a run
   if(b.dataset.armed){ newCampaign(); } else { b.dataset.armed='1'; b.textContent='Abandon this run? Tap again'; } };
+function openCodex(){
+  const keys=[...Object.keys(MULTICLASS_NAMES),'champion','legend'], found=keys.filter(k=>P.codex[k]).length;
+  const look={skin:'#e0ac69',hair:'#6b4423',cloak:'#2e5a7a',eyes:'#5b7fa8',style:'short',name:''};
+  let h=`<h2>The Multiclass Codex</h2><div class="sub">${found} of ${keys.length} pages found. First discovery of each pays ${CODEX_REWARD}🪙.</div><div class="codex">`;
+  for(const k of keys){
+    const cls=k==='champion'?['cleric','fighter','wizard']:k==='legend'?['cleric','druid','fighter','wizard']:k.split('+'), got=P.codex[k];
+    const name=got?className(cls):'???';
+    const recipe=k==='champion'?'Any 3 classes':k==='legend'?'4 or more classes':cls.map(c=>CLASSES[c].name).join(' + ');
+    h+=`<div class="page${got?'':' locked'}"><div class="pv">${portraitSVG({sp:'human',cls,look,level:3})}</div>
+      <b>${name}</b><small>${recipe}</small>${got?`<i>${CODEX_LORE[k]}</i>`:''}</div>`;
+  }
+  openModal(h+`</div><div class="row"><button id="codexClose">Close the book</button></div>`,'parch');
+}
+$('hCodex').onclick=openCodex;
+$('card').addEventListener('click',e=>{ if(e.target.id==='codexClose') closeModal(); });
 $('hHow').onclick=()=>openModal(`<h2>The Barkeep's Advice</h2><div class="sub">"Sit, warden. Here's how the old hands do it."</div>
   <p>Pick a species below the map and tap anywhere off the road to post a hero. Start the wave when ready.</p>
   <p>Select a hero and <b>Train</b> it. At Lv3 it takes a class; at Lv5 and Lv6 it learns an ability (★ on the button).</p>
-  <p>Two classed heroes standing close can <b>Multiclass</b> into one hero who keeps both trades, and then some.</p>
+  <p>Two classed heroes standing close can <b>Multiclass</b> into one hero who keeps both trades, and then some. Each new combination fills a page of the <b>📖 Codex</b> and pays a reward.</p>
   <p>Mind the foe: each faction is weak to some damage and shrugs off other kinds.</p>
   <p>Your own spells sit bottom-left: tap 🌿 <b>Entangle</b> or 🔥 <b>Flame Strike</b>, then tap the road to cast.</p>
   <p>Tap a selected hero, or <b>Sheet</b>, to see their character sheet and change their look.</p>
