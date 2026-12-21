@@ -33,6 +33,7 @@ run('settings', async ({ page }) => {
   await page.evaluate(() => { const t = S.towers[0]; t.level = 3; t.cls = ['wizard']; S.selected = t; });
   await page.waitForTimeout(50);
   const n0 = await page.evaluate(() => S.towers.length);
+  await page.click('#bMore'); await page.waitForTimeout(50);
   await page.click('#bSell'); await page.waitForTimeout(50);
   check(await page.evaluate(n => S.towers.length === n && /Confirm/.test($('bSell').textContent), n0), 'first Dismiss tap only arms');
   await page.click('#bSell');

@@ -44,7 +44,8 @@
   #bWave .ic{width:1.05em;height:1.05em}
   #hud .ic{vertical-align:-.2em;width:1.2em;height:1.2em;margin-top:-4px;margin-bottom:-4px}
   #panel .ic{width:1.2em;height:1.2em;vertical-align:-.25em;margin-top:-4px;margin-bottom:-4px}
-  #heroRow #bDesel{flex:none;width:34px;padding:7px 0;font-size:15px} #heroRow #bSell{flex:1.25}
+  #heroRow #bDesel,#heroMore #bLess{flex:none;width:34px;padding:7px 0;font-size:15px} #heroRow #bUp{flex:1.5} #heroMore #bSell{flex:1.4}
+  #heroRow #bMore{flex:none;width:44px;padding:7px 0;font-weight:bold;letter-spacing:1px}
   button{flex:1;background:linear-gradient(#4f3a22,#2e2214);color:#fff3d6;border:2px solid #120c06;border-radius:11px;padding:7px 3px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:bold;line-height:1.2;font-family:inherit;box-shadow:inset 0 1px 0 rgba(255,230,180,.25),0 3px 0 #0a0603;text-shadow:0 1px 0 #000}
   button:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,230,180,.25),0 1px 0 #0a0603}
   button.sel{border-color:#ffd27a;box-shadow:0 0 10px #ffd27a88}
@@ -243,10 +244,13 @@
     <div class="row" id="build"></div>
     <div class="row hidden" id="forts"></div>
     <div class="row hidden" id="heroRow">
-      <button id="bDesel" title="Back to posting heroes (Esc)" data-ic="close"></button><button id="bUp">Train</button><button id="bFuse">Multiclass</button><button id="bSheet">Sheet</button><button id="bSell">Dismiss</button>
+      <button id="bDesel" title="Back to posting heroes (Esc)" data-ic="close"></button><button id="bUp">Train</button><button id="bFuse">Multiclass</button><button id="bSheet">Sheet</button><button id="bMore" title="Move, target, dismiss" aria-label="More actions">&middot;&middot;&middot;</button>
+    </div>
+    <div class="row hidden" id="heroMore">
+      <button id="bLess" title="Back" aria-label="Back">&lsaquo;</button><button id="bMove">Move</button><button id="bAim">First</button><button id="bSell">Dismiss</button>
     </div>
     <div class="row">
-      <button id="bMove">Move</button><button id="bAim">First</button><button id="bForts" title="Traps and barricades for the road (F)">Forts</button><button id="bWave" class="pri">Start wave</button><button id="bHeroic" class="hidden" data-ic="swords">Heroic</button><button id="bSpeed">Speed 1x</button>
+      <button id="bForts" title="Traps and barricades for the road (F)">Forts</button><button id="bWave" class="pri">Start wave</button><button id="bHeroic" class="hidden" data-ic="swords">Heroic</button><button id="bSpeed">Speed 1x</button>
     </div>
   </div>
   <div id="home" class="hidden">
@@ -456,7 +460,7 @@ const tutY = () => Math.max(0,view.top||0)+TUT_BAR.y0;
 
 const STAR_RULES = [ {lives:18, stars:3}, {lives:10, stars:2}, {lives:1, stars:1} ];
 const HEROIC = { lives:5, hpMult:1.3 };
-const POWER_BTN_R = 22, powerSlot = i => [34+i*56, Math.min(H,view.bot||H)-34];   // stays on screen when the map is panned
+const POWER_BTN_R = 22, powerSlot = i => [(view.left||0)+34+i*56, Math.min(H,view.bot||H)-34];   // stays on screen when the map is panned
 
 // Who a hero shoots among enemies in range. score(enemy, hero): the highest score is the target. Order = cycle order.
 const TARGETING = {
@@ -1509,10 +1513,10 @@ function drawTutorial(){
   if(st.point.power!==undefined) [px,py]=powerSlot(st.point.power);
   if(px!==null){ ctx.strokeStyle='#ffd27a'; ctx.lineWidth=3; circle(px,py,24+pulse*6); ctx.stroke();
     const ay=py-40-pulse*8; ctx.beginPath(); ctx.moveTo(px,ay+14); ctx.lineTo(px-9,ay); ctx.lineTo(px-3,ay); ctx.lineTo(px-3,ay-12); ctx.lineTo(px+3,ay-12); ctx.lineTo(px+3,ay); ctx.lineTo(px+9,ay); ctx.closePath(); inked('#ffd27a',2); }
-  const y0=tutY(), h=TUT_BAR.h; ctx.beginPath(); ctx.roundRect(12,y0,W-24,h,8); inked('#f0dcae',2.5);
+  const y0=tutY(), h=TUT_BAR.h, L=(view.left||0)+12, Rr=(view.right||W)-12; ctx.beginPath(); ctx.roundRect(L,y0,Rr-L,h,8); inked('#f0dcae',2.5);
   ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='bold 14px Georgia'; ctx.fillStyle='#5a2e12';
-  fillRich(st.text,W/2-8,y0+h/2+1,'#5a2e12');
-  drawIc('close',W-30,y0+h/2,16);
+  fillRich(st.text,(L+Rr)/2-8,y0+h/2+1,'#5a2e12');
+  drawIc('close',Rr-18,y0+h/2,16);
   ctx.textBaseline='alphabetic';
 }
 
@@ -1809,24 +1813,27 @@ function update(dt){
 
 // ===================== DRAW =====================
 const cv=$('cv'); let ctx=cv.getContext('2d');
-let view={s:1,ox:0,oy:0,dpr:1,minOy:0};
-// On phones the map fills the screen width (no letterbox wood) whenever that crops at most VIEW_MAX_CROP of its height;
-// the cropped part is reached by dragging the map up or down (or the mouse wheel). Otherwise it fits whole.
-const VIEW_MAX_CROP = 0.25;
+let view={s:1,ox:0,oy:0,dpr:1,minOy:0,minOx:0};
+// On phones the map always fills the screen with no letterbox wood (F28). A short, wide screen fills the width and
+// crops at most VIEW_MAX_CROP of the height; a tall one fills the height and crops at most VIEW_MAX_SIDE of the width.
+// The cropped part is reached by dragging the map (or the mouse wheel). Desktop fits the whole map.
+const VIEW_MAX_CROP = 0.25, VIEW_MAX_SIDE = 0.18;
 function resize(){
   const r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
   cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
-  const fit=Math.min(r.width/W, r.height/H), fill=r.width/W;
+  const fit=Math.min(r.width/W, r.height/H), fill=r.width/W, tall=Math.min(r.height/H, fill/(1-VIEW_MAX_SIDE));
   const phone=innerWidth<=520 || !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
-  const s=phone && H*fill-r.height<=VIEW_MAX_CROP*H*fill ? fill : fit;
-  const minOy=Math.min(0,r.height-H*s), centre=(r.height-H*s)/2;
-  const keep=view.minOy<0 && minOy<0 ? view.oy/view.minOy : 0.5;   // keep the pan position across resizes
-  view={s, ox:(r.width-W*s)/2, oy:minOy<0?minOy*keep:centre, minOy, h:r.height, dpr};
-  panTo(view.oy);
+  const s=!phone ? fit : H*fill>=r.height ? (H*fill-r.height<=VIEW_MAX_CROP*H*fill ? fill : fit) : tall;
+  const minOy=Math.min(0,r.height-H*s), minOx=Math.min(0,r.width-W*s);
+  const keepY=view.minOy<0 && minOy<0 ? view.oy/view.minOy : 0.5, keepX=view.minOx<0 && minOx<0 ? view.ox/view.minOx : 0.5;   // keep the pan across resizes
+  view={s, ox:minOx<0?minOx*keepX:(r.width-W*s)/2, oy:minOy<0?minOy*keepY:(r.height-H*s)/2, minOy, minOx, h:r.height, w:r.width, dpr};
+  panTo(view.oy, view.ox);
 }
-function panTo(oy){
+function panTo(oy, ox=view.ox){
   if(view.minOy<0) view.oy=Math.max(view.minOy,Math.min(0,oy));
+  if(view.minOx<0) view.ox=Math.max(view.minOx,Math.min(0,ox));
   view.top=-view.oy/view.s; view.bot=(view.h-view.oy)/view.s;
+  view.left=Math.max(0,-view.ox/view.s); view.right=Math.min(W,(view.w-view.ox)/view.s);
 }
 cv.addEventListener('pointermove',ev=>{ if(S.aim) S.aimAt=toWorld(ev); if(S.placing||S.fortPlacing) S.hover=toWorld(ev); });
 cv.addEventListener('pointerleave',()=>{ S.hover=null; });
@@ -2173,8 +2180,13 @@ function drawFx(){
   ctx.textBaseline='alphabetic';
 }
 function drawPanHints(){   // chevrons on an edge with more map beyond it
-  if(view.minOy>=0) return;
   const a=0.55+0.2*Math.sin(S.time*3);
+  if(view.minOx<0) for(const [edge,x,dir] of [[view.left>2,view.left,1],[view.right<W-2,view.right,-1]]){ if(!edge) continue;
+    const g=ctx.createLinearGradient(x,0,x+dir*20,0); g.addColorStop(0,'rgba(20,12,6,.5)'); g.addColorStop(1,'rgba(20,12,6,0)');
+    ctx.fillStyle=g; ctx.fillRect(dir>0?x:x-20,0,20,H);
+    ctx.globalAlpha=a; ctx.strokeStyle='#ffe9b8'; ctx.lineWidth=3; ctx.beginPath(); const cx=x+dir*8, cy=(view.top+view.bot)/2;
+    ctx.moveTo(cx+dir*5,cy-10); ctx.lineTo(cx-dir*3,cy); ctx.lineTo(cx+dir*5,cy+10); ctx.stroke(); ctx.globalAlpha=1; }
+  if(view.minOy>=0) return;
   for(const [edge,y,dir] of [[view.top>2,view.top,1],[view.bot<H-2,view.bot,-1]]){ if(!edge) continue;
     const g=ctx.createLinearGradient(0,y,0,y+dir*26); g.addColorStop(0,'rgba(20,12,6,.55)'); g.addColorStop(1,'rgba(20,12,6,0)');
     ctx.fillStyle=g; ctx.fillRect(0,dir>0?y:y-26,W,26);
@@ -3183,6 +3195,8 @@ function cancelMode(quiet){
 }
 refreshBuildCosts();
 $('bUp').onclick=()=>{ if(S.selected) train(S.selected); };
+$('bMore').onclick=()=>{ S.more=true; };   // the selected hero's less-used actions (F28)
+$('bLess').onclick=()=>{ S.more=false; cancelMode(true); };
 $('bDesel').onclick=()=>{ cancelMode(true); S.selected=null; msg('Pick a hero card to post a hero, or tap a hero to train it'); };
 $('bFuse').onclick=()=>{ if(!S.selected) return;
   if(S.fuseMode && S.fuseTarget) return tryFuse(S.selected,S.fuseTarget);
@@ -3217,14 +3231,14 @@ function describe(t){
   msg(`${t.look.name} · ${towerName(t)} Lv${t.level} · ${dps(st).toFixed(0)} DPS · range ${st.range|0}${fx?' · '+fx:''}${ter?' · on '+ter:''}`);
 }
 
-// A tap acts on release; a vertical drag of more than 8 px pans a map taller than the screen instead.
+// A tap acts on release; a drag of more than 8 px pans a map bigger than the screen instead.
 let drag=null;
-cv.addEventListener('pointerdown',ev=>{ if(ev.button===2) return; drag={y:ev.clientY, oy:view.oy, moved:false, ev}; try{ cv.setPointerCapture(ev.pointerId); }catch(e){} });
-cv.addEventListener('pointermove',ev=>{ if(!drag || view.minOy>=0) return;
-  const dy=ev.clientY-drag.y; if(drag.moved || Math.abs(dy)>8){ drag.moved=true; panTo(drag.oy+dy); } });
+cv.addEventListener('pointerdown',ev=>{ if(ev.button===2) return; drag={x:ev.clientX, y:ev.clientY, ox:view.ox, oy:view.oy, moved:false, ev}; try{ cv.setPointerCapture(ev.pointerId); }catch(e){} });
+cv.addEventListener('pointermove',ev=>{ if(!drag || (view.minOy>=0 && view.minOx>=0)) return;
+  const dx=ev.clientX-drag.x, dy=ev.clientY-drag.y; if(drag.moved || Math.hypot(dx,dy)>8){ drag.moved=true; panTo(drag.oy+dy, drag.ox+dx); } });
 window.addEventListener('pointerup',ev=>{ const d=drag; drag=null; if(d && !d.moved && ev.target===cv) mapTap(d.ev); });
 cv.addEventListener('pointercancel',()=>{ drag=null; });
-cv.addEventListener('wheel',ev=>{ if(view.minOy<0){ ev.preventDefault(); panTo(view.oy-ev.deltaY); } },{passive:false});
+cv.addEventListener('wheel',ev=>{ if(view.minOy<0||view.minOx<0){ ev.preventDefault(); panTo(view.oy-ev.deltaY, view.ox-ev.deltaX); } },{passive:false});
 function mapTap(ev){
   if(S.paused || ev.button===2) return;   // right-click is cancel (contextmenu below)
   const [x,y]=toWorld(ev), t=towerAt(x,y);
@@ -3296,7 +3310,8 @@ function updateUI(){
   bs.disabled=!t; setRich(bs,!t?'Dismiss':S.sellArm===t?`Confirm +${sellVal(t)}{coin}`:`Dismiss +${sellVal(t)}{coin}`);
   bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly();
   const h=canHeroic(); $('bHeroic').classList.toggle('hidden',!h); $('bAim').classList.toggle('hidden',h||!t); $('bMove').classList.toggle('hidden',h||!t);
-  $('build').classList.toggle('hidden',!!t||!!G.fortRow); $('forts').classList.toggle('hidden',!!t||!G.fortRow); $('heroRow').classList.toggle('hidden',!t);
+  $('build').classList.toggle('hidden',!!t||!!G.fortRow); $('forts').classList.toggle('hidden',!!t||!G.fortRow); $('heroRow').classList.toggle('hidden',!t||!!S.more); $('heroMore').classList.toggle('hidden',!t||!S.more);
+  if(!t) S.more=false;
   setRich($('bForts'),G.fortRow?'Heroes':'{anvil}Forts'); $('bForts').classList.toggle('hidden',!!t||S.state!=='play');
   if(G.fortRow) for(const [k,b] of Object.entries(fortBtns)){ const on=S.fortPlacing===k, c=fortCost(k);
     b.classList.toggle('sel',on); b.classList.toggle('poor',!on && (S.gold<c || S.forts.length>=FORT_MAX));
