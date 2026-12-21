@@ -6,6 +6,13 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **📜 Daily quest** (F14), from the tavern. One quest per local calendar day, the same for every player: region, enemy faction, a twist and every wave (roles, traits and speed jitter) come from the date's seed. You start a fresh party with 300🪙 and the campaign is untouched (it isn't saved over, and 🍺 or the end card takes you straight back to it).
+  - Difficulty runs on its own flat curve: global wave = wave + 3 (`DAILY.waveOffset`), so the borrowed region's place in the campaign doesn't matter. Region HP and hazards still apply. Tuned with a scripted bot (no powers, no fusion): it clears 15 of 21 sample days at +3, 20 of 21 at +2 and 9 of 21 at +4.
+  - Twists (`DAILY.twists`): Clear skies, Forced march (enemies +20% speed), Iron rations (+25% enemy HP, +30% gold), Lean purse (-30% gold), Kinfolk only (one seeded species), Dead magic (no Warden powers), Thin line (10 lives).
+  - Stars by share of starting lives kept: 90%+ = 3, 50%+ = 2, else 1. Best per day is kept for 30 days in the profile (`P.daily`).
+  - **Streak** of days with a cleared quest; missing one day keeps it (`DAILY.grace`). Streaks unlock cosmetic cloaks for every hero's Sheet: **Dawnrunner** at 3 days, **Duskwarden** at 7.
+  - Side-mode plumbing for this and the coming Expedition: `G.side`, `enterSide()`, `leaveSide()`, `sideSetup()`, `SIDE`. In a side mode nothing is saved, no renown or region stars are written, the tutorial and world map stay out of the way.
+  - Wave rolls now go through `S.rand` (seeded in the daily, `Math.random` in the campaign).
 - **Terrain hazards** (F16), one per region, announced on the region banner (⚠ line) and in the opening message. Data lives in each region's `hazards` (`blocks`, `fog`, `slides`) with kinds in `HAZARD_KINDS`:
   - Wildwood Grove: a **mill pond** in the middle meadow blocks placement.
   - Frostpeak Pass: a **crevasse** blocks placement, and **rockslides**: during a wave, every 16 s one of 4 gravel scree patches shows a ⚠ warning for 2 s, then stuns every hero within 46 for 3 s. Building on scree is allowed but risky.

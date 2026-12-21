@@ -117,6 +117,7 @@
     background:repeating-linear-gradient(0deg,rgba(120,60,0,.12) 0 2px,transparent 2px 11px),linear-gradient(#ffd27a,#d99a3a)}
   #homeRow{display:flex;gap:8px;width:min(320px,92%)}
   #homeRow .sign{flex:1;width:auto}
+  #homeRow2{display:flex;gap:8px;width:min(320px,92%)} #homeRow2 .sign{flex:1;width:auto;font-size:14px;padding:8px}
 </style>
 </head>
 <body>
@@ -143,6 +144,7 @@
       <div id="hRumor"></div>
       <button id="hPlay" class="sign big">Take a quest ▶</button>
       <div id="hSub"></div>
+      <div id="homeRow2" class="homeRow"><button id="hDaily" class="sign">📜 Daily quest</button></div>
       <div id="homeRow"><button id="hHow" class="sign">Barkeep's advice</button><button id="hCodex" class="sign">📖 Codex</button><button id="hHall" class="sign">🏅 Hall</button><button id="hSet" class="sign" style="flex:none;width:auto;padding:11px 12px" title="Settings">⚙</button><button id="hNew" class="sign hidden">New campaign</button></div>
     </div>
   </div>
@@ -190,6 +192,25 @@ const RESEARCH = {
 };
 const RESEARCH_CAP = 0.25;   // the most any one effect can add (ranks x per stays under this)
 const PHASE_SEAL = 2;        // research points for clearing every region of a phase
+
+// Daily quest (F14): one seeded quest per local calendar day, the same for every player: region, faction, twist and
+// every wave come from the date. Fresh party, not saved mid-run, never touches the campaign. Stars by lives kept
+// (DAILY.stars, fractions of starting lives). The streak counts days with a cleared quest and survives one missed
+// day (DAILY.grace). Streak rewards are cosmetic cloaks (DAILY.cloaks). Twists are data: goldMul, hpMul, speedMul,
+// lives, oneSpecies (only one seeded species can be posted), noPowers.
+const DAILY = {
+  gold:300, waveOffset:3, grace:2, stars:[{f:0.9,stars:3},{f:0.5,stars:2},{f:0,stars:1}],
+  cloaks:[{at:3, c:'#d9762a', title:'Dawnrunner'}, {at:7, c:'#2a3f8f', title:'Duskwarden'}],
+  twists:{
+    plain:   { name:'Clear skies',    blurb:'No twist today.' },
+    swift:   { name:'Forced march',   blurb:'Enemies move 20% faster.', speedMul:1.2 },
+    tough:   { name:'Iron rations',   blurb:'Enemies have 25% more HP; you start with 30% more gold.', hpMul:1.25, goldMul:1.3 },
+    lean:    { name:'Lean purse',     blurb:'You start with 30% less gold.', goldMul:0.7 },
+    kin:     { name:'Kinfolk only',   blurb:'Only one species answers the call today.', oneSpecies:true },
+    silent:  { name:'Dead magic',     blurb:'Warden powers are sealed.', noPowers:true },
+    fragile: { name:'Thin line',      blurb:'Only 10 lives.', lives:10 },
+  },
+};
 
 // Region ratings. Clearing a region scores stars by lives left (of 20); best per region per phase is kept forever.
 // After a clear you can take the Heroic challenge: the same region with your current party, fewer lives and
@@ -508,9 +529,12 @@ const newUid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,
 const tierIdx = t => { let i=0; RENOWN.tiers.forEach((r,j)=>{ if((t.renown||0)>=r.at) i=j; }); return i; };
 const renownTier = t => RENOWN.tiers[tierIdx(t)];
 const hasBadge = (t,b) => RENOWN.tiers.slice(0,tierIdx(t)+1).some(r=>r.badge===b);
-const lockedCloaks = () => RENOWN.tiers.flatMap(r=>(r.cloak||[]).map(c=>({c, at:r.at, title:r.title})));
-const cloakOpen = (t,c) => LOOKS.cloak.includes(c) || lockedCloaks().some(o=>o.c===c && (t.renown||0)>=o.at);
+// Cloaks earned by play: renown tiers (per hero) and daily-quest streaks (whole profile). need = the lock tooltip.
+const lockedCloaks = () => [...RENOWN.tiers.flatMap(r=>(r.cloak||[]).map(c=>({c, title:r.title, need:`${r.title} (${r.at} renown)`, open:t=>(t.renown||0)>=r.at}))),
+  ...DAILY.cloaks.map(d=>({c:d.c, title:d.title, need:`a ${d.at}-day daily quest streak`, open:()=>(P.daily?.bestStreak||0)>=d.at}))];
+const cloakOpen = (t,c) => LOOKS.cloak.includes(c) || lockedCloaks().some(o=>o.c===c && o.open(t));
 function syncRoster(){   // copy every hero on the field into the Hall of Legends, keeping the best renown
+  if(G.side) return;   // side-mode heroes are one-offs
   for(const t of S.towers){ if(!t.uid) continue; const o=P.roster[t.uid];
     P.roster[t.uid]={ name:t.look.name, sp:t.sp, cls:[...t.cls], look:{...t.look}, phase:Math.max(G.phase,o?.phase||0),
       renown:Math.max(t.renown||0,o?.renown||0) }; }
@@ -518,7 +542,7 @@ function syncRoster(){   // copy every hero on the field into the Hall of Legend
   P.roster=Object.fromEntries(keep); saveProfile();
 }
 function addRenown(t,n){
-  if(!t || !n) return; const before=tierIdx(t); t.renown=(t.renown||0)+n;
+  if(!t || !n || G.side) return; const before=tierIdx(t); t.renown=(t.renown||0)+n;
   if(tierIdx(t)>before) emit('renown',{t, tier:renownTier(t)});
 }
 
@@ -715,7 +739,7 @@ const faction = () => FACTIONS[G.faction];
 function makeWave(n){
   const g=Math.min(globalWave(n),WAVE_SIZE_CAP), q=[], count=6+g*2;
   for(let i=0;i<count;i++){
-    const r=Math.random(); let role='grunt';
+    const r=S.rand(); let role='grunt';
     if(g>=2 && r<0.25) role='scout';
     if(g>=3 && r>0.85) role='tank';
     q.push(role);
@@ -723,15 +747,16 @@ function makeWave(n){
   if(g>=4) for(let i=0;i<g*2;i++) q.push('swarm');
   if(n===WAVES_PER_REGION) q.push('boss');
   const gw=globalWave(n);   // uncapped, for trait unlocks
-  return q.map(role=>({ role, traits:Object.entries(TRAITS)
-    .filter(([k,tr])=>gw>=tr.from && tr.roles.includes(role) && Math.random()<tr.chance).map(([k])=>k) }));
+  return q.map(role=>({ role, j:S.rand(), traits:Object.entries(TRAITS)
+    .filter(([k,tr])=>gw>=tr.from && tr.roles.includes(role) && S.rand()<tr.chance).map(([k])=>k) }));
 }
-const globalWave = n => ((G.phase-1)*REGIONS.length + S.regionIdx)*WAVES_PER_REGION + n;
-const hpScale = n => (1+HP_PER_WAVE*(globalWave(n)-1))*S.region.hpMult*Math.pow(PHASE_HP,G.phase-1)*(S.heroic?HEROIC.hpMult:1);
-function spawn({role, n, traits=[]}){   // n = the wave this enemy belongs to, so overlapping waves keep their own HP
+// Side modes run their own flat curve (wave + offset) so the region they borrow doesn't change difficulty.
+const globalWave = n => G.side ? n+(S.waveOffset||0) : ((G.phase-1)*REGIONS.length + S.regionIdx)*WAVES_PER_REGION + n;
+const hpScale = n => (1+HP_PER_WAVE*(globalWave(n)-1))*S.region.hpMult*Math.pow(PHASE_HP,G.phase-1)*(S.heroic?HEROIC.hpMult:1)*(S.hpMul||1);
+function spawn({role, n, traits=[], j=Math.random()}){   // j = speed jitter, rolled with the wave so seeded waves match   // n = the wave this enemy belongs to, so overlapping waves keep their own HP
   const f=faction(), b=f.units[role], hp=b.hp*hpScale(n);
   const [x,y]=posAt(0);
-  const e={role,n,hp,maxHp:hp,speed:b.speed*(0.9+Math.random()*0.2),reward:b.reward,traits:[...traits],
+  const e={role,n,hp,maxHp:hp,speed:b.speed*(0.9+j*0.2),reward:b.reward,traits:[...traits],
     r:b.r,armor:b.armor||0,color:b.color,weak:b.weak||f.weak,resist:b.resist||f.resist,d:0,x,y,slowT:0,slowF:1,len:S.path.total};
   if(traits.includes('shield')) e.shield=e.maxShield=hp*TRAITS.shield.shield;
   if(traits.includes('flying')){ e.from=[x,y]; e.to=posAt(S.path.total); e.len=dist(x,y,...e.to); e.speed*=TRAITS.flying.speedMul; }
@@ -798,7 +823,7 @@ function loadRegion(i, carry){
   S={ regionIdx:i, region:r, path:buildPath(r.path), wave:0, lives:20, gold:carry?carry.gold:Math.round(START_GOLD*(1+R('startGold'))),
       towers:[], enemies:[], fx:[], queue:[], spawnT:0, waveActive:false,
       selected:null, fuseMode:false, fuseTarget:null, moveMode:false, placing:false, hover:null, state:'play', banner:3, time:0, paused:false,
-      cd:Object.fromEntries(Object.keys(POWERS).map(k=>[k,0])), aim:null, aimAt:null, zones:[] };
+      cd:Object.fromEntries(Object.keys(POWERS).map(k=>[k,0])), aim:null, aimAt:null, zones:[], rand:Math.random };
   S.props=makeProps(i);
   for(const t of carry?carry.towers:[]){
     t.cd=0; t.shot=0; t.surgeT=0; delete t.skip;
@@ -850,7 +875,7 @@ function serialize(){
 const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, target:t.target, cls:[...t.cls], abil:[...t.abil], level:t.level,
   baseCost:t.baseCost, spent:t.spent, look:{...t.look}, uid:t.uid, renown:t.renown||0, charge:{...(t.charge||{})} });
 function saveGame(){
-  if(!G.started) return;
+  if(!G.started || G.side) return;   // side modes (daily quest, expedition) are never saved over the campaign
   try{ localStorage.setItem(SAVE_KEY, S.waveActive && S.checkpoint ? S.checkpoint : JSON.stringify(serialize())); }
   catch(e){ /* storage full or blocked (private mode): play on without saving */ }
 }
@@ -908,12 +933,13 @@ function loadSave(){   // true if a saved run was restored
 // ===================== PROFILE (forever) =====================
 // Kept apart from the run save: survives New campaign. Stars and laurels by "phase:region".
 const PROFILE_KEY = 'wardens-watch:profile';
-const P = (()=>{ const d={v:1, stars:{}, laurels:{}, seen:{}, codex:{}, tutorial:0, roster:{}, research:{}, seals:{}};
+const P = (()=>{ const d={v:1, stars:{}, laurels:{}, seen:{}, codex:{}, tutorial:0, roster:{}, research:{}, seals:{}, daily:{best:{}, streak:0, bestStreak:0, last:null}};
   try{ const o=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');
     if(o && o.v===1) return {...d, stars:{...(o.stars||{})}, laurels:{...(o.laurels||{})}, seen:{...(o.seen||{})}, codex:{...(o.codex||{})},
       roster:o.roster&&typeof o.roster==='object'?{...o.roster}:{},
       research:Object.fromEntries(Object.entries(o.research||{}).filter(([k,v])=>RESEARCH[k]&&Number.isInteger(v)&&v>0)
-        .map(([k,v])=>[k,Math.min(v,RESEARCH[k].cost.length)])), seals:{...(o.seals||{})}, tutorial:Number.isInteger(o.tutorial)?o.tutorial:999}; }catch(e){}   // profiles from before the tutorial = returning players
+        .map(([k,v])=>[k,Math.min(v,RESEARCH[k].cost.length)])), seals:{...(o.seals||{})},
+      daily:{best:{...(o.daily?.best||{})}, streak:o.daily?.streak|0, bestStreak:o.daily?.bestStreak|0, last:typeof o.daily?.last==='string'?o.daily.last:null}, tutorial:Number.isInteger(o.tutorial)?o.tutorial:999}; }catch(e){}   // profiles from before the tutorial = returning players
   return d; })();
 const saveProfile = () => { try{ localStorage.setItem(PROFILE_KEY, JSON.stringify(P)); }catch(e){} };
 const regionKey = () => `${G.phase}:${S.regionIdx}`;
@@ -927,6 +953,7 @@ function R(eff){ let v=0; for(const [k,n] of Object.entries(P.research)) if(RESE
   return Math.min(RESEARCH_CAP, v); }
 const starText = n => `${n}/3 ★`;   // hollow-star glyphs are unreliable across fonts
 function regionCleared(){   // called once when the last wave of a region is beaten
+  if(G.side) return SIDE[G.side.mode].clear();
   const k=regionKey();
   for(const t of S.towers) addRenown(t, S.heroic?RENOWN.gain.laurel:RENOWN.gain.region);
   if(S.heroic){ P.laurels[k]=true; S.result={heroic:true, t:0, shown:0, stars:0}; emit('laurel'); }
@@ -954,9 +981,77 @@ function endHeroic(){   // lost the challenge: back to the cleared region, nothi
   saveGame();
 }
 
+// ===================== SIDE MODES (daily quest, expedition) =====================
+// A side mode borrows the map without touching the campaign: G.side = {mode, stash, ...}. While it is set, nothing is
+// saved, no renown or stars are written, and leaving (🍺 or the end card) restores the campaign from its save.
+// Each mode in SIDE has start(), clear() (last wave beaten) and retry().
+function enterSide(mode, extra){
+  if(!G.side){ if(G.started) saveGame(); G.side={mode, stash:{phase:G.phase, faction:G.faction, build:G.build, started:G.started}}; }
+  Object.assign(G.side, extra||{}); leaveHome();
+}
+function leaveSide(){
+  const st=G.side.stash; G.side=null;
+  G.phase=st.phase; G.faction=st.faction; G.build=st.build; G.started=false;
+  if(!(st.started && loadSave())){ G.phase=st.phase; loadRegion(0); }
+  showHome();
+}
+function sideSetup(regionIdx, o){   // fresh region for a side mode; o = {gold, lives, hpMul, speedMul, waveOffset, seed, ...}
+  G.phase=1; loadRegion(regionIdx);
+  Object.assign(S, { gold:o.gold, lives:o.lives||20, startLives:o.lives||20, hpMul:o.hpMul||1, speedMul:o.speedMul||1,
+    waveOffset:o.waveOffset||0, onlySp:o.onlySp||null, noPowers:!!o.noPowers, banner:3, rand:o.seed!=null?rng(o.seed):Math.random });
+  if(o.onlySp) G.build=o.onlySp;
+  S.nextQueue=rollNext(); S.start={gold:S.gold, towers:[]};
+}
+const SIDE = {
+  daily: { start:()=>startDaily(), retry:()=>startDaily(), clear:()=>dailyCleared() },
+};
+
+// Daily quest. Dates are the player's local calendar day; the seed hashes the date string.
+const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const dayNum = s => Math.round(Date.UTC(...s.split('-').map((v,i)=>i===1?v-1:+v))/864e5);
+const hashStr = s => { let h=2166136261; for(const c of s) h=Math.imul(h^c.charCodeAt(0),16777619); return h>>>0; };
+function dailySpec(date=today()){
+  const R=rng(hashStr('daily:'+date)), pickR=a=>a[Math.floor(R()*a.length)];
+  const region=Math.floor(R()*REGIONS.length), faction=pickR(Object.keys(FACTIONS)), twist=pickR(Object.keys(DAILY.twists));
+  const sp=pickR(Object.keys(SPECIES));
+  return { date, region, faction, twist, sp, seed:hashStr('waves:'+date) };
+}
+const dailyStreak = () => { const d=P.daily; return d.last && dayNum(today())-dayNum(d.last)<=DAILY.grace ? d.streak : 0; };
+function openDaily(){
+  const d=dailySpec(), tw=DAILY.twists[d.twist], best=P.daily.best[d.date]||0, streak=dailyStreak();
+  const next=DAILY.cloaks.find(c=>(P.daily.bestStreak||0)<c.at);
+  openModal(`<h2>📜 Daily quest</h2><div class="sub">${d.date} · the same quest for every warden today</div>
+    <p><b>${REGIONS[d.region].name}</b> vs. <b>${FACTIONS[d.faction].name}</b>. ${REGIONS[d.region].desc}${REGIONS[d.region].hazard?' ⚠ '+REGIONS[d.region].hazard:''}</p>
+    <p>Twist: <b>${tw.name}</b>. ${tw.blurb}${tw.oneSpecies?` Today: <b>${SPECIES[d.sp].name}</b>.`:''}</p>
+    <p>A fresh party with ${Math.round(DAILY.gold*(tw.goldMul||1))}🪙. Your campaign is untouched.</p>
+    <p>Best today: <b>${best?starText(best):'not cleared'}</b> · Streak: <b>${streak} day${streak===1?'':'s'}</b>${next?` · ${next.title} cloak at ${next.at} days`:''}<br>
+      <small>Missing one day keeps your streak.</small></p>
+    <div class="row"><button id="dGo" class="sel">Begin ▶</button><button id="dBack">Not today</button></div>`,'parch');
+  $('dGo').onclick=()=>{ closeModal(); startDaily(); };
+  $('dBack').onclick=closeModal;
+}
+function startDaily(){
+  const d=dailySpec(G.side?.date), tw=DAILY.twists[d.twist];
+  enterSide('daily',{date:d.date});
+  G.faction=d.faction;
+  sideSetup(d.region,{ gold:Math.round(DAILY.gold*(tw.goldMul||1)), lives:tw.lives, hpMul:tw.hpMul, speedMul:tw.speedMul,
+    waveOffset:DAILY.waveOffset, seed:d.seed, onlySp:tw.oneSpecies?d.sp:null, noPowers:tw.noPowers });
+  msg(`📜 Daily quest: ${S.region.name} vs. ${faction().name}. Twist: ${tw.name}. ${tw.blurb}`);
+}
+function dailyCleared(){
+  const d=P.daily, date=G.side.date, n=(DAILY.stars.find(r=>S.lives>=r.f*S.startLives)||{stars:1}).stars;
+  d.best[date]=Math.max(d.best[date]||0,n);
+  if(d.last!==date && date===today()){ d.streak=dailyStreak()+1; d.last=date; d.bestStreak=Math.max(d.bestStreak||0,d.streak);
+    const c=DAILY.cloaks.find(c=>c.at===d.streak); if(c) msg(`📜 ${d.streak}-day streak! The ${c.title} cloak is yours on every hero's Sheet.`); }
+  const keep=Object.keys(d.best).sort().slice(-30); d.best=Object.fromEntries(keep.map(k=>[k,d.best[k]]));   // last 30 days
+  saveProfile();
+  S.result={stars:n, t:0, shown:0, best:d.best[date], daily:true, streak:d.streak};
+  if(!/streak!/.test($('msg').textContent)) msg(`📜 Daily quest cleared! Streak: ${d.streak} day${d.streak===1?'':'s'}.`);
+}
+
 // ===================== TUTORIAL =====================
 function tutStep(){   // the active step, or null
-  if(P.tutorial>=TUTORIAL.length || G.home || G.phase!==1 || S.regionIdx!==0 || S.heroic || S.state!=='play') return null;
+  if(P.tutorial>=TUTORIAL.length || G.home || G.side || G.phase!==1 || S.regionIdx!==0 || S.heroic || S.state!=='play') return null;
   let st=TUTORIAL[P.tutorial];
   while(st && st.skip && st.skip()){ P.tutorial++; saveProfile(); st=TUTORIAL[P.tutorial]; }
   if(!st || (st.ready && !st.ready())) return null;
@@ -1162,7 +1257,7 @@ function update(dt){
     if(S.spawnT<=0){ spawn(S.queue.shift()); S.spawnT=S.queue[0]?.role==='swarm'?0.25:0.6; }
   }
   for(const e of S.enemies){
-    let sp=e.speed*S.region.speedMult;
+    let sp=e.speed*S.region.speedMult*(S.speedMul||1);
     if(e.slowT>0){ sp*=e.slowF; e.slowT-=dt; }
     if(e.dashT>0){ sp*=e.dashMul; e.dashT-=dt; }
     if(e.rootT>0){ sp=0; e.rootT-=dt; }
@@ -1199,9 +1294,9 @@ function update(dt){
     let bonus=0; for(let n=(S.clearedThrough||0)+1;n<=S.wave;n++) bonus+=20+5*n;   // one clear bonus per wave, called early or not
     S.clearedThrough=S.wave; S.gold+=bonus; emit(S.wave>=WAVES_PER_REGION?'regionClear':'clear');
     if(S.wave>=WAVES_PER_REGION){
-      S.state=S.regionIdx<REGIONS.length-1?'cleared':'world';
+      S.state=G.side?'done':S.regionIdx<REGIONS.length-1?'cleared':'world';
       regionCleared();
-      msg(S.heroic?'Heroic victory! You earned a laurel.'
+      if(!G.side) msg(S.heroic?'Heroic victory! You earned a laurel.'
         : S.state==='world'?`The world is safe... for now. Phase ${G.phase+1} awaits.`:`${S.region.name} is safe! March to the next region.`);
     } else msg(`Wave cleared  +${bonus}🪙`);
     saveGame();
@@ -1537,6 +1632,7 @@ function drawPowers(){
   if(S.aim && S.aimAt){ const p=POWERS[S.aim], [x,y]=S.aimAt;
     ctx.setLineDash([6,5]); circle(x,y,p.r); ctx.fillStyle=p.color+'33'; ctx.fill(); ctx.strokeStyle=p.color; ctx.lineWidth=2.5; ctx.stroke(); ctx.setLineDash([]); }
   ctx.textAlign='center'; ctx.textBaseline='middle';
+  if(S.noPowers) return ctx.textBaseline='alphabetic';
   Object.entries(POWERS).forEach(([k,p],i)=>{ const [x,y]=powerSlot(i), cd=S.cd[k], ready=cd<=0, aiming=S.aim===k;
     if(aiming){ circle(x,y,POWER_BTN_R+5); ctx.fillStyle='rgba(255,210,122,.35)'; ctx.fill(); }
     circle(x,y,POWER_BTN_R); inked(ready?'#4f3a22':'#2a2016',aiming?3:2.2);
@@ -1553,7 +1649,7 @@ function drawResult(Rs){   // star rating card after a region clear
   ctx.globalAlpha=a; ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.fillRect(0,0,W,H);
   ctx.beginPath(); ctx.roundRect(W/2-150,y-58,300,Rs.seal?172:150,14); inked('#f0dcae',3);
   ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
-  ctx.font='900 22px Georgia'; ctx.fillStyle='#5a2e12'; ctx.fillText(Rs.heroic?'Heroic victory!':`${S.region.name} cleared!`,W/2,y-32);
+  ctx.font='900 22px Georgia'; ctx.fillStyle='#5a2e12'; ctx.fillText(Rs.heroic?'Heroic victory!':Rs.daily?'Daily quest cleared!':`${S.region.name} cleared!`,W/2,y-32);
   if(Rs.heroic){ ctx.font='44px sans-serif'; ctx.fillText('🏅',W/2,y+14); ctx.font='bold 13px Georgia'; ctx.fillStyle='#6b4a2e'; ctx.fillText('Laurel earned for this region',W/2,y+58); }
   else {
     for(let i=0;i<3;i++){ const on=i<Rs.shown, pop=on?Math.max(0,1-(Rs.t-0.35*(i+1)-0.3)*4):0;
@@ -1561,6 +1657,7 @@ function drawResult(Rs){   // star rating card after a region clear
       star5(sx,sy,r,on?'#ffd27a':'rgba(90,60,30,.25)'); }
     ctx.font='bold 13px Georgia'; ctx.fillStyle='#6b4a2e';
     ctx.fillText(`${Math.max(0,S.lives)} lives left · best ${starText(Rs.best||0)}`,W/2,y+52);
+    if(Rs.daily){ ctx.font='bold 12px Georgia'; ctx.fillStyle='#8a3a12'; ctx.fillText(`📜 Streak: ${Rs.streak} day${Rs.streak===1?'':'s'} · come back tomorrow`,W/2,y+74); ctx.fillStyle='#6b4a2e'; }
     if(Rs.seal){ ctx.font='bold 12px Georgia'; ctx.fillStyle='#8a3a12'; ctx.fillText(`Phase ${G.phase} sealed! +${PHASE_SEAL} research points at Camp`,W/2,y+96); ctx.fillStyle='#6b4a2e'; }
     if(canHeroic()){ ctx.font='italic 12px Georgia'; ctx.fillText(`⚔ Heroic: ${HEROIC.lives} lives, enemies +${Math.round((HEROIC.hpMult-1)*100)}% HP, for a laurel`,W/2,y+74); }
   }
@@ -1585,8 +1682,9 @@ function drawBanner(R){   // parchment ribbon for the region title
   ctx.strokeText(R.desc,W/2,y+52); ctx.fillStyle='#fff3d0'; ctx.fillText(R.desc,W/2,y+52);
   const hy=R.hazard?22:0;
   if(R.hazard){ ctx.strokeText('⚠ '+R.hazard,W/2,y+74); ctx.fillStyle='#ffb08a'; ctx.fillText('⚠ '+R.hazard,W/2,y+74); }
-  ctx.strokeText(`Phase ${G.phase} · vs. ${faction().name}`,W/2,y+74+hy); ctx.fillStyle='#ffd27a'; ctx.fillText(`Phase ${G.phase} · vs. ${faction().name}`,W/2,y+74+hy);
-  const best=P.stars[regionKey()], lau=P.laurels[regionKey()];
+  const who=`${G.side?(G.side.mode==='daily'?'📜 Daily quest':'🧭 Expedition'):'Phase '+G.phase} · vs. ${faction().name}`;
+  ctx.strokeText(who,W/2,y+74+hy); ctx.fillStyle='#ffd27a'; ctx.fillText(who,W/2,y+74+hy);
+  const best=!G.side&&P.stars[regionKey()], lau=!G.side&&P.laurels[regionKey()];
   if(S.heroic||best){ const t=S.heroic?'⚔ Heroic challenge':`Best ${starText(best)}${lau?'  🏅':''}`;
     ctx.strokeText(t,W/2,y+96+hy); ctx.fillStyle='#ffd27a'; ctx.fillText(t,W/2,y+96+hy); }
   ctx.globalAlpha=1;
@@ -1649,7 +1747,7 @@ function draw(){
   drawFx();
   drawPowers();
   drawTutorial();
-  const showResult=S.result && (S.state==='cleared'||S.state==='world');
+  const showResult=S.result && (S.state==='cleared'||S.state==='world'||S.state==='done');
   if(S.banner>0 && !showResult) drawBanner(R);
   if(showResult) drawResult(S.result);
   ctx.restore();
@@ -2017,7 +2115,7 @@ $('card').addEventListener('click',e=>{ const id=e.target.id, r=e.target.dataset
   else if(id==='campReset' && !S.waveActive){ P.research={}; msg('Research refunded.'); afterResearch(); }
   else if(r && RESEARCH[r] && !S.waveActive){ const n=P.research[r]||0, c=RESEARCH[r].cost[n];
     if(c!=null && c<=researchLeft()){ P.research[r]=n+1; emit('research',{k:r, rank:n+1}); msg(`${RESEARCH[r].name} rank ${n+1}.`); afterResearch(); } } });
-$('region').onclick=()=>{ if(!G.home && !S.aim) openWorldMap(); };
+$('region').onclick=()=>{ if(!G.home && !S.aim && !G.side) openWorldMap(); };
 function openHall(){
   if(G.started) syncRoster();
   const list=Object.values(P.roster).sort((a,b)=>b.renown-a.renown);
@@ -2040,7 +2138,7 @@ $('hHow').onclick=()=>openModal(`<h2>The Barkeep's Advice</h2><div class="sub">"
   <p>Tap a selected hero, or <b>Sheet</b>, to see their character sheet and change their look.</p>
   <div class="row"><button id="hHowClose">Back to my ale</button></div>`,'parch');
 $('card').addEventListener('click',e=>{ if(e.target.id==='hHowClose') closeModal(); });
-$('bHome').onclick=showHome;
+$('bHome').onclick=()=>G.side?leaveSide():showHome();   // leaving a side mode returns to the campaign
 
 // ===================== PORTRAITS =====================
 // Character sheet portrait: a layered cartoon bust drawn as inline SVG in a 120x120 box.
@@ -2365,7 +2463,7 @@ function openSheet(t){
     <div class="lbl">Cloak</div>${sw('cloak',LOOKS.cloak)}
     <div class="sw" data-key="cloak">${lockedCloaks().map(o=>cloakOpen(t,o.c)
       ?`<span style="background:${o.c}" data-v="${o.c}" class="${t.look.cloak===o.c?'on':''}" title="${o.title}"></span>`
-      :`<span class="lock" style="background:${o.c}" title="Unlocks at ${o.title} (${o.at} renown)">🔒</span>`).join('')}</div>
+      :`<span class="lock" style="background:${o.c}" title="Unlocks with ${o.need}">🔒</span>`).join('')}</div>
     ${legends.length&&!(t.renown>0)?`<div class="lbl">Take up a legend's name (Hall of Legends)</div><div class="sw" id="legends">${legends.map(([u,L])=>
       `<button data-u="${u}">${L.name} · ${L.renown}🏅</button>`).join('')}</div>`:''}
     <div class="row" style="margin-top:12px"><button id="shClose">Done</button></div>`);
@@ -2405,6 +2503,7 @@ function openSettings(){
   $('setClose').onclick=closeModal;
 }
 $('hSet').onclick=openSettings;
+$('hDaily').onclick=openDaily;
 
 // ===================== UI =====================
 const buildBtns={};
@@ -2413,6 +2512,7 @@ for(const [k,s] of Object.entries(SPECIES)){
   b.innerHTML=`<span class="dot" style="background:${s.color}"></span>${s.name}<br><span class="pc">${s.cost}</span><span class="coin">🪙</span>`;
   b.onclick=()=>{
     if(S.placing && G.build===k) return cancelMode();   // tap the lit card again to put it down
+    if(S.onlySp && k!==S.onlySp) return msg(`Only ${SPECIES[S.onlySp].name}s answer the call today`);
     cancelMode(true); S.selected=null; G.build=k; S.placing=true;
     msg(`Tap the map to post ${/^[AEIOU]/.test(s.name)?'an':'a'} ${s.name} (✕ or Esc cancels). ${s.trait}`); };
   $('build').appendChild(b); buildBtns[k]=b;
@@ -2440,7 +2540,9 @@ $('bSell').onclick=()=>{ const t=S.selected; if(!t) return;
   S.towers=S.towers.filter(x=>x!==t); S.selected=null; S.fuseMode=false; S.fuseTarget=null; };
 $('bHeroic').onclick=()=>{ if(canHeroic()) startHeroic(); };
 $('bWave').onclick=()=>{
-  if(S.state==='lost' && S.heroic) endHeroic();
+  if(G.side && S.state==='done') leaveSide();
+  else if(G.side && S.state==='lost') SIDE[G.side.mode].retry();
+  else if(S.state==='lost' && S.heroic) endHeroic();
   else if(S.state==='lost') loadRegion(S.regionIdx,S.start);
   else if(S.state==='cleared'||S.state==='world') openWorldMap();
   else startWave();
@@ -2466,6 +2568,7 @@ cv.addEventListener('pointerdown',ev=>{
   if(pk){ const p=POWERS[pk];
     if(S.aim===pk){ S.aim=null; S.aimAt=null; return msg(`${p.name} cancelled`); }
     if(S.state!=='play') return;
+    if(S.noPowers) return msg('Warden powers are sealed today');
     if(S.cd[pk]>0) return msg(`${p.name} is ready in ${Math.ceil(S.cd[pk])} s`);
     S.aim=pk; S.aimAt=null; S.moveMode=false; S.fuseMode=false; S.fuseTarget=null; S.placing=false;
     return msg(`${p.name}: ${p.blurb} Tap the map to cast, or the button again to cancel.`); }
@@ -2498,7 +2601,7 @@ window.addEventListener('keydown',ev=>{
 });
 
 function updateUI(){
-  $('region').textContent=`${S.region.name} ${S.regionIdx+1}/${REGIONS.length}${G.phase>1?' · P'+G.phase:''}`;
+  $('region').textContent=G.side?`${G.side.mode==='daily'?'📜 Daily':'🧭 Expedition'} · ${S.region.name}`:`${S.region.name} ${S.regionIdx+1}/${REGIONS.length}${G.phase>1?' · P'+G.phase:''}`;
   $('wave').textContent=`Wave ${S.wave}/${WAVES_PER_REGION}`;
   $('lives').textContent=Math.max(0,S.lives);
   $('gold').textContent=Math.floor(S.gold);
@@ -2506,6 +2609,7 @@ function updateUI(){
     const on=S.placing && G.build===k;
     b.classList.toggle('sel',on);
     b.classList.toggle('poor',!on && S.gold<placeCost(k));
+    b.disabled=!!S.onlySp && k!==S.onlySp;
     const pc=b.querySelector('.pc'), lbl=on?'✕ Cancel':String(placeCost(k));
     if(pc.textContent!==lbl){ pc.textContent=lbl; b.querySelector('.coin').classList.toggle('hidden',on); }
   }
@@ -2523,7 +2627,7 @@ function updateUI(){
   bs.disabled=!t; bs.textContent=!t?'Dismiss':S.sellArm===t?`Confirm +${sellVal(t)}🪙`:`Dismiss +${sellVal(t)}🪙`;
   bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly();
   const h=canHeroic(); $('bHeroic').classList.toggle('hidden',!h); $('bAim').classList.toggle('hidden',h); $('bMove').classList.toggle('hidden',h);
-  bw.textContent= S.state==='lost'?(S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'?'🗺 March on ▶'
+  bw.textContent= S.state==='done'?'🍺 Back to the tavern' : S.state==='lost'?(G.side?'Try again':S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'?'🗺 March on ▶'
     : S.state==='world'?`🗺 Onward to Phase ${G.phase+1} ▶` : S.waveActive?(canCallEarly()?`Call early +${earlyBonus()}🪙`:'Wave in progress') : `Start wave ${S.wave+1}`;
   $('bSpeed').textContent=`Speed ${G.speed}x`;
   $('bMute').textContent=settings.muted?'⚙🔇':'⚙';
