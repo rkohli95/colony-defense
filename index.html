@@ -251,19 +251,34 @@ const FACTIONS = {
     grunt:{ name:'Goblin',            hp:60,  speed:45, reward:6,  r:9,  color:'#7fbf4d' },
     tank: { name:'Bugbear',           hp:230, speed:28, reward:14, r:13, color:'#a0673a', armor:4 },
     swarm:{ name:'Goblin Rabble',     hp:14,  speed:62, reward:2,  r:5,  color:'#c6e07a' },
-    boss: { name:'Hobgoblin Warlord', hp:900, speed:24, reward:60, r:18, color:'#d9583b', armor:6 } } },
+    boss: { name:'Hobgoblin Warlord', hp:900, speed:24, reward:60, r:18, color:'#d9583b', armor:6,
+            phases:[ {at:0.66, act:'summon', role:'swarm', n:5, say:'Rally to me!'}, {at:0.33, act:'dash', mul:2, dur:2.5, say:'Charge!'} ] } } },
   undead: { name:'Restless Dead', blurb:'Slow and tough.', weak:['radiant'], resist:['cold'], units:{
     scout:{ name:'Ghoul',          hp:32,  speed:68, reward:4,  r:8,  color:'#9aa58a' },
     grunt:{ name:'Skeleton',       hp:66,  speed:42, reward:6,  r:9,  color:'#e8e2cf' },
     tank: { name:'Ogre Zombie',    hp:270, speed:24, reward:14, r:14, color:'#6f7f5c', armor:2 },
     swarm:{ name:'Crawling Claw',  hp:14,  speed:58, reward:2,  r:5,  color:'#cfc4a8' },
-    boss: { name:'Wight',          hp:950, speed:22, reward:60, r:17, color:'#7a8fb0', armor:4 } } },
+    boss: { name:'Wight',          hp:950, speed:22, reward:60, r:17, color:'#7a8fb0', armor:4,
+            phases:[ {at:0.66, act:'summon', role:'grunt', n:3, say:'Rise, my servants!'}, {at:0.33, act:'shield', amt:0.25, say:'A ward of shadow!'} ] } } },
   dragonkin: { name:'Dragon Cult', blurb:'Kobolds and drakes.', weak:[], resist:['fire'], units:{
     scout:{ name:'Winged Kobold',  hp:24,  speed:86, reward:4,  r:7,  color:'#d97a4a' },
     grunt:{ name:'Kobold',         hp:52,  speed:50, reward:6,  r:8,  color:'#c4553a' },
     tank: { name:'Guard Drake',    hp:240, speed:30, reward:14, r:13, color:'#8c2f2f', armor:5 },
     swarm:{ name:'Kobold Pack',    hp:12,  speed:66, reward:2,  r:5,  color:'#e0a070' },
-    boss: { name:'Young Red Dragon', hp:1000, speed:26, reward:60, r:19, color:'#e0412b', armor:5, weak:['cold'] } } },
+    boss: { name:'Young Red Dragon', hp:1000, speed:26, reward:60, r:19, color:'#e0412b', armor:5, weak:['cold'],
+            phases:[ {at:0.66, act:'breath', r:110, dur:2.5, say:'Fire breath!'}, {at:0.33, act:'dash', mul:2, dur:2.5, say:'The dragon takes wing!'} ] } } },
+};
+
+// Boss phases (FACTIONS[*].units.boss.phases): when HP drops to `at`, the boss shouts `say`, a warning shows for
+// BOSS_WARN seconds, then the act runs. Acts: summon n of a role beside it; shield = amt x max HP; dash = speed x mul
+// for dur s; breath = heroes within r stop attacking for dur s.
+const BOSS_WARN = 1.5;
+const BOSS_ACTS = {
+  summon: (e,p) => { for(let i=0;i<p.n;i++){ const c=spawn({role:p.role, n:e.n}); c.d=Math.max(0,e.d-10-i*9); [c.x,c.y]=posAt(c.d); } },
+  shield: (e,p) => { e.shield=e.maxShield=e.maxHp*p.amt; },
+  dash:   (e,p) => { e.dashT=p.dur; e.dashMul=p.mul; },
+  breath: (e,p) => { for(const t of S.towers) if(dist(t.x,t.y,e.x,e.y)<=p.r) t.stunT=p.dur;
+                     S.fx.push({k:'ring',x:e.x,y:e.y,r:p.r,c:'#ff7a2a',t:0.6,m:0.6}); },
 };
 
 // Enemy traits. A unit of one of these roles rolls the trait with this chance once the campaign reaches global wave
@@ -528,6 +543,7 @@ function spawn({role, n, traits=[]}){   // n = the wave this enemy belongs to, s
   if(traits.includes('shield')) e.shield=e.maxShield=hp*TRAITS.shield.shield;
   if(traits.includes('flying')){ e.from=[x,y]; e.to=posAt(S.path.total); e.len=dist(x,y,...e.to); e.speed*=TRAITS.flying.speedMul; }
   if(traits.includes('healer')) e.healT=TRAITS.healer.healEvery;
+  if(b.phases) e.phases=b.phases.map(p=>({...p, done:false}));
   S.enemies.push(e);
   for(const k of traits) if(!P.seen[k]){ P.seen[k]=true; saveProfile(); emit('newTrait',{k}); }
   if(role==='boss') emit('boss');
@@ -832,6 +848,10 @@ on('fuse', d=>{ const k=codexKey(d.t.cls); if(!k || P.codex[k]) return;
   P.codex[k]=true; saveProfile(); S.gold+=CODEX_REWARD;
   S.fx.push({k:'txt',x:d.t.x,y:d.t.y-46,s:`📖 New codex page! +${CODEX_REWARD}🪙`,c:'#ffd27a',t:2.2,m:2.2});
   msg(`📖 Codex: ${className(d.t.cls)} discovered! "${CODEX_LORE[k]}" +${CODEX_REWARD}🪙`); sfx('laurel'); });
+on('bossPhase', d=>{ sfx('boss'); shake('boss');
+  S.fx.push({k:'txt',x:d.e.x,y:d.e.y-d.e.r*2.6,s:`"${d.ph.say}"`,c:'#ff9a6a',t:BOSS_WARN+0.6,m:BOSS_WARN+0.6});
+  msg(`${faction().units.boss.name}: "${d.ph.say}"`); });
+on('bossAct', ()=>sfx('flameStrike'));
 on('power', d=>{ sfx(d.k); if(d.k==='flameStrike') shake('power'); });
 for(const k of ['place','level','fuse','clear','regionClear','lost','laurel']) on(k, ()=>sfx(k));
 on('star', d=>{ audio.last.star=-1; sfx('star'); });
@@ -872,7 +892,12 @@ function update(dt){
   for(const e of S.enemies){
     let sp=e.speed*S.region.speedMult;
     if(e.slowT>0){ sp*=e.slowF; e.slowT-=dt; }
+    if(e.dashT>0){ sp*=e.dashMul; e.dashT-=dt; }
     if(e.rootT>0){ sp=0; e.rootT-=dt; }
+    if(e.phases){
+      for(const ph of e.phases) if(!ph.done && e.hp<=e.maxHp*ph.at){ ph.done=true; e.warn={ph, t:BOSS_WARN}; emit('bossPhase',{e, ph}); }
+      if(e.warn && (e.warn.t-=dt)<=0){ BOSS_ACTS[e.warn.ph.act](e,e.warn.ph); e.warn=null; emit('bossAct',{e}); }
+    }
     e.d+=sp*dt;
     if(e.d>=e.len){ e.dead=true; S.lives-=e.role==='boss'?5:1; emit('leak',{e}); continue; }
     if(e.from){ const k=e.d/e.len; e.x=e.from[0]+(e.to[0]-e.from[0])*k; e.y=e.from[1]+(e.to[1]-e.from[1])*k; }
@@ -883,6 +908,7 @@ function update(dt){
   }
   for(const t of S.towers){
     t.cd-=dt;
+    if(t.stunT>0){ t.stunT-=dt; continue; }
     if(t.cd>0) continue;
     const st=towerStats(t);
     const score=(TARGETING[t.target]||TARGETING.first).score;
@@ -1162,6 +1188,10 @@ function drawWings(e){   // flapping wings behind a flyer
     ell(s*r*0.7,-r*0.3,r*0.8,r*0.38); inked('#f4f0e6',1.2); ctx.restore(); }
 }
 function drawTraitMarks(e){
+  if(e.warn){ const k=0.5+0.5*Math.sin(S.time*18), x=e.x+e.r*1.4+8, y=e.y-e.r*0.9;
+    ctx.beginPath(); ctx.moveTo(x,y-14); ctx.lineTo(x+11,y+6); ctx.lineTo(x-11,y+6); ctx.closePath(); inked(k>0.5?'#ffd23a':'#ff7a2a',2);
+    ctx.font='900 13px "Arial Black",Impact,sans-serif'; ctx.textAlign='center'; ctx.fillStyle=MAP_INK; ctx.fillText('!',x,y+4); }
+  if(e.dashT>0){ ctx.strokeStyle='rgba(255,255,255,.7)'; ctx.lineWidth=2; for(const o of [-6,0,6]){ ctx.beginPath(); ctx.moveTo(e.x-(e.face||1)*(e.r+4),e.y+o); ctx.lineTo(e.x-(e.face||1)*(e.r+16),e.y+o); ctx.stroke(); } }
   if(e.shield>0){ const a=0.25+0.5*e.shield/e.maxShield; circle(e.x,e.y-e.r*0.3,e.r*1.35);
     ctx.fillStyle=`rgba(120,190,255,${a*0.35})`; ctx.fill(); ctx.strokeStyle=`rgba(150,210,255,${a})`; ctx.lineWidth=2; ctx.stroke(); }
   const icons=(e.traits||[]).filter(k=>k==='healer'||k==='split');
@@ -1302,7 +1332,9 @@ function draw(){
 
   // heroes and enemies share one back-to-front pass so overlaps read correctly
   const actors=[...S.towers.map(t=>({y:t.y+8,t})), ...S.enemies.map(e=>({y:e.y,e}))].sort((a,b)=>a.y-b.y);
-  for(const a of actors){ if(a.t){ drawHero(a.t,a.t===sel); continue; }
+  for(const a of actors){ if(a.t){ drawHero(a.t,a.t===sel);
+      if(a.t.stunT>0){ ctx.font='16px sans-serif'; ctx.textAlign='center'; ctx.fillText('💫',a.t.x,a.t.y-40+Math.sin(S.time*6)*2); }
+      continue; }
     const e=a.e, inv=hasTrait(e,'invisible'); if(inv) ctx.globalAlpha=0.35;
     if(hasTrait(e,'flying')) drawWings(e);
     drawEnemy(e); drawTraitMarks(e); ctx.globalAlpha=1; }

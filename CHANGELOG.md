@@ -6,6 +6,11 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Boss phases.** Each faction's boss changes tactics at 66% and 33% HP. It shouts a line, a flashing ⚠ warns you for 1.5 s (`BOSS_WARN`), then it acts:
+  - Hobgoblin Warlord: *"Rally to me!"* summons 5 Goblin Rabble, then *"Charge!"* doubles its speed for 2.5 s.
+  - Wight: *"Rise, my servants!"* raises 3 Skeletons, then *"A ward of shadow!"* gains a shield worth 25% of its max HP.
+  - Young Red Dragon: *"Fire breath!"* stops heroes within 110 from attacking for 2.5 s (💫), then *"The dragon takes wing!"* doubles its speed for 2.5 s.
+  - Data-driven: `phases` on the boss unit in `FACTIONS`, acts in `BOSS_ACTS`.
 - **Guided first region.** New players get one short prompt at a time at the top of the map in Phase 1, region 1, with a pulsing marker on the spot or a glow on the button: post a hero, start the wave, train, pick a class at Lv3, cast Entangle mid-wave, multiclass two classed heroes. Each step finishes when you do it (or are already past it) and never blocks play; the ✕ skips the rest. Runs once per profile (`TUTORIAL`, `P.tutorial`). Existing profiles count as returning players and skip it.
 - **📖 Multiclass Codex** in the tavern: a page for each of the 10 two-class combinations plus Champion (3 classes) and Legend (4+). Undiscovered pages show the recipe and a silhouette; your first multiclass of each kind reveals the portrait and a line of lore, pays **25 gold** (`CODEX_REWARD`) and plays a fanfare. The multiclass preview marks combinations you haven't found yet with **📖 NEW!**. Pages are kept in the profile and survive New campaign.
 - **Enemy traits** (`TRAITS`), one new trait per region in Phase 1, each announced with a "New foe" banner the first time you meet it and listed in the wave preview:
