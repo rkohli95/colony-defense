@@ -121,6 +121,8 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - The **Retry region** snapshot (heroes and gold on entering the region) is saved too, so a retry after a reload still brings your heroes back.
 
 ### Fixed
+- **No strangers at the tavern table**: with 1 to 3 heroes, only they sit there; the default patrons show only while you have no heroes.
+- **Tavern pets no longer hidden behind heroes**: renown pennants now stand on the hero's nameplate instead of a tall pole beside the figure, the front seats moved 6 units in, and the two cats moved outward (the tabby is also about 6% smaller). A test checks every species and class at full size.
 - **Flat purple map after marching to a new region.** Heroes kept the time of their last attack from the old region, whose clock restarts at 0, so their attack pose blew up: a sorcerer's orb grew until it covered the map, and other heroes were drawn far off screen until the new clock caught up. Heroes now start each region, retry and Expedition leg with their combat state cleared (including any leftover stun), and the attack pose is capped.
 - **New game is easy to find**: a **New game** button sits in the tavern dock during a run. It opens a confirm card that lists what the run loses (region, gold, party) and what stays (stars, laurels, research, codex, Hall of Legends). It moved out of Settings, where it was hard to find.
 - **Hero buttons no longer cut off their text**: Train and Dismiss put the cost on a small second line (`setRich2()`), so labels fit at 360 px wide even with large text.

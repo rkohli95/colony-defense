@@ -2223,7 +2223,7 @@ function drawBrazierFlames(){
 
 // ---- heroes: a stone post with the hero standing on it, facing the last target ----
 // o.bare: no post, class bands or level stars (tavern patrons); o.weapon overrides the held item; o.kick sets the attack pose
-// o.size replaces the species scale; o.marks keeps the rank aura, crown and renown badge on a bare figure (the player's heroes in the tavern)
+// o.size replaces the species scale; o.marks keeps the rank aura and crowns on a bare figure (the player's heroes in the tavern)
 function drawHero(t, sel, o={}){
   const L=t.look, k=t.cls[0], CF=CLASS_FIG[k]||{}, SF=SPECIES_FIG[t.sp]||SPECIES_FIG.human, multi=t.cls.length>1;
   const size=o.size||SF.scale, marks=!o.bare||o.marks;
@@ -2282,7 +2282,7 @@ function drawHero(t, sel, o={}){
     const ds=[...new Set(t.cls.map(c=>CLASSES[c].dtype))]; ctx.font='8px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     ds.forEach((d,i)=>{ const bx=x+17, by=y-2-i*11; circle(bx,by,5.6); inked('#f0dcae',1.1); drawIc(DTYPES[d].icon,bx,by,8.5); });
     ctx.textBaseline='alphabetic'; }
-  if(marks && hasBadge(t,'pennant')){   // renown badge: a pennant on a pole behind the shoulder
+  if(!o.bare && hasBadge(t,'pennant')){   // renown badge: a pennant on a pole behind the shoulder
     const px=x-13*f; ctx.strokeStyle=MAP_INK; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(px,y+4); ctx.lineTo(px,y-30); ctx.stroke();
     const wv=Math.sin(S.time*5)*1.5; ctx.beginPath(); ctx.moveTo(px,y-30); ctx.lineTo(px-11*f,y-26+wv); ctx.lineTo(px,y-22); ctx.closePath();
     inked(hasBadge(t,'crown')?'#ffd84a':(t.cls[0]?CLASSES[t.cls[0]].color:'#c0392b'),1.4); }
@@ -2587,11 +2587,12 @@ const TAVERN_ART = {
   sky:['#141b40','#33427e'], hills:'#0f1430', fire:['#ff6a1a','#ffb02e','#fff1a8'], lamp:'#ffcf6a', parchment:'#f2e2b8',
   sign:'Warden\'s Watch', plank:'Tavern & Quest Hall',
 };
-// Who sits at the table when the player has fewer than 4 heroes (seat order: back left, back right, front left, front right).
+// Who sits at the table while the player has no heroes at all (seat order: back left, back right, front left, front right).
 const TAVERN_PATRONS = [ {sp:'elf',cls:['wizard']}, {sp:'dwarf',cls:['cleric']}, {sp:'human',cls:['fighter']}, {sp:'halfling',cls:['druid']} ];
-const TAVERN_SEATS = [ {x:202,y:490,face:1}, {x:282,y:492,face:-1}, {x:136,y:552,face:1}, {x:348,y:552,face:-1} ];
+const TAVERN_SEATS = [ {x:202,y:490,face:1}, {x:282,y:492,face:-1}, {x:142,y:552,face:1}, {x:342,y:552,face:-1} ];
 // The player's heroes at the table: the strongest (by DPS) take the front seats, power sets their size (species doesn't),
 // and a nameplate gives name, level and DPS with one gem per class. The strongest hero's plate is gold.
+// The renown pennant stands on the plate's outer corner and flies inward, so it never covers a pet.
 const TAVERN_POWER = {
   seats:[2,3,0,1],          // TAVERN_SEATS index per power rank, strongest first
   size:[1,1.24],            // figure scale at 0 DPS and at the strongest hero's DPS
@@ -2607,7 +2608,7 @@ const HOME_PETS = [
   { kind:'cat', pose:'sprawl', coat:'#8f8779', belly:'#b3a998', mark:'#38332f', stripes:true, tailTip:'#26221f', chin:'#f4efe4', bridge:'#c98a4c', nose:'#b5654a', earNotch:true, collar:'#5b3a78', tag:'#c9a03c' },
   { kind:'dog', pose:'sprawl', coat:'#312e33', belly:'#3a363d', curly:true, nose:'#121013', harness:'#c2ad92' },
 ];
-const PET_SPOTS = [ {x:92,y:483,s:0.88,face:1}, {x:408,y:496,s:0.85,face:1}, {x:243,y:580,s:0.92,face:-1} ];   // by the fire, by the barrels, on the rug
+const PET_SPOTS = [ {x:77,y:483,s:0.88,face:1}, {x:412,y:496,s:0.8,face:1}, {x:243,y:580,s:0.92,face:-1} ];   // by the fire, by the barrels, on the rug
 const TAVERN_RUMORS = [
   '"Pull up a stool, warden. The realm needs you."',
   '"They say the Restless Dead hate the light of a cleric."',
@@ -2838,15 +2839,23 @@ function flame(x,y,w,h,t,seed){ const sway=Math.sin(t*6+seed)*w*0.25;
   tongue(1,TAVERN_ART.fire[0],true); tongue(0.65,TAVERN_ART.fire[1]); tongue(0.32,TAVERN_ART.fire[2]); }
 function glow(x,y,r,col,a){ const g=ctx.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,col.replace('A',a)); g.addColorStop(1,col.replace('A',0));
   ctx.fillStyle=g; ctx.fillRect(x-r,y-r,r*2,r*2); }
-function tavernParty(){   // the player's strongest heroes join the table (see TAVERN_POWER); default patrons fill empty seats
+function tavernParty(){   // the player's strongest heroes join the table (see TAVERN_POWER); only they sit there. Default patrons show when there are no heroes yet
   const TP=TAVERN_POWER, mine=G.started?S.towers.map(h=>({h, power:dps(towerStats(h))})).sort((a,b)=>b.power-a.power).slice(0,TAVERN_SEATS.length):[];
-  return TAVERN_SEATS.map((seat,i)=>{ const at={x:seat.x, y:seat.y, face:seat.face, seat:i}, n=TP.seats.indexOf(i), m=mine[n];
-    if(!m) return {...TAVERN_PATRONS[i], look:home.party[i]?.mine?newLook(TAVERN_PATRONS[i].sp):home.party[i]?.look||newLook(TAVERN_PATRONS[i].sp), ...at};
-    return {...m.h, ...at, mine:true, best:n===0, power:m.power, size:TP.size[0]+(TP.size[1]-TP.size[0])*m.power/mine[0].power}; });
+  const at=i=>({x:TAVERN_SEATS[i].x, y:TAVERN_SEATS[i].y, face:TAVERN_SEATS[i].face, seat:i});
+  if(!mine.length) return TAVERN_PATRONS.map((p,i)=>({...p, look:home.party.find(h=>!h.mine && h.seat===i)?.look||newLook(p.sp), ...at(i)}));
+  return mine.map((m,n)=>({...m.h, ...at(TP.seats[n]), mine:true, best:n===0, power:m.power, size:TP.size[0]+(TP.size[1]-TP.size[0])*m.power/mine[0].power}));
+}
+function drawPatron(h,t){
+  const c=(t*0.45+h.seat*0.27)%1, kick=c<0.08?Math.sin(c/0.08*Math.PI):0;   // raises the mug every few seconds
+  ctx.save(); ctx.translate(h.x,h.y+Math.sin(t*2+h.seat)*0.6); ctx.scale(1.75,1.75); ctx.translate(-h.x,-h.y);
+  drawHero(h,false,{bare:true,marks:h.mine,size:h.size,weapon:'mug',kick}); ctx.restore();
 }
 function drawNameplate(h){
   const TP=TAVERN_POWER, {w,h:ph,below,above}=TP.plate, back=h.seat<2, cy=back?h.y-above*1.75*h.size-ph/2:h.y+below+ph/2, cx=h.x+(back?-h.face*9:0);
   ctx.save(); ctx.translate(cx,cy); ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  if(hasBadge(h,'pennant')){ const px=-h.face*(w/2-6), top=-ph/2-24, wv=reducedMotion()?0:Math.sin(home.t*3+h.seat)*1.2;
+    ctx.strokeStyle=MAP_INK; ctx.lineWidth=2.6; ctx.beginPath(); ctx.moveTo(px,-ph/2); ctx.lineTo(px,top); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px,top); ctx.lineTo(px+h.face*14,top+5.5+wv); ctx.lineTo(px,top+11); ctx.closePath(); inked(hasBadge(h,'crown')?'#ffd84a':(h.cls[0]?CLASSES[h.cls[0]].color:'#c0392b'),1.6); }
   ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(-w/2+1,-ph/2+3,w,ph,6); ctx.fill();
   ctx.beginPath(); ctx.roundRect(-w/2,-ph/2,w,ph,6); inked(h.best?TP.gold:TP.wood,2);
   ctx.strokeStyle=h.best?TP.goldTrim:TP.trim; ctx.lineWidth=1; ctx.beginPath(); ctx.roundRect(-w/2+2.5,-ph/2+2.5,w-5,ph-5,4); ctx.stroke();
@@ -2882,11 +2891,9 @@ function drawTavern(now){
   ctx.restore();
 
   // the party: back seats, table, front seats; someone raises a mug every few seconds
-  const party=home.party, pose=h=>{ const c=(t*0.45+h.seat*0.27)%1; return c<0.08?Math.sin(c/0.08*Math.PI):0; };
-  const drawPatron=h=>{ ctx.save(); ctx.translate(h.x,h.y+Math.sin(t*2+h.seat)*0.6); ctx.scale(1.75,1.75); ctx.translate(-h.x,-h.y);
-    drawHero(h,false,{bare:true,marks:h.mine,size:h.size,weapon:'mug',kick:pose(h)}); ctx.restore(); };
+  const party=home.party, sit=h=>drawPatron(h,t);
   drawPets(t,false);
-  party.filter(h=>h.seat<2).forEach(drawPatron);
+  party.filter(h=>h.seat<2).forEach(sit);
   ctx.fillStyle='rgba(0,0,0,0.3)'; ell(244,562,46,9); ctx.fill();
   ctx.beginPath(); ctx.moveTo(226,520); ctx.lineTo(230,556); ctx.lineTo(252,556); ctx.lineTo(256,520); ctx.closePath(); inked(TAVERN_ART.tableDark,2);
   ell(241,560,30,7); inked(TAVERN_ART.tableDark,2);
@@ -2897,7 +2904,7 @@ function drawTavern(now){
   ctx.strokeStyle='#7a2e12'; ctx.setLineDash([2,2]); ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(-12,4); ctx.quadraticCurveTo(0,-8,12,2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
   ell(204,518,14,5); inked('#b7b2a8',1.4); ell(204,516,8,3.5); inked('#d9a35a',1.1);   // bread on a plate
   ctx.beginPath(); ctx.roundRect(233,506,16,5,2); inked('#b8925a',1.3); ctx.beginPath(); ctx.roundRect(237,490,8,17,2); inked('#f4ead2',1.3);
-  party.filter(h=>h.seat>=2).forEach(drawPatron);
+  party.filter(h=>h.seat>=2).forEach(sit);
   drawPets(t,true);
 
   // candle flames (table, mantel) and their glow
