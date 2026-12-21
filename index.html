@@ -410,6 +410,9 @@ const WEAK_MULT = 1.5, RESIST_MULT = 0.5;
 // Calling the next wave while one is still on the field pays base + per enemy of the latest wave still queued or alive.
 // The boss wave can't be called early. Each wave still pays its own clear bonus (20 + 5 x wave) when the field clears.
 const CALL_EARLY_BASE = 5, CALL_EARLY_PER_ENEMY = 1;
+// Wave pacing (F27): when the field is empty the rest of the wave walks on almost at once (emptyGap seconds apart),
+// and with Auto-start on (Settings) the next wave starts autoDelay seconds after one is cleared. Wave 1 is always manual.
+const PACING = { gap:0.6, swarmGap:0.25, emptyGap:0.15, autoDelay:4 };
 
 // Warden powers: spells the player aims on the map (tap the button, then tap the map). Effects are data:
 // root = seconds enemies stand still (bosses half), dmg = damage x the current wave's HP scale, dtype = damage type.
@@ -1305,7 +1308,7 @@ let S = {};
 function loadRegion(i, carry){
   const r=REGIONS[i];
   S={ regionIdx:i, region:r, path:buildPath(r.path), wave:0, lives:20, gold:carry?carry.gold:Math.round(START_GOLD*(1+R('startGold'))),
-      towers:[], enemies:[], fx:[], queue:[], spawnT:0, waveActive:false,
+      towers:[], enemies:[], fx:[], queue:[], spawnT:0, autoT:0, waveActive:false,
       selected:null, fuseMode:false, fuseTarget:null, moveMode:false, placing:false, hover:null, state:'play', banner:3, time:0, paused:false,
       cd:Object.fromEntries(Object.keys(POWERS).map(k=>[k,0])), aim:null, aimAt:null, zones:[], forts:[], fortPlacing:null, rand:Math.random };
   S.props=makeProps(i);
@@ -1716,7 +1719,7 @@ const SFX_GAP = 0.05;         // the same sound plays at most once per 50 ms (sh
 const SHAKE = { leak:[0.25,4], boss:[0.4,5], bossKill:[0.5,6], power:[0.3,4] };   // [seconds, pixels]
 const SETTINGS_KEY = 'wardens-watch:settings';
 // Player settings (device-wide, separate from the run save and the profile). motion: auto follows the OS setting.
-const SETTINGS_DEFAULT = { muted:false, volume:0.8, motion:'auto', icons:true, bigText:false };
+const SETTINGS_DEFAULT = { muted:false, volume:0.8, motion:'auto', icons:true, bigText:false, autoWave:false };
 const settings = (()=>{ try{ return {...SETTINGS_DEFAULT, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}; }catch(e){ return {...SETTINGS_DEFAULT}; } })();
 const saveSettings = () => { try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }catch(e){} applySettings(); };
 const osReduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1963,8 +1966,10 @@ function update(dt){
 
   if(S.waveActive && S.queue.length){
     S.spawnT-=dt;
-    if(S.spawnT<=0){ spawn(S.queue.shift()); S.spawnT=S.queue[0]?.role==='swarm'?0.25:0.6; }
+    if(!S.enemies.length) S.spawnT=Math.min(S.spawnT,PACING.emptyGap);   // nothing to shoot at: hurry the rest along
+    if(S.spawnT<=0){ spawn(S.queue.shift()); S.spawnT=S.queue[0]?.role==='swarm'?PACING.swarmGap:PACING.gap; }
   }
+  if(S.autoT>0 && !S.waveActive){ if(!settings.autoWave || S.moveMode) S.autoT=0; else if((S.autoT-=dt)<=0){ S.autoT=0; startWave(); } }
   for(const e of S.enemies){
     let sp=e.speed*S.region.speedMult*(S.speedMul||1);
     if(e.slowT>0){ sp*=e.slowF; e.slowT-=dt; }
@@ -2008,6 +2013,7 @@ function update(dt){
     let bonus=0; for(let n=(S.clearedThrough||0)+1;n<=S.wave;n++) bonus+=20+5*n;   // one clear bonus per wave, called early or not
     const nCleared=S.wave-(S.clearedThrough||0);
     S.clearedThrough=S.wave; S.gold+=bonus; emit(S.wave>=WAVES_PER_REGION?'regionClear':'clear');
+    if(settings.autoWave && S.wave<WAVES_PER_REGION) S.autoT=PACING.autoDelay;
     if(S.wave>=WAVES_PER_REGION){
       S.state=G.side?'done':S.regionIdx<REGIONS.length-1?'cleared':'world';
       regionCleared();
@@ -3522,6 +3528,7 @@ function openSettings(){
     <div class="set"><span>Motion<small>Reduced: no screen shake, no popping words or tumbling dice, no pulsing glows.${osReduced()?' Your device asks for reduced motion.':''}</small></span>${chips('motion',[['auto','Auto'],['full','Full'],['reduce','Reduced']])}</div>
     <div class="set"><span>Damage icons on the map<small>${Object.keys(DTYPES).map(dtText).join(' ')}, beside each classed hero.</small></span>${chips('icons',[[true,'On'],[false,'Off']])}</div>
     <div class="set"><span>Large text</span>${chips('bigText',[[false,'Off'],[true,'On']])}</div>
+    <div class="set"><span>Auto-start waves<small>The next wave starts ${PACING.autoDelay} s after one is cleared. Tap the wave button to go sooner.</small></span>${chips('autoWave',[[false,'Off'],[true,'On']])}</div>
     <div class="set"><span>Speed<small>Also on the Speed button.</small></span>${chips('speed',[[1,'1x'],[2,'2x'],[3,'3x']])}</div>
     <div class="set"><span>Play stats<small>${(()=>{ const v=Object.values(P.stats.regions); return v.length?`${v.reduce((a,r)=>a+r.tries,0)} region attempts, ${v.reduce((a,r)=>a+r.clears,0)} cleared. Kept on this device only.`:'Nothing recorded yet. Kept on this device only.'; })()}</small></span><button id="setStats">${ic('chart')}Export</button></div>
     <div class="sub" style="margin-top:10px">Keys: 1-4 pick a hero card · F forts · Space starts or calls the wave · Esc cancels · M mutes</div>
@@ -3711,7 +3718,7 @@ function updateUI(){
   if(G.fortRow) for(const [k,b] of Object.entries(fortBtns)){ const on=S.fortPlacing===k, c=fortCost(k);
     b.classList.toggle('sel',on); b.classList.toggle('poor',!on && (S.gold<c || S.forts.length>=FORT_MAX));
     const pc=b.querySelector('.pc'), lbl=on?'{close}Cancel':String(c); if(pc._rich!==lbl){ setRich(pc,lbl); b.querySelector('.coin').classList.toggle('hidden',on); } }   // one row: hero cards, or the selected hero's actions
-  setRich(bw, S.state==='done'?(G.side?.mode==='expedition'&&!G.side.done?'{compass}March on':'{mug}Back to the tavern') : S.state==='lost'?(G.side?'Try again':S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'||S.state==='world'?'{map}Realm map' : S.waveActive?(canCallEarly()?`{play}Call early +${earlyBonus()}{coin}`:'Wave in progress') : `{play}Start wave ${S.wave+1}`);
+  setRich(bw, S.state==='done'?(G.side?.mode==='expedition'&&!G.side.done?'{compass}March on':'{mug}Back to the tavern') : S.state==='lost'?(G.side?'Try again':S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'||S.state==='world'?'{map}Realm map' : S.waveActive?(canCallEarly()?`{play}Call early +${earlyBonus()}{coin}`:'Wave in progress') : S.autoT>0?`{play}Wave ${S.wave+1} in ${Math.ceil(S.autoT)}`:`{play}Start wave ${S.wave+1}`);
   bw.classList.toggle('quiet', S.state==='cleared'||S.state==='world');   // the big map button is the primary then
   updateNextButton();
   bw.classList.toggle('go', S.state==='play' && !S.waveActive && !S.paused);
