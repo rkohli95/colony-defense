@@ -1323,17 +1323,43 @@ function loadSave(){   // true if a saved run was restored
 // ===================== PROFILE (forever) =====================
 // Kept apart from the run save: survives New campaign. Stars and laurels by "phase:region".
 const PROFILE_KEY = 'wardens-watch:profile';
-const P = (()=>{ const d={v:1, stars:{}, laurels:{}, seen:{}, codex:{}, tutorial:0, roster:{}, research:{}, seals:{}, daily:{best:{}, streak:0, bestStreak:0, last:null}, expedition:{best:0, runs:0, wins:0}};
+const P = (()=>{ const d={v:1, stars:{}, laurels:{}, seen:{}, codex:{}, tutorial:0, roster:{}, research:{}, seals:{}, daily:{best:{}, streak:0, bestStreak:0, last:null}, expedition:{best:0, runs:0, wins:0}, stats:{since:null, regions:{}}};
   try{ const o=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');
     if(o && o.v===1) return {...d, stars:{...(o.stars||{})}, laurels:{...(o.laurels||{})}, seen:{...(o.seen||{})}, codex:{...(o.codex||{})},
       roster:o.roster&&typeof o.roster==='object'?{...o.roster}:{},
       research:Object.fromEntries(Object.entries(o.research||{}).filter(([k,v])=>RESEARCH[k]&&Number.isInteger(v)&&v>0)
         .map(([k,v])=>[k,Math.min(v,RESEARCH[k].cost.length)])), seals:{...(o.seals||{})},
       expedition:{best:o.expedition?.best|0, runs:o.expedition?.runs|0, wins:o.expedition?.wins|0},
+      stats:{since:typeof o.stats?.since==='string'?o.stats.since:null, regions:o.stats?.regions&&typeof o.stats.regions==='object'?{...o.stats.regions}:{}},
       daily:{best:{...(o.daily?.best||{})}, streak:o.daily?.streak|0, bestStreak:o.daily?.bestStreak|0, last:typeof o.daily?.last==='string'?o.daily.last:null}, tutorial:Number.isInteger(o.tutorial)?o.tutorial:999}; }catch(e){}   // profiles from before the tutorial = returning players
   return d; })();
 const saveProfile = () => { try{ localStorage.setItem(PROFILE_KEY, JSON.stringify(P)); }catch(e){} };
 const regionKey = () => `${G.phase}:${S.regionIdx}`;
+// Local play stats (F34): kept in the profile, never sent anywhere. One entry per campaign region attempt key
+// ("phase:region", "H" in front for a Heroic): tries, clears, losses by after-action cause, lives left, game seconds.
+// Settings > Play stats exports them as JSON for playtests.
+function playStat(won){
+  if(G.side) return;
+  const k=(S.heroic?'H':'')+regionKey(), r=(P.stats.regions[k]||={region:S.region.name, phase:G.phase, tries:0, clears:0, losses:{}, bestLives:0, lives:[], secs:[]});
+  r.tries++; r.secs.push(Math.round(S.time)); if(r.secs.length>20) r.secs.shift();
+  if(won){ r.clears++; r.bestLives=Math.max(r.bestLives,S.lives); r.lives.push(S.lives); if(r.lives.length>20) r.lives.shift(); }
+  else { const c=aarSummary().cause||'unknown'; r.losses[c]=(r.losses[c]||0)+1; r.lostAt=(r.lostAt||[]).concat(S.wave).slice(-20); }
+  P.stats.since||=new Date().toISOString().slice(0,10); saveProfile();
+}
+on('regionClear',()=>playStat(true));
+on('lost',()=>playStat(false));
+function exportStats(){
+  const data={game:"Warden's Watch", exported:new Date().toISOString(), since:P.stats.since, regions:P.stats.regions,
+    profile:{stars:totalStars(), seals:Object.keys(P.seals).length, codex:Object.keys(P.codex).length, research:P.research, expedition:P.expedition,
+      daily:{streak:P.daily.streak, bestStreak:P.daily.bestStreak}}};
+  const json=JSON.stringify(data,null,1);
+  openModal(`<h2>${ic('chart')}Play stats</h2><div class="sub">Kept only on this device. Copy or download them to share with whoever is running your playtest.</div>
+    <textarea id="statsJson" readonly style="width:100%;height:220px;font:11px monospace;background:#1a120a;color:#e8dcc0;border:1px solid #5a4028;border-radius:6px">${esc(json)}</textarea>
+    <div class="row"><button id="statsCopy">Copy</button><button id="statsDl" class="pri">Download</button></div>`,'parch',{close:openSettings});
+  $('statsDl').onclick=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([json],{type:'application/json'})); a.download='wardens-watch-stats.json'; a.click(); };
+  $('statsCopy').onclick=()=>{ const t=$('statsJson'); t.select();
+    (navigator.clipboard?.writeText(json)||Promise.reject()).then(()=>{ $('statsCopy').textContent='Copied'; },()=>{ try{ document.execCommand('copy'); $('statsCopy').textContent='Copied'; }catch(e){ $('statsCopy').textContent='Select and copy'; } }); };
+}
 const starsFor = lives => (STAR_RULES.find(r=>lives>=r.lives)||{stars:0}).stars;
 const totalStars = () => Object.values(P.stars).reduce((a,b)=>a+b,0) + Object.keys(P.laurels).length;
 // Research: points = stars + laurels + phase seals; spent = sum of rank costs bought.
@@ -3190,6 +3216,7 @@ function openSettings(){
     <div class="set"><span>Damage icons on the map<small>${Object.keys(DTYPES).map(dtText).join(' ')}, beside each classed hero.</small></span>${chips('icons',[[true,'On'],[false,'Off']])}</div>
     <div class="set"><span>Large text</span>${chips('bigText',[[false,'Off'],[true,'On']])}</div>
     <div class="set"><span>Speed<small>Also on the Speed button.</small></span>${chips('speed',[[1,'1x'],[2,'2x'],[3,'3x']])}</div>
+    <div class="set"><span>Play stats<small>${(()=>{ const v=Object.values(P.stats.regions); return v.length?`${v.reduce((a,r)=>a+r.tries,0)} region attempts, ${v.reduce((a,r)=>a+r.clears,0)} cleared. Kept on this device only.`:'Nothing recorded yet. Kept on this device only.'; })()}</small></span><button id="setStats">${ic('chart')}Export</button></div>
     <div class="sub" style="margin-top:10px">Keys: 1-4 pick a hero card · F forts · Space starts or calls the wave · Esc cancels · M mutes</div>
     ${canNew?`<div class="danger"><div class="set"><span>Campaign<small>Ends this run. Your heroes go to the Hall of Legends; stars, research and the codex stay.</small></span></div>
       <button id="hNew">${ic('flag')}New campaign</button></div>`:''}
@@ -3205,6 +3232,7 @@ function openSettings(){
     $('card').querySelectorAll('[data-set="muted"] button').forEach(o=>o.classList.toggle('sel',o.dataset.v==='false')); } saveSettings(); };
   $('setVol').onchange=()=>{ audio.last.coin=-1; sfx('coin'); };
   $('setClose').onclick=closeModal;
+  $('setStats').onclick=exportStats;
 }
 $('hSet').onclick=openSettings;
 $('hDaily').onclick=openDaily;
