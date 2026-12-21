@@ -127,6 +127,9 @@ const PHASE_HP = 1.25;                // extra HP multiplier per phase on top of
 const WAVE_SIZE_CAP = 24;             // wave size stops growing at this global wave; HP keeps climbing
 const START_GOLD = 200, REGION_GOLD = 100;   // gold at a new game; bonus gold when entering each new region
 const WEAK_MULT = 1.5, RESIST_MULT = 0.5;
+// Calling the next wave while one is still on the field pays base + per enemy of the latest wave still queued or alive.
+// The boss wave can't be called early. Each wave still pays its own clear bonus (20 + 5 x wave) when the field clears.
+const CALL_EARLY_BASE = 5, CALL_EARLY_PER_ENEMY = 1;
 const UNLOCKS = { 3:'class', 5:'ability', 6:'ability' };   // level reached -> what the player picks
 
 // Towers are species. Base stats + one passive trait.
@@ -411,19 +414,28 @@ function makeWave(n){
 }
 const globalWave = n => ((G.phase-1)*REGIONS.length + S.regionIdx)*WAVES_PER_REGION + n;
 const hpScale = n => (1+HP_PER_WAVE*(globalWave(n)-1))*S.region.hpMult*Math.pow(PHASE_HP,G.phase-1);
-function spawn(role){
-  const f=faction(), b=f.units[role], hp=b.hp*hpScale(S.wave);
+function spawn({role, n}){   // n = the wave this enemy belongs to, so overlapping waves keep their own HP
+  const f=faction(), b=f.units[role], hp=b.hp*hpScale(n);
   const [x,y]=posAt(0);
-  S.enemies.push({role,hp,maxHp:hp,speed:b.speed*(0.9+Math.random()*0.2),reward:b.reward,
+  S.enemies.push({role,n,hp,maxHp:hp,speed:b.speed*(0.9+Math.random()*0.2),reward:b.reward,
     r:b.r,armor:b.armor||0,color:b.color,weak:b.weak||f.weak,resist:b.resist||f.resist,d:0,x,y,slowT:0,slowF:1});
 }
 // Waves are rolled one ahead so the preview always matches what actually spawns.
 const rollNext = () => S.wave<WAVES_PER_REGION ? makeWave(S.wave+1) : null;
+const canCallEarly = () => S.state==='play' && S.waveActive && S.wave+1<WAVES_PER_REGION;
+// Counts only the latest wave's enemies (queued or alive), so chaining calls doesn't pay for the same enemies twice.
+const earlyBonus = () => CALL_EARLY_BASE + CALL_EARLY_PER_ENEMY*(S.queue.filter(q=>q.n===S.wave).length + S.enemies.filter(e=>e.n===S.wave).length);
 function startWave(){
-  if(S.waveActive||S.state!=='play') return;
-  S.checkpoint=JSON.stringify(serialize());   // what a resume restarts from if the game closes mid-wave
-  S.wave++; S.queue=S.nextQueue; S.nextQueue=rollNext(); S.waveActive=true; S.spawnT=0;
-  msg(`Wave ${S.wave}: the ${faction().name} advances`);
+  if(S.state!=='play' || S.wave>=WAVES_PER_REGION) return;
+  if(S.waveActive && !canCallEarly()) return;
+  let bonus=0;
+  if(S.waveActive){ bonus=earlyBonus(); S.gold+=bonus; }
+  else { S.checkpoint=JSON.stringify(serialize()); S.spawnT=0; S.clearedThrough=S.wave; }   // resume restarts from here
+  S.wave++;
+  S.queue=S.queue.concat(S.nextQueue.map(role=>({role, n:S.wave})));
+  S.nextQueue=rollNext(); S.waveActive=true;
+  msg(bonus?`Wave ${S.wave} called early! +${bonus}🪙`:`Wave ${S.wave}: the ${faction().name} advances`);
+  if(bonus) S.fx.push({k:'txt',x:W/2,y:H*0.78,s:`+${bonus} gold, called early!`,c:'#ffd27a',t:1.2,m:1.2});
 }
 function renderNext(){
   const q=S.nextQueue, el=$('next'), key=S.state+G.faction;
@@ -571,7 +583,7 @@ function update(dt){
 
   if(S.waveActive && S.queue.length){
     S.spawnT-=dt;
-    if(S.spawnT<=0){ spawn(S.queue.shift()); S.spawnT=S.queue[0]==='swarm'?0.25:0.6; }
+    if(S.spawnT<=0){ spawn(S.queue.shift()); S.spawnT=S.queue[0]?.role==='swarm'?0.25:0.6; }
   }
   for(const e of S.enemies){
     let sp=e.speed*S.region.speedMult;
@@ -594,7 +606,8 @@ function update(dt){
   if(S.lives<=0){ S.state='lost'; S.waveActive=false; msg('The line has fallen! Tap Retry region.'); saveGame(); }
   else if(S.waveActive && !S.queue.length && !S.enemies.length){
     S.waveActive=false;
-    const bonus=20+5*S.wave; S.gold+=bonus;
+    let bonus=0; for(let n=(S.clearedThrough||0)+1;n<=S.wave;n++) bonus+=20+5*n;   // one clear bonus per wave, called early or not
+    S.clearedThrough=S.wave; S.gold+=bonus;
     if(S.wave>=WAVES_PER_REGION){
       S.state=S.regionIdx<REGIONS.length-1?'cleared':'world';
       msg(S.state==='world'?`The world is safe... for now. Phase ${G.phase+1} awaits.`:`${S.region.name} is safe! March to the next region.`);
@@ -1642,9 +1655,9 @@ function updateUI(){
   if(S.waveActive) S.moveMode=false;
   $('bMove').disabled=!t||S.waveActive; $('bMove').textContent=S.moveMode?'Cancel move':'Move';
   bs.disabled=!t; bs.textContent=t?`Dismiss +${sellVal(t)}🪙`:'Dismiss';
-  bw.disabled=S.state==='play'&&S.waveActive;
+  bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly();
   bw.textContent= S.state==='lost'?'Retry region' : S.state==='cleared'?'March to next region ▶'
-    : S.state==='world'?`Begin Phase ${G.phase+1} ▶` : S.waveActive?'Wave in progress' : `Start wave ${S.wave+1}`;
+    : S.state==='world'?`Begin Phase ${G.phase+1} ▶` : S.waveActive?(canCallEarly()?`Call wave ${S.wave+1} early +${earlyBonus()}🪙`:'Wave in progress') : `Start wave ${S.wave+1}`;
   $('bSpeed').textContent=`Speed ${G.speed}x`;
   renderNext();
 }
