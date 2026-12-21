@@ -38,9 +38,15 @@ const { open, newRun, check } = require('./lib');
     await page.click('#hNewGame');
     check(await page.evaluate(() => G.started && /New campaign\?/.test($('card').textContent)), 'New game asks to confirm first');
     await page.click('#hNewGo');
-    check(await page.evaluate(() => !G.started && /Quest Board/.test($('card').textContent)), 'second tap starts a new campaign');
-    // no emoji anywhere: HUD, bars, map messages, the sheet, settings, the world map
+    check(await page.evaluate(() => G.started && /Quest Board/.test($('card').textContent) && !$('mX').classList.contains('hidden')), 'confirming opens the Quest Board, which can be backed out of');
+    check(await page.evaluate(() => [...$('card').querySelectorAll('.opt.foe')].every(o => o.querySelector('.crest svg') && o.querySelector('.diff em'))), 'each foe shows a crest and a difficulty');
+    const before = await page.evaluate(() => JSON.stringify({ w: S.wave, r: S.regionIdx, g: S.gold }));
+    await page.click('#mX');
+    check(await page.evaluate(b => G.home && G.started && $('modal').classList.contains('hidden') && JSON.stringify({ w: S.wave, r: S.regionIdx, g: S.gold }) === b, before), 'backing out keeps the run and stays in the tavern');
+    await page.click('#hNewGame'); await page.click('#hNewGo');
     await page.click('#card .opt[data-k="goblins"]');
+    check(await page.evaluate(() => G.started && !G.home && S.wave === 0 && S.towers.length === 0), 'picking a foe starts the new campaign');
+    // no emoji anywhere: HUD, bars, map messages, the sheet, settings, the world map
     const emoji = async where => page.evaluate(w => { const m = document.body.innerText.match(/\p{Extended_Pictographic}/gu); return m ? w + ': ' + [...new Set(m)].join(' ') : ''; }, where);
     await page.evaluate(() => { S.banner = 0; S.gold = 999; G.build = 'dwarf'; tryPlace(240, 180); const t = S.towers[0]; t.level = 4; t.cls = ['fighter', 'sorcerer']; S.selected = t; });
     await page.waitForTimeout(60);
