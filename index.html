@@ -69,6 +69,14 @@
   .wm .pulse{animation:wmp 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
   @keyframes wmp{50%{opacity:.35;transform:scale(1.12)}}
   @media (prefers-reduced-motion:reduce){ .wm .pulse{animation:none} }
+  body.calm .wm .pulse,body.calm button.tut{animation:none}
+  body.calm button.tut{box-shadow:0 0 10px #ffd27a}
+  body.bigText button{font-size:14px} body.bigText #msg{font-size:15px} body.bigText #next{font-size:14px} body.bigText #hud{font-size:15px}
+  body.bigText .opt{font-size:15px} body.bigText .opt small,body.bigText .stats,body.bigText #card .sub{font-size:14px}
+  .set{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;font-size:13px}
+  .set small{display:block;color:#6b4a2e;font-size:11px}
+  .set>span{flex:1} .set .sw{flex:none;flex-wrap:nowrap} .set .sw button{padding:5px 8px}
+  .set input[type=range]{width:130px}
   .camp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;max-height:56vh;overflow-y:auto}
   .camp .br{background:#fbf0d6;border:2px solid #7a5230;border-radius:8px;padding:6px}
   .camp .br>b{display:block;text-align:center;color:#7a2e12;font-size:13px;margin-bottom:4px}
@@ -114,7 +122,7 @@
 <body>
 <div id="wrap">
   <div id="hud">
-    <button id="bHome" title="Back to the tavern">🍺</button><button id="bMute" title="Sound on/off">🔊</button><span id="region" title="World map"></span><span id="wave"></span>
+    <button id="bHome" title="Back to the tavern">🍺</button><button id="bMute" title="Settings">⚙</button><span id="region" title="World map"></span><span id="wave"></span>
     <span>❤ <b id="lives"></b></span><span>🪙 <b id="gold"></b></span>
   </div>
   <div id="next"></div>
@@ -135,7 +143,7 @@
       <div id="hRumor"></div>
       <button id="hPlay" class="sign big">Take a quest ▶</button>
       <div id="hSub"></div>
-      <div id="homeRow"><button id="hHow" class="sign">Barkeep's advice</button><button id="hCodex" class="sign">📖 Codex</button><button id="hHall" class="sign">🏅 Hall</button><button id="hNew" class="sign hidden">New campaign</button></div>
+      <div id="homeRow"><button id="hHow" class="sign">Barkeep's advice</button><button id="hCodex" class="sign">📖 Codex</button><button id="hHall" class="sign">🏅 Hall</button><button id="hSet" class="sign" style="flex:none;width:auto;padding:11px 12px" title="Settings">⚙</button><button id="hNew" class="sign hidden">New campaign</button></div>
     </div>
   </div>
   <div id="modal" class="hidden"><div id="card"></div></div>
@@ -230,6 +238,16 @@ const CLASSES = {
   sorcerer: { name:'Sorcerer', dtype:'lightning', color:'#c77dff', rateMul:1.4, dmgMul:1.2, chain:3, blurb:'Lightning jumps to 3 more enemies.' },
   cleric:   { name:'Cleric',   dtype:'radiant',   color:'#ffe066', aura:{r:80, dmg:0.15},     blurb:'Radiant. Heroes within 80 deal +15% damage.' },
 };
+
+// Damage types: an icon beside every colour so nothing depends on colour alone (sheet, class pick, wave preview, map badges).
+const DTYPES = {
+  physical:  { icon:'⚔', color:'#d9c7a3' },
+  fire:      { icon:'🔥', color:'#ff9f40' },
+  cold:      { icon:'❄', color:'#5ad1ff' },
+  lightning: { icon:'⚡', color:'#c77dff' },
+  radiant:   { icon:'☀', color:'#ffe066' },
+};
+const dtText = k => `${DTYPES[k]?.icon||''} ${k}`;
 
 // Class skills: every attack charges each of the hero's classes by 1. At `need`, a bubble pops over the hero;
 // tap it to fire. Multiclass heroes have one skill per class. Effects are in useSkill() keyed by class id.
@@ -746,8 +764,8 @@ function renderNext(){
     h+=`<span><span class="dot" style="background:${f.units[k].color}"></span><b>${counts[k]}</b> ${f.units[k].name}</span>`;
   for(const [k,c] of Object.entries(tcount)) h+=`<span title="${TRAITS[k].blurb}">${TRAITS[k].icon}<b>${c}</b> ${TRAITS[k].name}</span>`;
   h+=`<span>HP ×${hpScale(S.wave+1).toFixed(2)}</span>`;
-  if(f.weak.length) h+=`<span>Weak: ${f.weak.join(', ')}</span>`;
-  if(f.resist.length) h+=`<span>Resists: ${f.resist.join(', ')}</span>`;
+  if(f.weak.length) h+=`<span>Weak: ${f.weak.map(dtText).join(', ')}</span>`;
+  if(f.resist.length) h+=`<span>Resists: ${f.resist.map(dtText).join(', ')}</span>`;
   if(S.wave+1===WAVES_PER_REGION) h+='<span class="boss">BOSS WAVE</span>';
   el.innerHTML=h;
 }
@@ -976,14 +994,23 @@ const SFX = {
 const SFX_GAP = 0.05;         // the same sound plays at most once per 50 ms (shots are very frequent at 3x)
 const SHAKE = { leak:[0.25,4], boss:[0.4,5], bossKill:[0.5,6], power:[0.3,4] };   // [seconds, pixels]
 const SETTINGS_KEY = 'wardens-watch:settings';
-const settings = (()=>{ try{ return {muted:false, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}; }catch(e){ return {muted:false}; } })();
-const saveSettings = () => { try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }catch(e){} };
-const reducedMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Player settings (device-wide, separate from the run save and the profile). motion: auto follows the OS setting.
+const SETTINGS_DEFAULT = { muted:false, volume:0.8, motion:'auto', icons:true, bigText:false };
+const settings = (()=>{ try{ return {...SETTINGS_DEFAULT, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}; }catch(e){ return {...SETTINGS_DEFAULT}; } })();
+const saveSettings = () => { try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }catch(e){} applySettings(); };
+const osReduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const reducedMotion = () => settings.motion==='reduce' || (settings.motion==='auto' && osReduced());
+function applySettings(){
+  document.body.classList.toggle('calm',reducedMotion());
+  document.body.classList.toggle('bigText',!!settings.bigText);
+  if(audio.out) audio.out.gain.value=settings.volume;
+  if(typeof resize==='function') resize();
+}
 const audio = { ctx:null, out:null, noise:null, last:{} };
 function audioUnlock(){   // browsers only allow audio after a user gesture
   if(!audio.ctx){
     const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
-    audio.ctx=new AC(); audio.out=audio.ctx.createGain(); audio.out.gain.value=0.8; audio.out.connect(audio.ctx.destination);
+    audio.ctx=new AC(); audio.out=audio.ctx.createGain(); audio.out.gain.value=settings.volume; audio.out.connect(audio.ctx.destination);
     const n=audio.ctx.createBuffer(1,audio.ctx.sampleRate,audio.ctx.sampleRate), d=n.getChannelData(0);
     for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
     audio.noise=n;
@@ -1036,7 +1063,7 @@ for(const k of ['place','level','fuse','clear','regionClear','lost','laurel']) o
 on('star', d=>{ audio.last.star=-1; sfx('star'); });
 window.addEventListener('pointerdown', audioUnlock, true);
 window.addEventListener('keydown', audioUnlock, true);
-$('bMute').onclick=()=>{ settings.muted=!settings.muted; saveSettings(); };
+$('bMute').onclick=()=>openSettings();
 
 // Picks that were open when the game was closed: class at Lv3, abilities at their unlock levels.
 const abilityUnlocks = lv => Object.entries(UNLOCKS).filter(([l,u])=>u==='ability' && +l<=lv).length;
@@ -1289,6 +1316,10 @@ function drawHero(t, sel, o={}){
   drawHat(CF.hat);
   ctx.restore();
   if(!o.bare) for(let i=0;i<t.level;i++) star5(x-(t.level-1)*4+i*8,y+17,3.4,'#ffd84a');
+  if(!o.bare && settings.icons && t.cls.length){   // damage-type badges, so damage type never depends on colour alone
+    const ds=[...new Set(t.cls.map(c=>CLASSES[c].dtype))]; ctx.font='8px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ds.forEach((d,i)=>{ const bx=x+17, by=y-2-i*11; circle(bx,by,5.2); inked('#f0dcae',1.1); ctx.fillStyle=MAP_INK; ctx.fillText(DTYPES[d].icon,bx,by+0.5); });
+    ctx.textBaseline='alphabetic'; }
   if(!o.bare && hasBadge(t,'pennant')){   // renown badge: a pennant on a pole behind the shoulder
     const px=x-13*f; ctx.strokeStyle=MAP_INK; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(px,y+4); ctx.lineTo(px,y-30); ctx.stroke();
     const wv=Math.sin(S.time*5)*1.5; ctx.beginPath(); ctx.moveTo(px,y-30); ctx.lineTo(px-11*f,y-26+wv); ctx.lineTo(px,y-22); ctx.closePath();
@@ -1424,7 +1455,7 @@ function drawFx(){
   ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
   for(const f of S.fx){
     if(f.k!=='comic' && f.k!=='txt') continue;
-    const a=Math.max(0,f.t/f.m), pop=f.k==='comic'?1+0.5*Math.max(0,(a-0.8)/0.2):1;
+    const a=Math.max(0,f.t/f.m), pop=f.k==='comic'&&!reducedMotion()?1+0.5*Math.max(0,(a-0.8)/0.2):1;
     ctx.save(); ctx.globalAlpha=Math.min(1,a*2); ctx.translate(f.x,f.y); ctx.rotate(f.rot||0); ctx.scale(pop,pop);
     ctx.font=f.k==='comic'?'900 15px "Arial Black",Impact,sans-serif':'900 12px "Arial Black",Impact,sans-serif';
     if(f.k==='comic'){ const w=ctx.measureText(f.s).width/2+8; ctx.beginPath();
@@ -1468,7 +1499,7 @@ function drawResult(Rs){   // star rating card after a region clear
   ctx.textBaseline='alphabetic'; ctx.globalAlpha=1;
 }
 function drawD20(f){   // a natural 20 tumbles up and lands on a crit
-  const a=Math.max(0,f.t/f.m), land=Math.max(0,(a-0.55)/0.45);   // 1 -> 0 while it tumbles, then rests
+  const a=Math.max(0,f.t/f.m), land=reducedMotion()?0:Math.max(0,(a-0.55)/0.45);   // 1 -> 0 while it tumbles, then rests
   ctx.save(); ctx.globalAlpha=Math.min(1,a*3); ctx.translate(f.x,f.y-(1-a)*14); ctx.rotate(land*land*5); ctx.scale(1+land*0.4,1+land*0.4);
   const r=11; ctx.beginPath(); for(let i=0;i<6;i++){ const an=Math.PI/6+i*Math.PI/3; ctx.lineTo(Math.cos(an)*r,Math.sin(an)*r); } ctx.closePath(); inked('#ffd27a',1.6);
   ctx.beginPath(); ctx.moveTo(0,-r*0.95); ctx.lineTo(-r*0.78,r*0.45); ctx.lineTo(r*0.78,r*0.45); ctx.closePath(); ctx.strokeStyle='rgba(42,26,16,.45)'; ctx.lineWidth=1; ctx.stroke();
@@ -2215,7 +2246,7 @@ function closeModal(){ $('modal').classList.add('hidden'); S.paused=false; }
 function chooseFaction(after){
   let h=`<h2>The Quest Board</h2><div class="sub">Phase ${G.phase}. Pick a bounty: who marches on the realm?</div>`;
   for(const [k,f] of Object.entries(FACTIONS)){
-    const wr=[f.weak.length?'Weak: '+f.weak.join(', '):'', f.resist.length?'Resists: '+f.resist.join(', '):''].filter(Boolean).join(' · ');
+    const wr=[f.weak.length?'Weak: '+f.weak.map(dtText).join(', '):'', f.resist.length?'Resists: '+f.resist.map(dtText).join(', '):''].filter(Boolean).join(' · ');
     h+=`<button class="opt" data-k="${k}"><b>${f.name}</b><small>${f.blurb} ${Object.values(f.units).map(u=>u.name).join(', ')}.</small>${wr?`<small>${wr}</small>`:''}</button>`;
   }
   openModal(h,'parch');
@@ -2224,7 +2255,7 @@ function chooseFaction(after){
 function chooseClass(t){
   let h=`<h2>${t.look.name} reached Lv${t.level}</h2><div class="sub">Choose a class for this ${SPECIES[t.sp].name}.</div>`;
   for(const [k,c] of Object.entries(CLASSES))
-    h+=`<button class="opt" data-k="${k}"><div class="pv">${portraitSVG({...t,cls:[k]})}</div><b>${c.name}</b><small>${c.blurb} Damage: ${c.dtype}.</small></button>`;
+    h+=`<button class="opt" data-k="${k}"><div class="pv">${portraitSVG({...t,cls:[k]})}</div><b>${c.name}</b><small>${c.blurb} Damage: ${dtText(c.dtype)}.</small></button>`;
   openModal(h);
   $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ t.cls=[b.dataset.k]; closeModal(); burst(t.x,t.y,CLASSES[t.cls[0]].color,16); describe(t); emit('classPick',{t}); saveGame(); pendingPick(); });
 }
@@ -2252,7 +2283,7 @@ function openSheet(t){
       <div class="sub" style="margin:2px 0 0">${sp.trait}</div>
       <div class="sub renown" style="margin:4px 0 0">🏅 <b>${renownTier(t).title}</b> · ${t.renown||0} renown${nextTier?` · ${nextTier.title} at ${nextTier.at}`:''}</div></div></div>
     <div class="stats"><b>${dps(st).toFixed(0)}</b> DPS · range <b>${st.range|0}</b> · attack every <b>${st.rate.toFixed(2)}s</b>${st.blessed?` · blessed +${Math.round(st.blessed*100)}%`:''}<br>
-      Damage: ${t.cls.length?t.cls.map(k=>CLASSES[k].dtype).join(', '):'physical'}${fx?' · '+fx:''}<br>
+      Damage: ${(t.cls.length?t.cls.map(k=>CLASSES[k].dtype):['physical']).map(dtText).join(', ')}${fx?' · '+fx:''}<br>
       Abilities: ${t.abil.length?t.abil.map(k=>ABILITIES[k].name).join(', '):'none yet'}<br>
       Skills: ${t.cls.filter(k=>SKILLS[k]).map(k=>`${SKILLS[k].icon} <b>${SKILLS[k].name}</b> (${t.charge?.[k]||0}/${SKILLS[k].need}): ${SKILLS[k].blurb}`).join('<br>')||'pick a class at Lv3'}<br>
       ${nextU?`Next unlock: ${UNLOCKS[nextU]} at Lv${nextU}`:'All unlocks earned'}</div>
@@ -2280,6 +2311,29 @@ function openSheet(t){
     $('styles').querySelectorAll('button').forEach(o=>o.classList.toggle('sel',o===b)); redraw(); });
   $('shClose').onclick=()=>{ closeModal(); describe(t); };
 }
+
+function openSettings(){
+  const chips=(key,opts)=>`<div class="sw" data-set="${key}">${opts.map(([v,l])=>`<button data-v="${v}" class="${String(settings[key])===String(v)?'sel':''}">${l}</button>`).join('')}</div>`;
+  openModal(`<h2>⚙ Settings</h2><div class="sub">Saved on this device.</div>
+    <div class="set"><span>Sound</span>${chips('muted',[[false,'🔊 On'],[true,'🔇 Off']])}</div>
+    <div class="set"><span>Volume</span><input id="setVol" type="range" min="0" max="1" step="0.05" value="${settings.volume}"></div>
+    <div class="set"><span>Motion<small>Reduced: no screen shake, no popping words or tumbling dice, no pulsing glows.${osReduced()?' Your device asks for reduced motion.':''}</small></span>${chips('motion',[['auto','Auto'],['full','Full'],['reduce','Reduced']])}</div>
+    <div class="set"><span>Damage icons on the map<small>⚔ physical 🔥 fire ❄ cold ⚡ lightning ☀ radiant, beside each classed hero.</small></span>${chips('icons',[[true,'On'],[false,'Off']])}</div>
+    <div class="set"><span>Large text</span>${chips('bigText',[[false,'Off'],[true,'On']])}</div>
+    <div class="set"><span>Speed<small>Also on the Speed button.</small></span>${chips('speed',[[1,'1x'],[2,'2x'],[3,'3x']])}</div>
+    <div class="sub" style="margin-top:10px">Keys: 1-4 pick a hero card · Space starts or calls the wave · Esc cancels · M mutes</div>
+    <div class="row" style="margin-top:12px"><button id="setClose">Done</button></div>`,'parch');
+  $('card').querySelector('[data-set="speed"]').querySelectorAll('button').forEach(b=>b.classList.toggle('sel',+b.dataset.v===G.speed));
+  $('card').querySelectorAll('.sw[data-set]').forEach(row=>row.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const k=row.dataset.set, v=b.dataset.v, val=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;
+    if(k==='speed') G.speed=val; else { settings[k]=val; saveSettings(); }
+    row.querySelectorAll('button').forEach(o=>o.classList.toggle('sel',o===b)); }));
+  $('setVol').oninput=e=>{ settings.volume=+e.target.value; if(settings.muted && settings.volume>0){ settings.muted=false;
+    $('card').querySelectorAll('[data-set="muted"] button').forEach(o=>o.classList.toggle('sel',o.dataset.v==='false')); } saveSettings(); };
+  $('setVol').onchange=()=>{ audio.last.coin=-1; sfx('coin'); };
+  $('setClose').onclick=closeModal;
+}
+$('hSet').onclick=openSettings;
 
 // ===================== UI =====================
 const buildBtns={};
@@ -2309,7 +2363,9 @@ $('bFuse').onclick=()=>{ if(!S.selected) return;
   S.fuseMode=!S.fuseMode; S.fuseTarget=null; S.placing=false;
   msg(S.fuseMode?'Tap a highlighted hero to preview the multiclass':'Multiclass cancelled'); };
 $('bSheet').onclick=()=>{ if(S.selected) openSheet(S.selected); };
-$('bSell').onclick=()=>{ const t=S.selected; if(!t) return; S.gold+=sellVal(t);
+$('bSell').onclick=()=>{ const t=S.selected; if(!t) return;
+  if(S.sellArm!==t){ S.sellArm=t; return msg(`Dismiss ${t.look.name} for ${sellVal(t)}🪙? Tap Dismiss again.`); }   // two taps: a hero is never lost to a stray tap
+  S.sellArm=null; S.gold+=sellVal(t);
   S.towers=S.towers.filter(x=>x!==t); S.selected=null; S.fuseMode=false; S.fuseTarget=null; };
 $('bHeroic').onclick=()=>{ if(canHeroic()) startHeroic(); };
 $('bWave').onclick=()=>{
@@ -2362,9 +2418,12 @@ cv.addEventListener('pointerdown',ev=>{
 });
 cv.addEventListener('contextmenu',ev=>{ ev.preventDefault(); if(!S.paused) cancelMode(); });   // right-click cancels on desktop
 window.addEventListener('keydown',ev=>{
-  if(ev.key!=='Escape' || G.home) return;
-  if(!$('modal').classList.contains('hidden')) return;   // modals keep their own buttons
-  cancelMode();
+  if(G.home || !$('modal').classList.contains('hidden') || ev.target.tagName==='INPUT') return;   // modals keep their own buttons
+  if(ev.key==='Escape') return cancelMode();
+  if(ev.key==='m'||ev.key==='M'){ settings.muted=!settings.muted; saveSettings(); return msg(settings.muted?'Sound off':'Sound on'); }
+  const sp=Object.keys(SPECIES)[+ev.key-1];
+  if(sp && /^[1-9]$/.test(ev.key)) return buildBtns[sp].click();
+  if(ev.key===' '||ev.key==='Enter'){ ev.preventDefault(); if(!$('bWave').disabled) $('bWave').click(); }
 });
 
 function updateUI(){
@@ -2389,13 +2448,14 @@ function updateUI(){
   if(S.waveActive) S.moveMode=false;
   $('bAim').disabled=!t; $('bAim').textContent=`🎯 ${t?(TARGETING[t.target]||TARGETING.first).name:'Target'}`;
   $('bMove').disabled=!t||S.waveActive; $('bMove').textContent=S.moveMode?'Cancel move':'Move';
-  bs.disabled=!t; bs.textContent=t?`Dismiss +${sellVal(t)}🪙`:'Dismiss';
+  if(S.sellArm && S.sellArm!==t) S.sellArm=null;
+  bs.disabled=!t; bs.textContent=!t?'Dismiss':S.sellArm===t?`Confirm +${sellVal(t)}🪙`:`Dismiss +${sellVal(t)}🪙`;
   bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly();
   const h=canHeroic(); $('bHeroic').classList.toggle('hidden',!h); $('bAim').classList.toggle('hidden',h); $('bMove').classList.toggle('hidden',h);
   bw.textContent= S.state==='lost'?(S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'?'🗺 March on ▶'
     : S.state==='world'?`🗺 Onward to Phase ${G.phase+1} ▶` : S.waveActive?(canCallEarly()?`Call early +${earlyBonus()}🪙`:'Wave in progress') : `Start wave ${S.wave+1}`;
   $('bSpeed').textContent=`Speed ${G.speed}x`;
-  $('bMute').textContent=settings.muted?'🔇':'🔊';
+  $('bMute').textContent=settings.muted?'⚙🔇':'⚙';
   const ts=tutStep(), tel=ts&&ts.point.el;
   for(const id of ['bWave','bUp','bFuse']) $(id).classList.toggle('tut',id===tel);
   for(const b of Object.values(buildBtns)) b.classList.toggle('tut',tel==='build' && !S.placing);
@@ -2416,7 +2476,7 @@ window.addEventListener('resize',()=>{ resize(); if(G.home) resizeHome(); });
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') saveGame(); });
 window.addEventListener('pagehide',saveGame);
 setInterval(saveGame,5000);
-loadRegion(0); loadSave(); resize(); showHome();
+applySettings(); loadRegion(0); loadSave(); resize(); showHome();
 requestAnimationFrame(frame);
 </script>
 </body>
