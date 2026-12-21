@@ -111,6 +111,11 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - The **Retry region** snapshot (heroes and gold on entering the region) is saved too, so a retry after a reload still brings your heroes back.
 
 ### Fixed
+- **New game is easy to find**: a **New game** button sits in the tavern dock during a run. It opens a confirm card that lists what the run loses (region, gold, party) and what stays (stars, laurels, research, codex, Hall of Legends). It moved out of Settings, where it was hard to find.
+- **Hero buttons no longer cut off their text**: Train and Dismiss put the cost on a small second line (`setRich2()`), so labels fit at 360 px wide even with large text.
+- **Warden power timers pause between waves**: Entangle and Flame Strike recharge only while a wave is on the field, so the cooldown doesn't tick away while you plan. Calling a wave early still cuts each timer.
+- **Message line with an icon**: the hint under the map ("Tap the map to post an Elf (✕ or Esc cancels)…") no longer splits around the ✕ icon.
+- **Top bar on iPhone**: iOS Safari blurs the strip just under the status bar, which smeared the HUD. On iOS the HUD now has a plain wood cap above its text, so the text sits below the blur. The wave-preview strip under it no longer goes blank after a region clears: it says what the game is waiting on.
 - **Tapping a hero is much easier.** The tap target was a 20-unit circle on the hero's base (about 12 px on a phone), while the figure is drawn well above it. It now covers the whole figure (24 wide, 56 up, 20 down; `HERO_HIT`), grows on small screens so it never drops under about 40 px tall, and picks the nearest figure when two overlap.
 
 ### Changed
