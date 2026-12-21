@@ -69,7 +69,21 @@ const { open, newRun, check } = require('./lib');
     const best = table.party.find(h => h.best), rest = table.party.filter(h => h.mine && !h.best);
     check(best.sp === 'halfling' && best.seat === 2 && best.power === table.same, 'the strongest hero sits in front at the tavern, with the sheet\'s DPS');
     check(rest.length === 2 && rest.every(h => h.size < best.size && h.size >= 1), 'and is the biggest at the table');
-    check(table.party.filter(h => !h.mine).length === 1, 'a default patron fills the empty seat');
+    check(table.party.length === 3 && table.party.every(h => h.mine), 'only the player\'s heroes sit at the table, no stranger in the empty seat');
+    check(await page.evaluate(() => { const keep = S.towers; S.towers = []; const p = tavernParty(); S.towers = keep; return p.length === 4 && p.every(h => !h.mine); }), 'default patrons sit there only while there are no heroes');
+    // the pets stay in view: no figure, flag or nameplate covers them, at the largest size and highest renown, for any species and class
+    const covered = await page.evaluate(() => {
+      const c = document.createElement('canvas'); c.width = 480; c.height = 720; const g = c.getContext('2d', { willReadFrequently: true }), bad = [], keep = [S.towers, home.party];
+      const shot = fn => { g.clearRect(0, 0, 480, 720); withCtx(g, fn); return g.getImageData(0, 0, 480, 720).data; };
+      const pets = shot(() => { drawPets(0, false); drawPets(0, true); });
+      for (const sp of Object.keys(SPECIES)) for (const cl of Object.keys(CLASSES)) {
+        S.towers = [0, 1, 2, 3].map(i => ({ ...keep[0][0], uid: 'p' + i, sp, cls: [cl], level: 22, rank: 4, renown: 9999, abil: [], look: { ...keep[0][0].look, style: 'braids' } }));
+        const party = tavernParty(), px = shot(() => party.forEach(h => { drawPatron(h, 0); drawNameplate(h); }));
+        let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 200 && pets[i] > 200) n++;
+        if (n) bad.push(`${sp} ${cl}: ${n}px`);
+      }
+      [S.towers, home.party] = keep; return bad; });
+    check(covered.length === 0, 'heroes, flags and plates never cover the pets ' + covered.join(', '));
     // playtest fixes: power timers wait for a wave, the message line keeps icons inline, hero buttons don't truncate
     check(await page.evaluate(() => { S.waveActive = false; S.cd.flameStrike = 10; for (let i = 0; i < 120; i++) update(1 / 60); return S.cd.flameStrike === 10; }), 'power cooldowns pause between waves');
     check(await page.evaluate(() => { msg('Tap the map to post an Elf ({close} or Esc cancels). Keen sight.'); return $('msg').children.length === 1; }), 'an icon in the message line stays inline');
