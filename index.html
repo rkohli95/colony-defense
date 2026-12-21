@@ -546,7 +546,16 @@ const fuseCost  = () => Math.round(FUSE_COST*(1-R('fuseCost')));
 const fuseRange = () => FUSE_RANGE*(1+R('fuseRange'));
 const powerCd   = k => +(POWERS[k].cd*(1-R('powerCd'))).toFixed(1);
 const sellVal = t => Math.round(t.spent*0.7);
-const towerAt = (x,y) => S.towers.find(t=>dist(x,y,t.x,t.y)<20);
+// Tap target for a hero: the whole drawn figure (it stands ~50 above its base and is drawn 1.3x), not just the base.
+// The nearest figure centre wins when two overlap. HERO_HIT is in world units; on small screens it grows so the
+// target never drops under ~40 CSS px tall.
+const HERO_HIT = { w:24, up:56, down:20 };
+const towerAt = (x,y) => { const k=Math.max(1,18/(HERO_HIT.w*(view.s||1)));
+  let best=null, bd=Infinity;
+  for(const t of S.towers){ const dx=x-t.x, dy=y-t.y;
+    if(Math.abs(dx)>HERO_HIT.w*k || dy<-HERO_HIT.up*k || dy>HERO_HIT.down*k) continue;
+    const d=Math.hypot(dx,dy+16); if(d<bd){ bd=d; best=t; } }
+  return best; };
 const dps     = st => st.dmg/st.rate*(1+(st.crit||0));
 function fxText(st){ const fx=[];
   if(st.slow) fx.push(`slows ${Math.round((1-st.slow)*100)}%`); if(st.splash) fx.push('splash');

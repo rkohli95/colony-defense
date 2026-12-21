@@ -93,6 +93,9 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - **New campaign** deletes the save.
   - The **Retry region** snapshot (heroes and gold on entering the region) is saved too, so a retry after a reload still brings your heroes back.
 
+### Fixed
+- **Tapping a hero is much easier.** The tap target was a 20-unit circle on the hero's base (about 12 px on a phone), while the figure is drawn well above it. It now covers the whole figure (24 wide, 56 up, 20 down; `HERO_HIT`), grows on small screens so it never drops under about 40 px tall, and picks the nearest figure when two overlap.
+
 ### Changed
 - **Dismiss takes two taps** (the button reads **Confirm +N🪙** after the first), so a hero is never lost to a stray tap.
 - **Placing a hero is now an explicit mode you can back out of.** Tapping a hero card lights it and shows **✕ Cancel** in place of its cost; tap it again, press **Esc**, or right-click to cancel. Tapping an existing hero while placing selects it (Train, Multiclass, Sheet work again) and leaves place mode. A successful post ends place mode; a failed one (road, too close, not enough gold) keeps it. Tapping empty ground with no card lit no longer posts a hero, so stray taps never spend gold. On desktop a ghost range circle follows the pointer, green where the spot is legal and red where it isn't. Esc and right-click also cancel Move, Multiclass and power aiming, or drop the selection. The first tutorial prompt now says to tap a hero card first and lights the cards.
