@@ -6,6 +6,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Guided first region.** New players get one short prompt at a time at the top of the map in Phase 1, region 1, with a pulsing marker on the spot or a glow on the button: post a hero, start the wave, train, pick a class at Lv3, cast Entangle mid-wave, multiclass two classed heroes. Each step finishes when you do it (or are already past it) and never blocks play; the ✕ skips the rest. Runs once per profile (`TUTORIAL`, `P.tutorial`). Existing profiles count as returning players and skip it.
 - **📖 Multiclass Codex** in the tavern: a page for each of the 10 two-class combinations plus Champion (3 classes) and Legend (4+). Undiscovered pages show the recipe and a silhouette; your first multiclass of each kind reveals the portrait and a line of lore, pays **25 gold** (`CODEX_REWARD`) and plays a fanfare. The multiclass preview marks combinations you haven't found yet with **📖 NEW!**. Pages are kept in the profile and survive New campaign.
 - **Enemy traits** (`TRAITS`), one new trait per region in Phase 1, each announced with a "New foe" banner the first time you meet it and listed in the wave preview:
   - 🛡 **Shielded** (grunts and tanks, 30% from wave 5): a bubble soaking 60% of max HP before HP. Lightning breaks it x2.
