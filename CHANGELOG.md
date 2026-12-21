@@ -5,6 +5,15 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 
 ## [Unreleased]
 
+### Added
+- **Save and resume.** Your run is saved in the browser (`localStorage`, key `wardens-watch:save:v1`) and survives a reload or closing the tab. Reopening the game lands in the tavern with **Return to the fight** and the region, wave, phase and faction shown underneath.
+  - Saved: phase, faction, game speed, selected species, region, wave, lives, gold, region state, and every hero (species, classes, abilities, level, position, gold spent, name and look). Enemies and effects are not saved.
+  - Between waves the live state is saved. If the game closes mid-wave, the snapshot from that wave's start is kept, so resuming restarts the wave.
+  - Saves happen at every wave end, region change, defeat, class/ability pick and trip to the tavern, when the page is hidden or closed, and every 5 s as a backstop.
+  - A class or ability pick that was open when the game closed reappears on resume, as does the faction pick at the start of a new phase.
+  - Saves carry a version number with a `MIGRATIONS` table for future format changes. An unreadable or newer save is ignored with a note in the tavern instead of crashing; unknown species, classes and abilities in a save are dropped.
+  - **New campaign** deletes the save.
+
 ### Changed
 - **Background is now a tavern.** The page behind the game is a dark plank wall with warm firelight, the HUD and the bottom panel are wooden boards with a brass trim line, and the area around the map shows floorboards instead of flat black (the map canvas now clears to transparent).
 - **The faction pick is now "The Quest Board"**: a parchment notice with each faction as a pinned bounty. Same choices and data as before.
