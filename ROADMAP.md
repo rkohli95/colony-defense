@@ -32,6 +32,7 @@
 
 ## Phase 4: Content depth
 - [x] Hero class skills: charge from attacks, tap to fire (Action Surge, Fireball, Ice Storm, Chain Lightning, Mass Cure)
+- [x] Ascension: ranks raise the level cap to 22 (sigils from play), per-hero Potential board bought with Insight, Ascendant transformation look
 - [ ] More species (Dragonborn, Gnome, Tiefling, Half-Orc) and classes (Rogue, Ranger, Bard, Warlock, Paladin as base classes)
 - [ ] More abilities per class; Lv-gated subclass picks
 - [x] Enemy traits: shields, splitters, flyers that ignore the road, healers, invisible
