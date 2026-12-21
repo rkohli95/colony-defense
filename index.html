@@ -41,6 +41,11 @@
   @keyframes goGlow{from{box-shadow:inset 0 2px 0 rgba(255,250,220,.6),0 3px 0 #0a0603,0 0 0 rgba(255,210,122,0)}to{box-shadow:inset 0 2px 0 rgba(255,250,220,.6),0 3px 0 #0a0603,0 0 16px 2px rgba(255,210,122,.85)}}
   body.calm #bWave.go{animation:none;box-shadow:inset 0 2px 0 rgba(255,250,220,.6),0 3px 0 #0a0603,0 0 10px rgba(255,210,122,.7)}
   @media (prefers-reduced-motion:reduce){ #bWave.go{animation:none} }
+  /* the big "march on" button sits on the map, just under the cleared card (placed by updateNextButton) */
+  #bNext{position:absolute;z-index:1;min-height:60px;padding:8px 12px;font-size:21px;border-radius:14px;color:#2a1608;text-shadow:0 1px 0 rgba(255,240,200,.6);border:3px solid #1a0f07;outline:2px solid #e7c25a;outline-offset:-6px;
+    background:repeating-linear-gradient(0deg,rgba(120,60,0,.12) 0 2px,transparent 2px 11px),linear-gradient(#ffd27a,#d99a3a);box-shadow:inset 0 2px 0 rgba(255,250,220,.6),0 4px 0 #0a0603,0 6px 18px rgba(0,0,0,.45);white-space:normal}
+  #bNext .bsub{font-size:14px;color:#5a2e12;margin-top:2px}
+  #bWave.quiet{color:#fff3d6;text-shadow:0 1px 0 #000;outline:none;border-color:#120c06;background:linear-gradient(#4f3a22,#2e2214);box-shadow:inset 0 1px 0 rgba(255,230,180,.25),0 3px 0 #0a0603}
   #bWave .ic{width:1.05em;height:1.05em}
   #hud .ic{vertical-align:-.2em;width:1.2em;height:1.2em;margin-top:-4px;margin-bottom:-4px}
   #panel .ic{width:1.2em;height:1.2em;vertical-align:-.25em;margin-top:-4px;margin-bottom:-4px}
@@ -258,6 +263,7 @@
   </div>
   <div id="next"></div>
   <canvas id="cv"></canvas>
+  <button id="bNext" class="hidden"></button>
   <div id="panel">
     <div id="msg"></div>
     <div class="row" id="build"></div>
@@ -1241,7 +1247,7 @@ function loadRegion(i, carry){
   S.props=makeProps(i);
   if(Number.isFinite(carry?.sigils)) G.sigils=carry.sigils;   // Retry and Heroic restore the sigils of their snapshot
   for(const t of carry?carry.towers:[]){
-    t.cd=0; t.shot=0; t.surgeT=0; delete t.skip;
+    readyHero(t); delete t.skip;
     t.uid||=newUid(); t.renown=Math.max(t.renown||0, P.roster[t.uid]?.renown||0);   // a retry keeps renown from the lost attempt
     [t.x,t.y]=freeSpot(t.x,t.y); S.towers.push(t);
   }
@@ -1250,6 +1256,8 @@ function loadRegion(i, carry){
   msg(`${r.name}: ${r.desc}${r.hazard?'{warn} '+r.hazard:''}${S.towers.length?` Your ${S.towers.length} hero${S.towers.length>1?"es march":" marches"} with you.`:''}`);
   saveGame();
 }
+// Clear a hero's per-region combat state. fireAt is a time on the old region's clock (S.time restarts at 0), so it must not carry over.
+function readyHero(t){ t.cd=0; t.shot=0; t.surgeT=0; t.stunT=0; delete t.fireAt; }
 const canStand = (x,y,self) => x>=16 && x<=W-16 && y>=16 && y<=H-16 && !onPath(x,y,30) && !blockAt(x,y,10) && !thicketAt(x,y,6)
   && !S.towers.some(t=>t!==self && dist(x,y,t.x,t.y)<32);
 function freeSpot(x,y,self){
@@ -1490,7 +1498,7 @@ function expeditionLeg(carry){
   const X=G.side;
   sideSetup(X.order[X.leg],{ gold:carry.gold, lives:X.lives||20, waveOffset:X.leg*WAVES_PER_REGION, hpMul:Math.pow(EXPEDITION.legHp,X.leg) });
   S.startLives=20;
-  for(const t of carry.towers){ t.cd=0; t.shot=0; t.surgeT=0; [t.x,t.y]=freeSpot(t.x,t.y); S.towers.push(t); }
+  for(const t of carry.towers){ readyHero(t); [t.x,t.y]=freeSpot(t.x,t.y); S.towers.push(t); }
   msg(`{compass} Leg ${X.leg+1}/${X.order.length}: ${S.region.name} vs. ${faction().name}.${S.region.hazard?'{warn} '+S.region.hazard:''}`);
 }
 function expeditionWaveClear(n){ const X=G.side; X.waves+=n; X.picks+=n;
@@ -2100,7 +2108,7 @@ function drawBrazierFlames(){
 function drawHero(t, sel, o={}){
   const L=t.look, k=t.cls[0], CF=CLASS_FIG[k]||{}, SF=SPECIES_FIG[t.sp]||SPECIES_FIG.human, multi=t.cls.length>1;
   const size=o.size||SF.scale, marks=!o.bare||o.marks;
-  const x=t.x, y=t.y, f=t.face||1, kick=o.kick??Math.max(0,1-(S.time-(t.fireAt??-9))/0.2);
+  const x=t.x, y=t.y, f=t.face||1, kick=o.kick??Math.max(0,Math.min(1,1-(S.time-(t.fireAt??-9))/0.2));   // 0..1: 1 as the attack lands
   ctx.save(); ctx.translate(x,y); ctx.scale(1.3,1.3); ctx.translate(-x,-y);   // map figures are drawn 1.3x for readability
   const aura=(ay,rx,ry)=>{ const rk=t.rank|0; if(!rk) return;   // ascension aura: wider and brighter with each rank
     const pulse=reducedMotion()?0:Math.sin(S.time*3+x)*0.06;
@@ -2329,8 +2337,10 @@ function drawPowers(){
   });
   ctx.textBaseline='alphabetic';
 }
+const RESULT_Y = H*0.36, resultBottom = Rs => RESULT_Y-58+(Rs?.seal?172:150);   // the cleared card, in world units
+const NEXT_DELAY = 1.2;   // real seconds (the card's clock runs at game speed) the big button waits after a clear, so a tap meant for the map can't march you on
 function drawResult(Rs){   // star rating card after a region clear
-  const y=H*0.36, a=Math.min(1,Rs.t*3);
+  const y=RESULT_Y, a=Math.min(1,Rs.t*3);
   ctx.globalAlpha=a; ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.fillRect(0,0,W,H);
   ctx.beginPath(); ctx.roundRect(W/2-150,y-58,300,Rs.seal?172:150,14); inked('#f0dcae',3);
   ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
@@ -3437,6 +3447,7 @@ $('bWave').onclick=()=>{
   else if(S.state==='cleared'||S.state==='world') openWorldMap();
   else startWave();
 };
+$('bNext').onclick=()=>{ if(S.state==='cleared'||S.state==='world') marchOn(); else if(S.state==='done') $('bWave').click(); };
 $('bMove').onclick=()=>{ if(!S.selected||S.waveActive) return;
   S.moveMode=!S.moveMode; S.fuseMode=false; S.fuseTarget=null; S.placing=false;
   msg(S.moveMode?`Tap where ${S.selected.look.name} should stand`:'Move cancelled'); };
@@ -3498,9 +3509,21 @@ window.addEventListener('keydown',ev=>{
   if(ev.key==='m'||ev.key==='M'){ settings.muted=!settings.muted; saveSettings(); return msg(settings.muted?'Sound off':'Sound on'); }
   const sp=Object.keys(SPECIES)[+ev.key-1];
   if(sp && /^[1-9]$/.test(ev.key)) return buildBtns[sp].click();
-  if(ev.key===' '||ev.key==='Enter'){ ev.preventDefault(); if(!$('bWave').disabled) $('bWave').click(); }
+  if(ev.key===' '||ev.key==='Enter'){ ev.preventDefault(); const n=$('bNext'); if(!n.classList.contains('hidden')) n.click(); else if(!regionDone() && !$('bWave').disabled) $('bWave').click(); }
 });
 
+// The big button under the cleared card: straight on to the next region, phase or Expedition leg.
+const regionDone = () => ['cleared','world','done'].includes(S.state);
+function updateNextButton(){
+  const b=$('bNext'), show=regionDone() && !(S.result && S.result.t<NEXT_DELAY*G.speed);
+  b.classList.toggle('hidden',!show); if(!show) return;
+  const [lbl,sub]=S.state==='cleared'?['{play}March on',`to ${REGIONS[S.regionIdx+1].name}`]:S.state==='world'?[`{play}Begin Phase ${G.phase+1}`,'the realm resets, harder']
+    :G.side?.mode==='expedition'&&!G.side.done?['{play}March on',`to ${REGIONS[G.side.order[G.side.leg+1]].name}`]:['{mug}Back to the tavern',''];
+  setRich2(b,lbl,sub);
+  const w=Math.min(300*view.s,view.w-24), h=b.offsetHeight, x=Math.max(12,Math.min(view.w-w-12,view.ox+W/2*view.s-w/2));
+  const y=Math.max(8,Math.min(view.h-h-12,view.oy+(resultBottom(S.result)+12)*view.s));   // stays on screen when the map is panned
+  b.style.width=w+'px'; b.style.left=cv.offsetLeft+x+'px'; b.style.top=cv.offsetTop+y+'px';
+}
 function updateUI(){
   setRich($('region'),G.side?(G.side.mode==='daily'?`{scroll} Daily · ${S.region.name}`:`{compass} Leg ${G.side.leg+1}/${G.side.order.length} · ${S.region.name.split(' ')[0]}`):`${S.region.name} ${S.regionIdx+1}/${REGIONS.length}${G.phase>1?' · P'+G.phase:''}`);
   setRich($('wave'),`{wave} ${S.wave}/${WAVES_PER_REGION}`);
@@ -3536,8 +3559,9 @@ function updateUI(){
   if(G.fortRow) for(const [k,b] of Object.entries(fortBtns)){ const on=S.fortPlacing===k, c=fortCost(k);
     b.classList.toggle('sel',on); b.classList.toggle('poor',!on && (S.gold<c || S.forts.length>=FORT_MAX));
     const pc=b.querySelector('.pc'), lbl=on?'{close}Cancel':String(c); if(pc._rich!==lbl){ setRich(pc,lbl); b.querySelector('.coin').classList.toggle('hidden',on); } }   // one row: hero cards, or the selected hero's actions
-  setRich(bw, S.state==='done'?(G.side?.mode==='expedition'&&!G.side.done?'{compass}March on':'{mug}Back to the tavern') : S.state==='lost'?(G.side?'Try again':S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'?'{map}March on'
-    : S.state==='world'?`{map}Onward to Phase ${G.phase+1}` : S.waveActive?(canCallEarly()?`{play}Call early +${earlyBonus()}{coin}`:'Wave in progress') : `{play}Start wave ${S.wave+1}`);
+  setRich(bw, S.state==='done'?(G.side?.mode==='expedition'&&!G.side.done?'{compass}March on':'{mug}Back to the tavern') : S.state==='lost'?(G.side?'Try again':S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'||S.state==='world'?'{map}Realm map' : S.waveActive?(canCallEarly()?`{play}Call early +${earlyBonus()}{coin}`:'Wave in progress') : `{play}Start wave ${S.wave+1}`);
+  bw.classList.toggle('quiet', S.state==='cleared'||S.state==='world');   // the big map button is the primary then
+  updateNextButton();
   bw.classList.toggle('go', S.state==='play' && !S.waveActive && !S.paused);
   $('bSpeed').textContent=`Speed ${G.speed}x`;
   setRich($('bMute'),settings.muted?'{gear}{mute}':'{gear}');
