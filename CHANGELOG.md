@@ -6,6 +6,15 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Enemy traits** (`TRAITS`), one new trait per region in Phase 1, each announced with a "New foe" banner the first time you meet it and listed in the wave preview:
+  - 🛡 **Shielded** (grunts and tanks, 30% from wave 5): a bubble soaking 60% of max HP before HP. Lightning breaks it x2.
+  - 🪽 **Flying** (scouts, 60% from region 2): flies in a straight line to the exit at 75% speed, ignoring the road.
+  - ✚ **Healer** (grunts, 12% from region 3): heals allies within 60 for 8% max HP every 2 s.
+  - ✶ **Splitter** (tanks, 50% from region 3 wave 5): bursts into 2 swarm enemies when killed.
+  - 👁 **Invisible** (scouts and grunts, 15% from region 4): drawn faded; only heroes that can see invisible can target it or chain to it (splash and spells still hit).
+- **Species counters:** Dwarves deal x2 to shields; Elves deal +50% to flyers and see invisible foes. Clerics, heroes inside a Cleric aura and the **Keen Eye** ability also see invisible.
+- Barkeep rumors about the new traits.
+
 - **Star ratings.** Clearing a region shows a card where up to 3 stars land one by one with a chime: 3 stars at 18+ lives left, 2 at 10+, 1 otherwise (`STAR_RULES`). Your best per region per phase is kept and shown on the region banner and as a total in the tavern.
 - **Heroic challenge.** After clearing a region, **⚔ Heroic** replays it with your current party, 5 lives and enemy HP x1.3 (`HEROIC`). Win for a laurel 🏅 (counts as a star in the total); lose and **Back to camp** returns you to the cleared region with nothing lost. Each region's laurel can be earned once per phase.
 - **Profile** (`wardens-watch:profile`): stars and laurels are stored separately from the run and survive **New campaign**. This is where Camp research will spend them later.
@@ -33,6 +42,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - The **Retry region** snapshot (heroes and gold on entering the region) is saved too, so a retry after a reload still brings your heroes back.
 
 ### Changed
+- **First / Last targeting** now compares progress toward the exit (distance / route length) instead of distance walked, so flyers on their shorter route rank correctly. Identical for road walkers. **Strong** counts shield + HP.
 - **Crits roll a natural 20.** The floating "CRIT!" text is replaced by a small gold d20 that tumbles up and lands showing 20.
 - **Progress carries over between regions and phases.** Heroes (level, classes, abilities, looks) and leftover gold now follow you into the next region and into Phase N+1, plus +100 gold on entering each new region. Previously every region started from scratch with 200 + 100 x region gold.
 - **Difficulty is one continuous curve** to match: enemy HP = `1 + 0.2 x (global wave - 1)`, where global wave counts every wave since the start (8 per region, 32 per phase). Replaces the per-region offset (region x 2 waves) and the Phase multiplier x1.6 -> x1.25 per phase on top of the curve. Wave size stops growing at global wave 24 (54 enemies + 48 swarm); HP keeps climbing. Example HP multipliers: region 4 wave 1 x3.08 -> x8.12; Phase 2 wave 1 x1.6 -> x9.25. Tuned with a no-multiclass greedy bot: clears Phase 1 for all factions, stalls in Phase 2 (Dragon Cult) or Phase 3 (others), so later phases need multiclassing.
