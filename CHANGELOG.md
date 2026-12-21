@@ -6,6 +6,13 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **⚙ Settings** (F17), from the HUD (replaces the 🔊 button; shows ⚙🔇 when muted) or the tavern. Saved per device in `wardens-watch:settings`:
+  - Sound on/off and a **volume** slider (was fixed at 0.8).
+  - **Motion**: Auto (follows the OS reduced-motion setting, as before), Full or Reduced. Reduced turns off screen shake, comic-word pops, the tumbling d20 and pulsing glows.
+  - **Damage icons on the map** (on by default): each classed hero shows a small badge per damage type (`DTYPES`: ⚔ physical, 🔥 fire, ❄ cold, ⚡ lightning, ☀ radiant). The icons also appear everywhere damage types are named: wave preview weak/resist, Quest Board, class pick and Sheet.
+  - **Large text** for the panel, messages, wave preview and cards.
+  - Speed 1x / 2x / 3x.
+- **Keyboard**: 1-4 pick a hero card, Space or Enter starts or calls the wave, M mutes, Esc cancels.
 - **Tests** in `tests/` (headless Playwright, no install step): `node tests/run.js` runs a smoke test and a place-mode test.
 - **Class skills** (`SKILLS`). Every attack charges each of a hero's classes by 1. When a skill is charged, a glowing bubble with its icon pops over the hero with a chime: tap it to fire. A selected hero shows its charging skills as rings. A multiclass hero has one skill per class and keeps each class's charge through the merge. Charge is saved with the run.
   - ⚔ **Action Surge** (Fighter, 30 attacks): attacks twice as fast for 4 s.
@@ -70,6 +77,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - The **Retry region** snapshot (heroes and gold on entering the region) is saved too, so a retry after a reload still brings your heroes back.
 
 ### Changed
+- **Dismiss takes two taps** (the button reads **Confirm +N🪙** after the first), so a hero is never lost to a stray tap.
 - **Placing a hero is now an explicit mode you can back out of.** Tapping a hero card lights it and shows **✕ Cancel** in place of its cost; tap it again, press **Esc**, or right-click to cancel. Tapping an existing hero while placing selects it (Train, Multiclass, Sheet work again) and leaves place mode. A successful post ends place mode; a failed one (road, too close, not enough gold) keeps it. Tapping empty ground with no card lit no longer posts a hero, so stray taps never spend gold. On desktop a ghost range circle follows the pointer, green where the spot is legal and red where it isn't. Esc and right-click also cancel Move, Multiclass and power aiming, or drop the selection. The first tutorial prompt now says to tap a hero card first and lights the cards.
 - Species buttons now grey out by the researched hero cost instead of the base cost.
 - The wave button after a region clear reads **🗺 March on ▶** (was "March to next region ▶") and opens the world map. After a world clear it reads **🗺 Onward to Phase N ▶**. Losing a Heroic attempt now shows **Leave Heroic** (was "Back to camp") so it isn't confused with the Camp.
