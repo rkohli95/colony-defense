@@ -26,12 +26,14 @@
   html,body{margin:0;height:100%;background:#1a1009;color:#f1e6cf;font-family:Georgia,'Times New Roman',serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
   body{background:radial-gradient(ellipse 70% 55% at 50% 35%,rgba(255,150,60,.16),transparent 70%),repeating-linear-gradient(90deg,#3b2414 0 44px,#24150b 44px 47px,#432a16 47px 92px,#24150b 92px 95px)}
   #wrap{position:relative;box-shadow:0 0 40px #000;display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto}
-  #hud{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;font-size:13px;font-weight:bold;background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 2px,transparent 2px 13px),linear-gradient(#6b4423,#3a2414);border-bottom:3px solid #1a0f07;box-shadow:inset 0 -2px 0 #b8925a;text-shadow:0 1px 0 #000}
-  #hud #bHome,#hud #bMute{flex:none;padding:3px 8px;font-size:15px;border-radius:9px}
-  #cv{flex:1;min-height:0;width:100%;display:block;background:radial-gradient(ellipse at 50% 50%,rgba(255,150,60,.12),transparent 70%),repeating-linear-gradient(0deg,#2c1b0e 0 28px,#1a1009 28px 30px)}
-  #panel{background:repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 2px,transparent 2px 96px),repeating-linear-gradient(0deg,rgba(255,220,160,.03) 0 3px,transparent 3px 9px),linear-gradient(#4a2d17,#2a190d);padding:6px 6px 10px;border-top:3px solid #1a0f07;box-shadow:inset 0 2px 0 #b8925a}
-  .row{display:flex;gap:6px;margin-top:6px}
-  button{flex:1;background:linear-gradient(#4f3a22,#2e2214);color:#fff3d6;border:2px solid #120c06;border-radius:12px;padding:9px 4px;font-size:12px;font-weight:bold;line-height:1.2;font-family:inherit;box-shadow:inset 0 1px 0 rgba(255,230,180,.25),0 3px 0 #0a0603;text-shadow:0 1px 0 #000}
+  #hud{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 6px;font-size:13px;font-weight:bold;white-space:nowrap;background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 2px,transparent 2px 13px),linear-gradient(#6b4423,#3a2414);border-bottom:3px solid #1a0f07;box-shadow:inset 0 -2px 0 #b8925a;text-shadow:0 1px 0 #000}
+  #hud #bHome,#hud #bMute{flex:none;padding:2px 7px;font-size:14px;border-radius:9px}
+  #hud #region{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #cv{flex:1;min-height:0;width:100%;display:block;touch-action:none;background:radial-gradient(ellipse at 50% 50%,rgba(255,150,60,.12),transparent 70%),repeating-linear-gradient(0deg,#2c1b0e 0 28px,#1a1009 28px 30px)}
+  #panel{background:repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 2px,transparent 2px 96px),repeating-linear-gradient(0deg,rgba(255,220,160,.03) 0 3px,transparent 3px 9px),linear-gradient(#4a2d17,#2a190d);padding:4px 6px max(8px,env(safe-area-inset-bottom));border-top:3px solid #1a0f07;box-shadow:inset 0 2px 0 #b8925a}
+  .row{display:flex;gap:5px;margin-top:5px}
+  #heroRow #bDesel{flex:none;width:34px;padding:7px 0;font-size:15px} #heroRow #bSell{flex:1.25}
+  button{flex:1;background:linear-gradient(#4f3a22,#2e2214);color:#fff3d6;border:2px solid #120c06;border-radius:11px;padding:7px 3px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:bold;line-height:1.2;font-family:inherit;box-shadow:inset 0 1px 0 rgba(255,230,180,.25),0 3px 0 #0a0603;text-shadow:0 1px 0 #000}
   button:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,230,180,.25),0 1px 0 #0a0603}
   button.sel{border-color:#ffd27a;box-shadow:0 0 10px #ffd27a88}
   button.tut{border-color:#ffd27a;animation:tutGlow 1s ease-in-out infinite alternate}
@@ -39,10 +41,10 @@
   button.poor{opacity:.45}
   button:disabled{opacity:.35}
   .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
-  #next{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:5px 10px;font-size:12px;background:#1f140b;border-bottom:2px solid #1a0f07;color:#c9b48a;min-height:18px}
+  #next{display:flex;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;align-items:center;gap:4px 10px;padding:3px 8px;font-size:11px;background:#1f140b;border-bottom:2px solid #1a0f07;color:#c9b48a;min-height:18px}
   #next b{color:#f1e6cf}
   #next .boss{color:#ff7b54;font-weight:bold;letter-spacing:.05em}
-  #msg{text-align:center;font-size:12px;min-height:30px;color:#c9b48a;display:flex;align-items:center;justify-content:center;padding:0 6px}
+  #msg{text-align:center;font-size:11px;line-height:1.25;min-height:28px;color:#c9b48a;display:flex;align-items:center;justify-content:center;padding:0 6px}
   #modal{position:absolute;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:8}
   #modal.hidden{display:none}
   #card{background:#221a10;border:3px solid #8a6d3b;outline:2px solid #120c06;border-radius:16px;padding:14px;width:88%;max-height:88%;overflow:auto;box-shadow:0 0 30px #000}
@@ -131,8 +133,8 @@
   <div id="panel">
     <div id="msg"></div>
     <div class="row" id="build"></div>
-    <div class="row">
-      <button id="bUp">Train</button><button id="bFuse">Multiclass</button><button id="bSheet">Sheet</button><button id="bSell">Dismiss</button>
+    <div class="row hidden" id="heroRow">
+      <button id="bDesel" title="Back to posting heroes (Esc)">✕</button><button id="bUp">Train</button><button id="bFuse">Multiclass</button><button id="bSheet">Sheet</button><button id="bSell">Dismiss</button>
     </div>
     <div class="row">
       <button id="bMove">Move</button><button id="bAim">🎯 First</button><button id="bWave" style="flex:2">Start wave</button><button id="bHeroic" class="hidden">⚔ Heroic</button><button id="bSpeed">Speed 1x</button>
@@ -251,11 +253,12 @@ const TUTORIAL = [
   { text:'Two classed heroes close by can Multiclass.', point:{el:'bFuse'}, done:'fuse',
     ready:()=>S.towers.filter(t=>t.cls.length).length>=2, skip:()=>S.wave>=7 },
 ];
-const TUT_BAR = { y0:6, h:30 };   // prompt strip at the top of the map; its ✕ skips the tutorial
+const TUT_BAR = { y0:6, h:30 };   // prompt strip at the top of the visible map; its ✕ skips the tutorial
+const tutY = () => Math.max(0,view.top||0)+TUT_BAR.y0;
 
 const STAR_RULES = [ {lives:18, stars:3}, {lives:10, stars:2}, {lives:1, stars:1} ];
 const HEROIC = { lives:5, hpMult:1.3 };
-const POWER_BTN_R = 22, powerSlot = i => [34+i*56, H-34];
+const POWER_BTN_R = 22, powerSlot = i => [34+i*56, Math.min(H,view.bot||H)-34];   // stays on screen when the map is panned
 
 // Who a hero shoots among enemies in range. score(enemy, hero): the highest score is the target. Order = cycle order.
 const TARGETING = {
@@ -1169,7 +1172,7 @@ function drawTutorial(){
   if(st.point.power!==undefined) [px,py]=powerSlot(st.point.power);
   if(px!==null){ ctx.strokeStyle='#ffd27a'; ctx.lineWidth=3; circle(px,py,24+pulse*6); ctx.stroke();
     const ay=py-40-pulse*8; ctx.beginPath(); ctx.moveTo(px,ay+14); ctx.lineTo(px-9,ay); ctx.lineTo(px-3,ay); ctx.lineTo(px-3,ay-12); ctx.lineTo(px+3,ay-12); ctx.lineTo(px+3,ay); ctx.lineTo(px+9,ay); ctx.closePath(); inked('#ffd27a',2); }
-  const {y0,h}=TUT_BAR; ctx.beginPath(); ctx.roundRect(12,y0,W-24,h,8); inked('#f0dcae',2.5);
+  const y0=tutY(), h=TUT_BAR.h; ctx.beginPath(); ctx.roundRect(12,y0,W-24,h,8); inked('#f0dcae',2.5);
   ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='bold 14px Georgia'; ctx.fillStyle='#5a2e12';
   ctx.fillText(st.text,W/2-8,y0+h/2+1);
   ctx.font='bold 15px sans-serif'; ctx.fillStyle='#8a5a30'; ctx.fillText('✕',W-30,y0+h/2+1);
@@ -1406,12 +1409,24 @@ function update(dt){
 
 // ===================== DRAW =====================
 const cv=$('cv'); let ctx=cv.getContext('2d');
-let view={s:1,ox:0,oy:0,dpr:1};
+let view={s:1,ox:0,oy:0,dpr:1,minOy:0};
+// On phones the map fills the screen width (no letterbox wood) whenever that crops at most VIEW_MAX_CROP of its height;
+// the cropped part is reached by dragging the map up or down (or the mouse wheel). Otherwise it fits whole.
+const VIEW_MAX_CROP = 0.25;
 function resize(){
   const r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
   cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
-  const s=Math.min(r.width/W, r.height/H);
-  view={s, ox:(r.width-W*s)/2, oy:(r.height-H*s)/2, dpr};
+  const fit=Math.min(r.width/W, r.height/H), fill=r.width/W;
+  const phone=innerWidth<=520 || !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
+  const s=phone && H*fill-r.height<=VIEW_MAX_CROP*H*fill ? fill : fit;
+  const minOy=Math.min(0,r.height-H*s), centre=(r.height-H*s)/2;
+  const keep=view.minOy<0 && minOy<0 ? view.oy/view.minOy : 0.5;   // keep the pan position across resizes
+  view={s, ox:(r.width-W*s)/2, oy:minOy<0?minOy*keep:centre, minOy, h:r.height, dpr};
+  panTo(view.oy);
+}
+function panTo(oy){
+  if(view.minOy<0) view.oy=Math.max(view.minOy,Math.min(0,oy));
+  view.top=-view.oy/view.s; view.bot=(view.h-view.oy)/view.s;
 }
 cv.addEventListener('pointermove',ev=>{ if(S.aim) S.aimAt=toWorld(ev); if(S.placing) S.hover=toWorld(ev); });
 cv.addEventListener('pointerleave',()=>{ S.hover=null; });
@@ -1729,6 +1744,15 @@ function drawFx(){
   }
   ctx.textBaseline='alphabetic';
 }
+function drawPanHints(){   // chevrons on an edge with more map beyond it
+  if(view.minOy>=0) return;
+  const a=0.55+0.2*Math.sin(S.time*3);
+  for(const [edge,y,dir] of [[view.top>2,view.top,1],[view.bot<H-2,view.bot,-1]]){ if(!edge) continue;
+    const g=ctx.createLinearGradient(0,y,0,y+dir*26); g.addColorStop(0,'rgba(20,12,6,.55)'); g.addColorStop(1,'rgba(20,12,6,0)');
+    ctx.fillStyle=g; ctx.fillRect(0,dir>0?y:y-26,W,26);
+    ctx.globalAlpha=a; ctx.strokeStyle='#ffe9b8'; ctx.lineWidth=3; ctx.beginPath();
+    const cx=W/2+(dir>0?0:0), cy=y+dir*10; ctx.moveTo(cx-10,cy+dir*5); ctx.lineTo(cx,cy-dir*3); ctx.lineTo(cx+10,cy+dir*5); ctx.stroke(); ctx.globalAlpha=1; }
+}
 function drawPowers(){
   if(S.aim && S.aimAt){ const p=POWERS[S.aim], [x,y]=S.aimAt;
     ctx.setLineDash([6,5]); circle(x,y,p.r); ctx.fillStyle=p.color+'33'; ctx.fill(); ctx.strokeStyle=p.color; ctx.lineWidth=2.5; ctx.stroke(); ctx.setLineDash([]); }
@@ -1849,7 +1873,7 @@ function draw(){
 
   if(!S.fuseMode && S.state==='play') drawSkillBubbles(sel);
   drawFx();
-  drawPowers();
+  drawPanHints(); drawPowers();
   drawTutorial();
   const showResult=S.result && (S.state==='cleared'||S.state==='world'||S.state==='done');
   if(S.banner>0 && !showResult) drawBanner(R);
@@ -2633,6 +2657,7 @@ function cancelMode(quiet){
 }
 refreshBuildCosts();
 $('bUp').onclick=()=>{ if(S.selected) train(S.selected); };
+$('bDesel').onclick=()=>{ cancelMode(true); S.selected=null; msg('Pick a hero card to post a hero, or tap a hero to train it'); };
 $('bFuse').onclick=()=>{ if(!S.selected) return;
   if(S.fuseMode && S.fuseTarget) return tryFuse(S.selected,S.fuseTarget);
   if(!S.fuseMode && !S.selected.cls.length) return msg('Train this hero to Lv3 and pick a class first');
@@ -2665,10 +2690,18 @@ function describe(t){
   msg(`${t.look.name} · ${towerName(t)} Lv${t.level} · ${dps(st).toFixed(0)} DPS · range ${st.range|0}${fx?' · '+fx:''}`);
 }
 
-cv.addEventListener('pointerdown',ev=>{
+// A tap acts on release; a vertical drag of more than 8 px pans a map taller than the screen instead.
+let drag=null;
+cv.addEventListener('pointerdown',ev=>{ if(ev.button===2) return; drag={y:ev.clientY, oy:view.oy, moved:false, ev}; try{ cv.setPointerCapture(ev.pointerId); }catch(e){} });
+cv.addEventListener('pointermove',ev=>{ if(!drag || view.minOy>=0) return;
+  const dy=ev.clientY-drag.y; if(drag.moved || Math.abs(dy)>8){ drag.moved=true; panTo(drag.oy+dy); } });
+window.addEventListener('pointerup',ev=>{ const d=drag; drag=null; if(d && !d.moved && ev.target===cv) mapTap(d.ev); });
+cv.addEventListener('pointercancel',()=>{ drag=null; });
+cv.addEventListener('wheel',ev=>{ if(view.minOy<0){ ev.preventDefault(); panTo(view.oy-ev.deltaY); } },{passive:false});
+function mapTap(ev){
   if(S.paused || ev.button===2) return;   // right-click is cancel (contextmenu below)
   const [x,y]=toWorld(ev), t=towerAt(x,y);
-  if(tutStep() && y>=TUT_BAR.y0 && y<=TUT_BAR.y0+TUT_BAR.h){ if(x>=W-56) tutSkip(); return; }
+  if(tutStep() && y>=tutY() && y<=tutY()+TUT_BAR.h){ if(x>=W-56) tutSkip(); return; }
   const pk=Object.keys(POWERS).find((k,i)=>{ const [bx,by]=powerSlot(i); return dist(x,y,bx,by)<=POWER_BTN_R+4; });
   if(pk){ const p=POWERS[pk];
     if(S.aim===pk){ S.aim=null; S.aimAt=null; return msg(`${p.name} cancelled`); }
@@ -2694,7 +2727,7 @@ cv.addEventListener('pointerdown',ev=>{
   if(S.selected){ S.selected=null; return; }
   if(S.placing && S.state==='play'){ if(tryPlace(x,y)){ S.placing=false; S.hover=null; } return; }
   msg('Pick a hero card below to post a hero');
-});
+}
 cv.addEventListener('contextmenu',ev=>{ ev.preventDefault(); if(!S.paused) cancelMode(); });   // right-click cancels on desktop
 window.addEventListener('keydown',ev=>{
   if(G.home || !$('modal').classList.contains('hidden') || ev.target.tagName==='INPUT') return;   // modals keep their own buttons
@@ -2707,7 +2740,7 @@ window.addEventListener('keydown',ev=>{
 
 function updateUI(){
   $('region').textContent=G.side?(G.side.mode==='daily'?`📜 Daily · ${S.region.name}`:`🧭 Leg ${G.side.leg+1}/${G.side.order.length} · ${S.region.name.split(' ')[0]}`):`${S.region.name} ${S.regionIdx+1}/${REGIONS.length}${G.phase>1?' · P'+G.phase:''}`;
-  $('wave').textContent=`Wave ${S.wave}/${WAVES_PER_REGION}`;
+  $('wave').textContent=`🌊 ${S.wave}/${WAVES_PER_REGION}`;
   $('lives').textContent=Math.max(0,S.lives);
   $('gold').textContent=Math.floor(S.gold);
   for(const [k,b] of Object.entries(buildBtns)){
@@ -2731,7 +2764,8 @@ function updateUI(){
   if(S.sellArm && S.sellArm!==t) S.sellArm=null;
   bs.disabled=!t; bs.textContent=!t?'Dismiss':S.sellArm===t?`Confirm +${sellVal(t)}🪙`:`Dismiss +${sellVal(t)}🪙`;
   bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly();
-  const h=canHeroic(); $('bHeroic').classList.toggle('hidden',!h); $('bAim').classList.toggle('hidden',h); $('bMove').classList.toggle('hidden',h);
+  const h=canHeroic(); $('bHeroic').classList.toggle('hidden',!h); $('bAim').classList.toggle('hidden',h||!t); $('bMove').classList.toggle('hidden',h||!t);
+  $('build').classList.toggle('hidden',!!t); $('heroRow').classList.toggle('hidden',!t);   // one row: hero cards, or the selected hero's actions
   bw.textContent= S.state==='done'?(G.side?.mode==='expedition'&&!G.side.done?'🧭 March on ▶':'🍺 Back to the tavern') : S.state==='lost'?(G.side?'Try again':S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'?'🗺 March on ▶'
     : S.state==='world'?`🗺 Onward to Phase ${G.phase+1} ▶` : S.waveActive?(canCallEarly()?`Call early +${earlyBonus()}🪙`:'Wave in progress') : `Start wave ${S.wave+1}`;
   $('bSpeed').textContent=`Speed ${G.speed}x`;
