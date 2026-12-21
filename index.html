@@ -64,6 +64,18 @@
   .sw span{width:24px;height:24px;border-radius:50%;border:2px solid #0000;cursor:pointer}
   .sw span.on{border-color:#ffd27a}
   .sw span.lock{cursor:default;opacity:.45;font-size:11px;line-height:20px;text-align:center}
+  #region{cursor:pointer;text-decoration:underline dotted rgba(255,210,122,.5);text-underline-offset:3px}
+  .wm{width:100%;height:auto;display:block;margin:6px 0;background:radial-gradient(ellipse at 50% 50%,#efdcae,#d8b878);border:2px solid #7a5230;border-radius:10px}
+  .wm .pulse{animation:wmp 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes wmp{50%{opacity:.35;transform:scale(1.12)}}
+  @media (prefers-reduced-motion:reduce){ .wm .pulse{animation:none} }
+  .camp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;max-height:56vh;overflow-y:auto}
+  .camp .br{background:#fbf0d6;border:2px solid #7a5230;border-radius:8px;padding:6px}
+  .camp .br>b{display:block;text-align:center;color:#7a2e12;font-size:13px;margin-bottom:4px}
+  .camp .rs{border-top:1px dashed #b08a5a;padding:5px 0;font-size:12px}
+  .camp .rs small{display:block;color:#6b4a2e;font-size:11px;margin:2px 0}
+  .camp .pip{color:#c08a1a;letter-spacing:1px}
+  .camp button{width:100%;padding:5px;font-size:12px}
   .codex .rn{display:block;font-size:10px;color:#8a5a12;font-weight:bold}
   .sw button{flex:none;padding:5px 9px}
   /* parchment notices (quest board, barkeep's advice) */
@@ -102,7 +114,7 @@
 <body>
 <div id="wrap">
   <div id="hud">
-    <button id="bHome" title="Back to the tavern">🍺</button><button id="bMute" title="Sound on/off">🔊</button><span id="region"></span><span id="wave"></span>
+    <button id="bHome" title="Back to the tavern">🍺</button><button id="bMute" title="Sound on/off">🔊</button><span id="region" title="World map"></span><span id="wave"></span>
     <span>❤ <b id="lives"></b></span><span>🪙 <b id="gold"></b></span>
   </div>
   <div id="next"></div>
@@ -154,6 +166,22 @@ const POWERS = {
                  blurb:'A pillar of fire burns everything in the circle.' },
 };
 const POWER_EARLY_CUT = 5;
+
+// Camp research: spend research points (stars + laurels + phase seals) on small permanent bonuses, kept in the
+// profile (P.research, id -> rank). Each effect (`eff`) adds `per` x rank; no single effect passes RESEARCH_CAP.
+// Effects are read with R(eff). Refunds are free, so trying a build costs nothing.
+const RESEARCH = {
+  drill:    { branch:'Training', icon:'🏋', name:'Drill Yard',        eff:'trainCost',  per:0.08, cost:[2,4,6], fmt:'pct-', blurb:'Training costs less' },
+  barracks: { branch:'Training', icon:'⛺', name:'Barracks',          eff:'placeCost',  per:0.05, cost:[2,4,6], fmt:'pct-', blurb:'Posting a hero costs less' },
+  circle:   { branch:'Fusion',   icon:'🔯', name:'Ritual Circle',     eff:'fuseCost',   per:0.08, cost:[2,4,6], fmt:'pct-', blurb:'Multiclassing costs less' },
+  bond:     { branch:'Fusion',   icon:'🤝', name:'Shared Oaths',      eff:'fuseRange',  per:0.08, cost:[2,4,6], fmt:'pct+', blurb:'Heroes can multiclass from farther apart' },
+  focus:    { branch:'Powers',   icon:'⏳', name:'Meditation',        eff:'powerCd',    per:0.08, cost:[2,4,6], fmt:'pct-', blurb:'Warden powers recharge faster' },
+  fury:     { branch:'Powers',   icon:'✨', name:'Wild Magic Study',  eff:'powerPow',   per:0.08, cost:[2,4,6], fmt:'pct+', blurb:'Flame Strike hits harder; Entangle holds longer' },
+  purse:    { branch:'Economy',  icon:'💰', name:'War Chest',         eff:'startGold',  per:0.08, cost:[2,4,6], fmt:'pct+', blurb:'More gold when a new campaign starts' },
+  toll:     { branch:'Economy',  icon:'🪙', name:'Road Tolls',        eff:'regionGold', per:0.08, cost:[2,4,6], fmt:'pct+', blurb:'More gold when you march to a new region' },
+};
+const RESEARCH_CAP = 0.25;   // the most any one effect can add (ranks x per stays under this)
+const PHASE_SEAL = 2;        // research points for clearing every region of a phase
 
 // Region ratings. Clearing a region scores stars by lives left (of 20); best per region per phase is kept forever.
 // After a clear you can take the Heroic challenge: the same region with your current party, fewer lives and
@@ -416,7 +444,11 @@ function towerStats(t, noAura){
   st.sees=!!(sp.sees || st.blessed || t.cls.includes('cleric') || t.abil.some(k=>ABILITIES[k].sees));
   return st;
 }
-const upCost  = t => Math.round(t.baseCost*0.5*t.level*(1-(SPECIES[t.sp].upDiscount||0)));
+const upCost  = t => Math.round(t.baseCost*0.5*t.level*(1-(SPECIES[t.sp].upDiscount||0))*(1-R('trainCost')));
+const placeCost = sp => Math.round(SPECIES[sp].cost*(1-R('placeCost')));
+const fuseCost  = () => Math.round(FUSE_COST*(1-R('fuseCost')));
+const fuseRange = () => FUSE_RANGE*(1+R('fuseRange'));
+const powerCd   = k => +(POWERS[k].cd*(1-R('powerCd'))).toFixed(1);
 const sellVal = t => Math.round(t.spent*0.7);
 const towerAt = (x,y) => S.towers.find(t=>dist(x,y,t.x,t.y)<20);
 const dps     = st => st.dmg/st.rate*(1+(st.crit||0));
@@ -452,9 +484,10 @@ function tryPlace(x,y){
   if(x<16||x>W-16||y<16||y>H-16) return;
   if(onPath(x,y,30)) return msg('Can\'t build on the road');
   if(S.towers.some(t=>dist(x,y,t.x,t.y)<32)) return msg('Too close to another hero');
-  if(S.gold<sp.cost) return msg(`Need ${sp.cost}🪙 for a ${sp.name}`);
-  S.gold-=sp.cost;
-  const t={x,y,sp:G.build,target:'first',cls:[],abil:[],level:1,baseCost:sp.cost,spent:sp.cost,cd:0,shot:0,look:newLook(G.build),
+  const cost=placeCost(G.build);
+  if(S.gold<cost) return msg(`Need ${cost}🪙 for a ${sp.name}`);
+  S.gold-=cost;
+  const t={x,y,sp:G.build,target:'first',cls:[],abil:[],level:1,baseCost:cost,spent:cost,cd:0,shot:0,look:newLook(G.build),
     uid:newUid(), renown:0};
   S.towers.push(t);
   burst(x,y,sp.color,8); emit('place',{t});
@@ -473,27 +506,28 @@ function train(t){
 
 // Multiclass: both heroes need a class and together they must add a new one.
 const fusedCls = (a,b) => [...new Set([...a.cls,...b.cls])].sort();
-const canFuse  = (a,b) => a!==b && a.cls.length>0 && b.cls.length>0 && dist(a.x,a.y,b.x,b.y)<=FUSE_RANGE
+const canFuse  = (a,b) => a!==b && a.cls.length>0 && b.cls.length>0 && dist(a.x,a.y,b.x,b.y)<=fuseRange()
                           && fusedCls(a,b).length>Math.max(a.cls.length,b.cls.length);
 const fusedHero = (a,b) => ({...a, skip:[a,b], cls:fusedCls(a,b), abil:[...new Set([...a.abil,...b.abil])], level:Math.max(a.level,b.level)});
 
 function previewFuse(a,b){
   if(!a.cls.length||!b.cls.length) return msg('Both heroes need a class (Lv3) to multiclass');
-  if(dist(a.x,a.y,b.x,b.y)>FUSE_RANGE) return msg('Too far apart. Heroes must be close to multiclass.');
+  if(dist(a.x,a.y,b.x,b.y)>fuseRange()) return msg('Too far apart. Heroes must be close to multiclass.');
   if(!canFuse(a,b)) return msg('Multiclassing needs a new class');
   S.fuseTarget=b;
   const h=fusedHero(a,b), st=towerStats(h);
   const before=dps(towerStats(a))+dps(towerStats(b)), fx=fxText(st);
   const fresh=!P.codex[codexKey(h.cls)];
   msg(`${fresh?'📖 NEW! ':''}${towerName(h)} Lv${h.level} · ${dps(st).toFixed(0)} DPS (now ${before.toFixed(0)}) · range ${st.range|0}`
-    +`${fx?' · '+fx:''} · tap again to multiclass for ${FUSE_COST}🪙`);
+    +`${fx?' · '+fx:''} · tap again to multiclass for ${fuseCost()}🪙`);
 }
 function tryFuse(a,b){
   if(!canFuse(a,b)) return msg('Multiclassing needs a new class');
-  if(S.gold<FUSE_COST) return msg(`Multiclassing costs ${FUSE_COST}🪙`);
-  S.gold-=FUSE_COST;
+  const fc=fuseCost();
+  if(S.gold<fc) return msg(`Multiclassing costs ${fc}🪙`);
+  S.gold-=fc;
   const h=fusedHero(a,b);
-  a.cls=h.cls; a.abil=h.abil; a.level=h.level; a.spent+=b.spent+FUSE_COST; a.baseCost+=b.baseCost;
+  a.cls=h.cls; a.abil=h.abil; a.level=h.level; a.spent+=b.spent+fc; a.baseCost+=b.baseCost;
   addRenown(a, b.renown||0); if(b.uid) delete P.roster[b.uid];   // b's deeds join a's legend
   S.towers=S.towers.filter(t=>t!==b);
   S.fuseMode=false; S.fuseTarget=null;
@@ -606,15 +640,15 @@ function startWave(){
 }
 function castPower(k, x, y){
   const p=POWERS[k]; if(S.cd[k]>0 || S.state!=='play') return;
-  S.cd[k]=p.cd; S.aim=null; S.aimAt=null;
+  S.cd[k]=powerCd(k); S.aim=null; S.aimAt=null; const pow=1+R('powerPow');
   for(const e of S.enemies){ if(e.dead || dist(e.x,e.y,x,y)>p.r+e.r*0.5) continue;
-    if(p.root) e.rootT=Math.max(e.rootT||0, e.role==='boss'?p.root/2:p.root);
-    if(p.dmg) hit(e, p.dmg*hpScale(Math.max(1,S.wave)), {pierce:99}, p.dtype); }
+    if(p.root) e.rootT=Math.max(e.rootT||0, (e.role==='boss'?p.root/2:p.root)*pow);
+    if(p.dmg) hit(e, p.dmg*pow*hpScale(Math.max(1,S.wave)), {pierce:99}, p.dtype); }
   S.fx.push({k:'power', x, y, r:p.r, c:p.color, kind:k, t:p.root?0.9:0.7, m:p.root?0.9:0.7});
   burst(x,y,p.color,p.dmg?24:14);
   comicWord(x,y-10,p.dmg?'FWOOSH!':'SNARE!',p.color);
   emit('power',{k});
-  msg(`${p.name}! Ready again in ${p.cd} s.`);
+  msg(`${p.name}! Ready again in ${powerCd(k)} s.`);
 }
 function renderNext(){
   const q=S.nextQueue, el=$('next'), key=S.state+G.faction;
@@ -639,7 +673,7 @@ let S = {};
 // if it's legal on the new map, otherwise they're nudged to the nearest legal spot; Move repositions them.
 function loadRegion(i, carry){
   const r=REGIONS[i];
-  S={ regionIdx:i, region:r, path:buildPath(r.path), wave:0, lives:20, gold:carry?carry.gold:START_GOLD,
+  S={ regionIdx:i, region:r, path:buildPath(r.path), wave:0, lives:20, gold:carry?carry.gold:Math.round(START_GOLD*(1+R('startGold'))),
       towers:[], enemies:[], fx:[], queue:[], spawnT:0, waveActive:false,
       selected:null, fuseMode:false, fuseTarget:null, moveMode:false, state:'play', banner:3, time:0, paused:false,
       cd:Object.fromEntries(Object.keys(POWERS).map(k=>[k,0])), aim:null, aimAt:null };
@@ -664,7 +698,7 @@ function freeSpot(x,y){
   }
   return [x,y];
 }
-const carryOver = () => ({ gold:S.gold+REGION_GOLD, towers:S.towers });
+const carryOver = () => ({ gold:S.gold+Math.round(REGION_GOLD*(1+R('regionGold'))), towers:S.towers });
 function makeProps(i){
   const R=rng(i*977+13), out=[];
   for(let n=0;n<400 && out.length<38;n++){
@@ -749,15 +783,23 @@ function loadSave(){   // true if a saved run was restored
 // ===================== PROFILE (forever) =====================
 // Kept apart from the run save: survives New campaign. Stars and laurels by "phase:region".
 const PROFILE_KEY = 'wardens-watch:profile';
-const P = (()=>{ const d={v:1, stars:{}, laurels:{}, seen:{}, codex:{}, tutorial:0, roster:{}};
+const P = (()=>{ const d={v:1, stars:{}, laurels:{}, seen:{}, codex:{}, tutorial:0, roster:{}, research:{}, seals:{}};
   try{ const o=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');
     if(o && o.v===1) return {...d, stars:{...(o.stars||{})}, laurels:{...(o.laurels||{})}, seen:{...(o.seen||{})}, codex:{...(o.codex||{})},
-      roster:o.roster&&typeof o.roster==='object'?{...o.roster}:{}, tutorial:Number.isInteger(o.tutorial)?o.tutorial:999}; }catch(e){}   // profiles from before the tutorial = returning players
+      roster:o.roster&&typeof o.roster==='object'?{...o.roster}:{},
+      research:Object.fromEntries(Object.entries(o.research||{}).filter(([k,v])=>RESEARCH[k]&&Number.isInteger(v)&&v>0)
+        .map(([k,v])=>[k,Math.min(v,RESEARCH[k].cost.length)])), seals:{...(o.seals||{})}, tutorial:Number.isInteger(o.tutorial)?o.tutorial:999}; }catch(e){}   // profiles from before the tutorial = returning players
   return d; })();
 const saveProfile = () => { try{ localStorage.setItem(PROFILE_KEY, JSON.stringify(P)); }catch(e){} };
 const regionKey = () => `${G.phase}:${S.regionIdx}`;
 const starsFor = lives => (STAR_RULES.find(r=>lives>=r.lives)||{stars:0}).stars;
 const totalStars = () => Object.values(P.stars).reduce((a,b)=>a+b,0) + Object.keys(P.laurels).length;
+// Research: points = stars + laurels + phase seals; spent = sum of rank costs bought.
+const researchPoints = () => totalStars() + Object.keys(P.seals).length*PHASE_SEAL;
+const researchSpent = () => Object.entries(P.research).reduce((a,[k,n])=>a+RESEARCH[k].cost.slice(0,n).reduce((x,y)=>x+y,0),0);
+const researchLeft = () => researchPoints()-researchSpent();
+function R(eff){ let v=0; for(const [k,n] of Object.entries(P.research)) if(RESEARCH[k]?.eff===eff) v+=RESEARCH[k].per*n;
+  return Math.min(RESEARCH_CAP, v); }
 const starText = n => `${n}/3 ★`;   // hollow-star glyphs are unreliable across fonts
 function regionCleared(){   // called once when the last wave of a region is beaten
   const k=regionKey();
@@ -767,6 +809,7 @@ function regionCleared(){   // called once when the last wave of a region is bea
     const n=starsFor(S.lives); P.stars[k]=Math.max(P.stars[k]||0,n);
     S.result={stars:n, t:0, shown:0, best:P.stars[k]};
     S.afterClear={ gold:S.gold, towers:structuredClone(S.towers.map(saveTower)) };
+    if(S.regionIdx===REGIONS.length-1 && !P.seals[G.phase]){ P.seals[G.phase]=true; S.result.seal=true; }   // phase complete
   }
   syncRoster();
 }
@@ -1308,7 +1351,7 @@ function drawPowers(){
     circle(x,y,POWER_BTN_R); inked(ready?'#4f3a22':'#2a2016',aiming?3:2.2);
     circle(x,y,POWER_BTN_R-4); ctx.strokeStyle=ready?p.color:'#5a4a38'; ctx.lineWidth=2.5; ctx.stroke();
     ctx.globalAlpha=ready?1:0.45; ctx.font='20px sans-serif'; ctx.fillText(p.icon,x,y+1); ctx.globalAlpha=1;
-    if(!ready){ ctx.beginPath(); ctx.moveTo(x,y); ctx.arc(x,y,POWER_BTN_R-4,-Math.PI/2,-Math.PI/2+Math.PI*2*(cd/p.cd)); ctx.closePath();
+    if(!ready){ ctx.beginPath(); ctx.moveTo(x,y); ctx.arc(x,y,POWER_BTN_R-4,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,cd/powerCd(k))); ctx.closePath();
       ctx.fillStyle='rgba(0,0,0,.45)'; ctx.fill();
       ctx.font='900 12px "Arial Black",Impact,sans-serif'; ctx.strokeStyle=MAP_INK; ctx.lineWidth=3.5; ctx.strokeText(Math.ceil(cd),x,y+1); ctx.fillStyle='#fff3d6'; ctx.fillText(Math.ceil(cd),x,y+1); }
   });
@@ -1317,7 +1360,7 @@ function drawPowers(){
 function drawResult(Rs){   // star rating card after a region clear
   const y=H*0.36, a=Math.min(1,Rs.t*3);
   ctx.globalAlpha=a; ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.fillRect(0,0,W,H);
-  ctx.beginPath(); ctx.roundRect(W/2-150,y-58,300,150,14); inked('#f0dcae',3);
+  ctx.beginPath(); ctx.roundRect(W/2-150,y-58,300,Rs.seal?172:150,14); inked('#f0dcae',3);
   ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
   ctx.font='900 22px Georgia'; ctx.fillStyle='#5a2e12'; ctx.fillText(Rs.heroic?'Heroic victory!':`${S.region.name} cleared!`,W/2,y-32);
   if(Rs.heroic){ ctx.font='44px sans-serif'; ctx.fillText('🏅',W/2,y+14); ctx.font='bold 13px Georgia'; ctx.fillStyle='#6b4a2e'; ctx.fillText('Laurel earned for this region',W/2,y+58); }
@@ -1327,6 +1370,7 @@ function drawResult(Rs){   // star rating card after a region clear
       star5(sx,sy,r,on?'#ffd27a':'rgba(90,60,30,.25)'); }
     ctx.font='bold 13px Georgia'; ctx.fillStyle='#6b4a2e';
     ctx.fillText(`${Math.max(0,S.lives)} lives left · best ${starText(Rs.best||0)}`,W/2,y+52);
+    if(Rs.seal){ ctx.font='bold 12px Georgia'; ctx.fillStyle='#8a3a12'; ctx.fillText(`Phase ${G.phase} sealed! +${PHASE_SEAL} research points at Camp`,W/2,y+96); ctx.fillStyle='#6b4a2e'; }
     if(canHeroic()){ ctx.font='italic 12px Georgia'; ctx.fillText(`⚔ Heroic: ${HEROIC.lives} lives, enemies +${Math.round((HEROIC.hpMult-1)*100)}% HP, for a laurel`,W/2,y+74); }
   }
   ctx.textBaseline='alphabetic'; ctx.globalAlpha=1;
@@ -1374,7 +1418,7 @@ function draw(){
     circle(sel.x,sel.y,st.range); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
     if(st.auraR){ ctx.strokeStyle='rgba(255,224,102,0.7)'; ctx.setLineDash([3,6]); circle(sel.x,sel.y,st.auraR); ctx.stroke(); ctx.setLineDash([]); }
     if(S.fuseMode){
-      ctx.strokeStyle='#ffd27a'; ctx.setLineDash([5,5]); circle(sel.x,sel.y,FUSE_RANGE); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle='#ffd27a'; ctx.setLineDash([5,5]); circle(sel.x,sel.y,fuseRange()); ctx.stroke(); ctx.setLineDash([]);
       for(const t of S.towers){ if(!canFuse(sel,t)) continue;
         const on=t===S.fuseTarget;
         ctx.strokeStyle='#ffd27a'; ctx.lineWidth=on?3.5:2.5; circle(t.x,t.y,23+2*Math.sin(S.time*8)); ctx.stroke();
@@ -1720,6 +1764,57 @@ function openCodex(){
   openModal(h+`</div><div class="row"><button id="codexClose">Close the book</button></div>`,'parch');
 }
 $('hCodex').onclick=openCodex;
+// ===================== WORLD MAP & CAMP =====================
+// The world map shows the phase's regions on a winding road with your stars, opens the Camp, and is where you march on.
+const WM_PTS = [[80,180],[200,90],[290,185],[395,75]];   // node positions in the 480x250 map (one per region)
+function marchOn(){
+  closeModal();
+  if(S.state==='cleared') loadRegion(S.regionIdx+1,carryOver());
+  else if(S.state==='world'){ G.phase++; G.needFaction=true; loadRegion(0,carryOver()); resumePending(); }
+}
+function openWorldMap(){
+  const done=S.state==='cleared'||S.state==='world', cur=S.regionIdx, next=S.state==='world'?0:cur+1;
+  const road=WM_PTS.map(([x,y],i)=>(i?'L':'M')+x+' '+y).join(' ');
+  let g=`<svg viewBox="0 0 480 250" class="wm"><path d="${road}" fill="none" stroke="#8a6a3a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${road}" fill="none" stroke="#e8d3a0" stroke-width="3" stroke-dasharray="8 8"/>`;
+  REGIONS.forEach((r,i)=>{ const [x,y]=WM_PTS[i]||[60+i*100,150], k=`${G.phase}:${i}`, st=P.stars[k]||0, here=i===cur, locked=i>cur && !(done && i===next);
+    g+=`<g class="${here?'here':''}">${here?`<circle cx="${x}" cy="${y}" r="30" fill="none" stroke="#ffd27a" stroke-width="3" class="pulse"/>`:''}
+      <circle cx="${x}" cy="${y}" r="22" fill="${locked?'#7d7466':r.ground[1]}" stroke="#2a1a0c" stroke-width="3"/>
+      <text x="${x}" y="${y+7}" text-anchor="middle" font-size="20">${locked?'🔒':['🌲','⛰','🏚','🔥'][i]||'⚑'}</text>
+      <text x="${x}" y="${y+40}" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#3a2414">${r.name}</text>
+      <text x="${x}" y="${y+55}" text-anchor="middle" font-size="12" fill="#8a5a12">${st?'★'.repeat(st):''}${P.laurels[k]?' 🏅':''}</text></g>`; });
+  g+=`</svg>`;
+  const pts=researchLeft(), seal=P.seals[G.phase];
+  const go=done?`<button id="wmGo" class="opt" style="flex:2">${S.state==='world'?`Begin Phase ${G.phase+1} ▶`:`March to ${REGIONS[next].name} ▶`}</button>`:'';
+  openModal(`<h2>The Realm · Phase ${G.phase}</h2>
+    <div class="sub">${seal?`Phase seal earned (+${PHASE_SEAL} research).`:`Clear every region this phase for a seal worth ${PHASE_SEAL} research points.`}</div>${g}
+    <div class="row"><button id="wmCamp" class="opt">⛺ Camp${pts>0?` · ${pts} to spend`:''}</button>${go}</div>
+    <div class="row"><button id="wmClose">${done?'Stay a while':'Back to the fight'}</button></div>`,'parch');
+}
+function openCamp(){
+  const left=researchLeft(), busy=S.waveActive;
+  let h=`<h2>⛺ Camp Research</h2><div class="sub">Research points: <b>${left}</b> of ${researchPoints()} (1 per star and laurel, ${PHASE_SEAL} per phase seal).
+    No bonus goes past +${RESEARCH_CAP*100}%. Refunds are free${busy?', but only between waves':''}.</div><div class="camp">`;
+  const branches=[...new Set(Object.values(RESEARCH).map(r=>r.branch))];
+  for(const b of branches){ h+=`<div class="br"><b>${b}</b>`;
+    for(const [k,r] of Object.entries(RESEARCH)) if(r.branch===b){
+      const n=P.research[k]||0, max=r.cost.length, c=r.cost[n], val=Math.round(Math.min(RESEARCH_CAP,r.per*n)*100), nxt=Math.round(Math.min(RESEARCH_CAP,r.per*(n+1))*100);
+      h+=`<div class="rs"><div><span class="ic">${r.icon}</span> <b>${r.name}</b> <span class="pip">${'●'.repeat(n)}${'○'.repeat(max-n)}</span></div>
+        <small>${r.blurb}: ${n?`${r.fmt==='pct-'?'-':'+'}${val}%`:'none yet'}${n<max?` → ${r.fmt==='pct-'?'-':'+'}${nxt}%`:''}</small>
+        ${n<max?`<button data-r="${k}" ${c>left||busy?'disabled':''}>Research · ${c}★</button>`:'<small><i>Mastered</i></small>'}</div>`; }
+    h+=`</div>`; }
+  openModal(h+`</div><div class="row"><button id="campReset" ${busy||!researchSpent()?'disabled':''}>Refund all</button><button id="campBack">Back to the map</button></div>`,'parch');
+}
+function afterResearch(){ refreshBuildCosts(); saveProfile(); openCamp(); }
+$('card').addEventListener('click',e=>{ const id=e.target.id, r=e.target.dataset?.r;
+  if(id==='wmClose') closeModal();
+  else if(id==='wmGo') marchOn();
+  else if(id==='wmCamp') openCamp();
+  else if(id==='campBack') openWorldMap();
+  else if(id==='campReset' && !S.waveActive){ P.research={}; msg('Research refunded.'); afterResearch(); }
+  else if(r && RESEARCH[r] && !S.waveActive){ const n=P.research[r]||0, c=RESEARCH[r].cost[n];
+    if(c!=null && c<=researchLeft()){ P.research[r]=n+1; emit('research',{k:r, rank:n+1}); msg(`${RESEARCH[r].name} rank ${n+1}.`); afterResearch(); } } });
+$('region').onclick=()=>{ if(!G.home && !S.aim) openWorldMap(); };
 function openHall(){
   if(G.started) syncRoster();
   const list=Object.values(P.roster).sort((a,b)=>b.renown-a.renown);
@@ -2088,10 +2183,12 @@ function openSheet(t){
 const buildBtns={};
 for(const [k,s] of Object.entries(SPECIES)){
   const b=document.createElement('button');
-  b.innerHTML=`<span class="dot" style="background:${s.color}"></span>${s.name}<br>${s.cost}🪙`;
+  b.innerHTML=`<span class="dot" style="background:${s.color}"></span>${s.name}<br><span class="pc">${s.cost}</span>🪙`;
   b.onclick=()=>{ G.build=k; S.selected=null; S.fuseMode=false; msg(`Tap the map to place a ${s.name}. ${s.trait}`); };
   $('build').appendChild(b); buildBtns[k]=b;
 }
+function refreshBuildCosts(){ for(const [k,b] of Object.entries(buildBtns)) b.querySelector('.pc').textContent=placeCost(k); }
+refreshBuildCosts();
 $('bUp').onclick=()=>{ if(S.selected) train(S.selected); };
 $('bFuse').onclick=()=>{ if(!S.selected) return;
   if(S.fuseMode && S.fuseTarget) return tryFuse(S.selected,S.fuseTarget);
@@ -2105,8 +2202,7 @@ $('bHeroic').onclick=()=>{ if(canHeroic()) startHeroic(); };
 $('bWave').onclick=()=>{
   if(S.state==='lost' && S.heroic) endHeroic();
   else if(S.state==='lost') loadRegion(S.regionIdx,S.start);
-  else if(S.state==='cleared') loadRegion(S.regionIdx+1,carryOver());
-  else if(S.state==='world'){ G.phase++; G.needFaction=true; loadRegion(0,carryOver()); resumePending(); }
+  else if(S.state==='cleared'||S.state==='world') openWorldMap();
   else startWave();
 };
 $('bMove').onclick=()=>{ if(!S.selected||S.waveActive) return;
@@ -2163,7 +2259,7 @@ function updateUI(){
   const un=t&&UNLOCKS[t.level+1];
   bu.textContent=!t?'Train':t.level>=MAX_LEVEL?'Max level':`Train ${upCost(t)}🪙${un?' ★':''}`;
   bf.disabled=!t||(!S.fuseMode&&t.cls.length>=Object.keys(CLASSES).length);
-  bf.textContent=S.fuseMode?(S.fuseTarget?`Confirm ${FUSE_COST}🪙`:'Cancel'):`Multiclass`;
+  bf.textContent=S.fuseMode?(S.fuseTarget?`Confirm ${fuseCost()}🪙`:'Cancel'):`Multiclass`;
   $('bSheet').disabled=!t;
   if(S.waveActive) S.moveMode=false;
   $('bAim').disabled=!t; $('bAim').textContent=`🎯 ${t?(TARGETING[t.target]||TARGETING.first).name:'Target'}`;
@@ -2171,8 +2267,8 @@ function updateUI(){
   bs.disabled=!t; bs.textContent=t?`Dismiss +${sellVal(t)}🪙`:'Dismiss';
   bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly();
   const h=canHeroic(); $('bHeroic').classList.toggle('hidden',!h); $('bAim').classList.toggle('hidden',h); $('bMove').classList.toggle('hidden',h);
-  bw.textContent= S.state==='lost'?(S.heroic?'Back to camp':'Retry region') : S.state==='cleared'?'March to next region ▶'
-    : S.state==='world'?`Begin Phase ${G.phase+1} ▶` : S.waveActive?(canCallEarly()?`Call early +${earlyBonus()}🪙`:'Wave in progress') : `Start wave ${S.wave+1}`;
+  bw.textContent= S.state==='lost'?(S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'?'🗺 March on ▶'
+    : S.state==='world'?`🗺 Onward to Phase ${G.phase+1} ▶` : S.waveActive?(canCallEarly()?`Call early +${earlyBonus()}🪙`:'Wave in progress') : `Start wave ${S.wave+1}`;
   $('bSpeed').textContent=`Speed ${G.speed}x`;
   $('bMute').textContent=settings.muted?'🔇':'🔊';
   const ts=tutStep(), tel=ts&&ts.point.el;

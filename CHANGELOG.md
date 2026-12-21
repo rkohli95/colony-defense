@@ -6,27 +6,13 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
-- **Hero renown and the 🏅 Hall of Legends.** Heroes earn renown: 1 per kill, 25 per boss kill, 15 per cleared region, 30 per Heroic laurel (`RENOWN.gain`). Renown is cosmetic only and never adds power. Tiers (`RENOWN.tiers`) give a title shown on the character sheet, with a fanfare when a hero reaches one:
-  - Recruit 0, **Blooded 40** (crimson and teal cloaks), **Veteran 120** (a pennant behind them on the map), **Champion 300** (gold and silver cloaks), **Legend 700** (gold crown on the map, laurel wreath on the portrait).
-  - Locked cloak colours show with a 🔒 and the tier that unlocks them.
-  - Multiclassing adds the joining hero's renown to the new hero's.
-  - Renown never goes backwards: Retry keeps what the lost attempt earned.
-  - The **Hall of Legends** (tavern) lists your 40 most renowned heroes with portraits. It is kept in the profile (`P.roster`), so a lost or abandoned run never erases them. A freshly placed hero (0 renown) can take up a legend of the same species from the character sheet, reclaiming their name, look and renown.
-- **Boss phases.** Each faction's boss changes tactics at 66% and 33% HP. It shouts a line, a flashing ⚠ warns you for 1.5 s (`BOSS_WARN`), then it acts:
-  - Hobgoblin Warlord: *"Rally to me!"* summons 5 Goblin Rabble, then *"Charge!"* doubles its speed for 2.5 s.
-  - Wight: *"Rise, my servants!"* raises 3 Skeletons, then *"A ward of shadow!"* gains a shield worth 25% of its max HP.
-  - Young Red Dragon: *"Fire breath!"* stops heroes within 110 from attacking for 2.5 s (💫), then *"The dragon takes wing!"* doubles its speed for 2.5 s.
-  - Data-driven: `phases` on the boss unit in `FACTIONS`, acts in `BOSS_ACTS`.
-- **Guided first region.** New players get one short prompt at a time at the top of the map in Phase 1, region 1, with a pulsing marker on the spot or a glow on the button: post a hero, start the wave, train, pick a class at Lv3, cast Entangle mid-wave, multiclass two classed heroes. Each step finishes when you do it (or are already past it) and never blocks play; the ✕ skips the rest. Runs once per profile (`TUTORIAL`, `P.tutorial`). Existing profiles count as returning players and skip it.
-- **📖 Multiclass Codex** in the tavern: a page for each of the 10 two-class combinations plus Champion (3 classes) and Legend (4+). Undiscovered pages show the recipe and a silhouette; your first multiclass of each kind reveals the portrait and a line of lore, pays **25 gold** (`CODEX_REWARD`) and plays a fanfare. The multiclass preview marks combinations you haven't found yet with **📖 NEW!**. Pages are kept in the profile and survive New campaign.
-- **Enemy traits** (`TRAITS`), one new trait per region in Phase 1, each announced with a "New foe" banner the first time you meet it and listed in the wave preview:
-  - 🛡 **Shielded** (grunts and tanks, 30% from wave 5): a bubble soaking 60% of max HP before HP. Lightning breaks it x2.
-  - 🪽 **Flying** (scouts, 60% from region 2): flies in a straight line to the exit at 75% speed, ignoring the road.
-  - ✚ **Healer** (grunts, 12% from region 3): heals allies within 60 for 8% max HP every 2 s.
-  - ✶ **Splitter** (tanks, 50% from region 3 wave 5): bursts into 2 swarm enemies when killed.
-  - 👁 **Invisible** (scouts and grunts, 15% from region 4): drawn faded; only heroes that can see invisible can target it or chain to it (splash and spells still hit).
-- **Species counters:** Dwarves deal x2 to shields; Elves deal +50% to flyers and see invisible foes. Clerics, heroes inside a Cleric aura and the **Keen Eye** ability also see invisible.
-- Barkeep rumors about the new traits.
+- **🗺 World map.** Tap the region name in the top bar, or **🗺 March on ▶** after a clear, to see the phase's four regions on a winding road with your stars and laurels, the region you're in and the next one unlocked. You now march to the next region (or the next phase) from the map.
+- **Phase seal.** Clearing the last region of a phase seals it for **+2 research points** (`PHASE_SEAL`), once per phase, announced on the result card.
+- **⛺ Camp research** (`RESEARCH`), opened from the world map. Spend research points (1 per star, 1 per laurel, 2 per phase seal) on 8 upgrades in 4 branches, 3 ranks each, costing 2/4/6 points per rank. Each rank is +8% except Barracks (5%), and no effect can pass **+25%** (`RESEARCH_CAP`). Research lives in the profile (`P.research`), so it survives New campaign, and refunds are free between waves.
+  - Training: Drill Yard (training cost -8%/rank), Barracks (hero cost -5%/rank).
+  - Fusion: Ritual Circle (multiclass cost -8%/rank), Shared Oaths (multiclass range +8%/rank).
+  - Powers: Meditation (power cooldowns -8%/rank), Wild Magic Study (Flame Strike damage and Entangle root time +8%/rank).
+  - Economy: War Chest (starting gold +8%/rank), Road Tolls (gold for marching to a new region +8%/rank).
 
 - **Star ratings.** Clearing a region shows a card where up to 3 stars land one by one with a chime: 3 stars at 18+ lives left, 2 at 10+, 1 otherwise (`STAR_RULES`). Your best per region per phase is kept and shown on the region banner and as a total in the tavern.
 - **Heroic challenge.** After clearing a region, **⚔ Heroic** replays it with your current party, 5 lives and enemy HP x1.3 (`HEROIC`). Win for a laurel 🏅 (counts as a star in the total); lose and **Back to camp** returns you to the cleared region with nothing lost. Each region's laurel can be earned once per phase.
@@ -55,6 +41,28 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - The **Retry region** snapshot (heroes and gold on entering the region) is saved too, so a retry after a reload still brings your heroes back.
 
 ### Changed
+- The wave button after a region clear reads **🗺 March on ▶** (was "March to next region ▶") and opens the world map. After a world clear it reads **🗺 Onward to Phase N ▶**. Losing a Heroic attempt now shows **Leave Heroic** (was "Back to camp") so it isn't confused with the Camp.
+- **Hero renown and the 🏅 Hall of Legends.** Heroes earn renown: 1 per kill, 25 per boss kill, 15 per cleared region, 30 per Heroic laurel (`RENOWN.gain`). Renown is cosmetic only and never adds power. Tiers (`RENOWN.tiers`) give a title shown on the character sheet, with a fanfare when a hero reaches one:
+  - Recruit 0, **Blooded 40** (crimson and teal cloaks), **Veteran 120** (a pennant behind them on the map), **Champion 300** (gold and silver cloaks), **Legend 700** (gold crown on the map, laurel wreath on the portrait).
+  - Locked cloak colours show with a 🔒 and the tier that unlocks them.
+  - Multiclassing adds the joining hero's renown to the new hero's.
+  - Renown never goes backwards: Retry keeps what the lost attempt earned.
+  - The **Hall of Legends** (tavern) lists your 40 most renowned heroes with portraits. It is kept in the profile (`P.roster`), so a lost or abandoned run never erases them. A freshly placed hero (0 renown) can take up a legend of the same species from the character sheet, reclaiming their name, look and renown.
+- **Boss phases.** Each faction's boss changes tactics at 66% and 33% HP. It shouts a line, a flashing ⚠ warns you for 1.5 s (`BOSS_WARN`), then it acts:
+  - Hobgoblin Warlord: *"Rally to me!"* summons 5 Goblin Rabble, then *"Charge!"* doubles its speed for 2.5 s.
+  - Wight: *"Rise, my servants!"* raises 3 Skeletons, then *"A ward of shadow!"* gains a shield worth 25% of its max HP.
+  - Young Red Dragon: *"Fire breath!"* stops heroes within 110 from attacking for 2.5 s (💫), then *"The dragon takes wing!"* doubles its speed for 2.5 s.
+  - Data-driven: `phases` on the boss unit in `FACTIONS`, acts in `BOSS_ACTS`.
+- **Guided first region.** New players get one short prompt at a time at the top of the map in Phase 1, region 1, with a pulsing marker on the spot or a glow on the button: post a hero, start the wave, train, pick a class at Lv3, cast Entangle mid-wave, multiclass two classed heroes. Each step finishes when you do it (or are already past it) and never blocks play; the ✕ skips the rest. Runs once per profile (`TUTORIAL`, `P.tutorial`). Existing profiles count as returning players and skip it.
+- **📖 Multiclass Codex** in the tavern: a page for each of the 10 two-class combinations plus Champion (3 classes) and Legend (4+). Undiscovered pages show the recipe and a silhouette; your first multiclass of each kind reveals the portrait and a line of lore, pays **25 gold** (`CODEX_REWARD`) and plays a fanfare. The multiclass preview marks combinations you haven't found yet with **📖 NEW!**. Pages are kept in the profile and survive New campaign.
+- **Enemy traits** (`TRAITS`), one new trait per region in Phase 1, each announced with a "New foe" banner the first time you meet it and listed in the wave preview:
+  - 🛡 **Shielded** (grunts and tanks, 30% from wave 5): a bubble soaking 60% of max HP before HP. Lightning breaks it x2.
+  - 🪽 **Flying** (scouts, 60% from region 2): flies in a straight line to the exit at 75% speed, ignoring the road.
+  - ✚ **Healer** (grunts, 12% from region 3): heals allies within 60 for 8% max HP every 2 s.
+  - ✶ **Splitter** (tanks, 50% from region 3 wave 5): bursts into 2 swarm enemies when killed.
+  - 👁 **Invisible** (scouts and grunts, 15% from region 4): drawn faded; only heroes that can see invisible can target it or chain to it (splash and spells still hit).
+- **Species counters:** Dwarves deal x2 to shields; Elves deal +50% to flyers and see invisible foes. Clerics, heroes inside a Cleric aura and the **Keen Eye** ability also see invisible.
+- Barkeep rumors about the new traits.
 - **First / Last targeting** now compares progress toward the exit (distance / route length) instead of distance walked, so flyers on their shorter route rank correctly. Identical for road walkers. **Strong** counts shield + HP.
 - **Crits roll a natural 20.** The floating "CRIT!" text is replaced by a small gold d20 that tumbles up and lands showing 20.
 - **Progress carries over between regions and phases.** Heroes (level, classes, abilities, looks) and leftover gold now follow you into the next region and into Phase N+1, plus +100 gold on entering each new region. Previously every region started from scratch with 200 + 100 x region gold.
