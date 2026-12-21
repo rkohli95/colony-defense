@@ -7,7 +7,7 @@ run('party', async ({ page }) => {
     S.banner = 0; S.gold = 5000;
     const spots = [[240, 180], [160, 340], [330, 480], [300, 200], [60, 600], [420, 660]];
     for (const [x, y] of spots) tryPlace(x, y);
-    const atStart = { n: S.towers.length, cap: partyCap(), hud: $('party').textContent, msg: $('msg').textContent };
+    updateUI(); const atStart = { n: S.towers.length, cap: partyCap(), hud: $('party').textContent, msg: $('msg').textContent };
     const capR3 = (S.regionIdx = 2, partyCap()); G.phase = 9; const capLate = partyCap(); G.phase = 1; S.regionIdx = 0;
     return { atStart, capR3, capLate };
   });
