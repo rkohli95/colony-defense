@@ -6,6 +6,12 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Hero renown and the 🏅 Hall of Legends.** Heroes earn renown: 1 per kill, 25 per boss kill, 15 per cleared region, 30 per Heroic laurel (`RENOWN.gain`). Renown is cosmetic only and never adds power. Tiers (`RENOWN.tiers`) give a title shown on the character sheet, with a fanfare when a hero reaches one:
+  - Recruit 0, **Blooded 40** (crimson and teal cloaks), **Veteran 120** (a pennant behind them on the map), **Champion 300** (gold and silver cloaks), **Legend 700** (gold crown on the map, laurel wreath on the portrait).
+  - Locked cloak colours show with a 🔒 and the tier that unlocks them.
+  - Multiclassing adds the joining hero's renown to the new hero's.
+  - Renown never goes backwards: Retry keeps what the lost attempt earned.
+  - The **Hall of Legends** (tavern) lists your 40 most renowned heroes with portraits. It is kept in the profile (`P.roster`), so a lost or abandoned run never erases them. A freshly placed hero (0 renown) can take up a legend of the same species from the character sheet, reclaiming their name, look and renown.
 - **Boss phases.** Each faction's boss changes tactics at 66% and 33% HP. It shouts a line, a flashing ⚠ warns you for 1.5 s (`BOSS_WARN`), then it acts:
   - Hobgoblin Warlord: *"Rally to me!"* summons 5 Goblin Rabble, then *"Charge!"* doubles its speed for 2.5 s.
   - Wight: *"Rise, my servants!"* raises 3 Skeletons, then *"A ward of shadow!"* gains a shield worth 25% of its max HP.
