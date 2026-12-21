@@ -25,11 +25,13 @@ const BANDS = [
     test: r => r.stuck && r.firstLoss.phase <= 2 },
   { id: 'typical-lives',  profile: 'typical', enforce: false, why: 'typical bot averages 10-16 lives left per region',
     test: r => r.avgLives >= 10 && r.avgLives <= 16 },
-  { id: 'typical-clears', profile: 'typical', enforce: true,  why: 'typical bot clears every region it reaches with at most 2 retries each',
-    test: r => r.maxRetries <= 2 && !r.stuck },
+  { id: 'typical-clears', profile: 'typical', enforce: true,  why: 'typical bot (never multiclasses) clears Phases 1-2 with at most 2 retries per region',
+    test: r => r.rows.filter(w => w.phase <= 2).length === 8 && r.rows.filter(w => w.phase <= 2).every(w => w.retries <= 2) },
+  { id: 'needs-multiclass', profile: 'typical', enforce: true,  why: 'from Phase 3 the party cap means a player who never multiclasses gets stuck',
+    test: r => r.stuck && r.stuck.phase >= 3 },
   { id: 'typical-gold',   profile: 'typical', enforce: false, why: 'typical bot ends each phase with under 600 gold unspent',
     test: r => r.phaseEndGold.every(g => g < 600) },
-  { id: 'skilled-stars',  profile: 'skilled', enforce: true,  why: 'skilled bot averages 15+ lives left per region',
+  { id: 'skilled-stars',  profile: 'skilled', enforce: true,  why: 'skilled bot clears Phases 1-3, averaging 15+ lives left per region',
     test: r => r.avgLives >= 15 && !r.stuck },
 ];
 
@@ -120,7 +122,7 @@ async function play(name, phases, seed) {
         const k = regionKey(); retries[k] = (retries[k] || 0) + 1;
         if (!firstLoss) firstLoss = { phase: G.phase, region: S.regionIdx, wave: S.wave };
         lossLeaks.push(`P${G.phase} R${S.regionIdx + 1} W${S.wave}: ${leakText()}`); leaks = {};
-        if (retries[k] > 3) { stuck = true; break; }
+        if (retries[k] > 3) { stuck = { phase: G.phase, region: S.regionIdx }; break; }
         $('bWave').click(); handleModal(); continue;
       }
       if (S.state === 'cleared' || S.state === 'world') {
@@ -158,7 +160,7 @@ async function play(name, phases, seed) {
   if (json) { console.log(JSON.stringify(runs, null, 1)); }
   else for (const { n, seed, r } of runs) {
     console.log(`\n${n} (seed ${seed}): avg lives ${r.avgLives}, first loss ${r.firstLoss ? `P${r.firstLoss.phase} R${r.firstLoss.region + 1} W${r.firstLoss.wave}` : 'none'}, ` +
-      `max retries ${r.maxRetries}, fusions ${r.fusions}${r.stuck ? ', STUCK' : ''}`);
+      `max retries ${r.maxRetries}, fusions ${r.fusions}${r.stuck ? `, STUCK at P${r.stuck.phase} R${r.stuck.region + 1}` : ''}`);
     console.log('  region                         lives  gold   heroes  levels                        retries  s/wave');
     for (const w of r.rows) console.log(`  P${w.phase} ${w.name.padEnd(28)} ${String(w.lives).padStart(5)} ${String(w.gold).padStart(6)} ${String(w.heroes).padStart(7)}  ${w.levels.padEnd(30)} ${String(w.retries).padStart(6)} ${String(w.waveSecs).padStart(7)}${w.leaks ? '  leaked: ' + w.leaks : ''}`);
     for (const l of r.lossLeaks) console.log(`  lost ${l}`);
