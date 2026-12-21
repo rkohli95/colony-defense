@@ -6,6 +6,13 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Class skills** (`SKILLS`). Every attack charges each of a hero's classes by 1. When a skill is charged, a glowing bubble with its icon pops over the hero with a chime: tap it to fire. A selected hero shows its charging skills as rings. A multiclass hero has one skill per class and keeps each class's charge through the merge. Charge is saved with the run.
+  - ⚔ **Action Surge** (Fighter, 30 attacks): attacks twice as fast for 4 s.
+  - ☄ **Fireball** (Wizard, 12): 4x damage to everything within 70 of its best target in range.
+  - ❄ **Ice Storm** (Druid, 18): a 55-radius storm on the road for 5 s that slows enemies by 70% and deals 0.6x damage every 0.5 s.
+  - ⚡ **Chain Lightning** (Sorcerer, 16): 2x damage to up to 8 enemies in range.
+  - ✚ **Mass Cure** (Cleric, 40): restores 2 lives, never above 20 (5 in a Heroic). It stays ready if lives are full.
+  - Skills that need a target keep their charge if nothing is in range. The character sheet lists each skill with its charge.
 - **🗺 World map.** Tap the region name in the top bar, or **🗺 March on ▶** after a clear, to see the phase's four regions on a winding road with your stars and laurels, the region you're in and the next one unlocked. You now march to the next region (or the next phase) from the map.
 - **Phase seal.** Clearing the last region of a phase seals it for **+2 research points** (`PHASE_SEAL`), once per phase, announced on the result card.
 - **⛺ Camp research** (`RESEARCH`), opened from the world map. Spend research points (1 per star, 1 per laurel, 2 per phase seal) on 8 upgrades in 4 branches, 3 ranks each, costing 2/4/6 points per rank. Each rank is +8% except Barracks (5%), and no effect can pass **+25%** (`RESEARCH_CAP`). Research lives in the profile (`P.research`), so it survives New campaign, and refunds are free between waves.
@@ -62,6 +69,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - The **Retry region** snapshot (heroes and gold on entering the region) is saved too, so a retry after a reload still brings your heroes back.
 
 ### Changed
+- Species buttons now grey out by the researched hero cost instead of the base cost.
 - The wave button after a region clear reads **🗺 March on ▶** (was "March to next region ▶") and opens the world map. After a world clear it reads **🗺 Onward to Phase N ▶**. Losing a Heroic attempt now shows **Leave Heroic** (was "Back to camp") so it isn't confused with the Camp.
 - **First / Last targeting** now compares progress toward the exit (distance / route length) instead of distance walked, so flyers on their shorter route rank correctly. Identical for road walkers. **Strong** counts shield + HP.
 - **Crits roll a natural 20.** The floating "CRIT!" text is replaced by a small gold d20 that tumbles up and lands showing 20.
