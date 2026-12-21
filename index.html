@@ -101,7 +101,7 @@
       <button id="bUp">Train</button><button id="bFuse">Multiclass</button><button id="bSheet">Sheet</button><button id="bSell">Dismiss</button>
     </div>
     <div class="row">
-      <button id="bMove">Move</button><button id="bWave" style="flex:2">Start wave</button><button id="bSpeed">Speed 1x</button>
+      <button id="bMove">Move</button><button id="bAim">🎯 First</button><button id="bWave" style="flex:2">Start wave</button><button id="bSpeed">Speed 1x</button>
     </div>
   </div>
   <div id="home" class="hidden">
@@ -130,6 +130,14 @@ const WEAK_MULT = 1.5, RESIST_MULT = 0.5;
 // Calling the next wave while one is still on the field pays base + per enemy of the latest wave still queued or alive.
 // The boss wave can't be called early. Each wave still pays its own clear bonus (20 + 5 x wave) when the field clears.
 const CALL_EARLY_BASE = 5, CALL_EARLY_PER_ENEMY = 1;
+
+// Who a hero shoots among enemies in range. score(enemy, hero): the highest score is the target. Order = cycle order.
+const TARGETING = {
+  first:  { name:'First',  blurb:'furthest along the road', score:(e)=>e.d },
+  last:   { name:'Last',   blurb:'furthest back',           score:(e)=>-e.d },
+  strong: { name:'Strong', blurb:'most HP left',            score:(e)=>e.hp*1e4+e.d },
+  close:  { name:'Close',  blurb:'nearest to the hero',     score:(e,t)=>-dist(e.x,e.y,t.x,t.y) },
+};
 const UNLOCKS = { 3:'class', 5:'ability', 6:'ability' };   // level reached -> what the player picks
 
 // Towers are species. Base stats + one passive trait.
@@ -311,7 +319,7 @@ function tryPlace(x,y){
   if(S.towers.some(t=>dist(x,y,t.x,t.y)<32)) return msg('Too close to another hero');
   if(S.gold<sp.cost) return msg(`Need ${sp.cost}🪙 for a ${sp.name}`);
   S.gold-=sp.cost;
-  const t={x,y,sp:G.build,cls:[],abil:[],level:1,baseCost:sp.cost,spent:sp.cost,cd:0,shot:0,look:newLook(G.build)};
+  const t={x,y,sp:G.build,target:'first',cls:[],abil:[],level:1,baseCost:sp.cost,spent:sp.cost,cd:0,shot:0,look:newLook(G.build)};
   S.towers.push(t);
   burst(x,y,sp.color,8);
   msg(`${t.look.name} the ${sp.name} joins. ${sp.trait}`);
@@ -508,7 +516,7 @@ function serialize(){
         towers:S.towers.map(saveTower),
         start:{ gold:Math.floor(S.start.gold), towers:S.start.towers.map(saveTower) } } };   // what Retry restores
 }
-const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, cls:[...t.cls], abil:[...t.abil], level:t.level,
+const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, target:t.target, cls:[...t.cls], abil:[...t.abil], level:t.level,
   baseCost:t.baseCost, spent:t.spent, look:{...t.look} });
 function saveGame(){
   if(!G.started) return;
@@ -533,7 +541,7 @@ function hydrate(d){
   S.gold=num(s.gold,0,1e9,S.gold);
   S.state=STATES.includes(s.state)?s.state:'play';
   const heroes = a => (Array.isArray(a)?a:[]).filter(t=>t && SPECIES[t.sp]).map(t=>({
-    x:num(t.x,16,W-16,W/2), y:num(t.y,16,H-16,H/2), sp:t.sp,
+    x:num(t.x,16,W-16,W/2), y:num(t.y,16,H-16,H/2), sp:t.sp, target:TARGETING[t.target]?t.target:'first',
     cls:(Array.isArray(t.cls)?t.cls:[]).filter(k=>CLASSES[k]),
     abil:(Array.isArray(t.abil)?t.abil:[]).filter(k=>ABILITIES[k]),
     level:num(t.level,1,MAX_LEVEL,1)|0, baseCost:num(t.baseCost,1,1e6,SPECIES[t.sp].cost),
@@ -596,9 +604,10 @@ function update(dt){
     t.cd-=dt;
     if(t.cd>0) continue;
     const st=towerStats(t);
-    let target=null;
-    for(const e of S.enemies){ if(e.dead) continue;
-      if(dist(e.x,e.y,t.x,t.y)<=st.range && (!target||e.d>target.d)) target=e; }
+    const score=(TARGETING[t.target]||TARGETING.first).score;
+    let target=null, best=-Infinity;
+    for(const e of S.enemies){ if(e.dead || dist(e.x,e.y,t.x,t.y)>st.range) continue;
+      const v=score(e,t); if(v>best){ best=v; target=e; } }
     if(target){ t.cd=st.rate; fire(t,st,target); }
   }
   S.enemies=S.enemies.filter(e=>!e.dead);
@@ -1611,6 +1620,9 @@ $('bWave').onclick=()=>{
 $('bMove').onclick=()=>{ if(!S.selected||S.waveActive) return;
   S.moveMode=!S.moveMode; S.fuseMode=false; S.fuseTarget=null;
   msg(S.moveMode?`Tap where ${S.selected.look.name} should stand`:'Move cancelled'); };
+$('bAim').onclick=()=>{ const t=S.selected; if(!t) return;
+  const ks=Object.keys(TARGETING); t.target=ks[(ks.indexOf(t.target)+1)%ks.length];
+  msg(`${t.look.name} now targets ${TARGETING[t.target].name}: ${TARGETING[t.target].blurb}`); saveGame(); };
 $('bSpeed').onclick=()=>{ G.speed=G.speed===1?2:G.speed===2?3:1; };
 
 function describe(t){
@@ -1653,11 +1665,12 @@ function updateUI(){
   bf.textContent=S.fuseMode?(S.fuseTarget?`Confirm ${FUSE_COST}🪙`:'Cancel'):`Multiclass`;
   $('bSheet').disabled=!t;
   if(S.waveActive) S.moveMode=false;
+  $('bAim').disabled=!t; $('bAim').textContent=`🎯 ${t?(TARGETING[t.target]||TARGETING.first).name:'Target'}`;
   $('bMove').disabled=!t||S.waveActive; $('bMove').textContent=S.moveMode?'Cancel move':'Move';
   bs.disabled=!t; bs.textContent=t?`Dismiss +${sellVal(t)}🪙`:'Dismiss';
   bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly();
   bw.textContent= S.state==='lost'?'Retry region' : S.state==='cleared'?'March to next region ▶'
-    : S.state==='world'?`Begin Phase ${G.phase+1} ▶` : S.waveActive?(canCallEarly()?`Call wave ${S.wave+1} early +${earlyBonus()}🪙`:'Wave in progress') : `Start wave ${S.wave+1}`;
+    : S.state==='world'?`Begin Phase ${G.phase+1} ▶` : S.waveActive?(canCallEarly()?`Call early +${earlyBonus()}🪙`:'Wave in progress') : `Start wave ${S.wave+1}`;
   $('bSpeed').textContent=`Speed ${G.speed}x`;
   renderNext();
 }
