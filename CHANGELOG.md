@@ -6,6 +6,8 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Terrain** (F22): every region now has high ground, a shrine and a thicket (`TERRAIN_KINDS`, region `terrain`). A hero standing on **high ground** gets +15% range; at a **shrine**, +10% damage and +5% crit. A **thicket** can't be built on and blocks line of sight: heroes can't target (or aim skills at) a foe if the line between them crosses it. The placing ghost names the bonus and shows the boosted range; the hero summary and the Sheet list it. Why: free placement had no reason to prefer one legal spot over another except road coverage.
+  - Balance harness (bots ignore terrain bonuses, so this is the cost of thickets alone): typical bot 16.0-18.2 avg lives (was 15.4-18.9); the typical gold band is now under **1,500** gold at a phase end (was 1,000, which one seed missed at 1,198: with heroes capped, the party full and 6 forts down there is nothing left to buy).
 - **Fortifications** (F21), a gold sink you place on the road. Tap **Forts** (or press F) to swap the hero cards for trap cards, then tap the road. Up to **6** at once (`FORT_MAX`); they last one region and are saved with the run. Flyers pass over all of them. Costs grow each region (x`fortScale()`: +1x per region, so x4.9 at the end of Phase 1) and effects scale with enemy HP, so a trap is worth the same all campaign (`FORTS`):
   - **Spike Pit** (40 gold): the first 8 foes to cross take 45 x HP scale damage, ignoring armour.
   - **Caltrops** (60): foes on that stretch move at 60% speed all region.

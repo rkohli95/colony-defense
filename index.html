@@ -618,6 +618,14 @@ const TRAITS = {
                blurb:'Unseen. Only Elves, Keen Eye, Clerics and heroes in a Cleric aura can target it.' },
 };
 const hasTrait = (e,k) => e.traits && e.traits.includes(k);
+// Terrain (F22): features that make one legal spot better than another. Each region lists them in `terrain` as circles
+// {kind, x, y, r}. A hero standing inside gets the kind's mods (mul/add on towerStats fields, like abilities); `block`
+// refuses placement; `sight` blocks line of sight: a hero can't target a foe if the line between them crosses it.
+const TERRAIN_KINDS = {
+  hill:    { name:'High ground', mul:{range:1.15}, blurb:'+15% range' },
+  shrine:  { name:'Shrine',      mul:{dmg:1.1}, add:{crit:0.05}, blurb:'+10% damage, +5% crit' },
+  thicket: { name:'Thicket',     block:true, sight:true, blurb:'blocks line of sight; nothing can stand in it' },
+};
 const HAZARD_KINDS = { pond:{name:'the pond', fill:'#3d7fa8'}, crevasse:{name:'the crevasse', fill:'#1c2730'}, lava:{name:'the lava', fill:'#ff6a1a'} };
 
 // Regions of the world. path = polyline in a 480x720 world. Beat the last one -> Phase N+1 from region 1.
@@ -628,22 +636,26 @@ const REGIONS = [
   { name:'Wildwood Grove', desc:'A quiet forest road. No modifiers.', ground:['#18331d','#244a2a'], road:'#6b5536', prop:'tree',
     path:[[-20,100],[380,100],[380,260],[100,260],[100,420],[380,420],[380,580],[240,580],[240,740]],
     speedMult:1, hpMult:1, splashMult:1, rangeMult:1,
-    hazard:'A mill pond blocks the meadow.', hazards:{ blocks:[{kind:'pond',x:250,y:342,rx:62,ry:34}] } },
+    hazard:'A mill pond blocks the meadow.', hazards:{ blocks:[{kind:'pond',x:250,y:342,rx:62,ry:34}] },
+    terrain:[{kind:'hill',x:442,y:180,r:32},{kind:'hill',x:40,y:340,r:32},{kind:'shrine',x:300,y:500,r:22},{kind:'thicket',x:170,y:500,r:28}] },
   { name:'Frostpeak Pass', desc:'Icy mountain road: enemies move 20% faster.', ground:['#22323d','#3b5664'], road:'#a9b9c4', prop:'rock',
     path:[[240,-20],[240,120],[60,120],[60,320],[420,320],[420,500],[120,500],[120,640],[500,640]],
     speedMult:1.2, hpMult:1.15, splashMult:1, rangeMult:1,
     hazard:'Rockslides stun heroes on the scree.', hazards:{
       blocks:[{kind:'crevasse',x:330,y:215,rx:44,ry:18}],
-      slides:{ every:16, warn:2, stun:3, r:46, spots:[[150,220],[270,412],[300,570],[420,215]] } } },
+      slides:{ every:16, warn:2, stun:3, r:46, spots:[[150,220],[270,412],[300,570],[420,215]] } },
+    terrain:[{kind:'hill',x:190,y:410,r:30},{kind:'hill',x:370,y:570,r:28},{kind:'shrine',x:36,y:560,r:20},{kind:'thicket',x:250,y:225,r:28}] },
   { name:'Shadowcursed Moor', desc:'Choking gloom: hero range -15%.', ground:['#151022','#2a1f3a'], road:'#4a4058', prop:'deadtree',
     path:[[500,90],[90,90],[90,250],[300,250],[300,400],[80,400],[80,560],[400,560],[400,740]],
     speedMult:1, hpMult:1.25, splashMult:1, rangeMult:0.85,
-    hazard:'Fog hides foes from all but keen eyes.', hazards:{ fog:[{x:300,y:325,r:62},{x:250,y:560,r:62}] } },
+    hazard:'Fog hides foes from all but keen eyes.', hazards:{ fog:[{x:300,y:325,r:62},{x:250,y:560,r:62}] },
+    terrain:[{kind:'hill',x:200,y:170,r:32},{kind:'hill',x:190,y:480,r:30},{kind:'shrine',x:400,y:330,r:22},{kind:'thicket',x:185,y:325,r:28}] },
   { name:'Emberforge Undercity', desc:'Furnace streets: tougher enemies, splash +40%.', ground:['#2a0f08','#4a1d12'], road:'#5a4a40', prop:'brazier',
     path:[[-20,620],[120,620],[120,80],[260,80],[260,560],[400,560],[400,140],[500,140]],
     speedMult:1, hpMult:1.4, splashMult:1.4, rangeMult:1,
     hazard:'Lava pools leave little room to build.', hazards:{ blocks:[
-      {kind:'lava',x:190,y:250,rx:30,ry:46},{kind:'lava',x:330,y:400,rx:30,ry:50},{kind:'lava',x:48,y:330,rx:28,ry:60},{kind:'lava',x:448,y:380,rx:26,ry:56}] } },
+      {kind:'lava',x:190,y:250,rx:30,ry:46},{kind:'lava',x:330,y:400,rx:30,ry:50},{kind:'lava',x:48,y:330,rx:28,ry:60},{kind:'lava',x:448,y:380,rx:26,ry:56}] },
+    terrain:[{kind:'hill',x:190,y:450,r:28},{kind:'hill',x:330,y:220,r:28},{kind:'shrine',x:56,y:500,r:20},{kind:'thicket',x:190,y:145,r:26}] },
 ];
 
 // Character sheet customization options (cosmetic only).
@@ -738,6 +750,15 @@ function distToSeg(px,py,s){
 const onPath = (x,y,pad) => S.path.segs.some(s=>distToSeg(x,y,s)<pad);
 const hz = () => S.region.hazards||{};
 // The block under (x,y), padded by `pad` (a hero's footprint), or null.
+const terrainAt = (x,y,pad=0) => (S.region.terrain||[]).find(f=>dist(x,y,f.x,f.y)<f.r+pad)||null;
+const terrainHere = (x,y) => (S.region.terrain||[]).filter(f=>dist(x,y,f.x,f.y)<f.r);   // features a hero at (x,y) stands in
+const thicketAt = (x,y,pad=0) => (S.region.terrain||[]).find(f=>TERRAIN_KINDS[f.kind].block && dist(x,y,f.x,f.y)<f.r+pad)||null;
+function sightBlocked(t,e){   // a thicket between hero and foe (segment-circle test)
+  for(const f of S.region.terrain||[]){ if(!TERRAIN_KINDS[f.kind].sight) continue;
+    const dx=e.x-t.x, dy=e.y-t.y, L=dx*dx+dy*dy||1, k=Math.max(0,Math.min(1,((f.x-t.x)*dx+(f.y-t.y)*dy)/L));
+    if(dist(t.x+dx*k,t.y+dy*k,f.x,f.y)<f.r*0.8) return true; }
+  return false;
+}
 const blockAt = (x,y,pad=0) => (hz().blocks||[]).find(b=>((x-b.x)/(b.rx+pad))**2+((y-b.y)/(b.ry+pad))**2<1)||null;
 const inFog = e => (hz().fog||[]).some(f=>dist(e.x,e.y,f.x,f.y)<f.r);
 // Can a hero with these stats target this enemy? Invisible foes and foes in fog need `sees`.
@@ -780,6 +801,7 @@ function towerStats(t, noAura){
   let potSees=false;
   for(const nd of potNodes(t)){ applyMods(st,nd); if(nd.sees) potSees=true; }
   const asc=ASCENSION[t.rank|0]; if(asc?.mul) st.dmg*=asc.mul;
+  st.terrain=terrainHere(t.x,t.y).map(f=>f.kind); for(const k of st.terrain) applyMods(st,TERRAIN_KINDS[k]);
   for(const [k,n] of Object.entries(G.side?.boons||{})){ const b=BOONS[k];   // expedition boons
     if((b.cls && !t.cls.includes(b.cls)) || (b.sp && b.sp!==t.sp)) continue;
     for(let i=0;i<n;i++) applyMods(st,b); }
@@ -878,6 +900,7 @@ function tryPlace(x,y){
   if(x<16||x>W-16||y<16||y>H-16) return;
   if(onPath(x,y,30)) return msg('Can\'t build on the road');
   const blk=blockAt(x,y,10); if(blk) return msg(`Can't build in ${HAZARD_KINDS[blk.kind].name}`);
+  if(thicketAt(x,y,6)) return msg('Can\'t build in the thicket');
   if(S.towers.some(t=>dist(x,y,t.x,t.y)<32)) return msg('Too close to another hero');
   if(partyFull()) return msg(`Your party is full (${S.towers.length}/${partyCap()}). Multiclass two heroes to make room, or Dismiss one.`);
   const cost=placeCost(G.build);
@@ -1003,7 +1026,7 @@ function skillBubbles(t){   // [{k, x, y, ready}] for every skill a hero has
 }
 function skillTargets(t,st){   // visible enemies in range, best first by the hero's targeting priority
   const score=(TARGETING[t.target]||TARGETING.first).score;
-  return S.enemies.filter(e=>!e.dead && dist(e.x,e.y,t.x,t.y)<=st.range && canSee(e,st))
+  return S.enemies.filter(e=>!e.dead && dist(e.x,e.y,t.x,t.y)<=st.range && canSee(e,st) && !sightBlocked(t,e))
     .sort((a,b)=>score(b,t)-score(a,t));
 }
 function useSkill(t,k){
@@ -1169,7 +1192,7 @@ function loadRegion(i, carry){
   msg(`${r.name}: ${r.desc}${r.hazard?'{warn} '+r.hazard:''}${S.towers.length?` Your ${S.towers.length} hero${S.towers.length>1?"es march":" marches"} with you.`:''}`);
   saveGame();
 }
-const canStand = (x,y,self) => x>=16 && x<=W-16 && y>=16 && y<=H-16 && !onPath(x,y,30) && !blockAt(x,y,10)
+const canStand = (x,y,self) => x>=16 && x<=W-16 && y>=16 && y<=H-16 && !onPath(x,y,30) && !blockAt(x,y,10) && !thicketAt(x,y,6)
   && !S.towers.some(t=>t!==self && dist(x,y,t.x,t.y)<32);
 function freeSpot(x,y,self){
   if(canStand(x,y,self)) return [x,y];
@@ -1184,7 +1207,7 @@ function makeProps(i){
   const R=rng(i*977+13), out=[];
   for(let n=0;n<400 && out.length<38;n++){
     const x=R()*W, y=R()*H;
-    if(onPath(x,y,40) || blockAt(x,y,16) || out.some(p=>dist(p.x,p.y,x,y)<26)) continue;
+    if(onPath(x,y,40) || blockAt(x,y,16) || terrainAt(x,y,14) || out.some(p=>dist(p.x,p.y,x,y)<26)) continue;
     out.push({x,y,s:0.7+R()*0.6,p:R()*6});
   }
   return out;
@@ -1760,7 +1783,7 @@ function update(dt){
     const st=towerStats(t);
     const score=(TARGETING[t.target]||TARGETING.first).score;
     let target=null, best=-Infinity;
-    for(const e of S.enemies){ if(e.dead || dist(e.x,e.y,t.x,t.y)>st.range || !canSee(e,st)) continue;
+    for(const e of S.enemies){ if(e.dead || dist(e.x,e.y,t.x,t.y)>st.range || !canSee(e,st) || sightBlocked(t,e)) continue;
       const v=score(e,t); if(v>best){ best=v; target=e; } }
     if(target){ t.cd=st.rate*(t.surgeT>0?SKILLS.fighter.rateMul:1); fire(t,st,target); }
   }
@@ -1844,6 +1867,20 @@ function inked(fill, lw=2){ ctx.fillStyle=fill; ctx.fill(); ctx.strokeStyle=MAP_
 function ell(x,y,rx,ry,rot=0){ ctx.beginPath(); ctx.ellipse(x,y,rx,ry,rot,0,Math.PI*2); }
 
 // ---- static terrain (painted once per region at 2x) ----
+function paintTerrain(){   // F22 features: hills, shrines, thickets
+  const R=rng(S.regionIdx*53+11);
+  for(const f of S.region.terrain||[]){ ctx.save(); ctx.translate(f.x,f.y);
+    if(f.kind==='hill'){ ell(0,4,f.r+3,f.r*0.8+3); ctx.fillStyle='rgba(0,0,0,.22)'; ctx.fill();
+      ell(0,0,f.r,f.r*0.8); inked('rgba(255,240,200,.22)',2.2);
+      ctx.strokeStyle='rgba(42,22,8,.35)'; ctx.lineWidth=1.4; ell(0,-f.r*0.12,f.r*0.62,f.r*0.46); ctx.stroke(); ell(0,-f.r*0.22,f.r*0.28,f.r*0.2); ctx.stroke(); }
+    else if(f.kind==='shrine'){ circle(0,0,f.r); ctx.fillStyle='rgba(255,224,102,.16)'; ctx.fill();
+      for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; ell(Math.cos(a)*f.r*0.85,Math.sin(a)*f.r*0.68,4,3); inked('#a8a090',1.2); }
+      ctx.beginPath(); ctx.roundRect(-4,-14,8,16,3); inked('#d8d0bc',1.6); circle(0,-14,3); inked('#ffe066',1.2); }
+    else if(f.kind==='thicket'){ for(let i=0;i<11;i++){ const a=R()*7, r=R()*f.r*0.7, x=Math.cos(a)*r, y=Math.sin(a)*r*0.8;
+        circle(x,y,7+R()*6); inked(i%2?'#2f5a2a':'#3d6e34',1.6); }
+      ctx.strokeStyle='rgba(20,30,15,.5)'; ctx.lineWidth=1.2; for(let i=0;i<6;i++){ const a=R()*7; ctx.beginPath(); ctx.moveTo(Math.cos(a)*4,Math.sin(a)*4); ctx.lineTo(Math.cos(a)*f.r*0.9,Math.sin(a)*f.r*0.7); ctx.stroke(); } }
+    ctx.restore(); }
+}
 function terrainLayer(){
   if(S.terrain) return S.terrain;
   const c=document.createElement('canvas'); c.width=W*2; c.height=H*2;
@@ -1886,9 +1923,10 @@ function terrainLayer(){
     ctx.fillStyle=A.light; circle(px-0.8,py-1,1.4); ctx.fill();
   }
   paintBlocks();
+  paintTerrain();
   // extra bushes and stones (cosmetic only), then the region props, back to front
   const deco=[];
-  for(let i=0;i<60 && deco.length<26;i++){ const x=R()*W, y=R()*H; if(onPath(x,y,44) || blockAt(x,y,12)) continue; deco.push({x,y,s:0.45+R()*0.3,p:R()*6,bush:R()<0.6}); }
+  for(let i=0;i<60 && deco.length<26;i++){ const x=R()*W, y=R()*H; if(onPath(x,y,44) || blockAt(x,y,12) || terrainAt(x,y,12)) continue; deco.push({x,y,s:0.45+R()*0.3,p:R()*6,bush:R()<0.6}); }
   for(const p of deco) drawProp(p.bush && S.region.prop!=='brazier'?S.region.prop:'stone',p,A);
   for(const p of [...S.props].sort((a,b)=>a.y-b.y)) drawProp(S.region.prop,p,A);
   const v=ctx.createRadialGradient(W/2,H/2,H*0.35,W/2,H/2,H*0.75); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,0.35)');
@@ -2236,8 +2274,11 @@ function draw(){
   }
 
   if(S.placing && S.hover){   // ghost of the hero about to be posted: its range, green if the spot is legal
-    const [hx,hy]=S.hover, ok=canStand(hx,hy), sp=SPECIES[G.build];
-    ctx.setLineDash([8,6]); circle(hx,hy,sp.range*(S.region.rangeMult||1)); ctx.fillStyle=ok?'rgba(120,220,120,.10)':'rgba(230,80,60,.10)'; ctx.fill();
+    const [hx,hy]=S.hover, ok=canStand(hx,hy), sp=SPECIES[G.build], here=terrainHere(hx,hy);
+    const rr=sp.range*(S.region.rangeMult||1)*here.reduce((a,f)=>a*(TERRAIN_KINDS[f.kind].mul?.range||1),1);
+    if(ok && here.length){ ctx.font='bold 11px Georgia'; ctx.textAlign='center';
+      fillRich(here.map(f=>`${TERRAIN_KINDS[f.kind].name}: ${TERRAIN_KINDS[f.kind].blurb}`).join(' · '),hx,hy-26,'#ffd27a',3); }
+    ctx.setLineDash([8,6]); circle(hx,hy,rr); ctx.fillStyle=ok?'rgba(120,220,120,.10)':'rgba(230,80,60,.10)'; ctx.fill();
     ctx.strokeStyle=ok?'rgba(150,240,150,.8)':'rgba(240,100,80,.8)'; ctx.lineWidth=2; ctx.stroke(); ctx.setLineDash([]);
     ctx.globalAlpha=0.6; circle(hx,hy,14); inked(sp.color,2); ctx.globalAlpha=1; }
 
@@ -2993,6 +3034,7 @@ function openSheet(t, focus){
   if(st.pierce) chips.push(['pick',`Ignores ${st.pierce} armor`]);
   if(st.blessed) chips.push(['sun',`Blessed +${Math.round(st.blessed*100)}%`]);
   if(st.sees) chips.push(['eye','Sees invisible']);
+  for(const k of st.terrain||[]) chips.push([k==='hill'?'peak':'sun',`${TERRAIN_KINDS[k].name}: ${TERRAIN_KINDS[k].blurb}`]);
   for(const [k,m] of Object.entries(st.traitMul||{})) chips.push([TRAITS[k]?.icon||'star',`x${m} vs ${(TRAITS[k]?.name||k).toLowerCase()}`]);
   const abilRows=[...t.abil.map(k=>`<div class="li"><b>${ABILITIES[k].name}</b><span>${ABILITIES[k].blurb}</span></div>`),
     ...Object.entries(UNLOCKS).filter(([l,u])=>u==='ability' && +l>t.level).map(([l])=>`<div class="li dim"><b>Lv${l}</b><span>Ability pick</span></div>`)];
@@ -3171,7 +3213,8 @@ $('bSpeed').onclick=()=>{ G.speed=G.speed===1?2:G.speed===2?3:1; };
 
 function describe(t){
   const st=towerStats(t), fx=fxText(st);
-  msg(`${t.look.name} · ${towerName(t)} Lv${t.level} · ${dps(st).toFixed(0)} DPS · range ${st.range|0}${fx?' · '+fx:''}`);
+  const ter=(st.terrain||[]).map(k=>`${TERRAIN_KINDS[k].name} (${TERRAIN_KINDS[k].blurb})`).join(', ');
+  msg(`${t.look.name} · ${towerName(t)} Lv${t.level} · ${dps(st).toFixed(0)} DPS · range ${st.range|0}${fx?' · '+fx:''}${ter?' · on '+ter:''}`);
 }
 
 // A tap acts on release; a vertical drag of more than 8 px pans a map taller than the screen instead.
