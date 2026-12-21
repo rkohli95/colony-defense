@@ -241,11 +241,12 @@
   <div id="panel">
     <div id="msg"></div>
     <div class="row" id="build"></div>
+    <div class="row hidden" id="forts"></div>
     <div class="row hidden" id="heroRow">
       <button id="bDesel" title="Back to posting heroes (Esc)" data-ic="close"></button><button id="bUp">Train</button><button id="bFuse">Multiclass</button><button id="bSheet">Sheet</button><button id="bSell">Dismiss</button>
     </div>
     <div class="row">
-      <button id="bMove">Move</button><button id="bAim">First</button><button id="bWave" class="pri">Start wave</button><button id="bHeroic" class="hidden" data-ic="swords">Heroic</button><button id="bSpeed">Speed 1x</button>
+      <button id="bMove">Move</button><button id="bAim">First</button><button id="bForts" title="Traps and barricades for the road (F)">Forts</button><button id="bWave" class="pri">Start wave</button><button id="bHeroic" class="hidden" data-ic="swords">Heroic</button><button id="bSpeed">Speed 1x</button>
     </div>
   </div>
   <div id="home" class="hidden">
@@ -468,6 +469,19 @@ const TARGETING = {
 // (counting every phase), up to `max`; side modes allow `side`. Multiclassing frees a slot, so a full party grows by
 // merging. Heroes carried over above the cap stay; you just can't post more until the party is under it.
 const PARTY = { base:4, every:2, max:8, side:6 };
+// Fortifications (F21): traps and barricades bought with gold and placed ON the road. They last one region and are
+// the gold sink for a party that has trained everything it can. Cost x fortScale() (grows each region); damage and
+// barricade HP x the wave's enemy HP scale, so a trap is worth the same at every point of the campaign. Flyers pass over
+// all of them. At most FORT_MAX on the road at once.
+//   spikes:    the first `uses` foes to cross take dmg (ignores armour), once each
+//   caltrops:  foes inside r are slowed to `slow` x speed for the whole region
+//   barricade: foes stop at it and chew `chew` HP/s each (bosses x`bossChew`) until it breaks; it holds them for splash
+const FORTS = {
+  spikes:    { name:'Spike Pit', icon:'dagger', cost:40, r:20, dmg:45, uses:8,  blurb:'Wounds the first 8 foes to cross.' },
+  caltrops:  { name:'Caltrops',  icon:'burst',  cost:60, r:34, slow:0.6,         blurb:'Slows foes on this stretch by 40% all region.' },
+  barricade: { name:'Barricade', icon:'shield', cost:80, r:16, hp:260, chew:14, bossChew:6, blurb:'Holds foes in place until they break it.' },
+};
+const FORT_MAX = 6;
 const UNLOCKS = { 3:'class', 5:'ability', 6:'ability', 12:'ability' };   // level reached -> what the player picks
 
 // Towers are species. Base stats + one passive trait.
@@ -810,6 +824,8 @@ function ascend(t){
   saveGame(); return true;
 }
 const partyCap = () => G.side ? PARTY.side : Math.min(PARTY.max, PARTY.base + Math.floor(((G.phase-1)*REGIONS.length + S.regionIdx)/PARTY.every));
+const fortScale = () => 1 + (globalWave(Math.max(1,S.wave+(S.waveActive?0:1)))-1)/8;   // +1x per region of the campaign
+const fortCost = k => Math.round(FORTS[k].cost*fortScale());
 const partyFull = () => S.towers.length >= partyCap();
 const placeCost = sp => Math.round(SPECIES[sp].cost*(1-R('placeCost')));
 const fuseCost  = () => Math.round(FUSE_COST*(1-R('fuseCost')));
@@ -1140,7 +1156,7 @@ function loadRegion(i, carry){
   S={ regionIdx:i, region:r, path:buildPath(r.path), wave:0, lives:20, gold:carry?carry.gold:Math.round(START_GOLD*(1+R('startGold'))),
       towers:[], enemies:[], fx:[], queue:[], spawnT:0, waveActive:false,
       selected:null, fuseMode:false, fuseTarget:null, moveMode:false, placing:false, hover:null, state:'play', banner:3, time:0, paused:false,
-      cd:Object.fromEntries(Object.keys(POWERS).map(k=>[k,0])), aim:null, aimAt:null, zones:[], rand:Math.random };
+      cd:Object.fromEntries(Object.keys(POWERS).map(k=>[k,0])), aim:null, aimAt:null, zones:[], forts:[], fortPlacing:null, rand:Math.random };
   S.props=makeProps(i);
   if(Number.isFinite(carry?.sigils)) G.sigils=carry.sigils;   // Retry and Heroic restore the sigils of their snapshot
   for(const t of carry?carry.towers:[]){
@@ -1193,6 +1209,7 @@ function serialize(){
     G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction, sigils:G.sigils|0 },
     S:{ regionIdx:S.regionIdx, wave:S.wave, lives:S.lives, gold:Math.floor(S.gold), state:S.state,
         towers:S.towers.map(saveTower),
+        forts:S.forts.map(f=>({k:f.k, x:f.x, y:f.y, d:f.d, cost:f.cost, uses:f.uses, hp:f.hp, maxHp:f.maxHp})),
         start:{ gold:Math.floor(S.start.gold), sigils:S.start.sigils|0, towers:S.start.towers.map(saveTower) },   // what Retry restores
         heroic:!!S.heroic, afterClear:S.afterClear?{ gold:Math.floor(S.afterClear.gold), sigils:S.afterClear.sigils|0, towers:S.afterClear.towers.map(saveTower) }:null } };
 }
@@ -1236,6 +1253,9 @@ function hydrate(d){
       .map(([r,n])=>[r,num(n,0,POTENTIAL[r].nodes.length,0)|0]).filter(([,n])=>n)),
     look:{...newLook(t.sp), ...(t.look&&typeof t.look==='object'?t.look:{})} }));
   S.towers=heroes(s.towers);
+  S.forts=(Array.isArray(s.forts)?s.forts:[]).filter(f=>f && FORTS[f.k] && Number.isFinite(f.d)).slice(0,FORT_MAX).map(f=>({k:f.k,
+    d:num(f.d,0,S.path.total,0), x:num(f.x,0,W,0), y:num(f.y,0,H,0), cost:num(f.cost,0,1e9,0),
+    ...(FORTS[f.k].uses?{uses:num(f.uses,0,FORTS[f.k].uses,0)|0}:{}), ...(FORTS[f.k].hp?{hp:num(f.hp,0,1e12,0), maxHp:num(f.maxHp,1,1e12,1)}:{})}));
   for(const t of S.towers) if(blockAt(t.x,t.y,10)) [t.x,t.y]=freeSpot(t.x,t.y,t);   // saves from before hazards
   const st=s.start&&typeof s.start==='object'?s.start:null;   // older saves have no retry snapshot: use the current heroes
   S.start={ gold:num(st?st.gold:S.gold,0,1e9,S.gold), sigils:num(st?.sigils,0,1e6,G.sigils)|0, towers:st?heroes(st.towers):structuredClone(S.towers) };
@@ -1597,6 +1617,60 @@ function resumePending(){
   else pendingPick();
 }
 
+// ===================== FORTIFICATIONS =====================
+// A fort sits on the road at path distance d. fortEffects() runs for every walking enemy each tick (flyers skip it)
+// and returns the enemy's speed after caltrops and barricades; spike pits hit each foe once.
+function tryFort(x,y){
+  const k=S.fortPlacing, f=FORTS[k]; if(!f) return;
+  if(!onPath(x,y,22)) return msg(`${f.name}: place it on the road`);
+  if(S.forts.length>=FORT_MAX) return msg(`The road holds ${FORT_MAX} fortifications at most`);
+  const d=pathD(x,y), [px,py]=posAt(d);
+  if(S.forts.some(o=>Math.abs(o.d-d)<26)) return msg('Too close to another fortification');
+  const c=fortCost(k); if(S.gold<c) return msg(`Need ${c}{coin} for a ${f.name}`);
+  S.gold-=c;
+  const fo={k, x:px, y:py, d, cost:c};
+  if(f.uses) fo.uses=f.uses;
+  if(f.hp) fo.hp=fo.maxHp=f.hp*hpScale(Math.max(1,S.wave+(S.waveActive?0:1)));
+  S.forts.push(fo); burst(px,py,'#c98b4a',10); emit('fort',{f:fo});
+  msg(`${f.name} built for ${c}{coin}. ${f.blurb} It lasts this region.`);
+  saveGame(); return true;
+}
+function pathD(x,y){   // path distance of the road point nearest (x,y)
+  let best=Infinity, bd=0;
+  for(const sg of S.path.segs){ const dx=sg.x2-sg.x1, dy=sg.y2-sg.y1;
+    const t=Math.max(0,Math.min(1,((x-sg.x1)*dx+(y-sg.y1)*dy)/(sg.len*sg.len))), dd=Math.hypot(x-(sg.x1+dx*t),y-(sg.y1+dy*t));
+    if(dd<best){ best=dd; bd=sg.start+sg.len*t; } }
+  return bd;
+}
+function fortEffects(e,sp,dt){
+  for(const fo of S.forts){ const f=FORTS[fo.k];
+    if(f.slow && Math.abs(e.d-fo.d)<f.r) sp*=f.slow;
+    if(f.dmg && fo.uses>0 && Math.abs(e.d-fo.d)<f.r && !(e.spiked||=[]).includes(fo)){
+      e.spiked.push(fo); fo.uses--; hit(e, f.dmg*hpScale(e.n), {pierce:99}, 'physical'); }
+    if(f.hp && fo.hp>0 && e.d<fo.d && e.d+sp*dt>=fo.d-f.r-e.r){   // held at the barricade, chewing at it
+      e.d=Math.max(e.d,fo.d-f.r-e.r); sp=0;
+      fo.hp-=(e.role==='boss'?f.chew*f.bossChew:f.chew)*hpScale(e.n)*dt;
+      if(fo.hp<=0){ burst(fo.x,fo.y,'#8a5a2a',14); comicWord(fo.x,fo.y,'CRASH!','#c98b4a'); emit('fortBroken',{f:fo}); } }
+  }
+  return sp;
+}
+function drawForts(){
+  for(const fo of S.forts){ const f=FORTS[fo.k];
+    if(fo.k==='caltrops'){ ctx.fillStyle='rgba(60,50,40,0.18)'; circle(fo.x,fo.y,f.r); ctx.fill();
+      for(let i=0;i<9;i++){ const a=i*2.4, r=(i%3+1)*f.r/4, x=fo.x+Math.cos(a)*r, y=fo.y+Math.sin(a)*r;
+        ctx.beginPath(); ctx.moveTo(x,y-4); ctx.lineTo(x+3.5,y+2.5); ctx.lineTo(x-3.5,y+2.5); ctx.closePath(); inked('#b8bec6',1.2); } }
+    else if(fo.k==='spikes'){ ell(fo.x,fo.y,f.r,f.r*0.6); inked('#3a2414',2);
+      for(let i=-2;i<=2;i++){ ctx.beginPath(); ctx.moveTo(fo.x+i*6-3,fo.y+3); ctx.lineTo(fo.x+i*6,fo.y-7); ctx.lineTo(fo.x+i*6+3,fo.y+3); ctx.closePath(); inked('#c9d2da',1.2); }
+      ctx.font='bold 10px Georgia'; ctx.textAlign='center'; fillRich(String(fo.uses),fo.x,fo.y+f.r*0.6+11,'#fff3d6',3); }
+    else if(fo.k==='barricade'){
+      for(let i=-1;i<=1;i++){ ctx.save(); ctx.translate(fo.x+i*9,fo.y); ctx.rotate(i*0.35); ctx.beginPath(); ctx.roundRect(-3.5,-15,7,30,2); inked('#a8743a',1.8); ctx.restore(); }
+      ctx.beginPath(); ctx.roundRect(fo.x-17,fo.y-4,34,8,2); inked('#c98b4a',1.8);
+      const k=Math.max(0,fo.hp/fo.maxHp); ctx.fillStyle='rgba(12,10,7,.8)'; ctx.fillRect(fo.x-16,fo.y-24,32,4); ctx.fillStyle=k>0.4?'#9ad16a':'#e07a3a'; ctx.fillRect(fo.x-16,fo.y-24,32*k,4); }
+  }
+  if(S.fortPlacing && S.hover){ const [hx,hy]=S.hover, f=FORTS[S.fortPlacing], ok=onPath(hx,hy,22);
+    ctx.setLineDash([6,5]); circle(hx,hy,f.r+6); ctx.strokeStyle=ok?'rgba(150,240,150,.85)':'rgba(240,100,80,.85)'; ctx.lineWidth=2; ctx.stroke(); ctx.setLineDash([]); }
+}
+
 // ===================== HAZARDS =====================
 // Rockslides tick only while a wave is on the field. S.slide = {x,y,t} is the telegraphed one.
 function updateHazards(dt){
@@ -1667,6 +1741,7 @@ function update(dt){
       for(const ph of e.phases) if(!ph.done && e.hp<=e.maxHp*ph.at){ ph.done=true; e.warn={ph, t:BOSS_WARN}; emit('bossPhase',{e, ph}); }
       if(e.warn && (e.warn.t-=dt)<=0){ BOSS_ACTS[e.warn.ph.act](e,e.warn.ph); e.warn=null; emit('bossAct',{e}); }
     }
+    if(!e.from && S.forts.length) sp=fortEffects(e,sp,dt);
     e.d+=sp*dt;
     if(e.d>=e.len){ e.dead=true; S.lives-=e.role==='boss'?5:1; emit('leak',{e}); continue; }
     if(e.from){ const k=e.d/e.len; e.x=e.from[0]+(e.to[0]-e.from[0])*k; e.y=e.from[1]+(e.to[1]-e.from[1])*k; }
@@ -1675,6 +1750,7 @@ function update(dt){
       for(const o of S.enemies) if(!o.dead && dist(o.x,o.y,e.x,e.y)<=tr.healR) o.hp=Math.min(o.maxHp,o.hp+o.maxHp*tr.heal);
       S.fx.push({k:'ring',x:e.x,y:e.y,r:tr.healR,c:'#6fe07a',t:0.4,m:0.4}); }
   }
+  if(S.forts.length) S.forts=S.forts.filter(f=>f.hp===undefined||f.hp>0).filter(f=>f.uses===undefined||f.uses>0);
   updateZones(dt);
   updateHazards(dt);
   for(const t of S.towers){
@@ -1729,7 +1805,7 @@ function panTo(oy){
   if(view.minOy<0) view.oy=Math.max(view.minOy,Math.min(0,oy));
   view.top=-view.oy/view.s; view.bot=(view.h-view.oy)/view.s;
 }
-cv.addEventListener('pointermove',ev=>{ if(S.aim) S.aimAt=toWorld(ev); if(S.placing) S.hover=toWorld(ev); });
+cv.addEventListener('pointermove',ev=>{ if(S.aim) S.aimAt=toWorld(ev); if(S.placing||S.fortPlacing) S.hover=toWorld(ev); });
 cv.addEventListener('pointerleave',()=>{ S.hover=null; });
 function toWorld(ev){ const r=cv.getBoundingClientRect(); return [(ev.clientX-r.left-view.ox)/view.s, (ev.clientY-r.top-view.oy)/view.s]; }
 function strokePath(){ ctx.beginPath(); S.path.pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.stroke(); }
@@ -2166,6 +2242,7 @@ function draw(){
     ctx.globalAlpha=0.6; circle(hx,hy,14); inked(sp.color,2); ctx.globalAlpha=1; }
 
   // heroes and enemies share one back-to-front pass so overlaps read correctly
+  drawForts();
   drawZones();
   drawHazards();
   const actors=[...S.towers.map(t=>({y:t.y+8,t})), ...S.enemies.map(e=>({y:e.y,e}))].sort((a,b)=>a.y-b.y);
@@ -3008,7 +3085,7 @@ function openSettings(){
     <div class="set"><span>Damage icons on the map<small>${Object.keys(DTYPES).map(dtText).join(' ')}, beside each classed hero.</small></span>${chips('icons',[[true,'On'],[false,'Off']])}</div>
     <div class="set"><span>Large text</span>${chips('bigText',[[false,'Off'],[true,'On']])}</div>
     <div class="set"><span>Speed<small>Also on the Speed button.</small></span>${chips('speed',[[1,'1x'],[2,'2x'],[3,'3x']])}</div>
-    <div class="sub" style="margin-top:10px">Keys: 1-4 pick a hero card · Space starts or calls the wave · Esc cancels · M mutes</div>
+    <div class="sub" style="margin-top:10px">Keys: 1-4 pick a hero card · F forts · Space starts or calls the wave · Esc cancels · M mutes</div>
     ${canNew?`<div class="danger"><div class="set"><span>Campaign<small>Ends this run. Your heroes go to the Hall of Legends; stars, research and the codex stay.</small></span></div>
       <button id="hNew">${ic('flag')}New campaign</button></div>`:''}
     <div class="row"><button id="setClose" class="pri">Done</button></div>`,'parch',{close:true});
@@ -3041,13 +3118,25 @@ for(const [k,s] of Object.entries(SPECIES)){
     msg(`Tap the map to post ${/^[AEIOU]/.test(s.name)?'an':'a'} ${s.name} ({close} or Esc cancels). ${s.trait}`); };
   $('build').appendChild(b); buildBtns[k]=b;
 }
+// Fortification cards share the build row: the Forts button swaps hero cards for trap cards and back (G.fortRow).
+const fortBtns={};
+for(const [k,f] of Object.entries(FORTS)){
+  const b=document.createElement('button');
+  b.innerHTML=`${ic(f.icon)}${f.name}<br><span class="pc"></span><span class="coin">${ic('coin')}</span>`; b.title=f.blurb;
+  b.onclick=()=>{
+    if(S.fortPlacing===k) return cancelMode();
+    cancelMode(true); S.selected=null; S.fortPlacing=k;
+    msg(`Tap the road to build a ${f.name} for ${fortCost(k)}{coin} ({close} or Esc cancels). ${f.blurb} Lasts this region; flyers pass over.`); };
+  $('forts').appendChild(b); fortBtns[k]=b;
+}
+$('bForts').onclick=()=>{ cancelMode(true); G.fortRow=!G.fortRow; msg(G.fortRow?`Fortifications: traps and barricades on the road, ${FORT_MAX} at most. They last this region.`:'Pick a hero card to post a hero'); };
 function refreshBuildCosts(){ for(const [k,b] of Object.entries(buildBtns)) b.querySelector('.pc').textContent=placeCost(k); }
 // Leave whatever mode the map is in (placing, moving, multiclass, aiming a power); with no mode, drop the selection.
 // quiet = switching straight into another mode, so no message.
 function cancelMode(quiet){
-  const was=S.placing?'Placing':S.moveMode?'Move':S.fuseMode?'Multiclass':S.aim?POWERS[S.aim].name:null;
+  const was=S.placing?'Placing':S.fortPlacing?FORTS[S.fortPlacing].name:S.moveMode?'Move':S.fuseMode?'Multiclass':S.aim?POWERS[S.aim].name:null;
   if(!was && !quiet){ if(S.selected){ S.selected=null; msg('Pick a hero card to post a hero, or tap a hero to train it'); } return; }
-  S.placing=false; S.hover=null; S.moveMode=false; S.fuseMode=false; S.fuseTarget=null; S.aim=null; S.aimAt=null;
+  S.placing=false; S.fortPlacing=null; S.hover=null; S.moveMode=false; S.fuseMode=false; S.fuseTarget=null; S.aim=null; S.aimAt=null;
   if(!quiet) msg(`${was} cancelled`);
 }
 refreshBuildCosts();
@@ -3120,6 +3209,7 @@ function mapTap(ev){
   }
   if(t){ S.placing=false; S.hover=null; if(t===S.selected) openSheet(t); else { S.selected=t; describe(t); } return; }   // tapping a hero always leaves placing
   if(S.selected){ S.selected=null; return; }
+  if(S.fortPlacing && S.state==='play'){ if(tryFort(x,y)){ S.fortPlacing=null; S.hover=null; } return; }
   if(S.placing && S.state==='play'){ if(tryPlace(x,y)){ S.placing=false; S.hover=null; } return; }
   msg('Pick a hero card below to post a hero');
 }
@@ -3127,6 +3217,7 @@ cv.addEventListener('contextmenu',ev=>{ ev.preventDefault(); if(!S.paused) cance
 window.addEventListener('keydown',ev=>{
   if(G.home || !$('modal').classList.contains('hidden') || ev.target.tagName==='INPUT') return;   // modals keep their own buttons
   if(ev.key==='Escape') return cancelMode();
+  if(ev.key==='f'||ev.key==='F') return $('bForts').click();
   if(ev.key==='m'||ev.key==='M'){ settings.muted=!settings.muted; saveSettings(); return msg(settings.muted?'Sound off':'Sound on'); }
   const sp=Object.keys(SPECIES)[+ev.key-1];
   if(sp && /^[1-9]$/.test(ev.key)) return buildBtns[sp].click();
@@ -3162,7 +3253,11 @@ function updateUI(){
   bs.disabled=!t; setRich(bs,!t?'Dismiss':S.sellArm===t?`Confirm +${sellVal(t)}{coin}`:`Dismiss +${sellVal(t)}{coin}`);
   bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly();
   const h=canHeroic(); $('bHeroic').classList.toggle('hidden',!h); $('bAim').classList.toggle('hidden',h||!t); $('bMove').classList.toggle('hidden',h||!t);
-  $('build').classList.toggle('hidden',!!t); $('heroRow').classList.toggle('hidden',!t);   // one row: hero cards, or the selected hero's actions
+  $('build').classList.toggle('hidden',!!t||!!G.fortRow); $('forts').classList.toggle('hidden',!!t||!G.fortRow); $('heroRow').classList.toggle('hidden',!t);
+  setRich($('bForts'),G.fortRow?'Heroes':'{anvil}Forts'); $('bForts').classList.toggle('hidden',!!t||S.state!=='play');
+  if(G.fortRow) for(const [k,b] of Object.entries(fortBtns)){ const on=S.fortPlacing===k, c=fortCost(k);
+    b.classList.toggle('sel',on); b.classList.toggle('poor',!on && (S.gold<c || S.forts.length>=FORT_MAX));
+    const pc=b.querySelector('.pc'), lbl=on?'{close}Cancel':String(c); if(pc._rich!==lbl){ setRich(pc,lbl); b.querySelector('.coin').classList.toggle('hidden',on); } }   // one row: hero cards, or the selected hero's actions
   setRich(bw, S.state==='done'?(G.side?.mode==='expedition'&&!G.side.done?'{compass}March on':'{mug}Back to the tavern') : S.state==='lost'?(G.side?'Try again':S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'?'{map}March on'
     : S.state==='world'?`{map}Onward to Phase ${G.phase+1}` : S.waveActive?(canCallEarly()?`{play}Call early +${earlyBonus()}{coin}`:'Wave in progress') : `{play}Start wave ${S.wave+1}`);
   bw.classList.toggle('go', S.state==='play' && !S.waveActive && !S.paused);
