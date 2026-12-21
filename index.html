@@ -356,21 +356,32 @@ const TRAITS = {
                blurb:'Unseen. Only Elves, Keen Eye, Clerics and heroes in a Cleric aura can target it.' },
 };
 const hasTrait = (e,k) => e.traits && e.traits.includes(k);
+const HAZARD_KINDS = { pond:{name:'the pond', fill:'#3d7fa8'}, crevasse:{name:'the crevasse', fill:'#1c2730'}, lava:{name:'the lava', fill:'#ff6a1a'} };
 
 // Regions of the world. path = polyline in a 480x720 world. Beat the last one -> Phase N+1 from region 1.
+// hazards (F16): blocks = ellipses heroes can't stand in (kind: HAZARD_KINDS); fog = circles over the road where
+// enemies can only be targeted by heroes that see invisible foes (Elves, Keen Eye, Cleric aura); slides = during a
+// wave, every `every` s a rockslide is telegraphed for `warn` s on one of `spots`, then stuns heroes within r for `stun` s.
 const REGIONS = [
   { name:'Wildwood Grove', desc:'A quiet forest road. No modifiers.', ground:['#18331d','#244a2a'], road:'#6b5536', prop:'tree',
     path:[[-20,100],[380,100],[380,260],[100,260],[100,420],[380,420],[380,580],[240,580],[240,740]],
-    speedMult:1, hpMult:1, splashMult:1, rangeMult:1 },
+    speedMult:1, hpMult:1, splashMult:1, rangeMult:1,
+    hazard:'A mill pond blocks the meadow.', hazards:{ blocks:[{kind:'pond',x:250,y:342,rx:62,ry:34}] } },
   { name:'Frostpeak Pass', desc:'Icy mountain road: enemies move 20% faster.', ground:['#22323d','#3b5664'], road:'#a9b9c4', prop:'rock',
     path:[[240,-20],[240,120],[60,120],[60,320],[420,320],[420,500],[120,500],[120,640],[500,640]],
-    speedMult:1.2, hpMult:1.15, splashMult:1, rangeMult:1 },
+    speedMult:1.2, hpMult:1.15, splashMult:1, rangeMult:1,
+    hazard:'Rockslides stun heroes on the scree.', hazards:{
+      blocks:[{kind:'crevasse',x:330,y:215,rx:44,ry:18}],
+      slides:{ every:16, warn:2, stun:3, r:46, spots:[[150,220],[270,412],[300,570],[420,215]] } } },
   { name:'Shadowcursed Moor', desc:'Choking gloom: hero range -15%.', ground:['#151022','#2a1f3a'], road:'#4a4058', prop:'deadtree',
     path:[[500,90],[90,90],[90,250],[300,250],[300,400],[80,400],[80,560],[400,560],[400,740]],
-    speedMult:1, hpMult:1.25, splashMult:1, rangeMult:0.85 },
+    speedMult:1, hpMult:1.25, splashMult:1, rangeMult:0.85,
+    hazard:'Fog hides foes from all but keen eyes.', hazards:{ fog:[{x:300,y:325,r:62},{x:250,y:560,r:62}] } },
   { name:'Emberforge Undercity', desc:'Furnace streets: tougher enemies, splash +40%.', ground:['#2a0f08','#4a1d12'], road:'#5a4a40', prop:'brazier',
     path:[[-20,620],[120,620],[120,80],[260,80],[260,560],[400,560],[400,140],[500,140]],
-    speedMult:1, hpMult:1.4, splashMult:1.4, rangeMult:1 },
+    speedMult:1, hpMult:1.4, splashMult:1.4, rangeMult:1,
+    hazard:'Lava pools leave little room to build.', hazards:{ blocks:[
+      {kind:'lava',x:190,y:250,rx:30,ry:46},{kind:'lava',x:330,y:400,rx:30,ry:50},{kind:'lava',x:48,y:330,rx:28,ry:60},{kind:'lava',x:448,y:380,rx:26,ry:56}] } },
 ];
 
 // Character sheet customization options (cosmetic only).
@@ -430,6 +441,12 @@ function distToSeg(px,py,s){
   return Math.hypot(px-(s.x1+dx*t), py-(s.y1+dy*t));
 }
 const onPath = (x,y,pad) => S.path.segs.some(s=>distToSeg(x,y,s)<pad);
+const hz = () => S.region.hazards||{};
+// The block under (x,y), padded by `pad` (a hero's footprint), or null.
+const blockAt = (x,y,pad=0) => (hz().blocks||[]).find(b=>((x-b.x)/(b.rx+pad))**2+((y-b.y)/(b.ry+pad))**2<1)||null;
+const inFog = e => (hz().fog||[]).some(f=>dist(e.x,e.y,f.x,f.y)<f.r);
+// Can a hero with these stats target this enemy? Invisible foes and foes in fog need `sees`.
+const canSee = (e,st) => st.sees || !(hasTrait(e,'invisible') || inFog(e));
 
 // ===================== HEROES (TOWERS) =====================
 function className(cls){
@@ -512,6 +529,7 @@ function tryPlace(x,y){
   const sp=SPECIES[G.build];
   if(x<16||x>W-16||y<16||y>H-16) return;
   if(onPath(x,y,30)) return msg('Can\'t build on the road');
+  const blk=blockAt(x,y,10); if(blk) return msg(`Can't build in ${HAZARD_KINDS[blk.kind].name}`);
   if(S.towers.some(t=>dist(x,y,t.x,t.y)<32)) return msg('Too close to another hero');
   const cost=placeCost(G.build);
   if(S.gold<cost) return msg(`Need ${cost}🪙 for a ${sp.name}`);
@@ -606,7 +624,7 @@ function fire(t,st,target){
     const seen=new Set([target]); let cx=tx, cy=ty;
     for(let i=0;i<st.chain;i++){
       let best=null, bd=85;
-      for(const o of S.enemies){ if(o.dead||seen.has(o)||(hasTrait(o,'invisible')&&!st.sees)) continue; const d=dist(o.x,o.y,cx,cy); if(d<bd){bd=d;best=o;} }
+      for(const o of S.enemies){ if(o.dead||seen.has(o)||!canSee(o,st)) continue; const d=dist(o.x,o.y,cx,cy); if(d<bd){bd=d;best=o;} }
       if(!best) break;
       seen.add(best);
       S.fx.push({k:'shot',x1:cx,y1:cy,x2:best.x,y2:best.y,c:CLASSES.sorcerer.color,d:'lightning',t:0.15,m:0.15,w:1.5});
@@ -628,7 +646,7 @@ function skillBubbles(t){   // [{k, x, y, ready}] for every skill a hero has
 }
 function skillTargets(t,st){   // visible enemies in range, best first by the hero's targeting priority
   const score=(TARGETING[t.target]||TARGETING.first).score;
-  return S.enemies.filter(e=>!e.dead && dist(e.x,e.y,t.x,t.y)<=st.range && !(hasTrait(e,'invisible') && !st.sees))
+  return S.enemies.filter(e=>!e.dead && dist(e.x,e.y,t.x,t.y)<=st.range && canSee(e,st))
     .sort((a,b)=>score(b,t)-score(a,t));
 }
 function useSkill(t,k){
@@ -789,16 +807,16 @@ function loadRegion(i, carry){
   }
   S.start={ gold:S.gold, towers:structuredClone(S.towers) };   // what Retry restores
   S.nextQueue=rollNext();
-  msg(`${r.name}: ${r.desc}${S.towers.length?` Your ${S.towers.length} hero${S.towers.length>1?"es march":" marches"} with you.`:''}`);
+  msg(`${r.name}: ${r.desc}${r.hazard?' ⚠ '+r.hazard:''}${S.towers.length?` Your ${S.towers.length} hero${S.towers.length>1?"es march":" marches"} with you.`:''}`);
   saveGame();
 }
-const canStand = (x,y,self) => x>=16 && x<=W-16 && y>=16 && y<=H-16 && !onPath(x,y,30)
+const canStand = (x,y,self) => x>=16 && x<=W-16 && y>=16 && y<=H-16 && !onPath(x,y,30) && !blockAt(x,y,10)
   && !S.towers.some(t=>t!==self && dist(x,y,t.x,t.y)<32);
-function freeSpot(x,y){
-  if(canStand(x,y)) return [x,y];
+function freeSpot(x,y,self){
+  if(canStand(x,y,self)) return [x,y];
   for(let r=8;r<600;r+=8) for(let a=0;a<16;a++){
     const nx=x+Math.cos(a/16*Math.PI*2)*r, ny=y+Math.sin(a/16*Math.PI*2)*r;
-    if(canStand(nx,ny)) return [nx,ny];
+    if(canStand(nx,ny,self)) return [nx,ny];
   }
   return [x,y];
 }
@@ -807,7 +825,7 @@ function makeProps(i){
   const R=rng(i*977+13), out=[];
   for(let n=0;n<400 && out.length<38;n++){
     const x=R()*W, y=R()*H;
-    if(onPath(x,y,40) || out.some(p=>dist(p.x,p.y,x,y)<26)) continue;
+    if(onPath(x,y,40) || blockAt(x,y,16) || out.some(p=>dist(p.x,p.y,x,y)<26)) continue;
     out.push({x,y,s:0.7+R()*0.6,p:R()*6});
   }
   return out;
@@ -864,6 +882,7 @@ function hydrate(d){
     uid:typeof t.uid==='string'&&t.uid?t.uid.slice(0,24):newUid(), renown:num(t.renown,0,1e9,0)|0,
     look:{...newLook(t.sp), ...(t.look&&typeof t.look==='object'?t.look:{})} }));
   S.towers=heroes(s.towers);
+  for(const t of S.towers) if(blockAt(t.x,t.y,10)) [t.x,t.y]=freeSpot(t.x,t.y,t);   // saves from before hazards
   const st=s.start&&typeof s.start==='object'?s.start:null;   // older saves have no retry snapshot: use the current heroes
   S.start={ gold:num(st?st.gold:S.gold,0,1e9,S.gold), towers:st?heroes(st.towers):structuredClone(S.towers) };
   S.heroic=!!s.heroic;
@@ -1058,6 +1077,7 @@ on('bossPhase', d=>{ sfx('boss'); shake('boss');
   S.fx.push({k:'txt',x:d.e.x,y:d.e.y-d.e.r*2.6,s:`"${d.ph.say}"`,c:'#ff9a6a',t:BOSS_WARN+0.6,m:BOSS_WARN+0.6});
   msg(`${faction().units.boss.name}: "${d.ph.say}"`); });
 on('bossAct', ()=>sfx('flameStrike'));
+on('rockslide', d=>{ sfx('flameStrike'); shake('power'); if(d.hit.length) msg(`Rockslide! ${d.hit.map(t=>t.look.name).join(', ')} stunned.`); });
 on('power', d=>{ sfx(d.k); if(d.k==='flameStrike') shake('power'); });
 for(const k of ['place','level','fuse','clear','regionClear','lost','laurel']) on(k, ()=>sfx(k));
 on('star', d=>{ audio.last.star=-1; sfx('star'); });
@@ -1078,6 +1098,52 @@ function pendingPick(){
 function resumePending(){
   if(G.needFaction) chooseFaction(()=>{ G.needFaction=false; S.banner=3; saveGame(); pendingPick(); });
   else pendingPick();
+}
+
+// ===================== HAZARDS =====================
+// Rockslides tick only while a wave is on the field. S.slide = {x,y,t} is the telegraphed one.
+function updateHazards(dt){
+  const sl=hz().slides; if(!sl) return;
+  if(S.slide){ if((S.slide.t-=dt)<=0){ const {x,y}=S.slide; S.slide=null;
+      const hit=S.towers.filter(t=>dist(t.x,t.y,x,y)<=sl.r); for(const t of hit) t.stunT=Math.max(t.stunT||0,sl.stun);
+      S.fx.push({k:'ring',x,y,r:sl.r,c:'#9aa6ad',t:0.6,m:0.6}); emit('rockslide',{x,y,hit}); }
+    return; }
+  if(!S.waveActive) return;
+  S.slideT=(S.slideT??sl.every)-dt;
+  if(S.slideT<=0){ S.slideT=sl.every; const [x,y]=pick(sl.spots); S.slide={x,y,t:sl.warn}; }
+}
+function drawHazards(){   // live layer: fog banks and the rockslide warning (blocks are painted into the terrain)
+  const h=hz(), calm=reducedMotion();
+  for(const f of h.fog||[]) for(let i=0;i<7;i++){ const a=i/7*Math.PI*2+(calm?0:S.time*0.15), rr=f.r*0.55;
+    ctx.fillStyle='rgba(205,195,230,0.28)'; circle(f.x+Math.cos(a)*rr,f.y+Math.sin(a)*rr*0.6,f.r*0.55); ctx.fill(); }
+  for(const f of h.fog||[]){ ctx.fillStyle='rgba(220,212,240,0.38)'; circle(f.x,f.y,f.r*0.72); ctx.fill();
+    ctx.strokeStyle='rgba(235,228,250,.6)'; ctx.setLineDash([4,7]); ctx.lineWidth=1.5; circle(f.x,f.y,f.r); ctx.stroke(); ctx.setLineDash([]); }
+  const sl=h.slides;
+  if(sl) for(const [x,y] of sl.spots){ ctx.strokeStyle='rgba(50,60,72,.7)'; ctx.setLineDash([4,6]); ctx.lineWidth=1.8; circle(x,y,sl.r); ctx.stroke(); ctx.setLineDash([]); }
+  if(S.slide){ const k=1-S.slide.t/sl.warn, pulse=calm?0.5:0.5+0.5*Math.sin(S.time*14);
+    circle(S.slide.x,S.slide.y,sl.r); ctx.fillStyle=`rgba(230,80,40,${0.12+0.18*pulse})`; ctx.fill();
+    ctx.strokeStyle='#e8502a'; ctx.lineWidth=3; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(S.slide.x,S.slide.y); ctx.arc(S.slide.x,S.slide.y,sl.r,-Math.PI/2,-Math.PI/2+Math.PI*2*k); ctx.closePath(); ctx.fillStyle='rgba(230,80,40,.18)'; ctx.fill();
+    ctx.font='22px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('⚠',S.slide.x,S.slide.y); ctx.textBaseline='alphabetic'; }
+}
+function paintBlocks(){   // called from terrainLayer(): scree under rockslide spots, then ponds, crevasses and lava pools
+  const sl=hz().slides, R=rng(S.regionIdx*31+7);
+  if(sl) for(const [x,y] of sl.spots){ circle(x,y,sl.r); ctx.fillStyle='rgba(110,120,130,.35)'; ctx.fill();
+    for(let i=0;i<14;i++){ const a=R()*7, r=R()*sl.r*0.85; ell(x+Math.cos(a)*r,y+Math.sin(a)*r,2+R()*3,1.5+R()*2); inked('#8a96a0',1); } }
+  for(const b of hz().blocks||[]){
+    ctx.save(); ctx.translate(b.x,b.y);
+    if(b.kind==='pond'){ ell(0,2,b.rx+5,b.ry+5); inked('#6b5a3a',2.5); ell(0,0,b.rx,b.ry); inked('#3d7fa8',2);
+      ctx.fillStyle='rgba(255,255,255,.35)'; ell(-b.rx*0.35,-b.ry*0.35,b.rx*0.3,b.ry*0.14); ctx.fill();
+      ctx.fillStyle='#4f9a4a'; for(const [px,py] of [[0.45,0.2],[-0.55,0.3],[0.1,-0.45]]){ ell(px*b.rx,py*b.ry,7,4); inked('#4f9a4a',1); }
+      ctx.strokeStyle='#2f5a2a'; ctx.lineWidth=1.6; for(let i=0;i<5;i++){ const rx=b.rx*0.85+(i%2)*4, a=2.2+i*0.18; ctx.beginPath(); ctx.moveTo(Math.cos(a)*rx,Math.sin(a)*b.ry); ctx.lineTo(Math.cos(a)*rx-2,Math.sin(a)*b.ry-12); ctx.stroke(); } }
+    else if(b.kind==='crevasse'){ ell(0,0,b.rx+4,b.ry+4); inked('#dfe9ef',2); ctx.beginPath();
+      for(let i=0;i<=12;i++){ const a=i/12*Math.PI*2, r=0.7+0.3*((i*7)%3)/2; ctx.lineTo(Math.cos(a)*b.rx*r,Math.sin(a)*b.ry*r); } ctx.closePath(); inked('#1c2730',2);
+      ctx.fillStyle='#3a4e5c'; ell(0,-b.ry*0.25,b.rx*0.6,b.ry*0.3); ctx.fill(); }
+    else if(b.kind==='lava'){ ell(0,2,b.rx+6,b.ry+6); inked('#2a1410',2.5); ell(0,0,b.rx,b.ry); inked('#ff6a1a',2);
+      ctx.fillStyle='#ffd04a'; for(const [px,py,r] of [[0.2,-0.3,0.28],[-0.3,0.25,0.2],[0.1,0.5,0.15]]){ ell(px*b.rx,py*b.ry,r*b.rx,r*b.ry*0.7); ctx.fill(); }
+      ctx.strokeStyle='#8a2a10'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(-b.rx*0.5,-b.ry*0.1); ctx.lineTo(0,b.ry*0.05); ctx.lineTo(b.rx*0.4,-b.ry*0.15); ctx.stroke(); }
+    ctx.restore();
+  }
 }
 
 // ===================== UPDATE =====================
@@ -1113,6 +1179,7 @@ function update(dt){
       S.fx.push({k:'ring',x:e.x,y:e.y,r:tr.healR,c:'#6fe07a',t:0.4,m:0.4}); }
   }
   updateZones(dt);
+  updateHazards(dt);
   for(const t of S.towers){
     t.cd-=dt; if(t.surgeT>0) t.surgeT-=dt;
     if(t.stunT>0){ t.stunT-=dt; continue; }
@@ -1120,7 +1187,7 @@ function update(dt){
     const st=towerStats(t);
     const score=(TARGETING[t.target]||TARGETING.first).score;
     let target=null, best=-Infinity;
-    for(const e of S.enemies){ if(e.dead || dist(e.x,e.y,t.x,t.y)>st.range || (hasTrait(e,'invisible') && !st.sees)) continue;
+    for(const e of S.enemies){ if(e.dead || dist(e.x,e.y,t.x,t.y)>st.range || !canSee(e,st)) continue;
       const v=score(e,t); if(v>best){ best=v; target=e; } }
     if(target){ t.cd=st.rate*(t.surgeT>0?SKILLS.fighter.rateMul:1); fire(t,st,target); }
   }
@@ -1230,9 +1297,10 @@ function terrainLayer(){
     ctx.fillStyle=A.grass; circle(px,py,3+R()*2.5); ctx.fill();
     ctx.fillStyle=A.light; circle(px-0.8,py-1,1.4); ctx.fill();
   }
+  paintBlocks();
   // extra bushes and stones (cosmetic only), then the region props, back to front
   const deco=[];
-  for(let i=0;i<60 && deco.length<26;i++){ const x=R()*W, y=R()*H; if(onPath(x,y,44)) continue; deco.push({x,y,s:0.45+R()*0.3,p:R()*6,bush:R()<0.6}); }
+  for(let i=0;i<60 && deco.length<26;i++){ const x=R()*W, y=R()*H; if(onPath(x,y,44) || blockAt(x,y,12)) continue; deco.push({x,y,s:0.45+R()*0.3,p:R()*6,bush:R()<0.6}); }
   for(const p of deco) drawProp(p.bush && S.region.prop!=='brazier'?S.region.prop:'stone',p,A);
   for(const p of [...S.props].sort((a,b)=>a.y-b.y)) drawProp(S.region.prop,p,A);
   const v=ctx.createRadialGradient(W/2,H/2,H*0.35,W/2,H/2,H*0.75); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,0.35)');
@@ -1515,10 +1583,12 @@ function drawBanner(R){   // parchment ribbon for the region title
   ctx.strokeStyle='#fff3d0'; ctx.lineWidth=4; ctx.strokeText(R.name,W/2,y+2); ctx.fillStyle='#5a2e12'; ctx.fillText(R.name,W/2,y+2);
   ctx.font='bold 14px Georgia'; ctx.strokeStyle=MAP_INK; ctx.lineWidth=4;
   ctx.strokeText(R.desc,W/2,y+52); ctx.fillStyle='#fff3d0'; ctx.fillText(R.desc,W/2,y+52);
-  ctx.strokeText(`Phase ${G.phase} · vs. ${faction().name}`,W/2,y+74); ctx.fillStyle='#ffd27a'; ctx.fillText(`Phase ${G.phase} · vs. ${faction().name}`,W/2,y+74);
+  const hy=R.hazard?22:0;
+  if(R.hazard){ ctx.strokeText('⚠ '+R.hazard,W/2,y+74); ctx.fillStyle='#ffb08a'; ctx.fillText('⚠ '+R.hazard,W/2,y+74); }
+  ctx.strokeText(`Phase ${G.phase} · vs. ${faction().name}`,W/2,y+74+hy); ctx.fillStyle='#ffd27a'; ctx.fillText(`Phase ${G.phase} · vs. ${faction().name}`,W/2,y+74+hy);
   const best=P.stars[regionKey()], lau=P.laurels[regionKey()];
   if(S.heroic||best){ const t=S.heroic?'⚔ Heroic challenge':`Best ${starText(best)}${lau?'  🏅':''}`;
-    ctx.strokeText(t,W/2,y+96); ctx.fillStyle='#ffd27a'; ctx.fillText(t,W/2,y+96); }
+    ctx.strokeText(t,W/2,y+96+hy); ctx.fillStyle='#ffd27a'; ctx.fillText(t,W/2,y+96+hy); }
   ctx.globalAlpha=1;
 }
 
@@ -1557,6 +1627,7 @@ function draw(){
 
   // heroes and enemies share one back-to-front pass so overlaps read correctly
   drawZones();
+  drawHazards();
   const actors=[...S.towers.map(t=>({y:t.y+8,t})), ...S.enemies.map(e=>({y:e.y,e}))].sort((a,b)=>a.y-b.y);
   for(const a of actors){ if(a.t){ drawHero(a.t,a.t===sel);
       if(a.t.surgeT>0){ ctx.globalAlpha=0.5+Math.sin(S.time*14)*0.2; ctx.strokeStyle=CLASSES.fighter.color; ctx.lineWidth=3; ell(a.t.x,a.t.y+8,24,11); ctx.stroke(); ctx.globalAlpha=1; }
@@ -2403,7 +2474,7 @@ cv.addEventListener('pointerdown',ev=>{
   if(bub) return useSkill(bub.t,bub.k);
   if(S.moveMode && S.selected){ const m=S.selected; S.moveMode=false;
     if(S.waveActive) return msg('Heroes can only move between waves');
-    if(!canStand(x,y,m)) return msg('Can\'t stand there: road or another hero');
+    if(!canStand(x,y,m)) return msg('Can\'t stand there: road, hazard or another hero');
     m.x=x; m.y=y; burst(x,y,'#ffd27a',8); return msg(`${m.look.name} moved`); }
   if(S.fuseMode && S.selected){
     if(t && t===S.fuseTarget) tryFuse(S.selected,t);

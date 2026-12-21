@@ -6,6 +6,12 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Terrain hazards** (F16), one per region, announced on the region banner (⚠ line) and in the opening message. Data lives in each region's `hazards` (`blocks`, `fog`, `slides`) with kinds in `HAZARD_KINDS`:
+  - Wildwood Grove: a **mill pond** in the middle meadow blocks placement.
+  - Frostpeak Pass: a **crevasse** blocks placement, and **rockslides**: during a wave, every 16 s one of 4 gravel scree patches shows a ⚠ warning for 2 s, then stuns every hero within 46 for 3 s. Building on scree is allowed but risky.
+  - Shadowcursed Moor: two **fog banks** over the road. Enemies inside fog can only be targeted by heroes that see invisible foes (Elves, Keen Eye, Cleric aura), so the Moor teaches the counter before invisible enemies arrive.
+  - Emberforge Undercity: four **lava pools** cut the build space.
+  - Placing and Move refuse hazards with a message naming them; carried-over and saved heroes standing in one are nudged to open ground. Map props avoid hazards. New event: `rockslide`.
 - **⚙ Settings** (F17), from the HUD (replaces the 🔊 button; shows ⚙🔇 when muted) or the tavern. Saved per device in `wardens-watch:settings`:
   - Sound on/off and a **volume** slider (was fixed at 0.8).
   - **Motion**: Auto (follows the OS reduced-motion setting, as before), Full or Reduced. Reduced turns off screen shake, comic-word pops, the tumbling d20 and pulsing glows.
