@@ -1,5 +1,7 @@
 # Roadmap
 
+Current plan: **M5 to M8** at the bottom, from the critical review of 2026-12-21 (product owner, product manager, architect, UX). Full write-up with evidence: [Warden's Watch: critical review and next backlog](https://claude.ai/artifact/VEsyRh12DFqsdXj6oxAfP6). Nothing in M5-M8 is started until Ravi says go.
+
 ## Phase 1: Playable core (done in POC, space theme)
 - [x] Free placement on canvas
 - [x] Fusion into 2-, 3- and 4-way hybrids
@@ -7,7 +9,7 @@
 - [x] Scaling waves with a boss wave, 3 maps with modifiers, speed toggle
 
 ## Phase 2: Make it feel good
-- [ ] Playtest and rebalance (gold, wave scaling, multiclass synergy, class/ability balance)
+- [ ] Playtest and rebalance (gold, wave scaling, multiclass synergy, class/ability balance): now M5 (F19, F20)
 - [ ] Projectile polish per class (arrows, fire bolts, frost, lightning), hit sparks, screen shake on big hits
 - [ ] Sound effects
 - [x] Wave preview (show what's coming next)
@@ -48,3 +50,42 @@
 - [x] Expedition: roguelite mode with a boon draft after every wave
 - [x] Settings and accessibility: volume, reduced motion, damage-type icons, large text, keyboard
 - [ ] Deploy as a web app / PWA
+
+## Review findings (2026-12-21)
+A scripted bot that never casts powers, fires skills, multiclasses or changes targeting cleared Phases 1-3 (96 waves) with zero retries, 20 lives in 11 of 12 regions, and 12,367 unspent gold. Two heroes alone cleared Phase 2. The only wall was the Shadowcursed Moor fog. Hero power grows multiplicatively (levels x rank x Potential) against linear enemy HP; gold has no sink; placement and multiclassing are optional.
+
+## M5: Challenge and decisions (next)
+- [ ] F19 Balance harness in the repo (lazy / typical / skilled bots, target bands, fails outside them)
+- [ ] F20 Difficulty curve that keeps pace with Ascension (typical bot ends regions on 10-16 lives)
+- [ ] F21 Fortifications: traps and barricades on the road as a gold sink
+- [ ] F22 Terrain that matters: high ground, shrines, sight-blocking thickets
+- [ ] F23 Party cap (Leadership) so multiclassing is how a full party grows *(needs Ravi's call)*
+- [ ] F24 Multiclass perks: one unique passive per pair
+- [ ] F25 Deterministic ability picks and free respec
+- [ ] F26 Phase mutators: each new phase adds a rule
+- [ ] F27 Wave pacing: faster spawns when the field clears, optional auto-start
+
+## M6: Clarity and feel
+- [ ] F28 Phone layout pass: map fills the dead bands, hero bar with an overflow, no truncated Train
+- [ ] F29 After-action report: what leaked, where, top heroes, one suggested counter
+- [ ] F30 Threat preview in plain words
+- [ ] F31 Fewer meters: renown and Insight merge into one earn *(needs Ravi's call)*
+- [ ] F32 Character sheet in three tabs (Stats, Growth, Look)
+- [ ] F33 Just-in-time tips for late systems
+- [ ] F34 Local play stats (export as JSON) and a playtest kit
+
+## M7: Foundations
+- [ ] F35 CI on every pull request (tests + balance harness)
+- [ ] F36 Fixed-step, seeded simulation (replayable; daily identical on every device)
+- [ ] F37 Split the script into plain `<script src>` files, still no build *(needs Ravi's call)*
+- [ ] F38 Save export and import
+- [ ] F39 Hot-path cache for hero stats and auras
+- [ ] F40 Installable web app (PWA) (replaces "Deploy as a web app / PWA" above)
+
+## M8: Content (after M5 targets are met)
+- [ ] F41 Remixed maps for Phase 2+
+- [ ] F42 A faction that fights back (attacks or disables heroes; absorbs "Necromancers" and "More factions")
+- [ ] F43 New classes and species (absorbs the Phase 4 items above), each pair with a perk
+- [ ] F44 The Long Watch: endless mode with a local best
+
+Parked: dice feedback (the crit d20 covers it), hats and armour tints, Vite + TypeScript (deferred).
