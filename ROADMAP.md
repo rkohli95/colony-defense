@@ -1,6 +1,6 @@
 # Roadmap
 
-Current plan: **M5 to M8** at the bottom, from the critical review of 2026-12-21 (product owner, product manager, architect, UX). Full write-up with evidence: [Warden's Watch: critical review and next backlog](https://claude.ai/artifact/VEsyRh12DFqsdXj6oxAfP6). Nothing in M5-M8 is started until Ravi says go.
+Current plan: **M5 to M8** at the bottom, from the critical review of 2026-12-21 (product owner, product manager, architect, UX). Full write-up with evidence: [Warden's Watch: critical review and next backlog](https://claude.ai/artifact/VEsyRh12DFqsdXj6oxAfP6). Ravi said go on the P0 items on 2026-12-21: F19, F20, F21, F22, F23, F28, F29, F34 and F35 are done. See `PLAYTEST.md` to run a playtest.
 
 ## Phase 1: Playable core (done in POC, space theme)
 - [x] Free placement on canvas
@@ -55,27 +55,27 @@ Current plan: **M5 to M8** at the bottom, from the critical review of 2026-12-21
 A scripted bot that never casts powers, fires skills, multiclasses or changes targeting cleared Phases 1-3 (96 waves) with zero retries, 20 lives in 11 of 12 regions, and 12,367 unspent gold. Two heroes alone cleared Phase 2. The only wall was the Shadowcursed Moor fog. Hero power grows multiplicatively (levels x rank x Potential) against linear enemy HP; gold has no sink; placement and multiclassing are optional.
 
 ## M5: Challenge and decisions (next)
-- [ ] F19 Balance harness in the repo (lazy / typical / skilled bots, target bands, fails outside them)
-- [ ] F20 Difficulty curve that keeps pace with Ascension (typical bot ends regions on 10-16 lives)
-- [ ] F21 Fortifications: traps and barricades on the road as a gold sink
-- [ ] F22 Terrain that matters: high ground, shrines, sight-blocking thickets
-- [ ] F23 Party cap (Leadership) so multiclassing is how a full party grows *(needs Ravi's call)*
+- [x] F19 Balance harness in the repo (lazy / typical / skilled bots, target bands, fails outside them)
+- [x] F20 Difficulty curve that keeps pace with Ascension (typical bot ends regions on 10-16 lives)
+- [x] F21 Fortifications: traps and barricades on the road as a gold sink
+- [x] F22 Terrain that matters: high ground, shrines, sight-blocking thickets
+- [x] F23 Party cap (Leadership) so multiclassing is how a full party grows *(needs Ravi's call)*
 - [ ] F24 Multiclass perks: one unique passive per pair
 - [ ] F25 Deterministic ability picks and free respec
 - [ ] F26 Phase mutators: each new phase adds a rule
 - [ ] F27 Wave pacing: faster spawns when the field clears, optional auto-start
 
 ## M6: Clarity and feel
-- [ ] F28 Phone layout pass: map fills the dead bands, hero bar with an overflow, no truncated Train
-- [ ] F29 After-action report: what leaked, where, top heroes, one suggested counter
+- [x] F28 Phone layout pass: map fills the dead bands, hero bar with an overflow, no truncated Train
+- [x] F29 After-action report: what leaked, where, top heroes, one suggested counter
 - [ ] F30 Threat preview in plain words
 - [ ] F31 Fewer meters: renown and Insight merge into one earn *(needs Ravi's call)*
 - [ ] F32 Character sheet in three tabs (Stats, Growth, Look)
 - [ ] F33 Just-in-time tips for late systems
-- [ ] F34 Local play stats (export as JSON) and a playtest kit
+- [x] F34 Local play stats (export as JSON) and a playtest kit
 
 ## M7: Foundations
-- [ ] F35 CI on every pull request (tests + balance harness)
+- [x] F35 CI on every pull request (tests + balance harness)
 - [ ] F36 Fixed-step, seeded simulation (replayable; daily identical on every device)
 - [ ] F37 Split the script into plain `<script src>` files, still no build *(needs Ravi's call)*
 - [ ] F38 Save export and import
