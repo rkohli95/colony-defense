@@ -46,7 +46,9 @@ run('placing', async ({ page }) => {
   await page.evaluate(() => { S.selected = S.towers[0]; });
   await page.waitForTimeout(40);
   check(await page.evaluate(() => $('build').classList.contains('hidden') && !$('heroRow').classList.contains('hidden')), 'a selected hero swaps the cards for its actions');
+  await page.click('#bMore'); await page.waitForTimeout(40);
   await page.click('#bMove');
+  await page.click('#bLess'); await page.waitForTimeout(40);
   await page.click('#bDesel');
   await page.waitForTimeout(40);
   check(await page.evaluate(() => !S.moveMode && !S.selected && !$('build').classList.contains('hidden')), '✕ cancels Move, drops the selection and brings the cards back');
