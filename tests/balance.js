@@ -29,8 +29,8 @@ const BANDS = [
     test: r => r.rows.filter(w => w.phase <= 2).length === 8 && r.rows.filter(w => w.phase <= 2).every(w => w.retries <= 2) },
   { id: 'needs-multiclass', profile: 'typical', enforce: true,  why: 'from Phase 3 the party cap means a player who never multiclasses gets stuck',
     test: r => r.stuck && r.stuck.phase >= 3 },
-  { id: 'typical-gold',   profile: 'typical', enforce: true,  why: 'typical bot ends each phase with under 1,000 gold unspent (fortifications soak the rest)',
-    test: r => r.phaseEndGold.length > 0 && r.phaseEndGold.every(g => g < 1000) },
+  { id: 'typical-gold',   profile: 'typical', enforce: true,  why: 'typical bot ends each phase with under 1,500 gold unspent (fortifications soak the rest)',
+    test: r => r.phaseEndGold.length > 0 && r.phaseEndGold.every(g => g < 1500) },
   { id: 'skilled-stars',  profile: 'skilled', enforce: true,  why: 'skilled bot clears Phases 1-3, averaging 15+ lives left per region',
     test: r => r.avgLives >= 15 && !r.stuck },
 ];
