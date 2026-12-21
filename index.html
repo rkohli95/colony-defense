@@ -63,6 +63,8 @@
   .sw{display:flex;flex-wrap:wrap;gap:6px}
   .sw span{width:24px;height:24px;border-radius:50%;border:2px solid #0000;cursor:pointer}
   .sw span.on{border-color:#ffd27a}
+  .sw span.lock{cursor:default;opacity:.45;font-size:11px;line-height:20px;text-align:center}
+  .codex .rn{display:block;font-size:10px;color:#8a5a12;font-weight:bold}
   .sw button{flex:none;padding:5px 9px}
   /* parchment notices (quest board, barkeep's advice) */
   #card.parch{background:radial-gradient(ellipse at 50% 40%,#f6e7c3,#e4c98f);color:#3a2414;border-color:#6b4423;box-shadow:0 0 30px #000,inset 0 0 30px rgba(120,70,20,.35)}
@@ -121,7 +123,7 @@
       <div id="hRumor"></div>
       <button id="hPlay" class="sign big">Take a quest ▶</button>
       <div id="hSub"></div>
-      <div id="homeRow"><button id="hHow" class="sign">Barkeep's advice</button><button id="hCodex" class="sign">📖 Codex</button><button id="hNew" class="sign hidden">New campaign</button></div>
+      <div id="homeRow"><button id="hHow" class="sign">Barkeep's advice</button><button id="hCodex" class="sign">📖 Codex</button><button id="hHall" class="sign">🏅 Hall</button><button id="hNew" class="sign hidden">New campaign</button></div>
     </div>
   </div>
   <div id="modal" class="hidden"><div id="card"></div></div>
@@ -322,6 +324,20 @@ const LOOKS = {
   eyes:  ['#5b7fa8','#4f9a6a','#6b4a2e','#8a6a2e','#7a5aa8','#3c8f9a','#9a3a3a'],
   style: ['short','long','braids','bald'],
 };
+// Renown (cosmetic only): heroes earn it from kills, bosses and cleared regions. Each tier gives a title and may
+// unlock cloak colours (`cloak`) or a map badge (`badge`: pennant, crown). The Hall of Legends (P.roster) keeps
+// every hero's best renown and look, so a lost or abandoned run never erases them; a new hero can take up a legend's name.
+const RENOWN = {
+  gain:{ kill:1, boss:25, region:15, laurel:30 },
+  tiers:[
+    { at:0,   title:'Recruit' },
+    { at:40,  title:'Blooded',  cloak:['#b0302a','#1f7a7a'] },
+    { at:120, title:'Veteran',  badge:'pennant' },
+    { at:300, title:'Champion', cloak:['#d4a62a','#c0c8d0'] },
+    { at:700, title:'Legend',   badge:'crown' },
+  ],
+  hallMax:40,   // the Hall keeps this many legends (highest renown first)
+};
 const NAMES = ['Aria','Bram','Corin','Dara','Eryn','Finn','Galen','Hilde','Ivo','Jora','Kael','Lira','Milo','Nessa',
   'Orin','Pip','Quill','Rowan','Sable','Tamsin','Ulric','Vex','Wren','Yara','Zane','Brenna','Tobin','Ysolde'];
 
@@ -410,6 +426,24 @@ function fxText(st){ const fx=[];
   if(st.crit) fx.push(`${Math.round(st.crit*100)}% crit`); if(st.pierce) fx.push(`pierce ${st.pierce}`);
   return fx.join(', '); }
 
+const newUid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const tierIdx = t => { let i=0; RENOWN.tiers.forEach((r,j)=>{ if((t.renown||0)>=r.at) i=j; }); return i; };
+const renownTier = t => RENOWN.tiers[tierIdx(t)];
+const hasBadge = (t,b) => RENOWN.tiers.slice(0,tierIdx(t)+1).some(r=>r.badge===b);
+const lockedCloaks = () => RENOWN.tiers.flatMap(r=>(r.cloak||[]).map(c=>({c, at:r.at, title:r.title})));
+const cloakOpen = (t,c) => LOOKS.cloak.includes(c) || lockedCloaks().some(o=>o.c===c && (t.renown||0)>=o.at);
+function syncRoster(){   // copy every hero on the field into the Hall of Legends, keeping the best renown
+  for(const t of S.towers){ if(!t.uid) continue; const o=P.roster[t.uid];
+    P.roster[t.uid]={ name:t.look.name, sp:t.sp, cls:[...t.cls], look:{...t.look}, phase:Math.max(G.phase,o?.phase||0),
+      renown:Math.max(t.renown||0,o?.renown||0) }; }
+  const keep=Object.entries(P.roster).sort((a,b)=>b[1].renown-a[1].renown).slice(0,RENOWN.hallMax);
+  P.roster=Object.fromEntries(keep); saveProfile();
+}
+function addRenown(t,n){
+  if(!t || !n) return; const before=tierIdx(t); t.renown=(t.renown||0)+n;
+  if(tierIdx(t)>before) emit('renown',{t, tier:renownTier(t)});
+}
+
 function newLook(sp){ return { name:pick(NAMES), skin:pick(LOOKS.skin.slice(0,5)), hair:pick(LOOKS.hair),
   cloak:pick(LOOKS.cloak), eyes:pick(LOOKS.eyes.slice(0,6)), style:sp==='dwarf'?'braids':pick(LOOKS.style) }; }
 
@@ -420,7 +454,8 @@ function tryPlace(x,y){
   if(S.towers.some(t=>dist(x,y,t.x,t.y)<32)) return msg('Too close to another hero');
   if(S.gold<sp.cost) return msg(`Need ${sp.cost}🪙 for a ${sp.name}`);
   S.gold-=sp.cost;
-  const t={x,y,sp:G.build,target:'first',cls:[],abil:[],level:1,baseCost:sp.cost,spent:sp.cost,cd:0,shot:0,look:newLook(G.build)};
+  const t={x,y,sp:G.build,target:'first',cls:[],abil:[],level:1,baseCost:sp.cost,spent:sp.cost,cd:0,shot:0,look:newLook(G.build),
+    uid:newUid(), renown:0};
   S.towers.push(t);
   burst(x,y,sp.color,8); emit('place',{t});
   msg(`${t.look.name} the ${sp.name} joins. ${sp.trait}`);
@@ -459,6 +494,7 @@ function tryFuse(a,b){
   S.gold-=FUSE_COST;
   const h=fusedHero(a,b);
   a.cls=h.cls; a.abil=h.abil; a.level=h.level; a.spent+=b.spent+FUSE_COST; a.baseCost+=b.baseCost;
+  addRenown(a, b.renown||0); if(b.uid) delete P.roster[b.uid];   // b's deeds join a's legend
   S.towers=S.towers.filter(t=>t!==b);
   S.fuseMode=false; S.fuseTarget=null;
   for(const k of a.cls) burst(a.x,a.y,CLASSES[k].color,14);
@@ -480,7 +516,7 @@ function hit(e,dmg,st,dtype){
   const armor=Math.max(0,e.armor-(st.pierce||0));
   e.hp-=Math.max(dmg*0.25, dmg-armor);
   if(st.slow){ e.slowF=st.slow; e.slowT=1.5; }
-  if(e.hp<=0){ e.dead=true; S.gold+=e.reward; burst(e.x,e.y,e.color,10); emit('kill',{e});
+  if(e.hp<=0){ e.dead=true; S.gold+=e.reward; burst(e.x,e.y,e.color,10); emit('kill',{e, t:st.src});
     if(hasTrait(e,'split')) for(let i=0;i<TRAITS.split.splitInto;i++){   // children appear where it fell
       const c=spawn({role:'swarm', n:e.n}); c.d=Math.max(0,e.d-6-i*8); [c.x,c.y]=posAt(c.d); } }
 }
@@ -492,6 +528,7 @@ function fire(t,st,target){
   let dmg=st.dmg;
   if(st.crit && Math.random()<st.crit){ dmg*=2; S.fx.push({k:'d20',x:target.x,y:target.y-16,t:0.8,m:0.8}); emit('crit'); }
   const tx=target.x, ty=target.y;
+  st.src=t;   // kill credit for renown
   hit(target,dmg,st,dtype);
   if(target.dead && Math.random()<0.5) comicWord(tx,ty,pick(COMIC[dtype]||COMIC.physical),col);
   if(st.splash){
@@ -609,6 +646,7 @@ function loadRegion(i, carry){
   S.props=makeProps(i);
   for(const t of carry?carry.towers:[]){
     t.cd=0; t.shot=0; delete t.skip;
+    t.uid||=newUid(); t.renown=Math.max(t.renown||0, P.roster[t.uid]?.renown||0);   // a retry keeps renown from the lost attempt
     [t.x,t.y]=freeSpot(t.x,t.y); S.towers.push(t);
   }
   S.start={ gold:S.gold, towers:structuredClone(S.towers) };   // what Retry restores
@@ -654,7 +692,7 @@ function serialize(){
         heroic:!!S.heroic, afterClear:S.afterClear?{ gold:Math.floor(S.afterClear.gold), towers:S.afterClear.towers.map(saveTower) }:null } };
 }
 const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, target:t.target, cls:[...t.cls], abil:[...t.abil], level:t.level,
-  baseCost:t.baseCost, spent:t.spent, look:{...t.look} });
+  baseCost:t.baseCost, spent:t.spent, look:{...t.look}, uid:t.uid, renown:t.renown||0 });
 function saveGame(){
   if(!G.started) return;
   try{ localStorage.setItem(SAVE_KEY, S.waveActive && S.checkpoint ? S.checkpoint : JSON.stringify(serialize())); }
@@ -683,6 +721,7 @@ function hydrate(d){
     abil:(Array.isArray(t.abil)?t.abil:[]).filter(k=>ABILITIES[k]),
     level:num(t.level,1,MAX_LEVEL,1)|0, baseCost:num(t.baseCost,1,1e6,SPECIES[t.sp].cost),
     spent:num(t.spent,0,1e9,SPECIES[t.sp].cost), cd:0, shot:0,
+    uid:typeof t.uid==='string'&&t.uid?t.uid.slice(0,24):newUid(), renown:num(t.renown,0,1e9,0)|0,
     look:{...newLook(t.sp), ...(t.look&&typeof t.look==='object'?t.look:{})} }));
   S.towers=heroes(s.towers);
   const st=s.start&&typeof s.start==='object'?s.start:null;   // older saves have no retry snapshot: use the current heroes
@@ -710,10 +749,10 @@ function loadSave(){   // true if a saved run was restored
 // ===================== PROFILE (forever) =====================
 // Kept apart from the run save: survives New campaign. Stars and laurels by "phase:region".
 const PROFILE_KEY = 'wardens-watch:profile';
-const P = (()=>{ const d={v:1, stars:{}, laurels:{}, seen:{}, codex:{}, tutorial:0};
+const P = (()=>{ const d={v:1, stars:{}, laurels:{}, seen:{}, codex:{}, tutorial:0, roster:{}};
   try{ const o=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');
     if(o && o.v===1) return {...d, stars:{...(o.stars||{})}, laurels:{...(o.laurels||{})}, seen:{...(o.seen||{})}, codex:{...(o.codex||{})},
-      tutorial:Number.isInteger(o.tutorial)?o.tutorial:999}; }catch(e){}   // profiles from before the tutorial = returning players
+      roster:o.roster&&typeof o.roster==='object'?{...o.roster}:{}, tutorial:Number.isInteger(o.tutorial)?o.tutorial:999}; }catch(e){}   // profiles from before the tutorial = returning players
   return d; })();
 const saveProfile = () => { try{ localStorage.setItem(PROFILE_KEY, JSON.stringify(P)); }catch(e){} };
 const regionKey = () => `${G.phase}:${S.regionIdx}`;
@@ -722,13 +761,14 @@ const totalStars = () => Object.values(P.stars).reduce((a,b)=>a+b,0) + Object.ke
 const starText = n => `${n}/3 ★`;   // hollow-star glyphs are unreliable across fonts
 function regionCleared(){   // called once when the last wave of a region is beaten
   const k=regionKey();
+  for(const t of S.towers) addRenown(t, S.heroic?RENOWN.gain.laurel:RENOWN.gain.region);
   if(S.heroic){ P.laurels[k]=true; S.result={heroic:true, t:0, shown:0, stars:0}; emit('laurel'); }
   else {
     const n=starsFor(S.lives); P.stars[k]=Math.max(P.stars[k]||0,n);
     S.result={stars:n, t:0, shown:0, best:P.stars[k]};
     S.afterClear={ gold:S.gold, towers:structuredClone(S.towers.map(saveTower)) };
   }
-  saveProfile();
+  syncRoster();
 }
 const canHeroic = () => (S.state==='cleared'||S.state==='world') && !S.heroic && S.afterClear && !P.laurels[regionKey()];
 const heroesFrom = list => list.map(t=>({...structuredClone(t), cd:0, shot:0}));
@@ -843,6 +883,12 @@ on('boss', ()=>{ sfx('boss'); shake('boss'); });
 on('newTrait', d=>{ const tr=TRAITS[d.k]; msg(`New foe: ${tr.icon} ${tr.name}. ${tr.blurb}`); sfx('boss');
   const stack=S.fx.filter(f=>f.newTrait).length;
   S.fx.push({k:'txt',newTrait:true,x:W/2,y:H*0.2+stack*20,s:`${tr.icon} New: ${tr.name}!`,c:'#ffd27a',t:2.5,m:2.5}); });
+on('kill', d=>addRenown(d.t, d.e.role==='boss'?RENOWN.gain.boss:RENOWN.gain.kill));
+on('lost', ()=>syncRoster());
+on('renown', d=>{ sfx('level'); burst(d.t.x,d.t.y,'#ffd84a',16);
+  S.fx.push({k:'txt',x:d.t.x,y:d.t.y-46,s:`🏅 ${d.tier.title}!`,c:'#ffd84a',t:2,m:2});
+  const extra=d.tier.cloak?' New cloak colours on the Sheet.':d.tier.badge?' A new badge marks them on the field.':'';
+  msg(`🏅 ${d.t.look.name} is now ${d.tier.title} (${d.t.renown} renown).${extra}`); });
 on('shieldBreak', d=>{ sfx('crit'); comicWord(d.e.x,d.e.y,'CRACK!','#8fd0ff'); });
 on('fuse', d=>{ const k=codexKey(d.t.cls); if(!k || P.codex[k]) return;
   P.codex[k]=true; saveProfile(); S.gold+=CODEX_REWARD;
@@ -1108,6 +1154,12 @@ function drawHero(t, sel, o={}){
   drawHat(CF.hat);
   ctx.restore();
   if(!o.bare) for(let i=0;i<t.level;i++) star5(x-(t.level-1)*4+i*8,y+17,3.4,'#ffd84a');
+  if(!o.bare && hasBadge(t,'pennant')){   // renown badge: a pennant on a pole behind the shoulder
+    const px=x-13*f; ctx.strokeStyle=MAP_INK; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(px,y+4); ctx.lineTo(px,y-30); ctx.stroke();
+    const wv=Math.sin(S.time*5)*1.5; ctx.beginPath(); ctx.moveTo(px,y-30); ctx.lineTo(px-11*f,y-26+wv); ctx.lineTo(px,y-22); ctx.closePath();
+    inked(hasBadge(t,'crown')?'#ffd84a':(t.cls[0]?CLASSES[t.cls[0]].color:'#c0392b'),1.4); }
+  if(!o.bare && hasBadge(t,'crown')){ const cy=y-34*(SPECIES_FIG[t.sp]?.scale||1)-4;   // Legend: a small gold crown above the head
+    ctx.beginPath(); ctx.moveTo(x-6,cy+4); ctx.lineTo(x-6,cy-2); ctx.lineTo(x-3,cy+1); ctx.lineTo(x,cy-4); ctx.lineTo(x+3,cy+1); ctx.lineTo(x+6,cy-2); ctx.lineTo(x+6,cy+4); ctx.closePath(); inked('#ffd84a',1.4); }
   ctx.restore();
 }
 function star5(x,y,r,fill){ ctx.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, rr=i%2?r*0.45:r; ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr); } ctx.closePath(); inked(fill,1.1); }
@@ -1646,6 +1698,7 @@ function showHome(){
 }
 function leaveHome(){ G.home=false; $('home').classList.add('hidden'); }
 function newCampaign(){
+  if(G.started) syncRoster();   // the heroes of an abandoned run go to the Hall
   clearSave(); G.saveNote='';
   G.phase=1; G.started=false; G.needFaction=false; loadRegion(0); leaveHome();
   chooseFaction(()=>{ G.started=true; S.banner=3; msg(`${S.region.name}: ${S.region.desc}`); saveGame(); });
@@ -1667,6 +1720,18 @@ function openCodex(){
   openModal(h+`</div><div class="row"><button id="codexClose">Close the book</button></div>`,'parch');
 }
 $('hCodex').onclick=openCodex;
+function openHall(){
+  if(G.started) syncRoster();
+  const list=Object.values(P.roster).sort((a,b)=>b.renown-a.renown);
+  let h=`<h2>Hall of Legends</h2><div class="sub">Every hero who fought for you, by renown. A lost run never erases them;
+    a new hero of the same species can take up their name from the character sheet.</div><div class="codex">`;
+  if(!list.length) h+=`<div class="sub" style="grid-column:1/-1">No legends yet. Heroes earn renown from kills, bosses and cleared regions.</div>`;
+  for(const L of list) h+=`<div class="page"><div class="pv">${portraitSVG({sp:L.sp, cls:L.cls, look:L.look, renown:L.renown})}</div>
+    <b>${L.name}</b><small>${className(L.cls)||SPECIES[L.sp].name}</small><span class="rn">🏅 ${renownTier(L).title} · ${L.renown}</span></div>`;
+  openModal(h+`</div><div class="row"><button id="hallClose">Close</button></div>`,'parch');
+}
+$('hHall').onclick=openHall;
+$('card').addEventListener('click',e=>{ if(e.target.id==='hallClose') closeModal(); });
 $('card').addEventListener('click',e=>{ if(e.target.id==='codexClose') closeModal(); });
 $('hHow').onclick=()=>openModal(`<h2>The Barkeep's Advice</h2><div class="sub">"Sit, warden. Here's how the old hands do it."</div>
   <p>Pick a species below the map and tap anywhere off the road to post a hero. Start the wave when ready.</p>
@@ -1939,6 +2004,9 @@ function portraitSVG(t){
     s+=`<circle cx="${bx}" cy="${by}" r="7.4" fill="${CLASSES[k].color}" stroke="${INK}" stroke-width="1.8"/>`
       + `<g transform="translate(${bx} ${by}) scale(.95)" fill="${INK}" stroke="${INK}" stroke-width="0">${CLASS_ART[k]?.glyph||''}</g>`; });
 
+  if((t.renown||0)>=RENOWN.tiers.find(r=>r.badge==='crown').at){   // Legend: gold laurel wreath over the brow
+    for(const sd of [-1,1]) for(let i=0;i<4;i++){ const a=(0.35+i*0.32), lx=cx+sd*Math.cos(a)*(rx+4), ly=top+10-Math.sin(a)*12+i*4;
+      s+=`<ellipse cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" rx="5" ry="2.4" transform="rotate(${sd*(30+i*25)} ${lx.toFixed(1)} ${ly.toFixed(1)})" fill="#e7c25a" stroke="${INK}" stroke-width="1.2"/>`; } }
   s+=`</g><rect x="1" y="1" width="118" height="118" rx="13.5" fill="none" stroke="url(#${id}rim)" stroke-width="2" opacity=".85"/>`
     + `<rect x="3.5" y="3.5" width="113" height="113" rx="11.5" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="1"/>`;
   return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${L.name}">${s}</svg>`;
@@ -1976,13 +2044,17 @@ function chooseAbility(t){
 }
 function openSheet(t){
   const st=towerStats(t), fx=fxText(st), sp=SPECIES[t.sp];
+  const nextTier=RENOWN.tiers[tierIdx(t)+1];
+  const legends=Object.entries(P.roster).filter(([u,L])=>L.sp===t.sp && u!==t.uid && !S.towers.some(o=>o.uid===u))
+    .sort((a,b)=>b[1].renown-a[1].renown).slice(0,6);
   const nextU=Object.keys(UNLOCKS).map(Number).filter(l=>l>t.level).sort((a,b)=>a-b)[0];
   const sw=(key,cols)=>`<div class="sw" data-key="${key}">${cols.map(c=>`<span style="background:${c}" data-v="${c}" class="${t.look[key]===c?'on':''}"></span>`).join('')}</div>`;
   openModal(`
     <div class="sheetTop"><div id="portrait"></div>
       <div style="flex:1"><input id="nm" maxlength="16" value="${t.look.name}">
       <div class="sub" style="margin:6px 0 0">${towerName(t)} · Lv${t.level}/${MAX_LEVEL}</div>
-      <div class="sub" style="margin:2px 0 0">${sp.trait}</div></div></div>
+      <div class="sub" style="margin:2px 0 0">${sp.trait}</div>
+      <div class="sub renown" style="margin:4px 0 0">🏅 <b>${renownTier(t).title}</b> · ${t.renown||0} renown${nextTier?` · ${nextTier.title} at ${nextTier.at}`:''}</div></div></div>
     <div class="stats"><b>${dps(st).toFixed(0)}</b> DPS · range <b>${st.range|0}</b> · attack every <b>${st.rate.toFixed(2)}s</b>${st.blessed?` · blessed +${Math.round(st.blessed*100)}%`:''}<br>
       Damage: ${t.cls.length?t.cls.map(k=>CLASSES[k].dtype).join(', '):'physical'}${fx?' · '+fx:''}<br>
       Abilities: ${t.abil.length?t.abil.map(k=>ABILITIES[k].name).join(', '):'none yet'}<br>
@@ -1992,11 +2064,21 @@ function openSheet(t){
     <div class="lbl">Hair style</div><div class="sw" id="styles">${LOOKS.style.map(s=>`<button data-v="${s}" class="${t.look.style===s?'sel':''}">${s}</button>`).join('')}</div>
     <div class="lbl">Eyes</div>${sw('eyes',LOOKS.eyes)}
     <div class="lbl">Cloak</div>${sw('cloak',LOOKS.cloak)}
+    <div class="sw" data-key="cloak">${lockedCloaks().map(o=>cloakOpen(t,o.c)
+      ?`<span style="background:${o.c}" data-v="${o.c}" class="${t.look.cloak===o.c?'on':''}" title="${o.title}"></span>`
+      :`<span class="lock" style="background:${o.c}" title="Unlocks at ${o.title} (${o.at} renown)">🔒</span>`).join('')}</div>
+    ${legends.length&&!(t.renown>0)?`<div class="lbl">Take up a legend's name (Hall of Legends)</div><div class="sw" id="legends">${legends.map(([u,L])=>
+      `<button data-u="${u}">${L.name} · ${L.renown}🏅</button>`).join('')}</div>`:''}
     <div class="row" style="margin-top:12px"><button id="shClose">Done</button></div>`);
   const redraw=()=>{ $('portrait').innerHTML=portraitSVG(t); }; redraw();
   $('nm').oninput=e=>{ t.look.name=e.target.value.trim()||t.look.name; };
-  $('card').querySelectorAll('.sw[data-key]').forEach(row=>row.querySelectorAll('span').forEach(s=>s.onclick=()=>{
-    t.look[row.dataset.key]=s.dataset.v; row.querySelectorAll('span').forEach(o=>o.classList.toggle('on',o===s)); redraw(); }));
+  $('card').querySelectorAll('.sw[data-key]').forEach(row=>row.querySelectorAll('span[data-v]').forEach(s=>s.onclick=()=>{
+    t.look[row.dataset.key]=s.dataset.v;
+    $('card').querySelectorAll(`.sw[data-key="${row.dataset.key}"] span`).forEach(o=>o.classList.toggle('on',o===s)); redraw(); }));
+  $('card').querySelectorAll('#legends button').forEach(b=>b.onclick=()=>{   // a fresh hero takes up a fallen legend's name, look and renown
+    const L=P.roster[b.dataset.u]; if(!L) return;
+    t.uid=b.dataset.u; t.look={...newLook(t.sp), ...L.look}; t.renown=L.renown;
+    msg(`${L.name} returns to the field (${renownTier(t).title}).`); openSheet(t); });
   $('styles').querySelectorAll('button').forEach(b=>b.onclick=()=>{ t.look.style=b.dataset.v;
     $('styles').querySelectorAll('button').forEach(o=>o.classList.toggle('sel',o===b)); redraw(); });
   $('shClose').onclick=()=>{ closeModal(); describe(t); };

@@ -23,7 +23,7 @@
 
 ## Phase 3: Meta progression
 - [x] Heroes and gold carry over between regions and phases (continuous difficulty curve)
-- [ ] Hero roster that survives a lost run, with renown
+- [x] Hero roster that survives a lost run, with renown (Hall of Legends)
 - [ ] Camp between regions: research tree that carries between regions (persistent upgrades)
 - [x] Save progress (localStorage first)
 - [ ] World map screen: regions -> worlds, unlock flow, per-phase rewards
