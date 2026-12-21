@@ -45,16 +45,57 @@
   #next b{color:#f1e6cf}
   #next .boss{color:#ff7b54;font-weight:bold;letter-spacing:.05em}
   #msg{text-align:center;font-size:11px;line-height:1.25;min-height:28px;color:#c9b48a;display:flex;align-items:center;justify-content:center;padding:0 6px}
-  #modal{position:absolute;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:8}
+  /* modals: a carved wooden frame (#frame, rivets in the corners) around a scrolling panel (#card).
+     The first h2 is a ribbon banner; dismissable modals get a round close button on the frame's corner. */
+  #modal{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(20,10,4,.55),rgba(8,4,2,.86));display:flex;align-items:center;justify-content:center;z-index:8}
   #modal.hidden{display:none}
-  #card{background:#221a10;border:3px solid #8a6d3b;outline:2px solid #120c06;border-radius:16px;padding:14px;width:88%;max-height:88%;overflow:auto;box-shadow:0 0 30px #000}
-  #card h2{margin:0 0 4px;font-size:19px;color:#ffd27a}
-  #card .sub{font-size:12px;color:#c9b48a;margin-bottom:10px}
+  #frame{position:relative;width:min(92%,440px);max-height:88%;display:flex;flex-direction:column;box-sizing:border-box;padding:7px;border-radius:20px;border:3px solid #1a0f07;
+    background:radial-gradient(circle at 10px 10px,#ffe9a8 0 1.5px,#c99a3e 2px 3.5px,#2a1608 4px 5px,transparent 5.5px),radial-gradient(circle at calc(100% - 10px) 10px,#ffe9a8 0 1.5px,#c99a3e 2px 3.5px,#2a1608 4px 5px,transparent 5.5px),
+      radial-gradient(circle at 10px calc(100% - 10px),#ffe9a8 0 1.5px,#c99a3e 2px 3.5px,#2a1608 4px 5px,transparent 5.5px),radial-gradient(circle at calc(100% - 10px) calc(100% - 10px),#ffe9a8 0 1.5px,#c99a3e 2px 3.5px,#2a1608 4px 5px,transparent 5.5px),
+      repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 2px,transparent 2px 11px),linear-gradient(#8a5a30,#5e3b1e);
+    box-shadow:inset 0 2px 0 rgba(255,220,160,.35),inset 0 -3px 0 rgba(0,0,0,.3),0 8px 0 rgba(0,0,0,.35),0 0 50px #000}
+  #modal:not(.hidden) #frame{animation:mIn .18s ease-out}
+  @keyframes mIn{from{transform:scale(.9) translateY(10px);opacity:0}to{transform:none;opacity:1}}
+  body.calm #modal #frame{animation:none}
+  @media (prefers-reduced-motion:reduce){ #modal #frame{animation:none} }
+  #card{position:relative;z-index:0;flex:1 1 auto;min-height:0;overflow:auto;background:linear-gradient(#2a2015,#1d160d);border-radius:13px;padding:16px 14px 14px;
+    box-shadow:inset 0 0 0 2px rgba(231,194,90,.35),inset 0 0 0 4px #120c06,inset 0 0 24px rgba(0,0,0,.6)}
+  #card h2{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:fit-content;max-width:calc(100% - 64px);box-sizing:border-box;margin:-2px auto 8px;padding:6px 18px 7px;
+    font-size:19px;line-height:1.15;text-align:center;color:#fff3d6;text-shadow:0 2px 0 #2a1608;letter-spacing:.02em;
+    background:linear-gradient(#c0502e,#8a2e1a);border:2px solid #2a1608;border-radius:5px;box-shadow:inset 0 2px 0 rgba(255,200,160,.4),inset 0 -3px 0 rgba(0,0,0,.25),0 3px 0 rgba(0,0,0,.3)}
+  #card h2::before,#card h2::after{content:'';position:absolute;top:7px;bottom:-7px;width:20px;z-index:-1;background:linear-gradient(#8a2e1a,#5e1d10);border:2px solid #2a1608}
+  #card h2::before{left:-14px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,38% 50%)}
+  #card h2::after{right:-14px;clip-path:polygon(0 0,100% 0,62% 50%,100% 100%,0 100%)}
+  #card h2 .ic{width:24px;height:24px;flex:none;filter:drop-shadow(0 1px 0 #2a1608)}
+  #card .sub{font-size:12px;color:#c9b48a;margin-bottom:10px;text-align:center;font-style:italic;line-height:1.35}
+  #mX{position:absolute;top:-14px;right:-14px;z-index:2;width:44px;height:44px;padding:0;flex:none;border-radius:50%;border:3px solid #1a0f07;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 40% 35%,#d0583a,#8a2e1a 70%);box-shadow:inset 0 2px 0 rgba(255,200,160,.45),0 3px 0 #0a0603}
+  #mX .ic{width:20px;height:20px}
+  #card .row{margin-top:12px;gap:8px}
+  #card .row button{min-height:46px;font-size:15px;border-radius:12px}
+  #card .opt{white-space:normal}
+  #card .row button.pri,.sign.big{color:#2a1608;text-shadow:0 1px 0 rgba(255,240,200,.6);border:3px solid #1a0f07;outline:2px solid #e7c25a;outline-offset:-6px;
+    background:repeating-linear-gradient(0deg,rgba(120,60,0,.12) 0 2px,transparent 2px 11px),linear-gradient(#ffd27a,#d99a3a);box-shadow:inset 0 2px 0 rgba(255,250,220,.6),0 4px 0 #0a0603}
+  .ic{display:inline-block;vertical-align:-.2em;width:1.15em;height:1.15em;flex:none}
+  button .ic{margin-right:5px}
+  .facts{display:grid;gap:6px;margin:10px 0}
+  .fact{display:flex;gap:10px;align-items:center;background:rgba(255,250,235,.55);border:1px solid #c9a46a;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.35;text-align:left}
+  .fact .ic{width:28px;height:28px;margin:0}
+  .fact small{display:block;color:#6b4a2e;font-size:12px;margin-top:2px}
+  .stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 0}
+  .stat{text-align:center;background:#5e3b1e;color:#fff3d6;border:2px solid #2a1608;border-radius:10px;padding:6px 2px;box-shadow:inset 0 2px 0 rgba(255,220,160,.25)}
+  .stat b{display:block;font-size:20px;line-height:1.1;color:#ffd27a;text-shadow:0 1px 0 #000}
+  .stat small{display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#e8d3a0}
+  .note{font-size:11px;color:#6b4a2e;text-align:center;margin-top:6px;font-style:italic}
+  .rumor{margin:0 0 10px;padding:10px 12px;background:#5e3b1e;color:#fff3d6;border:2px solid #2a1608;border-radius:12px;font-style:italic;font-size:13px;line-height:1.4;text-align:center;position:relative}
+  .rumor:after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#5e3b1e}
+  .danger{margin-top:14px;border-top:1px dashed #b08a5a;padding-top:10px}
+  .danger button{width:100%;min-height:44px;background:linear-gradient(#8a3a22,#5e1d10)}
   .opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px;font-size:13px}
   .opt b{font-size:14px}
   .opt small{display:block;color:#c9b48a;margin-top:3px}
   .sheetTop{display:flex;gap:12px;align-items:center}
-  #card.sheet{padding:12px}
+  #card.sheet{padding:14px 12px 12px}
   #card.sheet #portrait{width:96px;height:96px}
   .shName{font-size:14px;font-weight:bold;color:#ffd27a;margin:6px 0 2px}
   .pips{display:flex;align-items:center;gap:3px}
@@ -114,14 +155,17 @@
   .codex .rn{display:block;font-size:10px;color:#8a5a12;font-weight:bold}
   .sw button{flex:none;padding:5px 9px}
   /* parchment notices (quest board, barkeep's advice) */
-  #card.parch{background:radial-gradient(ellipse at 50% 40%,#f6e7c3,#e4c98f);color:#3a2414;border-color:#6b4423;box-shadow:0 0 30px #000,inset 0 0 30px rgba(120,70,20,.35)}
-  #card.parch h2{color:#7a2e12;text-align:center}
-  #card.parch .sub{color:#6b4a2e;text-align:center;font-style:italic}
-  #card.parch p{font-size:13px;line-height:1.45;margin:8px 0}
-  #card.parch .opt{background:#fbf0d6;color:#3a2414;border-color:#7a5230;text-shadow:none;box-shadow:2px 3px 0 rgba(60,30,10,.35)}
+  #card.parch{background:radial-gradient(ellipse at 50% 35%,#f8ebcb,#e4c98f);color:#3a2414;box-shadow:inset 0 0 0 2px rgba(122,82,48,.5),inset 0 0 0 4px #2a1608,inset 0 0 30px rgba(120,70,20,.4)}
+  #card.parch .sub{color:#6b4a2e}
+  #card.parch p{font-size:14px;line-height:1.45;margin:8px 0}
+  #card .opt{position:relative;border-radius:12px;padding:11px 12px 11px 16px;min-height:48px}
+  #card .opt:before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:5px;border-radius:0 4px 4px 0;background:#e7c25a}
+  #card.parch .opt{background:#fff8e6;color:#3a2414;border:2px solid #7a5230;text-shadow:none;box-shadow:0 3px 0 rgba(60,30,10,.35)}
+  #card.parch .opt:before{background:#b5452a}
+  #card.parch .opt b{color:#5a2410}
   #card.parch .opt small{color:#6b4a2e}
-  #card.parch .opt:nth-child(odd){transform:rotate(-.6deg)} #card.parch .opt:nth-child(even){transform:rotate(.5deg)}
-  #card.parch .opt:active{transform:translateY(2px)}
+  #card.parch .opt:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(60,30,10,.35)}
+  #card.parch .row button:not(.pri):not(.opt){background:linear-gradient(#6b4423,#45291a)}
   .hidden{display:none!important}
   .codex{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0;max-height:58vh;overflow-y:auto}
   .codex .page{background:#fbf0d6;border:2px solid #7a5230;border-radius:8px;padding:6px 4px;text-align:center;box-shadow:2px 3px 0 rgba(60,30,10,.3)}
@@ -135,16 +179,30 @@
   /* tavern home screen */
   #home{position:absolute;inset:0;z-index:6;background:#24150b;overflow:hidden}
   #hcv{position:absolute;inset:0;width:100%;height:100%;display:block}
-  #homeUi{position:absolute;left:0;right:0;bottom:0;padding:40px 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;background:linear-gradient(rgba(16,9,4,0),rgba(16,9,4,.8) 45%)}
-  #hRumor{font-style:italic;color:#f0d9a8;font-size:13px;text-align:center;text-shadow:0 2px 4px #000;max-width:340px}
-  #hSub{font-size:12px;color:#c9b48a;text-shadow:0 1px 2px #000}
-  .sign{flex:none;width:min(320px,92%);font-size:15px;padding:11px 8px;letter-spacing:.03em;border:3px solid #1a0f07;border-radius:10px;
+  /* home menu, thumb zone first: one primary action, two mode cards, a dock of labelled icon buttons */
+  #homeUi{position:absolute;left:0;right:0;bottom:0;padding:46px 14px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;
+    background:linear-gradient(rgba(16,9,4,0),rgba(16,9,4,.86) 34px,#140b05)}
+  #homeUi>*{width:min(360px,100%)}
+  .sign{flex:none;font-size:15px;padding:11px 8px;letter-spacing:.03em;border:3px solid #1a0f07;border-radius:12px;
     background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 2px,transparent 2px 11px),linear-gradient(#8a5a30,#5e3b1e);box-shadow:inset 0 2px 0 rgba(255,220,160,.35),inset 0 -3px 0 rgba(0,0,0,.25),0 4px 0 #0a0603}
-  .sign.big{font-size:20px;padding:14px 8px;color:#2a1608;text-shadow:0 1px 0 rgba(255,240,200,.6);border-color:#1a0f07;outline:2px solid #e7c25a;outline-offset:-6px;
-    background:repeating-linear-gradient(0deg,rgba(120,60,0,.12) 0 2px,transparent 2px 11px),linear-gradient(#ffd27a,#d99a3a)}
-  #homeRow{display:flex;gap:8px;width:min(320px,92%)}
-  #homeRow .sign{flex:1;width:auto}
-  #homeRow2{display:flex;gap:8px;width:min(320px,92%)} #homeRow2 .sign{flex:1;width:auto;font-size:14px;padding:8px}
+  #hPlay{display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;min-height:68px;text-align:left;white-space:normal}
+  #hPlay .med{width:46px;height:46px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 40% 35%,#d0583a,#8a2e1a 70%);border:3px solid #2a1608;box-shadow:inset 0 2px 0 rgba(255,200,160,.45)}
+  #hPlay .med .ic{width:24px;height:24px;margin:0 0 0 3px}
+  #hPlay .pt{display:block;font-size:21px;line-height:1.1}
+  #hSub{display:block;font-size:12px;font-weight:normal;letter-spacing:0;color:#5a3410;text-shadow:none;margin-top:3px;line-height:1.25}
+  #hModes{display:flex;gap:10px}
+  .mode{flex:1;min-width:0;display:flex;align-items:center;gap:9px;text-align:left;padding:8px 10px;min-height:56px;white-space:normal}
+  .mode .ic{width:30px;height:30px;margin:0}
+  .mode b{display:block;font-size:14px;line-height:1.15}
+  .mode small{display:block;font-size:11px;font-weight:normal;color:#f0d9a8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #hDock{display:flex;justify-content:space-around;gap:4px;padding-top:2px}
+  #hDock button{flex:0 0 72px;background:none;border:0;box-shadow:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:bold;color:#f0d9a8;letter-spacing:.03em}
+  #hDock button:active{transform:translateY(2px)}
+  #hDock .ib{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid #1a0f07;
+    background:radial-gradient(circle at 40% 35%,#9a6a3a,#5e3b1e 72%);box-shadow:inset 0 2px 0 rgba(255,220,160,.35),0 3px 0 #0a0603}
+  #hDock .ib .ic{width:28px;height:28px;margin:0}
+  #hDock .ib i{position:absolute}
+  body.bigText .mode small,body.bigText #hDock button{font-size:13px} body.bigText #hSub{font-size:14px}
 </style>
 </head>
 <body>
@@ -168,18 +226,40 @@
   <div id="home" class="hidden">
     <canvas id="hcv"></canvas>
     <div id="homeUi">
-      <div id="hRumor"></div>
-      <button id="hPlay" class="sign big">Take a quest ▶</button>
-      <div id="hSub"></div>
-      <div id="homeRow2" class="homeRow"><button id="hDaily" class="sign">📜 Daily quest</button><button id="hExp" class="sign">🧭 Expedition</button></div>
-      <div id="homeRow"><button id="hHow" class="sign">Barkeep's advice</button><button id="hCodex" class="sign">📖 Codex</button><button id="hHall" class="sign">🏅 Hall</button><button id="hSet" class="sign" style="flex:none;width:auto;padding:11px 12px" title="Settings">⚙</button><button id="hNew" class="sign hidden">New campaign</button></div>
+      <button id="hPlay" class="sign big"><span class="med" data-ic="play"></span><span><span class="pt">Take a quest</span><span id="hSub"></span></span></button>
+      <div id="hModes"><button id="hDaily" class="sign mode"><span data-ic="scroll"></span><span><b>Daily quest</b><small id="hDailySub"></small></span></button>
+        <button id="hExp" class="sign mode"><span data-ic="compass"></span><span><b>Expedition</b><small id="hExpSub"></small></span></button></div>
+      <nav id="hDock"><button id="hHow"><span class="ib" data-ic="mug"></span>Advice</button><button id="hCodex"><span class="ib" data-ic="book"></span>Codex</button>
+        <button id="hHall"><span class="ib" data-ic="medal"></span>Hall</button><button id="hSet" title="Settings"><span class="ib" data-ic="gear"></span>Settings</button></nav>
     </div>
   </div>
-  <div id="modal" class="hidden"><div id="card"></div></div>
+  <div id="modal" class="hidden"><div id="frame"><div id="card"></div><button id="mX" class="hidden" aria-label="Close"></button></div></div>
 </div>
 
 <script>
 // ===================== DATA =====================
+// UI icons: one cartoon set (24x24, ink outline, flat fills) for menus and modal titles, instead of emoji. ic(name) returns inline SVG.
+const ICONS = {
+  play:    '<path d="M8 5l11 7-11 7z" fill="#fff3d6"/>',
+  scroll:  '<path d="M7 5h11v13a2 2 0 0 1-2 2H6" fill="#f3dfae"/><rect x="4" y="3" width="15" height="3.6" rx="1.8" fill="#d9b06a"/><rect x="3" y="16.6" width="12" height="3.6" rx="1.8" fill="#d9b06a"/><path d="M9.5 9.5h6M9.5 12.5h4.5" stroke-width="1.4"/>',
+  compass: '<circle cx="12" cy="12" r="9" fill="#f3dfae"/><path d="M12 4.6l2.4 7.4H9.6z" fill="#c0392b" stroke-width="1.3"/><path d="M12 19.4l2.4-7.4H9.6z" fill="#fff8ea" stroke-width="1.3"/><circle cx="12" cy="12" r="1.3" fill="#2a1608"/>',
+  book:    '<path d="M3.5 5.5c3-1.2 5.8-1 8.5 1 2.7-2 5.5-2.2 8.5-1V19c-3-1-5.8-.8-8.5 1.2C9.3 18.2 6.5 18 3.5 19z" fill="#3f6fa8"/><path d="M5.5 6.6c2.2-.6 4.4-.3 6.5 1.2v10.4c-2.1-1.3-4.3-1.6-6.5-1.1z" fill="#f3dfae" stroke-width="1.2"/><path d="M12 6.5v13.7"/>',
+  medal:   '<path d="M6.5 2.5h4.5l2 6.5H8.5z" fill="#c0392b"/><path d="M17.5 2.5H13l-2 6.5h4.5z" fill="#3f6fa8"/><circle cx="12" cy="15" r="6.3" fill="#e7c25a"/><path d="M12 11.3l1.1 2.3 2.5.3-1.8 1.7.5 2.5-2.3-1.3-2.3 1.3.5-2.5-1.8-1.7 2.5-.3z" fill="#fff3d6" stroke-width="1.1"/>',
+  mug:     '<path d="M5 8h10v10.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="#c98b4a"/><path d="M15 10h2.2a2.3 2.3 0 0 1 2.3 2.3v2.4a2.3 2.3 0 0 1-2.3 2.3H15"/><path d="M4.3 8.4C3.8 5.9 6 4.6 7.7 5.3c1-1.8 4.3-1.9 5.3-.2 1.7-.6 3.2.8 2.6 3.3z" fill="#fff8ea"/><path d="M8.5 11.5v6M11.5 11.5v6" stroke-width="1.3" opacity=".55"/>',
+  gear:    '<path d="M18.8 10.3L21.5 10.6L21.5 13.4L18.8 13.7L18 15.6L19.7 17.7L17.7 19.7L15.6 18L13.7 18.8L13.4 21.5L10.6 21.5L10.3 18.8L8.4 18L6.3 19.7L4.3 17.7L6 15.6L5.2 13.7L2.5 13.4L2.5 10.6L5.2 10.3L6 8.4L4.3 6.3L6.3 4.3L8.4 6L10.3 5.2L10.6 2.5L13.4 2.5L13.7 5.2L15.6 6L17.7 4.3L19.7 6.3L18 8.4z" fill="#c9d2da"/><circle cx="12" cy="12" r="3" fill="#5b4a3a"/>',
+  close:   '<path d="M7 7l10 10M17 7L7 17" stroke-width="5"/><path d="M7 7l10 10M17 7L7 17" stroke="#fff3d6" stroke-width="2.4"/>',
+  coin:    '<circle cx="12" cy="12" r="8" fill="#e7c25a"/><circle cx="12" cy="12" r="5" stroke="#a8761c" stroke-width="1.3"/>',
+  tent:    '<path d="M2.5 19.5L12 4.5l9.5 15z" fill="#c0703a"/><path d="M9.3 19.5L12 12.5l2.7 7z" fill="#3a2414"/><path d="M12 4.5V3"/>',
+  map:     '<path d="M3 6.5l6-2.3 6 2.3 6-2.3v13.6l-6 2.3-6-2.3-6 2.3z" fill="#f3dfae"/><path d="M9 4.2v13.6M15 6.5v13.6" stroke-width="1.3"/><path d="M5.5 14l3-2.5 3 2 4.5-4.5" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="2 1.6"/>',
+  swords:  '<path d="M5 4l11 11M19 4L8 15" stroke-width="4.4"/><path d="M5 4l11 11M19 4L8 15" stroke="#e3e8ee" stroke-width="2"/><path d="M13.5 17.5l4-4M10.5 17.5l-4-4" stroke-width="2.6"/><circle cx="18.6" cy="18.6" r="1.6" fill="#e7c25a"/><circle cx="5.4" cy="18.6" r="1.6" fill="#e7c25a"/>',
+  dice:    '<rect x="4" y="4" width="16" height="16" rx="3.6" fill="#fff8ea"/><circle cx="8.5" cy="8.5" r="1.3" fill="#2a1608" stroke="none"/><circle cx="15.5" cy="15.5" r="1.3" fill="#2a1608" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="#2a1608" stroke="none"/><circle cx="15.5" cy="8.5" r="1.3" fill="#2a1608" stroke="none"/><circle cx="8.5" cy="15.5" r="1.3" fill="#2a1608" stroke="none"/>',
+  heart:   '<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" fill="#d0583a"/>',
+  star:    '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="#e7c25a"/>',
+  shield:  '<path d="M12 3l7.5 3v5.2c0 5-3.6 8-7.5 9.8-3.9-1.8-7.5-4.8-7.5-9.8V6z" fill="#8a2e1a"/><path d="M12 6v12.4M7.5 10.5h9" stroke="#e7c25a" stroke-width="1.6"/>',
+  flag:    '<path d="M6 3v18"/><path d="M6 4.5h11.5l-2.6 4 2.6 4H6z" fill="#c0392b"/>',
+  sound:   '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#f3dfae"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+};
+const ic = (k, cls='') => `<svg class="ic${cls?' '+cls:''}" viewBox="0 0 24 24" fill="none" stroke="#2a1608" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]||''}</svg>`;
 const W = 480, H = 720;
 const FUSE_COST = 60, FUSE_RANGE = 90, MAX_LEVEL = 6, WAVES_PER_REGION = 8;
 // Heroes and gold carry over between regions and phases, so difficulty runs on one continuous curve:
@@ -1078,13 +1158,15 @@ const SIDE = {
 // Expedition
 function openExpedition(){
   const E=P.expedition;
-  openModal(`<h2>🧭 Expedition</h2><div class="sub">A roguelite march, apart from your campaign</div>
-    <p>A fresh party with ${EXPEDITION.gold}🪙 marches through all ${EXPEDITION.legs} regions in a random order against a random foe. Enemies grow tougher with every wave.</p>
-    <p>After each wave you clear, <b>draft 1 of ${EXPEDITION.offer} boons</b> that power up your party for the rest of the run. Fall once and the expedition ends.</p>
-    <p>Best: <b>${E.best} waves</b> · Runs: ${E.runs} · Completed: ${E.wins}</p>
-    <div class="row"><button id="xGo" class="sel">Set out ▶</button><button id="xBack">Not now</button></div>`,'parch');
+  openModal(`<h2>${ic('compass')}Expedition</h2><div class="sub">A roguelite march, apart from your campaign</div>
+    <div class="facts">
+      <div class="fact">${ic('map')}<span>All ${EXPEDITION.legs} regions in random order, against a random foe.<small>A fresh party with ${EXPEDITION.gold} gold. Enemies toughen every wave.</small></span></div>
+      <div class="fact">${ic('star')}<span>Clear a wave, <b>draft 1 of ${EXPEDITION.offer} boons</b>.<small>Boons last for the rest of the run.</small></span></div>
+      <div class="fact">${ic('heart')}<span>Fall once and the expedition ends.</span></div>
+    </div>
+    <div class="stats3"><div class="stat"><b>${E.best}</b><small>Best waves</small></div><div class="stat"><b>${E.runs}</b><small>Runs</small></div><div class="stat"><b>${E.wins}</b><small>Completed</small></div></div>
+    <div class="row"><button id="xGo" class="pri">${ic('play')}Set out</button></div>`,'parch',{close:true});
   $('xGo').onclick=()=>{ closeModal(); startExpedition(); };
-  $('xBack').onclick=closeModal;
 }
 function startExpedition(){
   const order=shuffle(REGIONS.map((r,i)=>i)).slice(0,EXPEDITION.legs);
@@ -1106,7 +1188,7 @@ function expeditionWaveClear(n){ const X=G.side; X.waves+=n; X.picks+=n;
 function offerBoon(){
   const X=G.side; if(!X || X.picks<=0 || S.state==='lost') return;
   const ok=Object.keys(BOONS).filter(k=>(X.boons[k]||0)<BOONS[k].max), opts=shuffle(ok).slice(0,EXPEDITION.offer);
-  let h=`<h2>Draft a boon</h2><div class="sub">${X.waves} wave${X.waves===1?'':'s'} cleared · ${X.picks>1?`${X.picks} picks waiting`:'pick one'}</div>`;
+  let h=`<h2>${ic('star')}Draft a boon</h2><div class="sub">${X.waves} wave${X.waves===1?'':'s'} cleared · ${X.picks>1?`${X.picks} picks waiting`:'pick one'}</div>`;
   for(const k of opts){ const b=BOONS[k], n=X.boons[k]||0;
     h+=`<button class="opt" data-k="${k}"><b>${b.icon} ${b.name}${n?` (${n+1})`:''}</b><small>${b.blurb}</small></button>`; }
   openModal(h,'parch');
@@ -1145,15 +1227,17 @@ const dailyStreak = () => { const d=P.daily; return d.last && dayNum(today())-da
 function openDaily(){
   const d=dailySpec(), tw=DAILY.twists[d.twist], best=P.daily.best[d.date]||0, streak=dailyStreak();
   const next=DAILY.cloaks.find(c=>(P.daily.bestStreak||0)<c.at);
-  openModal(`<h2>📜 Daily quest</h2><div class="sub">${d.date} · the same quest for every warden today</div>
-    <p><b>${REGIONS[d.region].name}</b> vs. <b>${FACTIONS[d.faction].name}</b>. ${REGIONS[d.region].desc}${REGIONS[d.region].hazard?' ⚠ '+REGIONS[d.region].hazard:''}</p>
-    <p>Twist: <b>${tw.name}</b>. ${tw.blurb}${tw.oneSpecies?` Today: <b>${SPECIES[d.sp].name}</b>.`:''}</p>
-    <p>A fresh party with ${Math.round(DAILY.gold*(tw.goldMul||1))}🪙. Your campaign is untouched.</p>
-    <p>Best today: <b>${best?starText(best):'not cleared'}</b> · Streak: <b>${streak} day${streak===1?'':'s'}</b>${next?` · ${next.title} cloak at ${next.at} days`:''}<br>
-      <small>Missing one day keeps your streak.</small></p>
-    <div class="row"><button id="dGo" class="sel">Begin ▶</button><button id="dBack">Not today</button></div>`,'parch');
+  openModal(`<h2>${ic('scroll')}Daily quest</h2><div class="sub">${d.date} · the same quest for every warden today</div>
+    <div class="facts">
+      <div class="fact">${ic('map')}<span><b>${REGIONS[d.region].name}</b> vs. <b>${FACTIONS[d.faction].name}</b><small>${REGIONS[d.region].desc}${REGIONS[d.region].hazard?' ⚠ '+REGIONS[d.region].hazard:''}</small></span></div>
+      <div class="fact">${ic('dice')}<span>Twist: <b>${tw.name}</b><small>${tw.blurb}${tw.oneSpecies?` Today: <b>${SPECIES[d.sp].name}</b>.`:''}</small></span></div>
+      <div class="fact">${ic('coin')}<span>A fresh party with ${Math.round(DAILY.gold*(tw.goldMul||1))} gold<small>Your campaign is untouched.</small></span></div>
+    </div>
+    <div class="stats3"><div class="stat"><b>${best?starText(best):'–'}</b><small>Best today</small></div><div class="stat"><b>${streak}</b><small>Day streak</small></div>
+      <div class="stat"><b>${next?next.at:'✓'}</b><small>${next?`${next.title} cloak`:'All cloaks'}</small></div></div>
+    <div class="note">Missing one day keeps your streak.</div>
+    <div class="row"><button id="dGo" class="pri">${ic('play')}Begin</button></div>`,'parch',{close:true});
   $('dGo').onclick=()=>{ closeModal(); startDaily(); };
-  $('dBack').onclick=closeModal;
 }
 function startDaily(){
   const d=dailySpec(G.side?.date), tw=DAILY.twists[d.twist];
@@ -1935,12 +2019,15 @@ const TAVERN_RUMORS = [
   '"Some foes walk unseen. Elves spot them, and so does anyone near a cleric."',
 ];
 
+const TAVERN_FOLD = 610;   // world y of the lowest art that must stay above the home menu (the party's feet)
 const hcv=$('hcv'); let hctx=hcv.getContext('2d');
 const home={ view:{s:1,ox:0,oy:0,dpr:1}, layer:null, key:'', motes:[], embers:[], party:[], t:0, last:0 };
 function resizeHome(){
   const r=hcv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
   hcv.width=Math.round(r.width*dpr); hcv.height=Math.round(r.height*dpr);
-  const s=r.height/H; home.view={s, ox:(r.width-W*s)/2, oy:0, dpr, w:r.width};
+  // fit the scene to the space above the menu (its fade may overlap the floor), so the party at the table stays in view
+  const menu=$('homeUi').getBoundingClientRect().height-40, s=Math.min(r.height/H, Math.max(r.height*0.6,r.height-menu)/TAVERN_FOLD);
+  home.view={s, ox:(r.width-W*s)/2, oy:0, dpr, w:r.width};
 }
 function withCtx(c, fn){ const main=ctx; ctx=c; try{ fn(); } finally{ ctx=main; } }   // reuse the map helpers on another canvas
 
@@ -2187,12 +2274,13 @@ function drawTavernSign(t){
 function showHome(){
   G.home=true; home.last=0; home.party=tavernParty();
   $('home').classList.remove('hidden'); resizeHome();
-  $('hPlay').innerHTML=G.started?'Return to the fight ▶':'Take a quest ▶';
+  $('hPlay').querySelector('.pt').textContent=G.started?'Continue':'Take a quest';
   const ts=totalStars(), st=ts?` · ★ ${ts}`:'';
-  $('hSub').textContent=G.started?`${S.region.name}, wave ${S.wave}/${WAVES_PER_REGION} · Phase ${G.phase} vs. ${faction().name}${st}`:((G.saveNote||'')+st);
-  saveGame();
-  $('hNew').classList.toggle('hidden',!G.started); $('hNew').textContent='New campaign'; $('hNew').dataset.armed='';
-  $('hRumor').textContent=pick(TAVERN_RUMORS);
+  $('hSub').textContent=G.started?`${S.region.name} · wave ${S.wave}/${WAVES_PER_REGION} · Phase ${G.phase}${st}`:(G.saveNote||`Phase 1 · pick your foe${st}`);
+  const d=dailySpec(), best=P.daily.best[d.date], streak=dailyStreak();
+  $('hDailySub').textContent=best?`Cleared ${starText(best)}`:streak?`Streak ${streak} · new today`:'New today';
+  $('hExpSub').textContent=P.expedition.best?`Best ${P.expedition.best} waves`:'Roguelite run';
+  saveGame(); home.rumor=pick(TAVERN_RUMORS);
 }
 function leaveHome(){ G.home=false; $('home').classList.add('hidden'); }
 function newCampaign(){
@@ -2202,12 +2290,11 @@ function newCampaign(){
   chooseFaction(()=>{ G.started=true; S.banner=3; msg(`${S.region.name}: ${S.region.desc}`); saveGame(); });
 }
 $('hPlay').onclick=()=>{ if(G.started){ leaveHome(); resumePending(); } else newCampaign(); };
-$('hNew').onclick=()=>{ const b=$('hNew');   // two taps so a stray tap can't throw away a run
-  if(b.dataset.armed){ newCampaign(); } else { b.dataset.armed='1'; b.textContent='Abandon this run? Tap again'; } };
+document.querySelectorAll('[data-ic]').forEach(e=>e.insertAdjacentHTML('afterbegin',ic(e.dataset.ic)));
 function openCodex(){
   const keys=[...Object.keys(MULTICLASS_NAMES),'champion','legend'], found=keys.filter(k=>P.codex[k]).length;
   const look={skin:'#e0ac69',hair:'#6b4423',cloak:'#2e5a7a',eyes:'#5b7fa8',style:'short',name:''};
-  let h=`<h2>The Multiclass Codex</h2><div class="sub">${found} of ${keys.length} pages found. First discovery of each pays ${CODEX_REWARD}🪙.</div><div class="codex">`;
+  let h=`<h2>${ic('book')}Multiclass Codex</h2><div class="sub">${found} of ${keys.length} pages found. First discovery of each pays ${CODEX_REWARD}🪙.</div><div class="codex">`;
   for(const k of keys){
     const cls=k==='champion'?['cleric','fighter','wizard']:k==='legend'?['cleric','druid','fighter','wizard']:k.split('+'), got=P.codex[k];
     const name=got?className(cls):'???';
@@ -2215,7 +2302,7 @@ function openCodex(){
     h+=`<div class="page${got?'':' locked'}"><div class="pv">${portraitSVG({sp:'human',cls,look,level:3})}</div>
       <b>${name}</b><small>${recipe}</small>${got?`<i>${CODEX_LORE[k]}</i>`:''}</div>`;
   }
-  openModal(h+`</div><div class="row"><button id="codexClose">Close the book</button></div>`,'parch');
+  openModal(h+`</div>`,'parch',{close:true});
 }
 $('hCodex').onclick=openCodex;
 // ===================== WORLD MAP & CAMP =====================
@@ -2239,15 +2326,14 @@ function openWorldMap(){
       <text x="${x}" y="${y+55}" text-anchor="middle" font-size="12" fill="#8a5a12">${st?'★'.repeat(st):''}${P.laurels[k]?' 🏅':''}</text></g>`; });
   g+=`</svg>`;
   const pts=researchLeft(), seal=P.seals[G.phase];
-  const go=done?`<button id="wmGo" class="opt" style="flex:2">${S.state==='world'?`Begin Phase ${G.phase+1} ▶`:`March to ${REGIONS[next].name} ▶`}</button>`:'';
-  openModal(`<h2>The Realm · Phase ${G.phase}</h2>
+  const go=done?`<button id="wmGo" class="pri" style="flex:2">${S.state==='world'?`Begin Phase ${G.phase+1} ▶`:`March to ${REGIONS[next].name} ▶`}</button>`:'';
+  openModal(`<h2>${ic('map')}The Realm · Phase ${G.phase}</h2>
     <div class="sub">${seal?`Phase seal earned (+${PHASE_SEAL} research).`:`Clear every region this phase for a seal worth ${PHASE_SEAL} research points.`}</div>${g}
-    <div class="row"><button id="wmCamp" class="opt">⛺ Camp${pts>0?` · ${pts} to spend`:''}</button>${go}</div>
-    <div class="row"><button id="wmClose">${done?'Stay a while':'Back to the fight'}</button></div>`,'parch');
+    <div class="row"><button id="wmCamp">${ic('tent')}Camp${pts>0?` · ${pts} to spend`:''}</button>${go}</div>`,'parch',{close:true});
 }
 function openCamp(){
   const left=researchLeft(), busy=S.waveActive;
-  let h=`<h2>⛺ Camp Research</h2><div class="sub">Research points: <b>${left}</b> of ${researchPoints()} (1 per star and laurel, ${PHASE_SEAL} per phase seal).
+  let h=`<h2>${ic('tent')}Camp Research</h2><div class="sub">Research points: <b>${left}</b> of ${researchPoints()} (1 per star and laurel, ${PHASE_SEAL} per phase seal).
     No bonus goes past +${RESEARCH_CAP*100}%. Refunds are free${busy?', but only between waves':''}.</div><div class="camp">`;
   const branches=[...new Set(Object.values(RESEARCH).map(r=>r.branch))];
   for(const b of branches){ h+=`<div class="br"><b>${b}</b>`;
@@ -2257,12 +2343,11 @@ function openCamp(){
         <small>${r.blurb}: ${n?`${r.fmt==='pct-'?'-':'+'}${val}%`:'none yet'}${n<max?` → ${r.fmt==='pct-'?'-':'+'}${nxt}%`:''}</small>
         ${n<max?`<button data-r="${k}" ${c>left||busy?'disabled':''}>Research · ${c}★</button>`:'<small><i>Mastered</i></small>'}</div>`; }
     h+=`</div>`; }
-  openModal(h+`</div><div class="row"><button id="campReset" ${busy||!researchSpent()?'disabled':''}>Refund all</button><button id="campBack">Back to the map</button></div>`,'parch');
+  openModal(h+`</div><div class="row"><button id="campReset" ${busy||!researchSpent()?'disabled':''}>Refund all</button><button id="campBack">Back to the map</button></div>`,'parch',{close:()=>openWorldMap()});
 }
 function afterResearch(){ refreshBuildCosts(); saveProfile(); openCamp(); }
 $('card').addEventListener('click',e=>{ const id=e.target.id, r=e.target.dataset?.r;
-  if(id==='wmClose') closeModal();
-  else if(id==='wmGo') marchOn();
+  if(id==='wmGo') marchOn();
   else if(id==='wmCamp') openCamp();
   else if(id==='campBack') openWorldMap();
   else if(id==='campReset' && !S.waveActive){ P.research={}; msg('Research refunded.'); afterResearch(); }
@@ -2272,24 +2357,22 @@ $('region').onclick=()=>{ if(!G.home && !S.aim && !G.side) openWorldMap(); };
 function openHall(){
   if(G.started) syncRoster();
   const list=Object.values(P.roster).sort((a,b)=>b.renown-a.renown);
-  let h=`<h2>Hall of Legends</h2><div class="sub">Every hero who fought for you, by renown. A lost run never erases them;
+  let h=`<h2>${ic('medal')}Hall of Legends</h2><div class="sub">Every hero who fought for you, by renown. A lost run never erases them;
     a new hero of the same species can take up their name from the character sheet.</div><div class="codex">`;
   if(!list.length) h+=`<div class="sub" style="grid-column:1/-1">No legends yet. Heroes earn renown from kills, bosses and cleared regions.</div>`;
   for(const L of list) h+=`<div class="page"><div class="pv">${portraitSVG({sp:L.sp, cls:L.cls, look:L.look, renown:L.renown})}</div>
     <b>${L.name}</b><small>${className(L.cls)||SPECIES[L.sp].name}</small><span class="rn">🏅 ${renownTier(L).title} · ${L.renown}</span></div>`;
-  openModal(h+`</div><div class="row"><button id="hallClose">Close</button></div>`,'parch');
+  openModal(h+`</div>`,'parch',{close:true});
 }
 $('hHall').onclick=openHall;
-$('card').addEventListener('click',e=>{ if(e.target.id==='hallClose') closeModal(); });
-$('card').addEventListener('click',e=>{ if(e.target.id==='codexClose') closeModal(); });
-$('hHow').onclick=()=>openModal(`<h2>The Barkeep's Advice</h2><div class="sub">"Sit, warden. Here's how the old hands do it."</div>
+$('hHow').onclick=()=>openModal(`<h2>${ic('mug')}Barkeep's Advice</h2><div class="rumor">${home.rumor||pick(TAVERN_RUMORS)}</div>
   <p>Pick a species below the map and tap anywhere off the road to post a hero. Start the wave when ready.</p>
   <p>Select a hero and <b>Train</b> it. At Lv3 it takes a class; at Lv5 and Lv6 it learns an ability (★ on the button).</p>
   <p>Two classed heroes standing close can <b>Multiclass</b> into one hero who keeps both trades, and then some. Each new combination fills a page of the <b>📖 Codex</b> and pays a reward.</p>
   <p>Mind the foe: each faction is weak to some damage and shrugs off other kinds.</p>
   <p>Your own spells sit bottom-left: tap 🌿 <b>Entangle</b> or 🔥 <b>Flame Strike</b>, then tap the road to cast.</p>
   <p>Tap a selected hero, or <b>Sheet</b>, to see their character sheet and change their look.</p>
-  <div class="row"><button id="hHowClose">Back to my ale</button></div>`,'parch');
+  <div class="row"><button id="hHowClose" class="pri">Back to my ale</button></div>`,'parch',{close:true});
 $('card').addEventListener('click',e=>{ if(e.target.id==='hHowClose') closeModal(); });
 $('bHome').onclick=()=>G.side?leaveSide():showHome();   // leaving a side mode returns to the campaign
 
@@ -2562,11 +2645,22 @@ function portraitSVG(t){
 }
 
 // ===================== MODALS =====================
-function openModal(html, cls=''){ $('card').className=cls; $('card').innerHTML=html; $('modal').classList.remove('hidden'); S.paused=true; }
-function closeModal(){ $('modal').classList.add('hidden'); S.paused=false; }
+// opt.close: true (or a function to run instead of closeModal) makes the modal dismissable with the corner ✕, a tap on the backdrop or Esc.
+// Choices the game needs (faction, class, ability, boon) leave it out.
+let modalClose=null;
+function openModal(html, cls='', opt={}){
+  $('card').className=cls; $('frame').className=cls; $('card').innerHTML=html; $('card').scrollTop=0;
+  modalClose=opt.close?(typeof opt.close==='function'?opt.close:closeModal):null;
+  $('mX').classList.toggle('hidden',!modalClose);
+  $('modal').classList.remove('hidden'); S.paused=true; }
+function closeModal(){ $('modal').classList.add('hidden'); S.paused=false; modalClose=null; }
+$('mX').innerHTML=ic('close');
+$('mX').onclick=()=>modalClose&&modalClose();
+$('modal').addEventListener('click',e=>{ if(e.target===$('modal') && modalClose) modalClose(); });
+window.addEventListener('keydown',e=>{ if(e.key==='Escape' && modalClose && !$('modal').classList.contains('hidden') && e.target.tagName!=='INPUT') modalClose(); });
 
 function chooseFaction(after){
-  let h=`<h2>The Quest Board</h2><div class="sub">Phase ${G.phase}. Pick a bounty: who marches on the realm?</div>`;
+  let h=`<h2>${ic('shield')}The Quest Board</h2><div class="sub">Phase ${G.phase}. Pick a bounty: who marches on the realm?</div>`;
   for(const [k,f] of Object.entries(FACTIONS)){
     const wr=[f.weak.length?'Weak: '+f.weak.map(dtText).join(', '):'', f.resist.length?'Resists: '+f.resist.map(dtText).join(', '):''].filter(Boolean).join(' · ');
     h+=`<button class="opt" data-k="${k}"><b>${f.name}</b><small>${f.blurb} ${Object.values(f.units).map(u=>u.name).join(', ')}.</small>${wr?`<small>${wr}</small>`:''}</button>`;
@@ -2575,7 +2669,7 @@ function chooseFaction(after){
   $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ G.faction=b.dataset.k; closeModal(); after&&after(); });
 }
 function chooseClass(t){
-  let h=`<h2>${t.look.name} reached Lv${t.level}</h2><div class="sub">Choose a class for this ${SPECIES[t.sp].name}.</div>`;
+  let h=`<h2>${ic('star')}${t.look.name} reached Lv${t.level}</h2><div class="sub">Choose a class for this ${SPECIES[t.sp].name}.</div>`;
   for(const [k,c] of Object.entries(CLASSES))
     h+=`<button class="opt" data-k="${k}"><div class="pv">${portraitSVG({...t,cls:[k]})}</div><b>${c.name}</b><small>${c.blurb} Damage: ${dtText(c.dtype)}.</small></button>`;
   openModal(h);
@@ -2585,7 +2679,7 @@ function chooseAbility(t){
   const pool=Object.keys(ABILITIES).filter(k=>!t.abil.includes(k) && (!ABILITIES[k].cls || t.cls.includes(ABILITIES[k].cls)));
   if(!pool.length) return describe(t);
   const opts=shuffle(pool).slice(0,3);
-  let h=`<h2>${t.look.name} reached Lv${t.level}</h2><div class="sub">Choose an ability.</div>`;
+  let h=`<h2>${ic('star')}${t.look.name} reached Lv${t.level}</h2><div class="sub">Choose an ability.</div>`;
   for(const k of opts){ const a=ABILITIES[k];
     h+=`<button class="opt" data-k="${k}"><b>${a.name}</b><small>${a.blurb}${a.cls?' ('+CLASSES[a.cls].name+')':''}</small></button>`; }
   openModal(h);
@@ -2654,7 +2748,7 @@ function openSheet(t){
     <div id="paneStats">${statsPane}</div><div id="paneLook">${lookPane}</div>
     <div class="row" style="margin-top:12px">
       <button id="shTrain"${t.level>=MAX_LEVEL||S.state!=='play'&&S.state!=='cleared'&&S.state!=='world'?' disabled':''}>${t.level>=MAX_LEVEL?'Max level':`Train ${upCost(t)}🪙${UNLOCKS[t.level+1]?' ★':''}`}</button>
-      <button id="shAim">🎯 ${tgt.name}</button><button id="shClose">Done</button></div>`, 'sheet');
+      <button id="shAim">🎯 ${tgt.name}</button><button id="shClose" class="pri">Done</button></div>`, 'sheet', {close:()=>{ closeModal(); describe(t); }});
   const tabs=()=>{ $('card').querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('sel',b.dataset.tab===sheetTab));
     $('paneStats').classList.toggle('hidden',sheetTab!=='stats'); $('paneLook').classList.toggle('hidden',sheetTab!=='look'); };
   $('card').querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ sheetTab=b.dataset.tab; tabs(); }); tabs();
@@ -2676,7 +2770,8 @@ function openSheet(t){
 
 function openSettings(){
   const chips=(key,opts)=>`<div class="sw" data-set="${key}">${opts.map(([v,l])=>`<button data-v="${v}" class="${String(settings[key])===String(v)?'sel':''}">${l}</button>`).join('')}</div>`;
-  openModal(`<h2>⚙ Settings</h2><div class="sub">Saved on this device.</div>
+  const canNew=G.home && G.started;
+  openModal(`<h2>${ic('gear')}Settings</h2><div class="sub">Saved on this device.</div>
     <div class="set"><span>Sound</span>${chips('muted',[[false,'🔊 On'],[true,'🔇 Off']])}</div>
     <div class="set"><span>Volume</span><input id="setVol" type="range" min="0" max="1" step="0.05" value="${settings.volume}"></div>
     <div class="set"><span>Motion<small>Reduced: no screen shake, no popping words or tumbling dice, no pulsing glows.${osReduced()?' Your device asks for reduced motion.':''}</small></span>${chips('motion',[['auto','Auto'],['full','Full'],['reduce','Reduced']])}</div>
@@ -2684,7 +2779,11 @@ function openSettings(){
     <div class="set"><span>Large text</span>${chips('bigText',[[false,'Off'],[true,'On']])}</div>
     <div class="set"><span>Speed<small>Also on the Speed button.</small></span>${chips('speed',[[1,'1x'],[2,'2x'],[3,'3x']])}</div>
     <div class="sub" style="margin-top:10px">Keys: 1-4 pick a hero card · Space starts or calls the wave · Esc cancels · M mutes</div>
-    <div class="row" style="margin-top:12px"><button id="setClose">Done</button></div>`,'parch');
+    ${canNew?`<div class="danger"><div class="set"><span>Campaign<small>Ends this run. Your heroes go to the Hall of Legends; stars, research and the codex stay.</small></span></div>
+      <button id="hNew">${ic('flag')}New campaign</button></div>`:''}
+    <div class="row"><button id="setClose" class="pri">Done</button></div>`,'parch',{close:true});
+  if(canNew) $('hNew').onclick=()=>{ const b=$('hNew');   // two taps so a stray tap can't throw away a run
+    if(b.dataset.armed){ closeModal(); newCampaign(); } else { b.dataset.armed='1'; b.textContent='Abandon this run? Tap again'; } };
   $('card').querySelector('[data-set="speed"]').querySelectorAll('button').forEach(b=>b.classList.toggle('sel',+b.dataset.v===G.speed));
   $('card').querySelectorAll('.sw[data-set]').forEach(row=>row.querySelectorAll('button').forEach(b=>b.onclick=()=>{
     const k=row.dataset.set, v=b.dataset.v, val=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;
