@@ -458,6 +458,19 @@ const TUTORIAL = [
 const TUT_BAR = { y0:6, h:30 };   // prompt strip at the top of the visible map; its ✕ skips the tutorial
 const tutY = () => Math.max(0,view.top||0)+TUT_BAR.y0;
 
+// After-action report (F29): what got through, the heroes who carried the wave, and one counter for the biggest cause
+// (weighted by lives lost). Causes: an enemy trait, 'fog' (slipped through fog unseen), 'boss', 'tank' or 'rush'.
+const AAR_TIPS = {
+  fog:       'Foes in the fog can only be targeted by heroes that see invisible foes: post an Elf, or a hero in a Cleric aura, beside the fog.',
+  flying:    'Flyers ignore the road and fly straight to the exit. Post heroes along that line; Elves hit flyers 50% harder.',
+  invisible: 'Invisible foes can only be targeted by Elves, Clerics, heroes in a Cleric aura and Keen Eye.',
+  shield:    'Shields soak damage first. Sorcerer lightning and Dwarves break them twice as fast.',
+  healer:    'Healers keep the pack alive. Set a hero to target Strong, or splash the pack with a Wizard.',
+  split:     'Splitters burst into swarms when they fall. Wizard splash and a Spike Pit clean up the pieces.',
+  boss:      'The boss costs 5 lives. Save Flame Strike and skills for it; a Barricade holds it in range.',
+  tank:      'Tanks wear armour. Dwarves ignore some of it; Flame Strike and Spike Pits ignore all of it.',
+  rush:      'Too many slipped past. Caltrops and Druid frost slow the road, a Barricade holds it, and Entangle roots a pack.',
+};
 const STAR_RULES = [ {lives:18, stars:3}, {lives:10, stars:2}, {lives:1, stars:1} ];
 const HEROIC = { lives:5, hpMult:1.3 };
 const POWER_BTN_R = 22, powerSlot = i => [(view.left||0)+34+i*56, Math.min(H,view.bot||H)-34];   // stays on screen when the map is panned
@@ -980,8 +993,9 @@ function hit(e,dmg,st,dtype){
     e.shield-=soak; dmg-=soak/brk; if(e.shield<=0) emit('shieldBreak',{e});
     if(dmg<=0){ if(st.slow){ e.slowF=st.slow; e.slowT=1.5; } return; }
   }
-  const armor=Math.max(0,e.armor-(st.pierce||0));
-  e.hp-=Math.max(dmg*0.25, dmg-armor);
+  const armor=Math.max(0,e.armor-(st.pierce||0)), dealt=Math.max(dmg*0.25, dmg-armor);
+  if(st.src && S.aar) S.aar.dmg[st.src.uid]=(S.aar.dmg[st.src.uid]||0)+Math.min(dealt,Math.max(0,e.hp));   // for the after-action report
+  e.hp-=dealt;
   if(st.slow){ e.slowF=st.slow; e.slowT=1.5; }
   if(e.hp<=0){ e.dead=true; S.gold+=e.reward; burst(e.x,e.y,e.color,10); emit('kill',{e, t:st.src});
     if(hasTrait(e,'split')) for(let i=0;i<TRAITS.split.splitInto;i++){   // children appear where it fell
@@ -1137,7 +1151,7 @@ function startWave(){
   if(S.waveActive && !canCallEarly()) return;
   let bonus=0;
   if(S.waveActive){ bonus=earlyBonus(); S.gold+=bonus; for(const k in S.cd) S.cd[k]=Math.max(0,S.cd[k]-POWER_EARLY_CUT); }
-  else { S.checkpoint=JSON.stringify(serialize()); S.spawnT=0; S.clearedThrough=S.wave; }   // resume restarts from here
+  else { S.checkpoint=JSON.stringify(serialize()); S.spawnT=0; S.clearedThrough=S.wave; S.aar={leaks:[], dmg:{}}; }   // resume restarts from here
   S.wave++;
   S.queue=S.queue.concat(S.nextQueue.map(q=>({...q, n:S.wave})));
   S.nextQueue=rollNext(); S.waveActive=true;
@@ -1644,6 +1658,41 @@ function resumePending(){
   else pendingPick();
 }
 
+// ===================== AFTER-ACTION REPORT =====================
+// Leaks are recorded from the 'leak' event; damage per hero in hit(); S.aar resets when a wave starts from a quiet field.
+on('leak',({e})=>{ if(!S.aar) S.aar={leaks:[], dmg:{}};
+  S.aar.leaks.push({role:e.role, traits:[...(e.traits||[])], fogged:!!e.fogged && !hasTrait(e,'invisible'), lives:e.role==='boss'?5:1}); });
+const aarCause = l => l.fogged ? 'fog' : ['invisible','flying','healer','split','shield'].find(k=>l.traits.includes(k)) || (l.role==='boss'?'boss':l.role==='tank'?'tank':'rush');
+function aarSummary(){
+  const a=S.aar||{leaks:[],dmg:{}}, groups={}, causes={};
+  for(const l of a.leaks){ const k=[l.role,...l.traits].join('+'); (groups[k]||={role:l.role, traits:l.traits, n:0}).n++;
+    const c=aarCause(l); causes[c]=(causes[c]||0)+l.lives; }
+  const top=Object.entries(causes).sort((x,y)=>y[1]-x[1])[0];
+  const total=Object.values(a.dmg).reduce((x,y)=>x+y,0)||1;
+  const heroes=Object.entries(a.dmg).map(([u,d])=>({t:S.towers.find(t=>t.uid===u), share:d/total})).filter(h=>h.t).sort((x,y)=>y.share-x.share).slice(0,3);
+  return { groups:Object.values(groups).sort((x,y)=>y.n-x.n), cause:top?.[0]||null, lives:a.leaks.reduce((x,l)=>x+l.lives,0),
+    fogged:a.leaks.filter(l=>l.fogged).length, heroes };
+}
+const unitName = (role,n) => { const u=faction().units[role]; return n>1 && !/s$/.test(u.name) ? u.name+'s' : u.name; };
+function aarLine(){   // one line for the message bar after a wave that cost lives
+  const r=aarSummary(); if(!r.lives) return '';
+  const g=r.groups[0], what=`${g.n} ${unitName(g.role,g.n)}${g.traits.length?' ('+g.traits.map(k=>TRAITS[k].name.toLowerCase()).join(', ')+')':''}`;
+  return `${r.lives} ${r.lives>1?'lives':'life'} lost, mostly ${what}${r.cause==='fog'?' through the fog':''}. ${AAR_TIPS[r.cause]}`;
+}
+const aarTip = () => { const r=aarSummary(); return r.cause?AAR_TIPS[r.cause]:''; };
+function openReport(){
+  const r=aarSummary();
+  const rows=r.groups.slice(0,5).map(g=>`<div class="li"><b>${g.n} ${unitName(g.role,g.n)}</b><span>${g.traits.map(k=>`${ic(TRAITS[k].icon)} ${TRAITS[k].name}`).join(' · ')||'&nbsp;'}</span></div>`).join('');
+  const heroes=r.heroes.map(h=>`<div class="li"><b>${esc(h.t.look.name)}</b><span>${esc(towerName(h.t))} · ${Math.round(h.share*100)}% of the damage</span></div>`).join('');
+  openModal(`<h2>${ic('scroll')}After-action report</h2><div class="sub">Wave ${S.wave} of ${S.region.name}. The line fell.</div>
+    <div class="sec">Got through</div>${rows||'<div class="li dim">Nothing recorded</div>'}
+    ${r.fogged?`<div class="li"><b>${ic('eye')} ${r.fogged} slipped through the fog</b><span>unseen by heroes without true sight</span></div>`:''}
+    <div class="sec">Carried the wave</div>${heroes||'<div class="li dim">No hero landed a blow</div>'}
+    ${r.cause?`<div class="sec">Try this</div><div class="li"><span>${rich(AAR_TIPS[r.cause])}</span></div>`:''}
+    <div class="row"><button id="aarRetry" class="pri">${ic('play')}${S.heroic?'Leave Heroic':'Retry region'}</button></div>`, '', {close:true});
+  $('aarRetry').onclick=()=>{ closeModal(); $('bWave').click(); };
+}
+
 // ===================== FORTIFICATIONS =====================
 // A fort sits on the road at path distance d. fortEffects() runs for every walking enemy each tick (flyers skip it)
 // and returns the enemy's speed after caltrops and barricades; spike pits hit each foe once.
@@ -1768,6 +1817,7 @@ function update(dt){
       for(const ph of e.phases) if(!ph.done && e.hp<=e.maxHp*ph.at){ ph.done=true; e.warn={ph, t:BOSS_WARN}; emit('bossPhase',{e, ph}); }
       if(e.warn && (e.warn.t-=dt)<=0){ BOSS_ACTS[e.warn.ph.act](e,e.warn.ph); e.warn=null; emit('bossAct',{e}); }
     }
+    if(!e.fogged && hz().fog && inFog(e)) e.fogged=true;   // for the after-action report
     if(!e.from && S.forts.length) sp=fortEffects(e,sp,dt);
     e.d+=sp*dt;
     if(e.d>=e.len){ e.dead=true; S.lives-=e.role==='boss'?5:1; emit('leak',{e}); continue; }
@@ -1793,7 +1843,8 @@ function update(dt){
   }
   S.enemies=S.enemies.filter(e=>!e.dead);
 
-  if(S.lives<=0){ S.state='lost'; S.waveActive=false; msg('The line has fallen! Tap Retry region.'); emit('lost'); saveGame();
+  if(S.lives<=0){ S.state='lost'; S.waveActive=false; msg(`The line has fallen! ${aarTip()||''} Tap Retry region.`); emit('lost'); saveGame();
+    if(!G.side) openReport();
     if(G.side && SIDE[G.side.mode].lost) SIDE[G.side.mode].lost(); }
   else if(S.waveActive && !S.queue.length && !S.enemies.length){
     S.waveActive=false;
@@ -1805,7 +1856,7 @@ function update(dt){
       regionCleared();
       if(!G.side) msg(S.heroic?'Heroic victory! You earned a laurel.'
         : S.state==='world'?`The world is safe... for now. Phase ${G.phase+1} awaits.`:`${S.region.name} is safe! March to the next region.`);
-    } else msg(`Wave cleared  +${bonus}{coin}`);
+    } else { const a=aarLine(); msg(`Wave cleared  +${bonus}{coin}${a?' · '+a:''}`); }
     if(G.side && SIDE[G.side.mode].waveClear) SIDE[G.side.mode].waveClear(nCleared);
     saveGame();
   }
