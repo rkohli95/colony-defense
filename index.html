@@ -190,7 +190,7 @@ const PHASE_SEAL = 2;        // research points for clearing every region of a p
 // on the map (map), a power button (power: index) or a panel button (el: element id). It completes on its game
 // event (done); `ready` gates when it appears; `skip` completes it silently (e.g. the player already did it).
 const TUTORIAL = [
-  { text:'Tap beside the road to post a hero.',  point:{map:[240,180]}, done:'place', skip:()=>S.towers.length>0 },
+  { text:'Tap a hero card, then beside the road.', point:{map:[240,180], el:'build'}, done:'place', skip:()=>S.towers.length>0 },
   { text:'Tap Start wave when you are ready.',   point:{el:'bWave'},    done:'wave',  skip:()=>S.wave>0 },
   { text:'Select a hero, then tap Train.',        point:{el:'bUp'},      done:'level', ready:()=>S.wave>=1 && !S.waveActive,
     skip:()=>S.towers.some(t=>t.level>1) },
@@ -503,6 +503,7 @@ function tryPlace(x,y){
   S.towers.push(t);
   burst(x,y,sp.color,8); emit('place',{t});
   msg(`${t.look.name} the ${sp.name} joins. ${sp.trait}`);
+  return true;
 }
 
 function train(t){
@@ -760,7 +761,7 @@ function loadRegion(i, carry){
   const r=REGIONS[i];
   S={ regionIdx:i, region:r, path:buildPath(r.path), wave:0, lives:20, gold:carry?carry.gold:Math.round(START_GOLD*(1+R('startGold'))),
       towers:[], enemies:[], fx:[], queue:[], spawnT:0, waveActive:false,
-      selected:null, fuseMode:false, fuseTarget:null, moveMode:false, state:'play', banner:3, time:0, paused:false,
+      selected:null, fuseMode:false, fuseTarget:null, moveMode:false, placing:false, hover:null, state:'play', banner:3, time:0, paused:false,
       cd:Object.fromEntries(Object.keys(POWERS).map(k=>[k,0])), aim:null, aimAt:null, zones:[] };
   S.props=makeProps(i);
   for(const t of carry?carry.towers:[]){
@@ -1122,7 +1123,8 @@ function resize(){
   const s=Math.min(r.width/W, r.height/H);
   view={s, ox:(r.width-W*s)/2, oy:(r.height-H*s)/2, dpr};
 }
-cv.addEventListener('pointermove',ev=>{ if(S.aim) S.aimAt=toWorld(ev); });
+cv.addEventListener('pointermove',ev=>{ if(S.aim) S.aimAt=toWorld(ev); if(S.placing) S.hover=toWorld(ev); });
+cv.addEventListener('pointerleave',()=>{ S.hover=null; });
 function toWorld(ev){ const r=cv.getBoundingClientRect(); return [(ev.clientX-r.left-view.ox)/view.s, (ev.clientY-r.top-view.oy)/view.s]; }
 function strokePath(){ ctx.beginPath(); S.path.pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.stroke(); }
 function circle(x,y,r){ ctx.beginPath(); ctx.arc(x,y,r,0,7); }
@@ -1515,6 +1517,12 @@ function draw(){
         if(on){ ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(sel.x,sel.y); ctx.lineTo(t.x,t.y); ctx.stroke(); ctx.setLineDash([]); } }
     }
   }
+
+  if(S.placing && S.hover){   // ghost of the hero about to be posted: its range, green if the spot is legal
+    const [hx,hy]=S.hover, ok=canStand(hx,hy), sp=SPECIES[G.build];
+    ctx.setLineDash([8,6]); circle(hx,hy,sp.range*(S.region.rangeMult||1)); ctx.fillStyle=ok?'rgba(120,220,120,.10)':'rgba(230,80,60,.10)'; ctx.fill();
+    ctx.strokeStyle=ok?'rgba(150,240,150,.8)':'rgba(240,100,80,.8)'; ctx.lineWidth=2; ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha=0.6; circle(hx,hy,14); inked(sp.color,2); ctx.globalAlpha=1; }
 
   // heroes and enemies share one back-to-front pass so overlaps read correctly
   drawZones();
@@ -2277,17 +2285,28 @@ function openSheet(t){
 const buildBtns={};
 for(const [k,s] of Object.entries(SPECIES)){
   const b=document.createElement('button');
-  b.innerHTML=`<span class="dot" style="background:${s.color}"></span>${s.name}<br><span class="pc">${s.cost}</span>🪙`;
-  b.onclick=()=>{ G.build=k; S.selected=null; S.fuseMode=false; msg(`Tap the map to place a ${s.name}. ${s.trait}`); };
+  b.innerHTML=`<span class="dot" style="background:${s.color}"></span>${s.name}<br><span class="pc">${s.cost}</span><span class="coin">🪙</span>`;
+  b.onclick=()=>{
+    if(S.placing && G.build===k) return cancelMode();   // tap the lit card again to put it down
+    cancelMode(true); S.selected=null; G.build=k; S.placing=true;
+    msg(`Tap the map to post ${/^[AEIOU]/.test(s.name)?'an':'a'} ${s.name} (✕ or Esc cancels). ${s.trait}`); };
   $('build').appendChild(b); buildBtns[k]=b;
 }
 function refreshBuildCosts(){ for(const [k,b] of Object.entries(buildBtns)) b.querySelector('.pc').textContent=placeCost(k); }
+// Leave whatever mode the map is in (placing, moving, multiclass, aiming a power); with no mode, drop the selection.
+// quiet = switching straight into another mode, so no message.
+function cancelMode(quiet){
+  const was=S.placing?'Placing':S.moveMode?'Move':S.fuseMode?'Multiclass':S.aim?POWERS[S.aim].name:null;
+  if(!was && !quiet){ if(S.selected){ S.selected=null; msg('Pick a hero card to post a hero, or tap a hero to train it'); } return; }
+  S.placing=false; S.hover=null; S.moveMode=false; S.fuseMode=false; S.fuseTarget=null; S.aim=null; S.aimAt=null;
+  if(!quiet) msg(`${was} cancelled`);
+}
 refreshBuildCosts();
 $('bUp').onclick=()=>{ if(S.selected) train(S.selected); };
 $('bFuse').onclick=()=>{ if(!S.selected) return;
   if(S.fuseMode && S.fuseTarget) return tryFuse(S.selected,S.fuseTarget);
   if(!S.fuseMode && !S.selected.cls.length) return msg('Train this hero to Lv3 and pick a class first');
-  S.fuseMode=!S.fuseMode; S.fuseTarget=null;
+  S.fuseMode=!S.fuseMode; S.fuseTarget=null; S.placing=false;
   msg(S.fuseMode?'Tap a highlighted hero to preview the multiclass':'Multiclass cancelled'); };
 $('bSheet').onclick=()=>{ if(S.selected) openSheet(S.selected); };
 $('bSell').onclick=()=>{ const t=S.selected; if(!t) return; S.gold+=sellVal(t);
@@ -2300,7 +2319,7 @@ $('bWave').onclick=()=>{
   else startWave();
 };
 $('bMove').onclick=()=>{ if(!S.selected||S.waveActive) return;
-  S.moveMode=!S.moveMode; S.fuseMode=false; S.fuseTarget=null;
+  S.moveMode=!S.moveMode; S.fuseMode=false; S.fuseTarget=null; S.placing=false;
   msg(S.moveMode?`Tap where ${S.selected.look.name} should stand`:'Move cancelled'); };
 $('bAim').onclick=()=>{ const t=S.selected; if(!t) return;
   const ks=Object.keys(TARGETING); t.target=ks[(ks.indexOf(t.target)+1)%ks.length];
@@ -2313,7 +2332,7 @@ function describe(t){
 }
 
 cv.addEventListener('pointerdown',ev=>{
-  if(S.paused) return;
+  if(S.paused || ev.button===2) return;   // right-click is cancel (contextmenu below)
   const [x,y]=toWorld(ev), t=towerAt(x,y);
   if(tutStep() && y>=TUT_BAR.y0 && y<=TUT_BAR.y0+TUT_BAR.h){ if(x>=W-56) tutSkip(); return; }
   const pk=Object.keys(POWERS).find((k,i)=>{ const [bx,by]=powerSlot(i); return dist(x,y,bx,by)<=POWER_BTN_R+4; });
@@ -2321,7 +2340,7 @@ cv.addEventListener('pointerdown',ev=>{
     if(S.aim===pk){ S.aim=null; S.aimAt=null; return msg(`${p.name} cancelled`); }
     if(S.state!=='play') return;
     if(S.cd[pk]>0) return msg(`${p.name} is ready in ${Math.ceil(S.cd[pk])} s`);
-    S.aim=pk; S.aimAt=null; S.moveMode=false; S.fuseMode=false; S.fuseTarget=null;
+    S.aim=pk; S.aimAt=null; S.moveMode=false; S.fuseMode=false; S.fuseTarget=null; S.placing=false;
     return msg(`${p.name}: ${p.blurb} Tap the map to cast, or the button again to cancel.`); }
   if(S.aim){ if(x>=0&&x<=W&&y>=0&&y<=H) castPower(S.aim,x,y); return; }
   const bub=!S.moveMode && !S.fuseMode && S.state==='play' && bubbleAt(x,y);
@@ -2336,9 +2355,16 @@ cv.addEventListener('pointerdown',ev=>{
     else { S.fuseMode=false; S.fuseTarget=null; msg('Multiclass cancelled'); }
     return;
   }
-  if(t){ if(t===S.selected) openSheet(t); else { S.selected=t; describe(t); } return; }
+  if(t){ S.placing=false; S.hover=null; if(t===S.selected) openSheet(t); else { S.selected=t; describe(t); } return; }   // tapping a hero always leaves placing
   if(S.selected){ S.selected=null; return; }
-  if(S.state==='play') tryPlace(x,y);
+  if(S.placing && S.state==='play'){ if(tryPlace(x,y)){ S.placing=false; S.hover=null; } return; }
+  msg('Pick a hero card below to post a hero');
+});
+cv.addEventListener('contextmenu',ev=>{ ev.preventDefault(); if(!S.paused) cancelMode(); });   // right-click cancels on desktop
+window.addEventListener('keydown',ev=>{
+  if(ev.key!=='Escape' || G.home) return;
+  if(!$('modal').classList.contains('hidden')) return;   // modals keep their own buttons
+  cancelMode();
 });
 
 function updateUI(){
@@ -2347,8 +2373,11 @@ function updateUI(){
   $('lives').textContent=Math.max(0,S.lives);
   $('gold').textContent=Math.floor(S.gold);
   for(const [k,b] of Object.entries(buildBtns)){
-    b.classList.toggle('sel',G.build===k && !S.selected);
-    b.classList.toggle('poor',S.gold<placeCost(k));
+    const on=S.placing && G.build===k;
+    b.classList.toggle('sel',on);
+    b.classList.toggle('poor',!on && S.gold<placeCost(k));
+    const pc=b.querySelector('.pc'), lbl=on?'✕ Cancel':String(placeCost(k));
+    if(pc.textContent!==lbl){ pc.textContent=lbl; b.querySelector('.coin').classList.toggle('hidden',on); }
   }
   const t=S.selected, bu=$('bUp'), bf=$('bFuse'), bs=$('bSell'), bw=$('bWave');
   bu.disabled=!t||t.level>=MAX_LEVEL;
@@ -2369,6 +2398,7 @@ function updateUI(){
   $('bMute').textContent=settings.muted?'🔇':'🔊';
   const ts=tutStep(), tel=ts&&ts.point.el;
   for(const id of ['bWave','bUp','bFuse']) $(id).classList.toggle('tut',id===tel);
+  for(const b of Object.values(buildBtns)) b.classList.toggle('tut',tel==='build' && !S.placing);
   renderNext();
 }
 

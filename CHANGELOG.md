@@ -6,6 +6,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Tests** in `tests/` (headless Playwright, no install step): `node tests/run.js` runs a smoke test and a place-mode test.
 - **Class skills** (`SKILLS`). Every attack charges each of a hero's classes by 1. When a skill is charged, a glowing bubble with its icon pops over the hero with a chime: tap it to fire. A selected hero shows its charging skills as rings. A multiclass hero has one skill per class and keeps each class's charge through the merge. Charge is saved with the run.
   - ⚔ **Action Surge** (Fighter, 30 attacks): attacks twice as fast for 4 s.
   - ☄ **Fireball** (Wizard, 12): 4x damage to everything within 70 of its best target in range.
@@ -69,6 +70,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - The **Retry region** snapshot (heroes and gold on entering the region) is saved too, so a retry after a reload still brings your heroes back.
 
 ### Changed
+- **Placing a hero is now an explicit mode you can back out of.** Tapping a hero card lights it and shows **✕ Cancel** in place of its cost; tap it again, press **Esc**, or right-click to cancel. Tapping an existing hero while placing selects it (Train, Multiclass, Sheet work again) and leaves place mode. A successful post ends place mode; a failed one (road, too close, not enough gold) keeps it. Tapping empty ground with no card lit no longer posts a hero, so stray taps never spend gold. On desktop a ghost range circle follows the pointer, green where the spot is legal and red where it isn't. Esc and right-click also cancel Move, Multiclass and power aiming, or drop the selection. The first tutorial prompt now says to tap a hero card first and lights the cards.
 - Species buttons now grey out by the researched hero cost instead of the base cost.
 - The wave button after a region clear reads **🗺 March on ▶** (was "March to next region ▶") and opens the world map. After a world clear it reads **🗺 Onward to Phase N ▶**. Losing a Heroic attempt now shows **Leave Heroic** (was "Back to camp") so it isn't confused with the Camp.
 - **First / Last targeting** now compares progress toward the exit (distance / route length) instead of distance walked, so flyers on their shorter route rank correctly. Identical for road walkers. **Strong** counts shield + HP.
