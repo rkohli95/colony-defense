@@ -2459,13 +2459,13 @@ const TAVERN_ART = {
 const TAVERN_PATRONS = [ {sp:'elf',cls:['wizard']}, {sp:'dwarf',cls:['cleric']}, {sp:'human',cls:['fighter']}, {sp:'halfling',cls:['druid']} ];
 const TAVERN_SEATS = [ {x:202,y:490,face:1}, {x:282,y:492,face:-1}, {x:136,y:552,face:1}, {x:348,y:552,face:-1} ];
 // Ravi's pets, lying down in the tavern: one row per pet, in PET_SPOTS order.
-//   kind 'cat' | 'dog', pose 'curl' (tucked up) | 'sprawl' (head on paws), coat, belly (chest and paws), mark (stripes, curls, haunch),
+//   kind 'cat' | 'dog', pose 'curl' (tucked up) | 'sprawl' (head on paws), coat, belly (chest and paws), mark (stripes or sheen),
 //   stripes, curly (wool coat, floppy ears, topknot), tailTip, chin, bridge (nose bridge), nose, earNotch (a clip out of the outer edge of the ear on the right), tongue,
 //   eyes (colour; peeks now and then, asleep without it), collar, tag, harness, size (1 = average)
 const HOME_PETS = [
   { kind:'cat', pose:'curl', coat:'#2d2a30', belly:'#2d2a30', mark:'#57525e', nose:'#5a4a50', eyes:'#e8b23c', tongue:'#e58a94' },
   { kind:'cat', pose:'sprawl', coat:'#8f8779', belly:'#b3a998', mark:'#38332f', stripes:true, tailTip:'#26221f', chin:'#f4efe4', bridge:'#c98a4c', nose:'#b5654a', earNotch:true, collar:'#5b3a78', tag:'#c9a03c' },
-  { kind:'dog', pose:'sprawl', coat:'#312e33', belly:'#3a363d', mark:'#625c69', curly:true, nose:'#121013', harness:'#c2ad92' },
+  { kind:'dog', pose:'sprawl', coat:'#312e33', belly:'#3a363d', curly:true, nose:'#121013', harness:'#c2ad92' },
 ];
 const PET_SPOTS = [ {x:98,y:482,s:1.25,face:1}, {x:404,y:494,s:1.2,face:1}, {x:243,y:576,s:1.35,face:-1} ];   // by the fire, by the barrels, on the rug
 const TAVERN_RUMORS = [
@@ -2636,7 +2636,6 @@ function drawPet(p,t){   // lying down, head to the left, resting on y=10
   const line=(col,w)=>{ ctx.strokeStyle=MAP_INK; ctx.lineWidth=w+3; ctx.stroke(); ctx.strokeStyle=col; ctx.lineWidth=w; ctx.stroke(); };
   const wool=(blobs,col)=>{ const path=()=>{ ctx.beginPath(); for(const [x,y,r] of blobs){ ctx.moveTo(x+r,y); ctx.arc(x,y,r,0,Math.PI*2); } };   // one outline around many curls
     path(); ctx.strokeStyle=MAP_INK; ctx.lineWidth=4; ctx.stroke(); ctx.fillStyle=col; ctx.fill(); };
-  const curls=pts=>{ ctx.strokeStyle=p.mark; ctx.lineWidth=1.3; for(const [x,y] of pts){ ctx.beginPath(); ctx.arc(x,y,2.4,Math.PI*0.9,Math.PI*2.1); ctx.stroke(); } };
   ctx.fillStyle='rgba(0,0,0,0.3)'; ell(0,9,34,6); ctx.fill();
   const tail=()=>{ if(p.curly) return wool([[28,2,4],[32,-1+b,4.5],[35,-5+b,4]],p.coat);
     const path=()=>{ ctx.beginPath(); if(curl){ ctx.moveTo(23,3); ctx.quadraticCurveTo(29,12,12,11); ctx.quadraticCurveTo(0,12,-6,9); } else { ctx.moveTo(24,5); ctx.quadraticCurveTo(36,10,40,1+b); } };
@@ -2646,8 +2645,7 @@ function drawPet(p,t){   // lying down, head to the left, resting on y=10
     if(curl) ctx.ellipse(3,-1-b/2,24,12+b/2,0,0,Math.PI*2);
     else { ctx.moveTo(-15,9); ctx.bezierCurveTo(-21,-6,-9,-12-b,4,-11-b); ctx.bezierCurveTo(19,-13-b,29,-6,28,5); ctx.quadraticCurveTo(28,10,22,10); ctx.closePath(); } };
   if(!curl) tail();
-  if(p.curly){ wool([[-12,-3,7],[-4,-6-b,6.5],[4,-7-b,6.5],[12,-6-b,6.5],[19,-3-b/2,6.5],[23,3,6.5],[-8,4,6],[4,3,7],[14,3,7]],p.coat);
-    curls([[-5,-7-b],[4,-8-b],[13,-7-b],[20,-3],[0,-1],[9,-1],[23,4],[15,3]]); }
+  if(p.curly) wool([[-12,-3,7],[-4,-6-b,6.5],[4,-7-b,6.5],[12,-6-b,6.5],[19,-3-b/2,6.5],[23,3,6.5],[-8,4,6],[4,3,7],[14,3,7]],p.coat);
   else { body(); ctx.fillStyle=p.coat; ctx.fill();
     ctx.save(); body(); ctx.clip();
     if(!curl){ ctx.fillStyle=p.belly; ell(-13,6,8,9); ctx.fill(); }
@@ -2663,7 +2661,7 @@ function drawPet(p,t){   // lying down, head to the left, resting on y=10
   ctx.save(); ctx.translate(curl?-17:-20,(curl?1:-4)+b*0.4);
   if(p.collar){ ctx.beginPath(); ctx.arc(1,1,10.5,-0.9,1.4); line(p.collar,2.6); }
   if(p.tag){ circle(6,11.5,2.6); inked(p.tag,1.2); }
-  (p.kind==='dog'?petDogHead:petCatHead)(p,t,twitch,wool,curls);
+  (p.kind==='dog'?petDogHead:petCatHead)(p,t,twitch,wool);
   ctx.restore();
 }
 function petEyes(p,t,dark){   // closed lids; a pet with `eyes` opens them for a while
@@ -2685,11 +2683,10 @@ function petCatHead(p,t,twitch){
   ctx.strokeStyle='rgba(255,255,255,0.6)'; ctx.lineWidth=0.7; for(const s of [-1,1]) for(const d of [0,2]){ ctx.beginPath(); ctx.moveTo(-1+s*4,3.7+d*0.5); ctx.lineTo(-1+s*12,2.7+d); ctx.stroke(); }
   petEyes(p,t,!p.stripes);
 }
-function petDogHead(p,t,twitch,wool,curls){
+function petDogHead(p,t,twitch,wool){
   wool([[-2,-10,2.6],[1,-12,2.4],[3,-9.5,2.8]],p.coat);   // topknot
   wool([[0,-2,9.5],[-5,4,5.5],[4,4,5.5],[-1,6,5]],p.coat);
-  for(const s of [-1,1]){ ctx.save(); ctx.translate(s*10,-5); ctx.rotate(-s*0.15+(s>0?twitch*0.12:0)); wool([[0,1,3.2],[0,5.5,3.9],[0,10.5,4.2]],shade(p.coat,-0.35)); curls([[0,5],[0,10.5]]); ctx.restore(); }
-  curls([[-3,-7],[3,-7],[-4,7.5],[2.5,7.5]]);
+  for(const s of [-1,1]){ ctx.save(); ctx.translate(s*10,-5); ctx.rotate(-s*0.15+(s>0?twitch*0.12:0)); wool([[0,1,3.2],[0,5.5,3.9],[0,10.5,4.2]],shade(p.coat,-0.35)); ctx.restore(); }
   ell(-1,2.8,2.6,1.9); inked(p.nose,1); ctx.fillStyle='rgba(255,255,255,0.45)'; ell(-1.8,2.1,0.8,0.5); ctx.fill();
   petEyes(p,t,true);
 }
