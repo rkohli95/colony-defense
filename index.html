@@ -1241,7 +1241,7 @@ function loadRegion(i, carry){
   S.props=makeProps(i);
   if(Number.isFinite(carry?.sigils)) G.sigils=carry.sigils;   // Retry and Heroic restore the sigils of their snapshot
   for(const t of carry?carry.towers:[]){
-    t.cd=0; t.shot=0; t.surgeT=0; delete t.skip;
+    readyHero(t); delete t.skip;
     t.uid||=newUid(); t.renown=Math.max(t.renown||0, P.roster[t.uid]?.renown||0);   // a retry keeps renown from the lost attempt
     [t.x,t.y]=freeSpot(t.x,t.y); S.towers.push(t);
   }
@@ -1250,6 +1250,8 @@ function loadRegion(i, carry){
   msg(`${r.name}: ${r.desc}${r.hazard?'{warn} '+r.hazard:''}${S.towers.length?` Your ${S.towers.length} hero${S.towers.length>1?"es march":" marches"} with you.`:''}`);
   saveGame();
 }
+// Clear a hero's per-region combat state. fireAt is a time on the old region's clock (S.time restarts at 0), so it must not carry over.
+function readyHero(t){ t.cd=0; t.shot=0; t.surgeT=0; t.stunT=0; delete t.fireAt; }
 const canStand = (x,y,self) => x>=16 && x<=W-16 && y>=16 && y<=H-16 && !onPath(x,y,30) && !blockAt(x,y,10) && !thicketAt(x,y,6)
   && !S.towers.some(t=>t!==self && dist(x,y,t.x,t.y)<32);
 function freeSpot(x,y,self){
@@ -1490,7 +1492,7 @@ function expeditionLeg(carry){
   const X=G.side;
   sideSetup(X.order[X.leg],{ gold:carry.gold, lives:X.lives||20, waveOffset:X.leg*WAVES_PER_REGION, hpMul:Math.pow(EXPEDITION.legHp,X.leg) });
   S.startLives=20;
-  for(const t of carry.towers){ t.cd=0; t.shot=0; t.surgeT=0; [t.x,t.y]=freeSpot(t.x,t.y); S.towers.push(t); }
+  for(const t of carry.towers){ readyHero(t); [t.x,t.y]=freeSpot(t.x,t.y); S.towers.push(t); }
   msg(`{compass} Leg ${X.leg+1}/${X.order.length}: ${S.region.name} vs. ${faction().name}.${S.region.hazard?'{warn} '+S.region.hazard:''}`);
 }
 function expeditionWaveClear(n){ const X=G.side; X.waves+=n; X.picks+=n;
@@ -2098,7 +2100,7 @@ function drawBrazierFlames(){
 // o.bare: no post, class bands or level stars (tavern patrons); o.weapon overrides the held item; o.kick sets the attack pose
 function drawHero(t, sel, o={}){
   const L=t.look, k=t.cls[0], CF=CLASS_FIG[k]||{}, SF=SPECIES_FIG[t.sp]||SPECIES_FIG.human, multi=t.cls.length>1;
-  const x=t.x, y=t.y, f=t.face||1, kick=o.kick??Math.max(0,1-(S.time-(t.fireAt??-9))/0.2);
+  const x=t.x, y=t.y, f=t.face||1, kick=o.kick??Math.max(0,Math.min(1,1-(S.time-(t.fireAt??-9))/0.2));   // 0..1: 1 as the attack lands
   ctx.save(); ctx.translate(x,y); ctx.scale(1.3,1.3); ctx.translate(-x,-y);   // map figures are drawn 1.3x for readability
   if(o.bare){ ctx.fillStyle='rgba(0,0,0,0.3)'; ell(x+1,y+3,12,4); ctx.fill(); }
   else {

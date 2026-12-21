@@ -112,6 +112,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - The **Retry region** snapshot (heroes and gold on entering the region) is saved too, so a retry after a reload still brings your heroes back.
 
 ### Fixed
+- **Flat purple map after marching to a new region.** Heroes kept the time of their last attack from the old region, whose clock restarts at 0, so their attack pose blew up: a sorcerer's orb grew until it covered the map, and other heroes were drawn far off screen until the new clock caught up. Heroes now start each region, retry and Expedition leg with their combat state cleared (including any leftover stun), and the attack pose is capped.
 - **New game is easy to find**: a **New game** button sits in the tavern dock during a run. It opens a confirm card that lists what the run loses (region, gold, party) and what stays (stars, laurels, research, codex, Hall of Legends). It moved out of Settings, where it was hard to find.
 - **Hero buttons no longer cut off their text**: Train and Dismiss put the cost on a small second line (`setRich2()`), so labels fit at 360 px wide even with large text.
 - **Warden power timers pause between waves**: Entangle and Flame Strike recharge only while a wave is on the field, so the cooldown doesn't tick away while you plan. Calling a wave early still cuts each timer.
