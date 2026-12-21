@@ -35,7 +35,8 @@
 - [ ] More abilities per class; Lv-gated subclass picks
 - [x] Enemy traits: shields, splitters, flyers that ignore the road, healers, invisible
 - [ ] Necromancers raising the dead
-- [ ] More factions (Gnolls, Fiends, Giants) and a dragon boss with phases
+- [x] Boss phases (each faction's boss changes tactics at 66% and 33% HP)
+- [ ] More factions (Gnolls, Fiends, Giants)
 - [ ] Region hazards: fog, rockslides, terrain that blocks placement
 - [ ] Dice feedback: visible d20 rolls on crits/procs
 
