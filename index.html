@@ -115,6 +115,17 @@
   .pips .pip{width:18px;height:18px;border-radius:50%;border:2px solid #5c4a2e;font-size:10px;line-height:15px;text-align:center;color:#8a7a62;box-sizing:border-box}
   .pips .pip.on{background:#ffd27a;border-color:#ffd27a;color:#2a1608}
   .pips .lv{font-size:11px;color:#c9b48a;margin-left:6px}
+  .rankChip{display:inline-flex;align-items:center;gap:3px;font-size:11px;border:1.5px solid;border-radius:999px;padding:1px 8px 1px 4px;margin:3px 0 0;background:#2a2014}
+  .asc{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .asc .li{flex:1;min-width:160px}
+  .pot{display:grid;gap:4px}
+  .pot .route{display:grid;grid-template-columns:86px repeat(5,1fr);gap:4px;align-items:center}
+  .pot .route>b{font-size:11px;color:#f1e6cf;white-space:nowrap;overflow:hidden}
+  .pot .node{min-height:30px;padding:2px;font-size:10px;border-radius:8px;border:2px solid #5c4a2e;background:#241b10;color:#c9b48a;line-height:1.1}
+  .pot .node.on{background:var(--rc);border-color:var(--rc);color:#2a1608;font-weight:bold}
+  .pot .node.open{border-color:var(--rc);color:#f1e6cf}
+  .pot .node.lock{opacity:.45}
+  .pot .node .ic{width:1.3em;height:1.3em}
   .tabs{display:flex;gap:6px;margin:10px 0 8px}
   .tabs button{padding:6px}
   .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -296,6 +307,8 @@ const ICONS = {
   drum:    '<path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8" fill="#c0392b"/><path d="M6.5 12l3 6M12 12v7M17.5 12l-3 6" stroke="#e7c25a" stroke-width="1.3"/><ellipse cx="12" cy="8" rx="8" ry="3" fill="#f3dfae"/>',
   spyglass:'<path d="M3 15.5l11.5-7.5 3 4.5L6 20z" fill="#c98b4a"/><path d="M14.5 8l3.5-2.3 3 4.5-3.5 2.3z" fill="#e7c25a"/><path d="M6 20l-1.5 2.5" stroke-width="1.6"/>',
   clover:  '<path d="M12 13v8" stroke-width="2.2"/><circle cx="8.6" cy="8.6" r="3.5" fill="#5fbf4a"/><circle cx="15.4" cy="8.6" r="3.5" fill="#5fbf4a"/><circle cx="8.6" cy="14.4" r="3.5" fill="#5fbf4a"/><circle cx="15.4" cy="14.4" r="3.5" fill="#5fbf4a"/>',
+  sigil:   '<path d="M12 2.5l8 4.6v9.8l-8 4.6-8-4.6V7.1z" fill="#5a3a8a"/><path d="M12 6.5l4.6 2.7v5.6L12 17.5l-4.6-2.7V9.2z" fill="#ffd84a" stroke-width="1.3"/><path d="M12 9.3v5.4M9.6 12h4.8" stroke-width="1.3"/>',
+  orb:     '<circle cx="12" cy="12" r="8.5" fill="#6fb3e0"/><circle cx="9.4" cy="9.2" r="2.6" fill="#e8f6ff" stroke="none"/><path d="M6.5 15.5c2.6 2.4 7.6 2.6 10.6-.6" stroke="#2e5a7a" stroke-width="1.3"/>',
   crystal: '<path d="M12 2.5l6 5-2 11-4 3-4-3-2-11z" fill="#bfe8ff"/><path d="M12 2.5v19M6 7.5l6 3 6-3" stroke-width="1.2"/>',
   storm:   '<path d="M6.5 13a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.5 1.5A3.3 3.3 0 0 1 17 13z" fill="#9aa6b3"/><path d="M12.5 10.5l-3.2 5.3h3l-1.4 5.2 4.6-6.6h-3l1.6-3.9z" fill="#ffd23a" stroke-width="1.3"/>',
   notes:   '<path d="M9 17.5V5.5l10-2.2v12" stroke-width="2"/><path d="M9 9l10-2.2" stroke-width="2"/><circle cx="6.5" cy="17.5" r="2.8" fill="#3f6fa8"/><circle cx="16.5" cy="15.3" r="2.8" fill="#3f6fa8"/>',
@@ -336,7 +349,7 @@ function fillRich(t, x, y, fill, stroke=0, strokeStyle=MAP_INK){
   ctx.textAlign=align;
 }
 const W = 480, H = 720;
-const FUSE_COST = 60, FUSE_RANGE = 90, MAX_LEVEL = 6, WAVES_PER_REGION = 8;
+const FUSE_COST = 60, FUSE_RANGE = 90, WAVES_PER_REGION = 8;   // MAX_LEVEL comes from ASCENSION
 // Heroes and gold carry over between regions and phases, so difficulty runs on one continuous curve:
 // global wave = (phase-1)*regions*waves + region*waves + wave. Enemy HP = 1 + HP_PER_WAVE*(global wave-1).
 const HP_PER_WAVE = 0.2;
@@ -447,7 +460,7 @@ const TARGETING = {
   strong: { name:'Strong', blurb:'most HP left',        score:(e)=>(e.hp+(e.shield||0))*1e4+e.d/e.len },
   close:  { name:'Close',  blurb:'nearest to the hero',     score:(e,t)=>-dist(e.x,e.y,t.x,t.y) },
 };
-const UNLOCKS = { 3:'class', 5:'ability', 6:'ability' };   // level reached -> what the player picks
+const UNLOCKS = { 3:'class', 5:'ability', 6:'ability', 12:'ability' };   // level reached -> what the player picks
 
 // Towers are species. Base stats + one passive trait.
 const SPECIES = {
@@ -633,6 +646,39 @@ const RENOWN = {
   ],
   hallMax:40,   // the Hall keeps this many legends (highest renown first)
 };
+// Ascension: the long road after Lv6. A hero's rank sets its level cap. At the cap, Ascend spends sigils plus gold
+// to raise it. Sigils come only from play (clearing regions, laurels, finishing a phase): never bought, never timed.
+// Each rank adds a damage multiplier (`mul`), opens one more node on every Potential route, and changes the hero's
+// look; the last rank is a transformation (`form`). Dismissing a hero refunds the sigils spent on it.
+const ASCENSION = [
+  { name:'Novice',    cap:6,  color:'#b9ad98' },
+  { name:'Adept',     cap:10, sigils:1, gold:150, mul:1.05, color:'#6fb3e0' },
+  { name:'Exalted',   cap:14, sigils:2, gold:300, mul:1.10, color:'#6fcf7a' },
+  { name:'Mythic',    cap:18, sigils:3, gold:500, mul:1.15, color:'#b98ae8' },
+  { name:'Ascendant', cap:22, sigils:4, gold:800, mul:1.25, color:'#ffd84a', form:'Transformed: a golden aura and a crown of light.' },
+];
+const MAX_LEVEL = ASCENSION[ASCENSION.length-1].cap;
+const SIGIL_GAIN = { region:2, laurel:2, phase:3 };   // per region cleared, per Heroic laurel, extra for the last region of a phase
+const TRAIN_LATE = 0.1;   // training past Lv6 costs +10% more per level above 6 (Lv10 -> 11 costs x1.4)
+// Potential board (hidden potential): four routes of five nodes, bought with the hero's own Insight, which it earns by
+// fighting. Node i of a route needs rank >= i (a Novice opens node 1 of each route; an Ascendant opens all five).
+// Nodes use the ability vocabulary (mul / add on towerStats fields); `sees` grants true sight; `bounty` = gold per kill.
+const POTENTIAL = {
+  might:   { name:'Might',     icon:'swords',   color:'#d9583b', nodes:[
+    {mul:{dmg:1.05}, blurb:'+5% damage'},{mul:{dmg:1.05}, blurb:'+5% damage'},{mul:{dmg:1.06}, blurb:'+6% damage'},{mul:{dmg:1.06}, blurb:'+6% damage'},
+    {mul:{dmg:1.12}, add:{pierce:2}, blurb:'Capstone: +12% damage, ignores 2 more armor'}] },
+  swift:   { name:'Swiftness', icon:'wing',     color:'#5fb3d9', nodes:[
+    {mul:{rate:0.97}, blurb:'Attacks 3% faster'},{mul:{rate:0.97}, blurb:'Attacks 3% faster'},{mul:{rate:0.96}, blurb:'Attacks 4% faster'},{mul:{rate:0.96}, blurb:'Attacks 4% faster'},
+    {mul:{rate:0.9, slow:0.9}, blurb:'Capstone: attacks 10% faster, slows 10% harder'}] },
+  reach:   { name:'Reach',     icon:'spyglass', color:'#6fcf7a', nodes:[
+    {mul:{range:1.03}, blurb:'+3% range'},{mul:{range:1.03}, blurb:'+3% range'},{mul:{range:1.04, splash:1.1}, blurb:'+4% range, +10% splash'},{mul:{range:1.04, splash:1.1}, blurb:'+4% range, +10% splash'},
+    {mul:{range:1.06}, add:{chain:1}, sees:true, blurb:'Capstone: +6% range, chains +1, sees invisible'}] },
+  fortune: { name:'Fortune',   icon:'clover',   color:'#e7c25a', nodes:[
+    {add:{crit:0.02}, blurb:'+2% crit'},{add:{crit:0.02}, blurb:'+2% crit'},{add:{crit:0.03}, blurb:'+3% crit'},{add:{crit:0.03}, blurb:'+3% crit'},
+    {add:{crit:0.05, bounty:1}, blurb:'Capstone: +5% crit, +1 gold per kill'}] },
+};
+const POTENTIAL_COST = [20, 40, 70, 110, 160];   // Insight per node, by depth (a full board is 4 x 400 = 1600)
+const INSIGHT = { kill:1, boss:20, wave:3, region:10 };   // earned by the hero that lands the blow / every hero on the field
 const NAMES = ['Aria','Bram','Corin','Dara','Eryn','Finn','Galen','Hilde','Ivo','Jora','Kael','Lira','Milo','Nessa',
   'Orin','Pip','Quill','Rowan','Sable','Tamsin','Ulric','Vex','Wren','Yara','Zane','Brenna','Tobin','Ysolde'];
 
@@ -709,6 +755,9 @@ function towerStats(t, noAura){
     if(c.aura){  st.auraR=c.aura.r; st.auraDmg=c.aura.dmg; }
   }
   for(const k of t.abil) applyMods(st,ABILITIES[k]);
+  let potSees=false;
+  for(const nd of potNodes(t)){ applyMods(st,nd); if(nd.sees) potSees=true; }
+  const asc=ASCENSION[t.rank|0]; if(asc?.mul) st.dmg*=asc.mul;
   for(const [k,n] of Object.entries(G.side?.boons||{})){ const b=BOONS[k];   // expedition boons
     if((b.cls && !t.cls.includes(b.cls)) || (b.sp && b.sp!==t.sp)) continue;
     for(let i=0;i<n;i++) applyMods(st,b); }
@@ -720,10 +769,38 @@ function towerStats(t, noAura){
     if(best){ st.dmg*=1+best; st.blessed=best; }
   }
   st.traitMul=sp.traitMul||{};
-  st.sees=!!(sp.sees || st.blessed || t.cls.includes('cleric') || t.abil.some(k=>ABILITIES[k].sees));
+  st.sees=!!(sp.sees || potSees || st.blessed || t.cls.includes('cleric') || t.abil.some(k=>ABILITIES[k].sees));
   return st;
 }
-const upCost  = t => Math.round(t.baseCost*0.5*t.level*(1-(SPECIES[t.sp].upDiscount||0))*(1-R('trainCost')));
+const upCost  = t => Math.round(t.baseCost*0.5*t.level*(1+TRAIN_LATE*Math.max(0,t.level-6))*(1-(SPECIES[t.sp].upDiscount||0))*(1-R('trainCost')));
+// Ascension and Potential helpers. t.rank = index into ASCENSION, t.pot = {route: nodes bought}, t.ins = unspent Insight.
+const rankOf = t => ASCENSION[Math.min(ASCENSION.length-1, t.rank|0)];
+const levelCap = t => rankOf(t).cap;
+const nextRank = t => ASCENSION[(t.rank|0)+1]||null;
+const canAscend = t => t.level>=levelCap(t) && !!nextRank(t);
+const sigilsSpent = t => ASCENSION.slice(1,(t.rank|0)+1).reduce((a,r)=>a+r.sigils,0);
+const potNodes = t => Object.entries(t.pot||{}).flatMap(([r,n])=>POTENTIAL[r]?POTENTIAL[r].nodes.slice(0,n):[]);
+const potOpen = t => (t.rank|0)+1;   // nodes per route the hero's rank allows
+function gainInsight(t,n){ if(t && n) t.ins=(t.ins||0)+n; }
+function buyNode(t,r){   // true, or the reason it can't (also shown in the message bar)
+  const n=t.pot?.[r]||0, route=POTENTIAL[r], no=w=>(msg(w),w); if(!route || n>=route.nodes.length) return no('That route is complete');
+  if(n>=potOpen(t)) return no(`${t.look.name} must ascend to ${ASCENSION[n].name} to open this node`);
+  const c=POTENTIAL_COST[n]; if((t.ins||0)<c) return no(`Needs ${c}{orb} Insight (has ${t.ins|0}). Heroes earn Insight by fighting.`);
+  t.ins-=c; t.pot={...(t.pot||{}), [r]:n+1}; emit('potential',{t, r, n:n+1});
+  msg(`${t.look.name}: ${route.name} ${n+1} unlocked (${route.nodes[n].blurb}).`); saveGame(); return true;
+}
+function ascend(t){
+  const nx=nextRank(t); if(!nx) return false;
+  if(G.side){ msg('Ascension is for campaign heroes'); return false; }
+  if(t.level<levelCap(t)){ msg(`Train ${t.look.name} to Lv${levelCap(t)} first`); return false; }
+  if((G.sigils|0)<nx.sigils){ msg(`Needs ${nx.sigils}{sigil} (you have ${G.sigils|0}). Clear regions to earn sigils.`); return false; }
+  if(S.gold<nx.gold){ msg(`Needs ${nx.gold}{coin}`); return false; }
+  G.sigils-=nx.sigils; S.gold-=nx.gold; t.spent+=nx.gold; t.rank=(t.rank|0)+1;
+  burst(t.x,t.y,nx.color,22); S.fx.push({k:'ring',x:t.x,y:t.y,r:56,c:nx.color,t:0.6,m:0.6});
+  emit('ascend',{t, rank:nx});
+  msg(`${t.look.name} ascends to ${nx.name}! Level cap ${nx.cap}, +${Math.round((nx.mul-1)*100)}% damage, new Potential nodes open.${nx.form?' '+nx.form:''}`);
+  saveGame(); return true;
+}
 const placeCost = sp => Math.round(SPECIES[sp].cost*(1-R('placeCost')));
 const fuseCost  = () => Math.round(FUSE_COST*(1-R('fuseCost')));
 const fuseRange = () => FUSE_RANGE*(1+R('fuseRange'));
@@ -780,7 +857,7 @@ function tryPlace(x,y){
   if(S.gold<cost) return msg(`Need ${cost}{coin} for a ${sp.name}`);
   S.gold-=cost;
   const t={x,y,sp:G.build,target:'first',cls:[],abil:[],level:1,baseCost:cost,spent:cost,cd:0,shot:0,look:newLook(G.build),
-    uid:newUid(), renown:0};
+    uid:newUid(), renown:0, rank:0, pot:{}, ins:0};
   S.towers.push(t);
   burst(x,y,sp.color,8); emit('place',{t});
   msg(`${t.look.name} the ${sp.name} joins. ${sp.trait}`);
@@ -788,7 +865,7 @@ function tryPlace(x,y){
 }
 
 function train(t){
-  if(t.level>=MAX_LEVEL) return;
+  if(t.level>=levelCap(t)) return canAscend(t) ? (sheetTab='stats', openSheet(t)) : undefined;   // at the cap the sheet holds Ascend
   const c=upCost(t); if(S.gold<c) return msg(`Need ${c}{coin}`);
   S.gold-=c; t.spent+=c; t.level++; burst(t.x,t.y,'#ffd27a',10); emit('level',{t});
   const u=UNLOCKS[t.level];
@@ -801,7 +878,14 @@ function train(t){
 const fusedCls = (a,b) => [...new Set([...a.cls,...b.cls])].sort();
 const canFuse  = (a,b) => a!==b && a.cls.length>0 && b.cls.length>0 && dist(a.x,a.y,b.x,b.y)<=fuseRange()
                           && fusedCls(a,b).length>Math.max(a.cls.length,b.cls.length);
-const fusedHero = (a,b) => ({...a, skip:[a,b], cls:fusedCls(a,b), abil:[...new Set([...a.abil,...b.abil])], level:Math.max(a.level,b.level)});
+// The merged hero keeps the higher rank and the better of each Potential route; Insight spent on the nodes that
+// don't carry over comes back, on top of both heroes' unspent Insight.
+const potSpent = pot => Object.values(pot||{}).reduce((a,n)=>a+POTENTIAL_COST.slice(0,n).reduce((x,y)=>x+y,0),0);
+function fusedHero(a,b){
+  const pot=Object.fromEntries(Object.keys(POTENTIAL).map(r=>[r,Math.max(a.pot?.[r]|0,b.pot?.[r]|0)]).filter(([,n])=>n));
+  return {...a, skip:[a,b], cls:fusedCls(a,b), abil:[...new Set([...a.abil,...b.abil])], level:Math.max(a.level,b.level),
+    rank:Math.max(a.rank|0,b.rank|0), pot, ins:(a.ins|0)+(b.ins|0)+potSpent(a.pot)+potSpent(b.pot)-potSpent(pot)};
+}
 
 function previewFuse(a,b){
   if(!a.cls.length||!b.cls.length) return msg('Both heroes need a class (Lv3) to multiclass');
@@ -820,7 +904,8 @@ function tryFuse(a,b){
   if(S.gold<fc) return msg(`Multiclassing costs ${fc}{coin}`);
   S.gold-=fc;
   const h=fusedHero(a,b);
-  a.cls=h.cls; a.abil=h.abil; a.level=h.level; a.spent+=b.spent+fc; a.baseCost+=b.baseCost;
+  if(!G.side) G.sigils=(G.sigils|0)+Math.min(sigilsSpent(a),sigilsSpent(b));   // the lower rank's sigils come back
+  a.cls=h.cls; a.abil=h.abil; a.level=h.level; a.rank=h.rank; a.pot=h.pot; a.ins=h.ins; a.spent+=b.spent+fc; a.baseCost+=b.baseCost;
   a.charge={...(b.charge||{}), ...(a.charge||{})};   // the new class keeps the charge it brought
   addRenown(a, b.renown||0); if(b.uid) delete P.roster[b.uid];   // b's deeds join a's legend
   S.towers=S.towers.filter(t=>t!==b);
@@ -1035,7 +1120,7 @@ function renderNext(){
 }
 
 // ===================== STATE =====================
-const G = { phase:1, faction:'goblins', speed:1, build:'human', started:false, home:false, needFaction:false, saveNote:'' };   // persists across regions
+const G = { sigils:0, phase:1, faction:'goblins', speed:1, build:'human', started:false, home:false, needFaction:false, saveNote:'' };   // persists across regions
 let S = {};
 // carry = {gold, towers} from the previous region (or the retry snapshot). Heroes keep their spot
 // if it's legal on the new map, otherwise they're nudged to the nearest legal spot; Move repositions them.
@@ -1046,12 +1131,13 @@ function loadRegion(i, carry){
       selected:null, fuseMode:false, fuseTarget:null, moveMode:false, placing:false, hover:null, state:'play', banner:3, time:0, paused:false,
       cd:Object.fromEntries(Object.keys(POWERS).map(k=>[k,0])), aim:null, aimAt:null, zones:[], rand:Math.random };
   S.props=makeProps(i);
+  if(Number.isFinite(carry?.sigils)) G.sigils=carry.sigils;   // Retry and Heroic restore the sigils of their snapshot
   for(const t of carry?carry.towers:[]){
     t.cd=0; t.shot=0; t.surgeT=0; delete t.skip;
     t.uid||=newUid(); t.renown=Math.max(t.renown||0, P.roster[t.uid]?.renown||0);   // a retry keeps renown from the lost attempt
     [t.x,t.y]=freeSpot(t.x,t.y); S.towers.push(t);
   }
-  S.start={ gold:S.gold, towers:structuredClone(S.towers) };   // what Retry restores
+  S.start={ gold:S.gold, sigils:G.sigils|0, towers:structuredClone(S.towers) };   // what Retry restores
   S.nextQueue=rollNext();
   msg(`${r.name}: ${r.desc}${r.hazard?'{warn} '+r.hazard:''}${S.towers.length?` Your ${S.towers.length} hero${S.towers.length>1?"es march":" marches"} with you.`:''}`);
   saveGame();
@@ -1082,19 +1168,26 @@ function msg(t){ setRich($('msg'),t); }   // t may carry {icon} tokens
 // One run is kept in localStorage. Between waves the live state is saved; during a wave the snapshot taken
 // when it started is saved instead, so resuming restarts that wave. Enemies and effects are never saved.
 // To change the format: bump SAVE_VERSION and add MIGRATIONS[old] = data => data in the new shape.
-const SAVE_KEY = 'wardens-watch:save:v1', SAVE_VERSION = 1;
-const MIGRATIONS = {};
+const SAVE_KEY = 'wardens-watch:save:v1', SAVE_VERSION = 2;
+const MIGRATIONS = {
+  // v2 adds Ascension: G.sigils, plus per-hero rank / pot / ins (hydrate defaults those). Runs already under way get
+  // the sigils they would have earned for the regions and phases they have finished, so maxed heroes can ascend at once.
+  1: d => { const g=d.G||{}, s=d.S||{}, phase=Math.max(1,g.phase|0);
+    const done=(phase-1)*REGIONS.length + (s.regionIdx|0) + (s.state==='cleared'||s.state==='world'?1:0);
+    return {...d, v:2, G:{...g, sigils:done*SIGIL_GAIN.region + (phase-1+(s.state==='world'?1:0))*SIGIL_GAIN.phase}}; },
+};
 const STATES = ['play','lost','cleared','world'];
 function serialize(){
   return { v:SAVE_VERSION, savedAt:Date.now(),
-    G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction },
+    G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction, sigils:G.sigils|0 },
     S:{ regionIdx:S.regionIdx, wave:S.wave, lives:S.lives, gold:Math.floor(S.gold), state:S.state,
         towers:S.towers.map(saveTower),
-        start:{ gold:Math.floor(S.start.gold), towers:S.start.towers.map(saveTower) },   // what Retry restores
-        heroic:!!S.heroic, afterClear:S.afterClear?{ gold:Math.floor(S.afterClear.gold), towers:S.afterClear.towers.map(saveTower) }:null } };
+        start:{ gold:Math.floor(S.start.gold), sigils:S.start.sigils|0, towers:S.start.towers.map(saveTower) },   // what Retry restores
+        heroic:!!S.heroic, afterClear:S.afterClear?{ gold:Math.floor(S.afterClear.gold), sigils:S.afterClear.sigils|0, towers:S.afterClear.towers.map(saveTower) }:null } };
 }
 const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, target:t.target, cls:[...t.cls], abil:[...t.abil], level:t.level,
-  baseCost:t.baseCost, spent:t.spent, look:{...t.look}, uid:t.uid, renown:t.renown||0, charge:{...(t.charge||{})} });
+  baseCost:t.baseCost, spent:t.spent, look:{...t.look}, uid:t.uid, renown:t.renown||0, charge:{...(t.charge||{})},
+  rank:t.rank|0, pot:{...(t.pot||{})}, ins:t.ins|0 });
 function saveGame(){
   if(!G.started || G.side) return;   // side modes (daily quest, expedition) are never saved over the campaign
   try{ localStorage.setItem(SAVE_KEY, S.waveActive && S.checkpoint ? S.checkpoint : JSON.stringify(serialize())); }
@@ -1112,6 +1205,7 @@ function hydrate(d){
   G.speed=[1,2,3].includes(g.speed)?g.speed:1;
   G.build=SPECIES[g.build]?g.build:'human';
   G.needFaction=!!g.needFaction;
+  G.sigils=num(g.sigils,0,1e6,0)|0;
   loadRegion(num(s.regionIdx,0,REGIONS.length-1,0)|0);   // G.started is still false here, so this doesn't save
   S.wave=num(s.wave,0,WAVES_PER_REGION,0)|0;
   S.lives=num(s.lives,0,999,20);
@@ -1121,19 +1215,22 @@ function hydrate(d){
     x:num(t.x,16,W-16,W/2), y:num(t.y,16,H-16,H/2), sp:t.sp, target:TARGETING[t.target]?t.target:'first',
     cls:(Array.isArray(t.cls)?t.cls:[]).filter(k=>CLASSES[k]),
     abil:(Array.isArray(t.abil)?t.abil:[]).filter(k=>ABILITIES[k]),
-    level:num(t.level,1,MAX_LEVEL,1)|0, baseCost:num(t.baseCost,1,1e6,SPECIES[t.sp].cost),
+    rank:num(t.rank,0,ASCENSION.length-1,0)|0,
+    level:num(t.level,1,ASCENSION[num(t.rank,0,ASCENSION.length-1,0)|0].cap,1)|0, baseCost:num(t.baseCost,1,1e6,SPECIES[t.sp].cost),
     spent:num(t.spent,0,1e9,SPECIES[t.sp].cost), cd:0, shot:0,
     charge:Object.fromEntries(Object.entries(t.charge&&typeof t.charge==='object'?t.charge:{}).filter(([k])=>SKILLS[k])
       .map(([k,v])=>[k,num(v,0,SKILLS[k].need,0)|0])),
-    uid:typeof t.uid==='string'&&t.uid?t.uid.slice(0,24):newUid(), renown:num(t.renown,0,1e9,0)|0,
+    uid:typeof t.uid==='string'&&t.uid?t.uid.slice(0,24):newUid(), renown:num(t.renown,0,1e9,0)|0, ins:num(t.ins,0,1e9,0)|0,
+    pot:Object.fromEntries(Object.entries(t.pot&&typeof t.pot==='object'?t.pot:{}).filter(([r])=>POTENTIAL[r])
+      .map(([r,n])=>[r,num(n,0,POTENTIAL[r].nodes.length,0)|0]).filter(([,n])=>n)),
     look:{...newLook(t.sp), ...(t.look&&typeof t.look==='object'?t.look:{})} }));
   S.towers=heroes(s.towers);
   for(const t of S.towers) if(blockAt(t.x,t.y,10)) [t.x,t.y]=freeSpot(t.x,t.y,t);   // saves from before hazards
   const st=s.start&&typeof s.start==='object'?s.start:null;   // older saves have no retry snapshot: use the current heroes
-  S.start={ gold:num(st?st.gold:S.gold,0,1e9,S.gold), towers:st?heroes(st.towers):structuredClone(S.towers) };
+  S.start={ gold:num(st?st.gold:S.gold,0,1e9,S.gold), sigils:num(st?.sigils,0,1e6,G.sigils)|0, towers:st?heroes(st.towers):structuredClone(S.towers) };
   S.heroic=!!s.heroic;
   const ac=s.afterClear&&typeof s.afterClear==='object'?s.afterClear:null;
-  S.afterClear=ac?{ gold:num(ac.gold,0,1e9,0), towers:heroes(ac.towers) }:null;
+  S.afterClear=ac?{ gold:num(ac.gold,0,1e9,0), sigils:num(ac.sigils,0,1e6,G.sigils)|0, towers:heroes(ac.towers) }:null;
   if(S.heroic && S.state==='play') S.lives=Math.min(S.lives,HEROIC.lives);
   S.nextQueue=rollNext();
   msg(`Welcome back. ${S.region.name}, wave ${S.wave}/${WAVES_PER_REGION}.`);
@@ -1177,12 +1274,14 @@ const starText = n => `${n}/3{star}`;   // a rich string: render with rich() / s
 function regionCleared(){   // called once when the last wave of a region is beaten
   if(G.side) return SIDE[G.side.mode].clear();
   const k=regionKey();
-  for(const t of S.towers) addRenown(t, S.heroic?RENOWN.gain.laurel:RENOWN.gain.region);
+  for(const t of S.towers){ addRenown(t, S.heroic?RENOWN.gain.laurel:RENOWN.gain.region); gainInsight(t, INSIGHT.region); }
+  const sig=S.heroic?SIGIL_GAIN.laurel:SIGIL_GAIN.region+(S.regionIdx===REGIONS.length-1?SIGIL_GAIN.phase:0);
+  G.sigils=(G.sigils|0)+sig; emit('sigils',{n:sig});
   if(S.heroic){ P.laurels[k]=true; S.result={heroic:true, t:0, shown:0, stars:0}; emit('laurel'); }
   else {
     const n=starsFor(S.lives); P.stars[k]=Math.max(P.stars[k]||0,n);
     S.result={stars:n, t:0, shown:0, best:P.stars[k]};
-    S.afterClear={ gold:S.gold, towers:structuredClone(S.towers.map(saveTower)) };
+    S.afterClear={ gold:S.gold, sigils:G.sigils|0, towers:structuredClone(S.towers.map(saveTower)) };
     if(S.regionIdx===REGIONS.length-1 && !P.seals[G.phase]){ P.seals[G.phase]=true; S.result.seal=true; }   // phase complete
   }
   syncRoster();
@@ -1190,13 +1289,13 @@ function regionCleared(){   // called once when the last wave of a region is bea
 const canHeroic = () => (S.state==='cleared'||S.state==='world') && !S.heroic && S.afterClear && !P.laurels[regionKey()];
 const heroesFrom = list => list.map(t=>({...structuredClone(t), cd:0, shot:0}));
 function startHeroic(){
-  const ac=S.afterClear; loadRegion(S.regionIdx,{gold:ac.gold, towers:heroesFrom(ac.towers)});
+  const ac=S.afterClear; loadRegion(S.regionIdx,{gold:ac.gold, sigils:ac.sigils, towers:heroesFrom(ac.towers)});
   S.heroic=true; S.lives=HEROIC.lives; S.afterClear=ac;
   msg(`Heroic challenge: ${HEROIC.lives} lives, enemies +${Math.round((HEROIC.hpMult-1)*100)}% HP. Win for a laurel.`);
   saveGame();
 }
 function endHeroic(){   // lost the challenge: back to the cleared region, nothing lost
-  const ac=S.afterClear; loadRegion(S.regionIdx,{gold:ac.gold, towers:heroesFrom(ac.towers)});
+  const ac=S.afterClear; loadRegion(S.regionIdx,{gold:ac.gold, sigils:ac.sigils, towers:heroesFrom(ac.towers)});
   S.afterClear=ac; S.wave=S.clearedThrough=WAVES_PER_REGION; S.nextQueue=null; S.banner=0;
   S.state=S.regionIdx<REGIONS.length-1?'cleared':'world';
   msg('You fall back to camp. The region stays cleared.');
@@ -1440,6 +1539,13 @@ on('newTrait', d=>{ const tr=TRAITS[d.k]; msg(`New foe: {${tr.icon}} ${tr.name}.
   const stack=S.fx.filter(f=>f.newTrait).length;
   S.fx.push({k:'txt',newTrait:true,x:W/2,y:H*0.2+stack*20,s:`{${tr.icon}} New: ${tr.name}!`,c:'#ffd27a',t:2.5,m:2.5}); });
 on('kill', d=>addRenown(d.t, d.e.role==='boss'?RENOWN.gain.boss:RENOWN.gain.kill));
+// Ascension feedback: Insight per kill and per wave, the Fortune capstone's bounty, sounds.
+on('kill', d=>{ if(!d.t) return; gainInsight(d.t, d.e.role==='boss'?INSIGHT.boss:INSIGHT.kill);
+  const b=towerStats(d.t,true).bounty; if(b) S.gold+=b; });
+for(const k of ['clear','regionClear']) on(k, ()=>{ for(const t of S.towers) gainInsight(t, INSIGHT.wave); });
+on('ascend', ()=>{ sfx('laurel'); shake('power'); });
+on('potential', ()=>sfx('level'));
+on('sigils', d=>msg(`+${d.n}{sigil} sigils (${G.sigils} in hand). Spend them in a hero's sheet to Ascend past its level cap.`));
 on('lost', ()=>syncRoster());
 on('skillReady', d=>{ sfx('star'); S.fx.push({k:'txt',x:d.t.x,y:d.t.y-74,s:`${SKILLS[d.k].name} ready!`,c:CLASSES[d.k].color,t:1.2,m:1.2}); });
 on('skill', d=>{ sfx(d.k==='wizard'?'fire':d.k==='sorcerer'?'lightning':d.k==='cleric'?'laurel':'level'); if(d.k==='wizard') shake('power'); });
@@ -1748,6 +1854,9 @@ function drawHero(t, sel, o={}){
   if(o.bare){ ctx.fillStyle='rgba(0,0,0,0.3)'; ell(x+1,y+3,12,4); ctx.fill(); }
   else {
   ctx.fillStyle='rgba(0,0,0,0.3)'; ell(x+2,y+12,19,6.5); ctx.fill();
+  if(t.rank|0){   // ascension aura: wider and brighter with each rank
+    const rk=t.rank|0, pulse=reducedMotion()?0:Math.sin(S.time*3+x)*0.06;
+    ctx.save(); ctx.globalAlpha=0.16+rk*0.07+pulse; ctx.fillStyle=ASCENSION[rk].color; ell(x,y+6,19+rk*2.5,7.5+rk); ctx.fill(); ctx.restore(); }
   if(sel){ ctx.strokeStyle='#ffd27a'; ctx.lineWidth=2.5; ell(x,y+6,22+Math.sin(S.time*6),10); ctx.stroke(); }
   ctx.beginPath(); ctx.moveTo(x-16,y+3); ctx.lineTo(x-16,y+8); ctx.ellipse(x,y+8,16,6.5,0,Math.PI,0,true); ctx.lineTo(x+16,y+3); ctx.closePath(); inked('#857a6a',2);
   ell(x,y+3,16,6.5); inked(multi?'#e7c25a':'#b9ad98',2);
@@ -1778,7 +1887,18 @@ function drawHero(t, sel, o={}){
   else { ctx.strokeStyle=MAP_INK; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(3,-16.5,1.8,0.3,Math.PI-0.3); ctx.stroke(); }
   drawHat(CF.hat);
   ctx.restore();
-  if(!o.bare) for(let i=0;i<t.level;i++) star5(x-(t.level-1)*4+i*8,y+17,3.4,'#ffd84a');
+  const rk=t.rank|0, RC=rankOf(t).color;
+  if(!o.bare && rk===ASCENSION.length-1){   // the transformation: a crown of light above the head
+    const hy=y+3-(SPECIES_FIG[t.sp]?.scale||1)*31, gl=reducedMotion()?0.5:0.4+Math.sin(S.time*4)*0.15;
+    ctx.save(); ctx.globalAlpha=gl; ctx.fillStyle='#fff3b0'; ell(x,hy,11,4.2); ctx.fill(); ctx.restore();
+    ctx.strokeStyle=RC; ctx.lineWidth=2; ell(x,hy,8,2.6); ctx.stroke();
+    for(const dx of [-5,0,5]){ ctx.beginPath(); ctx.moveTo(x+dx-1.6,hy-1); ctx.lineTo(x+dx,hy-(dx?4.5:6)); ctx.lineTo(x+dx+1.6,hy-1); ctx.closePath(); inked(RC,1); } }
+  if(!o.bare && !rk) for(let i=0;i<t.level;i++) star5(x-(t.level-1)*4+i*8,y+17,3.4,'#ffd84a');
+  else if(!o.bare){   // ascended: one star per rank in the rank colour, then the level
+    const w=rk*7+13, x0=x-w/2;
+    for(let i=0;i<rk;i++) star5(x0+3.5+i*7,y+17,3.4,RC);
+    ctx.font='bold 9px sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.lineWidth=2.5; ctx.strokeStyle=MAP_INK;
+    ctx.strokeText(t.level,x0+rk*7+1,y+17.5); ctx.fillStyle=RC; ctx.fillText(t.level,x0+rk*7+1,y+17.5); }
   if(!o.bare && settings.icons && t.cls.length){   // damage-type badges, so damage type never depends on colour alone
     const ds=[...new Set(t.cls.map(c=>CLASSES[c].dtype))]; ctx.font='8px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     ds.forEach((d,i)=>{ const bx=x+17, by=y-2-i*11; circle(bx,by,5.6); inked('#f0dcae',1.1); drawIc(DTYPES[d].icon,bx,by,8.5); });
@@ -2360,7 +2480,7 @@ function leaveHome(){ G.home=false; $('home').classList.add('hidden'); }
 function newCampaign(){
   if(G.started) syncRoster();   // the heroes of an abandoned run go to the Hall
   clearSave(); G.saveNote='';
-  G.phase=1; G.started=false; G.needFaction=false; loadRegion(0); leaveHome();
+  G.phase=1; G.sigils=0; G.started=false; G.needFaction=false; loadRegion(0); leaveHome();
   chooseFaction(()=>{ G.started=true; S.banner=3; msg(`${S.region.name}: ${S.region.desc}`); saveGame(); });
 }
 $('hPlay').onclick=()=>{ if(G.started){ leaveHome(); resumePending(); } else newCampaign(); };
@@ -2620,6 +2740,10 @@ function portraitSVG(t){
   for(let i=0;i<12;i++) s+=`<path transform="rotate(${i*30} 60 52)" d="M60,52 L52,-40 L68,-40Z"/>`;
   s+='</g>';
   for(const k of cls) s+=CLASS_ART[k]?.back(p)||'';
+  const rk=Math.min(ASCENSION.length-1, t.rank|0);   // ascension: a glow behind the head that grows with rank; rays when transformed
+  if(rk){ const c=ASCENSION[rk].color;
+    if(rk===ASCENSION.length-1){ s+=`<g fill="${c}" opacity=".35">`; for(let i=0;i<16;i++) s+=`<path transform="rotate(${i*22.5} 60 ${cy})" d="M60,${cy} L56,${cy-70} L64,${cy-70}Z"/>`; s+='</g>'; }
+    s+=`<circle cx="60" cy="${cy}" r="${rx+10+rk*4}" fill="${c}" opacity="${0.12+rk*0.06}"/><circle cx="60" cy="${cy}" r="${rx+8+rk*4}" fill="none" stroke="${c}" stroke-width="${1+rk*0.5}" opacity=".7"/>`; }
 
   // hair, back layer
   if(style==='long') s+=svgP(`M${cx-rx-2},${cy-ry*.3} C${cx-rx-10},${cy+ry*.5} ${cx-rx-5},${chin+8} ${cx-rx-12},${chin+22} Q${cx},${chin+28} ${cx+rx+12},${chin+22} C${cx+rx+5},${chin+8} ${cx+rx+10},${cy+ry*.5} ${cx+rx+2},${cy-ry*.3} C${cx+rx+2},${top-8} ${cx-rx-2},${top-8} ${cx-rx-2},${cy-ry*.3}Z`,hair)
@@ -2761,16 +2885,17 @@ function chooseAbility(t){
 }
 // Character sheet: a Stats tab (numbers first, as tiles and chips) and a Look tab (cosmetics). sheetTab remembers the last one.
 let sheetTab='stats';
-function openSheet(t){
+function openSheet(t, focus){
   const st=towerStats(t), sp=SPECIES[t.sp];
   const nextTier=RENOWN.tiers[tierIdx(t)+1];
   const legends=Object.entries(P.roster).filter(([u,L])=>L.sp===t.sp && u!==t.uid && !S.towers.some(o=>o.uid===u))
     .sort((a,b)=>b[1].renown-a[1].renown).slice(0,6);
   const sw=(key,cols)=>`<div class="sw" data-key="${key}">${cols.map(c=>`<span style="background:${c}" data-v="${c}" class="${t.look[key]===c?'on':''}"></span>`).join('')}</div>`;
   const dts=t.cls.length?[...new Set(t.cls.map(k=>CLASSES[k].dtype))]:['physical'];
-  const up=t.level<MAX_LEVEL?towerStats({...t, level:t.level+1}):null;
+  const cap=levelCap(t), rk=rankOf(t), nx=nextRank(t), lo=(t.rank|0)?ASCENSION[(t.rank|0)-1].cap+1:1;
+  const up=t.level<cap?towerStats({...t, level:t.level+1}):null;
   const tile=(label,val,sub='')=>`<div class="tile"><small>${label}</small><b>${val}</b>${sub?`<i>${sub}</i>`:''}</div>`;
-  const pips=Array.from({length:MAX_LEVEL},(_,i)=>{ const l=i+1, u=UNLOCKS[l];
+  const pips=Array.from({length:cap-lo+1},(_,i)=>{ const l=lo+i, u=UNLOCKS[l];
     return `<span class="pip${l<=t.level?' on':''}" title="Lv${l}${u?': '+u+' pick':''}">${u==='class'?ic('fleur'):u==='ability'?ic('star'):l}</span>`; }).join('');
   const chips=[];
   if(st.slow) chips.push(['snow',`Slows ${Math.round((1-st.slow)*100)}%`]);
@@ -2788,7 +2913,7 @@ function openSheet(t){
   const tgt=TARGETING[t.target]||TARGETING.first;
   const statsPane=`
     <div class="tiles">
-      ${tile('DPS',dps(st).toFixed(0),up?`Lv${t.level+1}: ${dps(up).toFixed(0)}`:'max level')}
+      ${tile('DPS',dps(st).toFixed(0),up?`Lv${t.level+1}: ${dps(up).toFixed(0)}`:nx?'at level cap':'max level')}
       ${tile('Per hit',st.dmg.toFixed(0),`${(1/st.rate).toFixed(1)} hits/s`)}
       ${tile('Range',st.range|0,up?`Lv${t.level+1}: ${up.range|0}`:'')}
       ${tile('Crit',`${Math.round((st.crit||0)*100)}%`,'double damage')}
@@ -2800,7 +2925,18 @@ function openSheet(t){
     <div class="chips">${t.cls.length?t.cls.map(k=>`<span style="border-color:${CLASSES[k].color}"><i class="dot" style="background:${CLASSES[k].color}"></i>${CLASSES[k].name} ${ic(DTYPES[CLASSES[k].dtype].icon)}</span>`).join(''):'<span class="dim">Picks a class at Lv3</span>'}</div>
     <div class="sec">Abilities</div>${abilRows.join('')||'<div class="li dim"><span>None</span></div>'}
     ${skillRows.length?`<div class="sec">Skills</div>${skillRows.join('')}`:''}
-    <div class="sec">Trait</div><div class="li"><span>${sp.trait}</span></div>`;
+    <div class="sec">Trait</div><div class="li"><span>${sp.trait}</span></div>
+    <div class="sec">Ascension</div>
+    <div class="asc"><div class="li"><b style="color:${rk.color}">${rk.name}</b><span>Level cap ${cap}${rk.mul?` · +${Math.round((rk.mul-1)*100)}% damage`:''}${rk.form?' · '+rk.form:''}</span>
+      ${nx?`<br><span>Next: <b style="color:${nx.color}">${nx.name}</b> at Lv${cap}: cap ${nx.cap}, +${Math.round((nx.mul-1)*100)}% damage, opens Potential tier ${(t.rank|0)+2}. Costs ${nx.sigils}${ic('sigil')} ${nx.gold}${ic('coin')}.</span>`:'<br><span>The road is walked to its end.</span>'}
+      <br><span>${ic('sigil')} ${G.sigils|0} sigils in hand. Earned by clearing regions (+${SIGIL_GAIN.region}), Heroic laurels (+${SIGIL_GAIN.laurel}) and finishing a phase (+${SIGIL_GAIN.phase}).</span></div>
+      ${nx?`<button id="shAscend"${canAscend(t)&&!G.side&&(G.sigils|0)>=nx.sigils&&S.gold>=nx.gold?' class="pri"':' disabled'}>${ic('sigil')}Ascend</button>`:''}</div>
+    <div class="sec">Potential · ${ic('orb')} ${t.ins|0} Insight</div>
+    <div class="pot">${Object.entries(POTENTIAL).map(([r,R])=>{ const n=t.pot?.[r]||0;
+      return `<div class="route" style="--rc:${R.color}"><b>${ic(R.icon)} ${R.name}</b>${R.nodes.map((nd,i)=>{
+        const st2=i<n?'on':i===n&&i<potOpen(t)?'open':i>=potOpen(t)?'lock':'';
+        return `<button class="node ${st2}" data-r="${r}" data-i="${i}" title="${esc(nd.blurb)}${i>=potOpen(t)?` (needs ${ASCENSION[i].name})`:''}">${i<n?ic('star'):i>=potOpen(t)?ic('lock'):`${POTENTIAL_COST[i]}`}</button>`; }).join('')}</div>`; }).join('')}</div>
+    <div class="sub" id="potTip" style="margin:4px 0 0">Tap a node to see it; tap an open node again to unlock it. Insight comes from kills (+${INSIGHT.kill}), bosses (+${INSIGHT.boss}), waves (+${INSIGHT.wave}) and regions (+${INSIGHT.region}).</div>`;
   const lookPane=`
     <div class="lbl">Skin</div>${sw('skin',LOOKS.skin)}
     <div class="lbl">Hair</div>${sw('hair',LOOKS.hair)}
@@ -2816,12 +2952,13 @@ function openSheet(t){
     <div class="sheetTop"><div id="portrait"></div>
       <div style="flex:1;min-width:0"><input id="nm" maxlength="16" value="${t.look.name}">
       <div class="shName">${towerName(t)}</div>
-      <div class="pips">${pips}<span class="lv">Lv${t.level}/${MAX_LEVEL}</span></div>
+      <div class="pips">${pips}<span class="lv">Lv${t.level}/${cap}</span></div>
+      <span class="rankChip" style="border-color:${rk.color};color:${rk.color}">${ic('sigil')}${rk.name}</span>
       <div class="sub" style="margin:4px 0 0">${ic('medal')} <b>${renownTier(t).title}</b> · ${t.renown||0} renown${nextTier?` · ${nextTier.title} at ${nextTier.at}`:''}</div></div></div>
     <div class="tabs"><button data-tab="stats">${ic('chart')}Stats</button><button data-tab="look">${ic('palette')}Look</button></div>
     <div id="paneStats">${statsPane}</div><div id="paneLook">${lookPane}</div>
     <div class="row" style="margin-top:12px">
-      <button id="shTrain"${t.level>=MAX_LEVEL||S.state!=='play'&&S.state!=='cleared'&&S.state!=='world'?' disabled':''}>${t.level>=MAX_LEVEL?'Max level':`Train ${upCost(t)}${ic('coin')}${UNLOCKS[t.level+1]?ic('star'):''}`}</button>
+      <button id="shTrain"${t.level>=cap||S.state!=='play'&&S.state!=='cleared'&&S.state!=='world'?' disabled':''}>${t.level>=cap?(nx?'Level cap':'Max level'):`Train ${upCost(t)}${ic('coin')}${UNLOCKS[t.level+1]?ic('star'):''}`}</button>
       <button id="shAim">${ic('target')}${tgt.name}</button><button id="shClose" class="pri">Done</button></div>`, 'sheet', {close:()=>{ closeModal(); describe(t); }});
   const tabs=()=>{ $('card').querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('sel',b.dataset.tab===sheetTab));
     $('paneStats').classList.toggle('hidden',sheetTab!=='stats'); $('paneLook').classList.toggle('hidden',sheetTab!=='look'); };
@@ -2839,6 +2976,14 @@ function openSheet(t){
     $('styles').querySelectorAll('button').forEach(o=>o.classList.toggle('sel',o===b)); redraw(); });
   $('shTrain').onclick=()=>{ const lv=t.level; train(t); if(t.level>lv && $('shClose')) openSheet(t); };   // a class or ability pick replaces the sheet
   $('shAim').onclick=()=>{ $('bAim').onclick(); openSheet(t); };
+  if($('shAscend')) $('shAscend').onclick=()=>{ if(ascend(t)) openSheet(t,'asc'); };
+  if(focus) $('card').querySelector(focus==='pot'?'.pot':'.asc')?.scrollIntoView({block:'center'});
+  $('card').querySelectorAll('.pot .node').forEach(b=>b.onclick=()=>{   // first tap explains, second tap on an open node buys
+    const r=b.dataset.r, i=+b.dataset.i, nd=POTENTIAL[r].nodes[i], n=t.pot?.[r]||0;
+    if(i===n && b.dataset.armed){ const ok=buyNode(t,r); if(ok===true) openSheet(t,'pot'); else setRich($('potTip'),ok); return; }
+    $('card').querySelectorAll('.pot .node').forEach(o=>delete o.dataset.armed); b.dataset.armed='1';
+    setRich($('potTip'),`${POTENTIAL[r].name} ${i+1}: ${nd.blurb}. `+(i<n?'Unlocked.':i>=potOpen(t)?`Opens at ${ASCENSION[i].name}.`
+      :i>n?'Unlock the nodes before it first.':`Costs ${POTENTIAL_COST[i]}{orb}; tap again to unlock.`)); });
   $('shClose').onclick=()=>{ closeModal(); describe(t); };
 }
 
@@ -2903,8 +3048,8 @@ $('bFuse').onclick=()=>{ if(!S.selected) return;
   msg(S.fuseMode?'Tap a highlighted hero to preview the multiclass':'Multiclass cancelled'); };
 $('bSheet').onclick=()=>{ if(S.selected) openSheet(S.selected); };
 $('bSell').onclick=()=>{ const t=S.selected; if(!t) return;
-  if(S.sellArm!==t){ S.sellArm=t; return msg(`Dismiss ${t.look.name} for ${sellVal(t)}{coin}? Tap Dismiss again.`); }   // two taps: a hero is never lost to a stray tap
-  S.sellArm=null; S.gold+=sellVal(t);
+  if(S.sellArm!==t){ S.sellArm=t; return msg(`Dismiss ${t.look.name} for ${sellVal(t)}{coin}${sigilsSpent(t)&&!G.side?` and ${sigilsSpent(t)}{sigil} back`:''}? Tap Dismiss again.`); }   // two taps: a hero is never lost to a stray tap
+  S.sellArm=null; S.gold+=sellVal(t); if(!G.side) G.sigils=(G.sigils|0)+sigilsSpent(t);   // sigils are never lost
   S.towers=S.towers.filter(x=>x!==t); S.selected=null; S.fuseMode=false; S.fuseTarget=null; };
 $('bHeroic').onclick=()=>{ if(canHeroic()) startHeroic(); };
 $('bWave').onclick=()=>{
@@ -2990,9 +3135,10 @@ function updateUI(){
     if(pc._rich!==lbl){ setRich(pc,lbl); b.querySelector('.coin').classList.toggle('hidden',on); }
   }
   const t=S.selected, bu=$('bUp'), bf=$('bFuse'), bs=$('bSell'), bw=$('bWave');
-  bu.disabled=!t||t.level>=MAX_LEVEL;
+  const atCap=t&&t.level>=levelCap(t);
+  bu.disabled=!t||(atCap&&!canAscend(t));
   const un=t&&UNLOCKS[t.level+1];
-  setRich(bu,!t?'Train':t.level>=MAX_LEVEL?'Max level':`Train ${upCost(t)}{coin}${un?'{star}':''}`);
+  setRich(bu,!t?'Train':atCap?(canAscend(t)?'{sigil}Ascend':'Max level'):`Train ${upCost(t)}{coin}${un?'{star}':''}`);
   bf.disabled=!t||(!S.fuseMode&&t.cls.length>=Object.keys(CLASSES).length);
   setRich(bf,S.fuseMode?(S.fuseTarget?`Confirm ${fuseCost()}{coin}`:'Cancel'):`Multiclass`);
   $('bSheet').disabled=!t;
