@@ -26,6 +26,7 @@
   html,body{margin:0;height:100%;background:#1a1009;color:#f1e6cf;font-family:Georgia,'Times New Roman',serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
   body{background:radial-gradient(ellipse 70% 55% at 50% 35%,rgba(255,150,60,.16),transparent 70%),repeating-linear-gradient(90deg,#3b2414 0 44px,#24150b 44px 47px,#432a16 47px 92px,#24150b 92px 95px)}
   #wrap{position:relative;box-shadow:0 0 40px #000;display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto}
+  #partyW.full b{color:#ffb03a}
   #hud{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 6px;font-size:13px;font-weight:bold;white-space:nowrap;background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 2px,transparent 2px 13px),linear-gradient(#6b4423,#3a2414);border-bottom:3px solid #1a0f07;box-shadow:inset 0 -2px 0 #b8925a;text-shadow:0 1px 0 #000}
   #hud #bHome,#hud #bMute{flex:none;padding:2px 7px;font-size:14px;border-radius:9px}
   #hud #region{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -233,7 +234,7 @@
 <div id="wrap">
   <div id="hud">
     <button id="bHome" title="Back to the tavern" data-ic="mug"></button><button id="bMute" title="Settings" data-ic="gear"></button><span id="region" title="World map"></span><span id="wave"></span>
-    <span data-ic="heart"> <b id="lives"></b></span><span data-ic="coin"> <b id="gold"></b></span>
+    <span id="partyW" data-ic="flag" title="Heroes in your party / party size"> <b id="party"></b></span><span data-ic="heart"> <b id="lives"></b></span><span data-ic="coin"> <b id="gold"></b></span>
   </div>
   <div id="next"></div>
   <canvas id="cv"></canvas>
@@ -463,6 +464,10 @@ const TARGETING = {
   strong: { name:'Strong', blurb:'most HP left',        score:(e)=>(e.hp+(e.shield||0))*1e4+e.d/e.len },
   close:  { name:'Close',  blurb:'nearest to the hero',     score:(e,t)=>-dist(e.x,e.y,t.x,t.y) },
 };
+// Party size (F23): heroes on the field at once. The campaign starts at `base` and adds 1 every `every` regions cleared
+// (counting every phase), up to `max`; side modes allow `side`. Multiclassing frees a slot, so a full party grows by
+// merging. Heroes carried over above the cap stay; you just can't post more until the party is under it.
+const PARTY = { base:4, every:2, max:8, side:6 };
 const UNLOCKS = { 3:'class', 5:'ability', 6:'ability', 12:'ability' };   // level reached -> what the player picks
 
 // Towers are species. Base stats + one passive trait.
@@ -804,6 +809,8 @@ function ascend(t){
   msg(`${t.look.name} ascends to ${nx.name}! Level cap ${nx.cap}, +${Math.round((nx.mul-1)*100)}% damage, new Potential nodes open.${nx.form?' '+nx.form:''}`);
   saveGame(); return true;
 }
+const partyCap = () => G.side ? PARTY.side : Math.min(PARTY.max, PARTY.base + Math.floor(((G.phase-1)*REGIONS.length + S.regionIdx)/PARTY.every));
+const partyFull = () => S.towers.length >= partyCap();
 const placeCost = sp => Math.round(SPECIES[sp].cost*(1-R('placeCost')));
 const fuseCost  = () => Math.round(FUSE_COST*(1-R('fuseCost')));
 const fuseRange = () => FUSE_RANGE*(1+R('fuseRange'));
@@ -856,6 +863,7 @@ function tryPlace(x,y){
   if(onPath(x,y,30)) return msg('Can\'t build on the road');
   const blk=blockAt(x,y,10); if(blk) return msg(`Can't build in ${HAZARD_KINDS[blk.kind].name}`);
   if(S.towers.some(t=>dist(x,y,t.x,t.y)<32)) return msg('Too close to another hero');
+  if(partyFull()) return msg(`Your party is full (${S.towers.length}/${partyCap()}). Multiclass two heroes to make room, or Dismiss one.`);
   const cost=placeCost(G.build);
   if(S.gold<cost) return msg(`Need ${cost}{coin} for a ${sp.name}`);
   S.gold-=cost;
@@ -3028,6 +3036,7 @@ for(const [k,s] of Object.entries(SPECIES)){
   b.onclick=()=>{
     if(S.placing && G.build===k) return cancelMode();   // tap the lit card again to put it down
     if(S.onlySp && k!==S.onlySp) return msg(`Only ${SPECIES[S.onlySp].name}s answer the call today`);
+    if(partyFull()) return msg(`Your party is full (${S.towers.length}/${partyCap()}). Multiclass two heroes to make room, or Dismiss one.`);
     cancelMode(true); S.selected=null; G.build=k; S.placing=true;
     msg(`Tap the map to post ${/^[AEIOU]/.test(s.name)?'an':'a'} ${s.name} ({close} or Esc cancels). ${s.trait}`); };
   $('build').appendChild(b); buildBtns[k]=b;
@@ -3129,10 +3138,11 @@ function updateUI(){
   setRich($('wave'),`{wave} ${S.wave}/${WAVES_PER_REGION}`);
   $('lives').textContent=Math.max(0,S.lives);
   $('gold').textContent=Math.floor(S.gold);
+  const full=partyFull(); $('party').textContent=`${S.towers.length}/${partyCap()}`; $('partyW').classList.toggle('full',full);
   for(const [k,b] of Object.entries(buildBtns)){
     const on=S.placing && G.build===k;
     b.classList.toggle('sel',on);
-    b.classList.toggle('poor',!on && S.gold<placeCost(k));
+    b.classList.toggle('poor',!on && (S.gold<placeCost(k) || full));
     b.disabled=!!S.onlySp && k!==S.onlySp;
     const pc=b.querySelector('.pc'), lbl=on?'{close}Cancel':String(placeCost(k));
     if(pc._rich!==lbl){ setRich(pc,lbl); b.querySelector('.coin').classList.toggle('hidden',on); }
