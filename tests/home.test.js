@@ -60,6 +60,16 @@ const { open, newRun, check } = require('./lib');
     check(await page.evaluate(() => { closeModal(); leaveHome(); S.selected = null; S.waveActive = false; S.state = 'play'; S.paused = false; updateUI(); const r = $('bWave').getBoundingClientRect();
       return $('bWave').classList.contains('go') && [...$('bWave').parentElement.children].every(b => b === $('bWave') || b.offsetParent === null || b.getBoundingClientRect().width < r.width); }),
       'Start wave is the widest button in its row and glows while waiting');
+    // tavern table: DPS decides who sits, where and how big, whatever the species or level
+    const table = await page.evaluate(() => {
+      const base = S.towers[0], mk = (sp, cls, level) => ({ ...base, uid: sp + level, sp, cls, level, abil: [], look: { ...base.look, name: sp } }), keep = S.towers;
+      S.towers = [mk('elf', ['wizard'], 6), mk('halfling', ['druid', 'fighter', 'sorcerer'], 5), mk('human', ['cleric'], 2)];
+      const same = dps(towerStats(S.towers[1])), party = tavernParty(); S.towers = keep;
+      return { same, party: party.map(h => ({ sp: h.sp, mine: !!h.mine, best: !!h.best, power: h.power, size: h.size, seat: h.seat })) }; });
+    const best = table.party.find(h => h.best), rest = table.party.filter(h => h.mine && !h.best);
+    check(best.sp === 'halfling' && best.seat === 2 && best.power === table.same, 'the strongest hero sits in front at the tavern, with the sheet\'s DPS');
+    check(rest.length === 2 && rest.every(h => h.size < best.size && h.size >= 1), 'and is the biggest at the table');
+    check(table.party.filter(h => !h.mine).length === 1, 'a default patron fills the empty seat');
     // playtest fixes: power timers wait for a wave, the message line keeps icons inline, hero buttons don't truncate
     check(await page.evaluate(() => { S.waveActive = false; S.cd.flameStrike = 10; for (let i = 0; i < 120; i++) update(1 / 60); return S.cd.flameStrike === 10; }), 'power cooldowns pause between waves');
     check(await page.evaluate(() => { msg('Tap the map to post an Elf ({close} or Esc cancels). Keen sight.'); return $('msg').children.length === 1; }), 'an icon in the message line stays inline');
