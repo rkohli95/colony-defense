@@ -6,6 +6,9 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Star ratings.** Clearing a region shows a card where up to 3 stars land one by one with a chime: 3 stars at 18+ lives left, 2 at 10+, 1 otherwise (`STAR_RULES`). Your best per region per phase is kept and shown on the region banner and as a total in the tavern.
+- **Heroic challenge.** After clearing a region, **⚔ Heroic** replays it with your current party, 5 lives and enemy HP x1.3 (`HEROIC`). Win for a laurel 🏅 (counts as a star in the total); lose and **Back to camp** returns you to the cleared region with nothing lost. Each region's laurel can be earned once per phase.
+- **Profile** (`wardens-watch:profile`): stars and laurels are stored separately from the run and survive **New campaign**. This is where Camp research will spend them later.
 - **Warden powers.** Two spells sit in the bottom-left corner of the map. Tap one, then tap the map to cast; tap the button again to cancel. A range circle follows your finger while aiming, and a cooldown sweep shows the seconds left.
   - 🌿 **Entangle:** roots every enemy within 60 for 2.5 s (bosses 1.25 s). Cooldown 20 s.
   - 🔥 **Flame Strike:** 120 fire damage x the current wave's HP scale to everything within 50, ignoring armor (so it one-shots grunts at any wave; Dragon Cult resists it). Cooldown 60 s.
