@@ -2096,16 +2096,19 @@ function drawBrazierFlames(){
 
 // ---- heroes: a stone post with the hero standing on it, facing the last target ----
 // o.bare: no post, class bands or level stars (tavern patrons); o.weapon overrides the held item; o.kick sets the attack pose
+// o.size replaces the species scale; o.marks keeps the rank aura, crown and renown badge on a bare figure (the player's heroes in the tavern)
 function drawHero(t, sel, o={}){
   const L=t.look, k=t.cls[0], CF=CLASS_FIG[k]||{}, SF=SPECIES_FIG[t.sp]||SPECIES_FIG.human, multi=t.cls.length>1;
+  const size=o.size||SF.scale, marks=!o.bare||o.marks;
   const x=t.x, y=t.y, f=t.face||1, kick=o.kick??Math.max(0,1-(S.time-(t.fireAt??-9))/0.2);
   ctx.save(); ctx.translate(x,y); ctx.scale(1.3,1.3); ctx.translate(-x,-y);   // map figures are drawn 1.3x for readability
-  if(o.bare){ ctx.fillStyle='rgba(0,0,0,0.3)'; ell(x+1,y+3,12,4); ctx.fill(); }
+  const aura=(ay,rx,ry)=>{ const rk=t.rank|0; if(!rk) return;   // ascension aura: wider and brighter with each rank
+    const pulse=reducedMotion()?0:Math.sin(S.time*3+x)*0.06;
+    ctx.save(); ctx.globalAlpha=0.16+rk*0.07+pulse; ctx.fillStyle=ASCENSION[rk].color; ell(x,ay,rx+rk*2.5,ry+rk); ctx.fill(); ctx.restore(); };
+  if(o.bare){ ctx.fillStyle='rgba(0,0,0,0.3)'; ell(x+1,y+3,12*size,4*size); ctx.fill(); if(marks) aura(y+3,13,4.5); }
   else {
   ctx.fillStyle='rgba(0,0,0,0.3)'; ell(x+2,y+12,19,6.5); ctx.fill();
-  if(t.rank|0){   // ascension aura: wider and brighter with each rank
-    const rk=t.rank|0, pulse=reducedMotion()?0:Math.sin(S.time*3+x)*0.06;
-    ctx.save(); ctx.globalAlpha=0.16+rk*0.07+pulse; ctx.fillStyle=ASCENSION[rk].color; ell(x,y+6,19+rk*2.5,7.5+rk); ctx.fill(); ctx.restore(); }
+  aura(y+6,19,7.5);
   if(sel){ ctx.strokeStyle='#ffd27a'; ctx.lineWidth=2.5; ell(x,y+6,22+Math.sin(S.time*6),10); ctx.stroke(); }
   ctx.beginPath(); ctx.moveTo(x-16,y+3); ctx.lineTo(x-16,y+8); ctx.ellipse(x,y+8,16,6.5,0,Math.PI,0,true); ctx.lineTo(x+16,y+3); ctx.closePath(); inked('#857a6a',2);
   ell(x,y+3,16,6.5); inked(multi?'#e7c25a':'#b9ad98',2);
@@ -2114,7 +2117,7 @@ function drawHero(t, sel, o={}){
     ctx.strokeStyle=CLASSES[c].color; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(x,y+8.5,15,5.8,0,a0,a1); ctx.stroke(); });
   }
 
-  ctx.save(); ctx.translate(x,y+3); ctx.scale(SF.scale*f,SF.scale); ctx.translate(0,-kick*1.6);
+  ctx.save(); ctx.translate(x,y+3); ctx.scale(size*f,size); ctx.translate(0,-kick*1.6);
   const skin=L.skin, hair=L.hair, tunic=CF.tunic||'#8a6a46';
   if(L.style==='long'){ ctx.beginPath(); ctx.ellipse(0,-20,8.5,10,0,0,Math.PI*2); inked(hair,1.8); }
   // legs, cloak body, tunic front, belt
@@ -2137,8 +2140,8 @@ function drawHero(t, sel, o={}){
   drawHat(CF.hat);
   ctx.restore();
   const rk=t.rank|0, RC=rankOf(t).color;
-  if(!o.bare && rk===ASCENSION.length-1){   // the transformation: a crown of light above the head
-    const hy=y+3-(SPECIES_FIG[t.sp]?.scale||1)*31, gl=reducedMotion()?0.5:0.4+Math.sin(S.time*4)*0.15;
+  if(marks && rk===ASCENSION.length-1){   // the transformation: a crown of light above the head
+    const hy=y+3-size*31, gl=reducedMotion()?0.5:0.4+Math.sin(S.time*4)*0.15;
     ctx.save(); ctx.globalAlpha=gl; ctx.fillStyle='#fff3b0'; ell(x,hy,11,4.2); ctx.fill(); ctx.restore();
     ctx.strokeStyle=RC; ctx.lineWidth=2; ell(x,hy,8,2.6); ctx.stroke();
     for(const dx of [-5,0,5]){ ctx.beginPath(); ctx.moveTo(x+dx-1.6,hy-1); ctx.lineTo(x+dx,hy-(dx?4.5:6)); ctx.lineTo(x+dx+1.6,hy-1); ctx.closePath(); inked(RC,1); } }
@@ -2152,11 +2155,11 @@ function drawHero(t, sel, o={}){
     const ds=[...new Set(t.cls.map(c=>CLASSES[c].dtype))]; ctx.font='8px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     ds.forEach((d,i)=>{ const bx=x+17, by=y-2-i*11; circle(bx,by,5.6); inked('#f0dcae',1.1); drawIc(DTYPES[d].icon,bx,by,8.5); });
     ctx.textBaseline='alphabetic'; }
-  if(!o.bare && hasBadge(t,'pennant')){   // renown badge: a pennant on a pole behind the shoulder
+  if(marks && hasBadge(t,'pennant')){   // renown badge: a pennant on a pole behind the shoulder
     const px=x-13*f; ctx.strokeStyle=MAP_INK; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(px,y+4); ctx.lineTo(px,y-30); ctx.stroke();
     const wv=Math.sin(S.time*5)*1.5; ctx.beginPath(); ctx.moveTo(px,y-30); ctx.lineTo(px-11*f,y-26+wv); ctx.lineTo(px,y-22); ctx.closePath();
     inked(hasBadge(t,'crown')?'#ffd84a':(t.cls[0]?CLASSES[t.cls[0]].color:'#c0392b'),1.4); }
-  if(!o.bare && hasBadge(t,'crown')){ const cy=y-34*(SPECIES_FIG[t.sp]?.scale||1)-4;   // Legend: a small gold crown above the head
+  if(marks && hasBadge(t,'crown')){ const cy=y-34*size-4;   // Legend: a small gold crown above the head
     ctx.beginPath(); ctx.moveTo(x-6,cy+4); ctx.lineTo(x-6,cy-2); ctx.lineTo(x-3,cy+1); ctx.lineTo(x,cy-4); ctx.lineTo(x+3,cy+1); ctx.lineTo(x+6,cy-2); ctx.lineTo(x+6,cy+4); ctx.closePath(); inked('#ffd84a',1.4); }
   ctx.restore();
 }
@@ -2458,6 +2461,14 @@ const TAVERN_ART = {
 // Who sits at the table when the player has fewer than 4 heroes (seat order: back left, back right, front left, front right).
 const TAVERN_PATRONS = [ {sp:'elf',cls:['wizard']}, {sp:'dwarf',cls:['cleric']}, {sp:'human',cls:['fighter']}, {sp:'halfling',cls:['druid']} ];
 const TAVERN_SEATS = [ {x:202,y:490,face:1}, {x:282,y:492,face:-1}, {x:136,y:552,face:1}, {x:348,y:552,face:-1} ];
+// The player's heroes at the table: the strongest (by DPS) take the front seats, power sets their size (species doesn't),
+// and a nameplate gives name, level and DPS with one gem per class. The strongest hero's plate is gold.
+const TAVERN_POWER = {
+  seats:[2,3,0,1],          // TAVERN_SEATS index per power rank, strongest first
+  size:[1,1.24],            // figure scale at 0 DPS and at the strongest hero's DPS
+  plate:{ w:96, h:33, below:4, above:46 },   // below the feet (front seats); above the feet x figure size (back seats)
+  wood:'#3a2415', text:'#f4e2b8', trim:'#8a6a3c', gold:'#f0c552', goldText:'#2a180a', goldTrim:'#fff0b0',
+};
 // Ravi's pets, lying down in the tavern: one row per pet, in PET_SPOTS order.
 //   kind 'cat' | 'dog', pose 'curl' (tucked up) | 'sprawl' (head on paws), coat, belly (chest and paws), mark (stripes or sheen),
 //   stripes, curly (wool coat, floppy ears, topknot), tailTip, chin, bridge (nose bridge), nose, earNotch (a clip out of the outer edge of the ear on the right), tongue,
@@ -2481,14 +2492,14 @@ const TAVERN_RUMORS = [
   '"Some foes walk unseen. Elves spot them, and so does anyone near a cleric."',
 ];
 
-const TAVERN_FOLD = 610;   // world y of the lowest art that must stay above the home menu (the party's feet)
+const TAVERN_FOLD = 610;   // world y of the lowest art that must stay above the home menu (the front nameplates)
 const hcv=$('hcv'); let hctx=hcv.getContext('2d');
 const home={ view:{s:1,ox:0,oy:0,dpr:1}, layer:null, key:'', motes:[], embers:[], party:[], t:0, last:0 };
 function resizeHome(){
   const r=hcv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
   hcv.width=Math.round(r.width*dpr); hcv.height=Math.round(r.height*dpr);
   // fit the scene to the space above the menu (its fade may overlap the floor), so the party at the table stays in view
-  const menu=$('homeUi').getBoundingClientRect().height-40, s=Math.min(r.height/H, Math.max(r.height*0.6,r.height-menu)/TAVERN_FOLD);
+  const menu=$('homeUi').getBoundingClientRect().height-22, s=Math.min(r.height/H, Math.max(r.height*0.6,r.height-menu)/TAVERN_FOLD);
   home.view={s, ox:(r.width-W*s)/2, oy:0, dpr, w:r.width};
 }
 function withCtx(c, fn){ const main=ctx; ctx=c; try{ fn(); } finally{ ctx=main; } }   // reuse the map helpers on another canvas
@@ -2696,10 +2707,23 @@ function flame(x,y,w,h,t,seed){ const sway=Math.sin(t*6+seed)*w*0.25;
   tongue(1,TAVERN_ART.fire[0],true); tongue(0.65,TAVERN_ART.fire[1]); tongue(0.32,TAVERN_ART.fire[2]); }
 function glow(x,y,r,col,a){ const g=ctx.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,col.replace('A',a)); g.addColorStop(1,col.replace('A',0));
   ctx.fillStyle=g; ctx.fillRect(x-r,y-r,r*2,r*2); }
-function tavernParty(){   // the player's top heroes join the table; default patrons fill empty seats
-  const mine=G.started?[...S.towers].sort((a,b)=>b.level-a.level||b.cls.length-a.cls.length).slice(0,4):[];
-  return TAVERN_SEATS.map((seat,i)=>{ const h=mine[i]||{...TAVERN_PATRONS[i], look:home.party[i]?.look||newLook(TAVERN_PATRONS[i].sp)};
-    return {...h, x:seat.x, y:seat.y, face:seat.face, seat:i}; });
+function tavernParty(){   // the player's strongest heroes join the table (see TAVERN_POWER); default patrons fill empty seats
+  const TP=TAVERN_POWER, mine=G.started?S.towers.map(h=>({h, power:dps(towerStats(h))})).sort((a,b)=>b.power-a.power).slice(0,TAVERN_SEATS.length):[];
+  return TAVERN_SEATS.map((seat,i)=>{ const at={x:seat.x, y:seat.y, face:seat.face, seat:i}, n=TP.seats.indexOf(i), m=mine[n];
+    if(!m) return {...TAVERN_PATRONS[i], look:home.party[i]?.mine?newLook(TAVERN_PATRONS[i].sp):home.party[i]?.look||newLook(TAVERN_PATRONS[i].sp), ...at};
+    return {...m.h, ...at, mine:true, best:n===0, power:m.power, size:TP.size[0]+(TP.size[1]-TP.size[0])*m.power/mine[0].power}; });
+}
+function drawNameplate(h){
+  const TP=TAVERN_POWER, {w,h:ph,below,above}=TP.plate, back=h.seat<2, cy=back?h.y-above*1.75*h.size-ph/2:h.y+below+ph/2, cx=h.x+(back?-h.face*9:0);
+  ctx.save(); ctx.translate(cx,cy); ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.roundRect(-w/2+1,-ph/2+3,w,ph,6); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(-w/2,-ph/2,w,ph,6); inked(h.best?TP.gold:TP.wood,2);
+  ctx.strokeStyle=h.best?TP.goldTrim:TP.trim; ctx.lineWidth=1; ctx.beginPath(); ctx.roundRect(-w/2+2.5,-ph/2+2.5,w-5,ph-5,4); ctx.stroke();
+  ctx.fillStyle=h.best?TP.goldText:TP.text;
+  ctx.font='bold 13px Georgia'; ctx.fillText(h.look.name,0,-1.5,w-12);
+  ctx.font='bold 12px Georgia'; ctx.fillText(`Lv${h.level} · ${h.power.toFixed(0)} DPS`,0,11.5,w-10);
+  h.cls.forEach((c,i)=>{ circle((i-(h.cls.length-1)/2)*10,-ph/2-2,3.6); inked(CLASSES[c].color,1.5); });
+  ctx.restore();
 }
 function drawTavern(now){
   const dt=Math.min(0.05,(now-(home.last||now))/1000); home.last=now; home.t+=dt; const t=home.t, V=home.view;
@@ -2729,7 +2753,7 @@ function drawTavern(now){
   // the party: back seats, table, front seats; someone raises a mug every few seconds
   const party=home.party, pose=h=>{ const c=(t*0.45+h.seat*0.27)%1; return c<0.08?Math.sin(c/0.08*Math.PI):0; };
   const drawPatron=h=>{ ctx.save(); ctx.translate(h.x,h.y+Math.sin(t*2+h.seat)*0.6); ctx.scale(1.75,1.75); ctx.translate(-h.x,-h.y);
-    drawHero(h,false,{bare:true,weapon:'mug',kick:pose(h)}); ctx.restore(); };
+    drawHero(h,false,{bare:true,marks:h.mine,size:h.size,weapon:'mug',kick:pose(h)}); ctx.restore(); };
   drawPets(t,false);
   party.filter(h=>h.seat<2).forEach(drawPatron);
   ctx.fillStyle='rgba(0,0,0,0.3)'; ell(244,562,46,9); ctx.fill();
@@ -2766,6 +2790,7 @@ function drawTavern(now){
   // vignette
   const vg=ctx.createRadialGradient(W/2,400,180,W/2,400,520); vg.addColorStop(0,'rgba(12,6,2,0)'); vg.addColorStop(1,'rgba(12,6,2,0.65)');
   ctx.fillStyle=vg; ctx.fillRect(-W,0,W*3,H);
+  party.filter(h=>h.mine).forEach(drawNameplate);
   ctx=main;
 }
 function drawTavernSign(t){
