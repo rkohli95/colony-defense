@@ -6,6 +6,11 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Call the next wave early.** While a wave is on the field, the wave button becomes **Call wave N early +X🪙**. Calling pays 5 gold + 1 per enemy of the latest wave still queued or alive (`CALL_EARLY_BASE`, `CALL_EARLY_PER_ENEMY`), and the next wave joins the field right away. The wave preview moves on to the wave after.
+  - The boss wave (wave 8) can't be called early.
+  - Every wave still pays its own clear bonus (20 + 5 x wave) when the field clears, so calling early never costs the normal reward.
+  - Enemies keep their own wave's HP when waves overlap (before, HP was read from the current wave number at spawn time; no effect on normal play).
+  - Resuming a save made during overlapping waves restarts from the first wave of that run of calls.
 - **Save and resume.** Your run is saved in the browser (`localStorage`, key `wardens-watch:save:v1`) and survives a reload or closing the tab. Reopening the game lands in the tavern with **Return to the fight** and the region, wave, phase and faction shown underneath.
   - Saved: phase, faction, game speed, selected species, region, wave, lives, gold, region state, and every hero (species, classes, abilities, level, position, gold spent, name and look). Enemies and effects are not saved.
   - Between waves the live state is saved. If the game closes mid-wave, the snapshot from that wave's start is kept, so resuming restarts the wave.
