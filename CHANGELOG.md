@@ -6,6 +6,13 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **🗺 World map.** Tap the region name in the top bar, or **🗺 March on ▶** after a clear, to see the phase's four regions on a winding road with your stars and laurels, the region you're in and the next one unlocked. You now march to the next region (or the next phase) from the map.
+- **Phase seal.** Clearing the last region of a phase seals it for **+2 research points** (`PHASE_SEAL`), once per phase, announced on the result card.
+- **⛺ Camp research** (`RESEARCH`), opened from the world map. Spend research points (1 per star, 1 per laurel, 2 per phase seal) on 8 upgrades in 4 branches, 3 ranks each, costing 2/4/6 points per rank. Each rank is +8% except Barracks (5%), and no effect can pass **+25%** (`RESEARCH_CAP`). Research lives in the profile (`P.research`), so it survives New campaign, and refunds are free between waves.
+  - Training: Drill Yard (training cost -8%/rank), Barracks (hero cost -5%/rank).
+  - Fusion: Ritual Circle (multiclass cost -8%/rank), Shared Oaths (multiclass range +8%/rank).
+  - Powers: Meditation (power cooldowns -8%/rank), Wild Magic Study (Flame Strike damage and Entangle root time +8%/rank).
+  - Economy: War Chest (starting gold +8%/rank), Road Tolls (gold for marching to a new region +8%/rank).
 - **Hero renown and the 🏅 Hall of Legends.** Heroes earn renown: 1 per kill, 25 per boss kill, 15 per cleared region, 30 per Heroic laurel (`RENOWN.gain`). Renown is cosmetic only and never adds power. Tiers (`RENOWN.tiers`) give a title shown on the character sheet, with a fanfare when a hero reaches one:
   - Recruit 0, **Blooded 40** (crimson and teal cloaks), **Veteran 120** (a pennant behind them on the map), **Champion 300** (gold and silver cloaks), **Legend 700** (gold crown on the map, laurel wreath on the portrait).
   - Locked cloak colours show with a 🔒 and the tier that unlocks them.
@@ -55,6 +62,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - The **Retry region** snapshot (heroes and gold on entering the region) is saved too, so a retry after a reload still brings your heroes back.
 
 ### Changed
+- The wave button after a region clear reads **🗺 March on ▶** (was "March to next region ▶") and opens the world map. After a world clear it reads **🗺 Onward to Phase N ▶**. Losing a Heroic attempt now shows **Leave Heroic** (was "Back to camp") so it isn't confused with the Camp.
 - **First / Last targeting** now compares progress toward the exit (distance / route length) instead of distance walked, so flyers on their shorter route rank correctly. Identical for road walkers. **Strong** counts shield + HP.
 - **Crits roll a natural 20.** The floating "CRIT!" text is replaced by a small gold d20 that tumbles up and lands showing 20.
 - **Progress carries over between regions and phases.** Heroes (level, classes, abilities, looks) and leftover gold now follow you into the next region and into Phase N+1, plus +100 gold on entering each new region. Previously every region started from scratch with 200 + 100 x region gold.

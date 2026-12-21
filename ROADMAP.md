@@ -24,9 +24,9 @@
 ## Phase 3: Meta progression
 - [x] Heroes and gold carry over between regions and phases (continuous difficulty curve)
 - [x] Hero roster that survives a lost run, with renown (Hall of Legends)
-- [ ] Camp between regions: research tree that carries between regions (persistent upgrades)
+- [x] Camp between regions: research tree that carries between regions (persistent upgrades)
 - [x] Save progress (localStorage first)
-- [ ] World map screen: regions -> worlds, unlock flow, per-phase rewards
+- [x] World map screen: regions -> worlds, unlock flow, per-phase rewards (phase seal)
 - [x] Star ratings per region (lives remaining) and a Heroic challenge for a laurel
 - [ ] Unlockable cosmetics (hats, cloaks, armor tints) earned by play, never sold as power
 
