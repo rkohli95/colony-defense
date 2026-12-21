@@ -231,6 +231,17 @@ const CLASSES = {
   cleric:   { name:'Cleric',   dtype:'radiant',   color:'#ffe066', aura:{r:80, dmg:0.15},     blurb:'Radiant. Heroes within 80 deal +15% damage.' },
 };
 
+// Class skills: every attack charges each of the hero's classes by 1. At `need`, a bubble pops over the hero;
+// tap it to fire. Multiclass heroes have one skill per class. Effects are in useSkill() keyed by class id.
+const SKILLS = {
+  fighter:  { name:'Action Surge',    icon:'⚔', need:30, dur:4, rateMul:0.5,     blurb:'Attacks twice as fast for 4 s.' },
+  wizard:   { name:'Fireball',        icon:'☄', need:12, r:70, dmgMul:4,         blurb:'A fireball for 4x damage around its best target in range.' },
+  druid:    { name:'Ice Storm',       icon:'❄', need:18, r:55, dur:5, slow:0.3, tick:0.5, dmgMul:0.6, blurb:'A storm on the road slows enemies by 70% and chills them for 5 s.' },
+  sorcerer: { name:'Chain Lightning', icon:'⚡', need:16, targets:8, dmgMul:2,    blurb:'Lightning strikes up to 8 enemies in range for 2x damage.' },
+  cleric:   { name:'Mass Cure',       icon:'✚', need:40, lives:2,                blurb:'Restores 2 lives (never above 20, or 5 in a Heroic).' },
+};
+const SKILL_BUBBLE = { dy:-54, gap:26, r:12 };   // where skill bubbles sit over a hero, and their tap size
+
 // Keys are class ids sorted alphabetically and joined with '+'.
 const MULTICLASS_NAMES = {
   'cleric+fighter':'Paladin',  'druid+fighter':'Ranger',     'fighter+sorcerer':'Spellblade', 'fighter+wizard':'Battlemage',
@@ -528,6 +539,7 @@ function tryFuse(a,b){
   S.gold-=fc;
   const h=fusedHero(a,b);
   a.cls=h.cls; a.abil=h.abil; a.level=h.level; a.spent+=b.spent+fc; a.baseCost+=b.baseCost;
+  a.charge={...(b.charge||{}), ...(a.charge||{})};   // the new class keeps the charge it brought
   addRenown(a, b.renown||0); if(b.uid) delete P.roster[b.uid];   // b's deeds join a's legend
   S.towers=S.towers.filter(t=>t!==b);
   S.fuseMode=false; S.fuseTarget=null;
@@ -563,6 +575,7 @@ function fire(t,st,target){
   if(st.crit && Math.random()<st.crit){ dmg*=2; S.fx.push({k:'d20',x:target.x,y:target.y-16,t:0.8,m:0.8}); emit('crit'); }
   const tx=target.x, ty=target.y;
   st.src=t;   // kill credit for renown
+  chargeSkills(t);
   hit(target,dmg,st,dtype);
   if(target.dead && Math.random()<0.5) comicWord(tx,ty,pick(COMIC[dtype]||COMIC.physical),col);
   if(st.splash){
@@ -583,6 +596,78 @@ function fire(t,st,target){
     }
   }
 }
+// ===================== CLASS SKILLS =====================
+const skillsReady = t => t.cls.filter(k=>SKILLS[k] && (t.charge?.[k]||0)>=SKILLS[k].need);
+function chargeSkills(t){
+  t.charge||={};
+  for(const k of t.cls){ const sk=SKILLS[k]; if(!sk) continue; const was=t.charge[k]||0;
+    t.charge[k]=Math.min(sk.need, was+1); if(was<sk.need && t.charge[k]>=sk.need) emit('skillReady',{t,k}); }
+}
+function skillBubbles(t){   // [{k, x, y, ready}] for every skill a hero has
+  const ks=t.cls.filter(k=>SKILLS[k]);
+  return ks.map((k,i)=>({k, x:t.x+(i-(ks.length-1)/2)*SKILL_BUBBLE.gap, y:t.y+SKILL_BUBBLE.dy, ready:(t.charge?.[k]||0)>=SKILLS[k].need}));
+}
+function skillTargets(t,st){   // visible enemies in range, best first by the hero's targeting priority
+  const score=(TARGETING[t.target]||TARGETING.first).score;
+  return S.enemies.filter(e=>!e.dead && dist(e.x,e.y,t.x,t.y)<=st.range && !(hasTrait(e,'invisible') && !st.sees))
+    .sort((a,b)=>score(b,t)-score(a,t));
+}
+function useSkill(t,k){
+  const sk=SKILLS[k], st=towerStats(t); if(!sk || S.state!=='play') return;
+  if((t.charge?.[k]||0)<sk.need) return msg(`${sk.name} is charging (${t.charge?.[k]||0}/${sk.need} attacks)`);
+  const foes=skillTargets(t,st); st.src=t;
+  const col=CLASSES[k].color;
+  if(k==='fighter'){ t.surgeT=sk.dur; burst(t.x,t.y,col,14); comicWord(t.x,t.y-30,'SURGE!',col); }
+  else if(k==='wizard'){ const f=foes[0]; if(!f) return msg(`No enemy in range for ${sk.name}`);
+    const fx=f.x, fy=f.y;
+    S.fx.push({k:'shot',x1:t.x,y1:t.y-14,x2:fx,y2:fy,c:col,d:'fire',t:0.2,m:0.2,w:6});
+    for(const e of [...S.enemies]) if(!e.dead && dist(e.x,e.y,fx,fy)<=sk.r) hit(e,st.dmg*sk.dmgMul,st,'fire');
+    S.fx.push({k:'ring',x:fx,y:fy,r:sk.r,c:col,t:0.45,m:0.45}); burst(fx,fy,col,26); comicWord(fx,fy-10,'KABOOM!',col); }
+  else if(k==='druid'){ const f=foes[0]; if(!f) return msg(`No enemy in range for ${sk.name}`);
+    S.zones.push({x:f.x, y:f.y, r:sk.r, t:sk.dur, m:sk.dur, slow:sk.slow, tick:0, every:sk.tick, dmg:st.dmg*sk.dmgMul, st:{...st}, c:col});
+    comicWord(f.x,f.y-10,'FREEZE!',col); }
+  else if(k==='sorcerer'){ if(!foes.length) return msg(`No enemy in range for ${sk.name}`);
+    let px=t.x, py=t.y-14;
+    for(const e of foes.slice(0,sk.targets)){ S.fx.push({k:'shot',x1:px,y1:py,x2:e.x,y2:e.y,c:col,d:'lightning',t:0.25,m:0.25,w:3});
+      px=e.x; py=e.y; hit(e,st.dmg*sk.dmgMul,st,'lightning'); }
+    comicWord(t.x,t.y-34,'ZZZAP!',col); }
+  else if(k==='cleric'){ const cap=S.heroic?HEROIC.lives:20;
+    if(S.lives>=cap) return msg(`Lives are full; ${sk.name} stays ready`);
+    const got=Math.min(sk.lives, cap-S.lives); S.lives+=got;
+    S.fx.push({k:'ring',x:t.x,y:t.y,r:90,c:col,t:0.6,m:0.6}); burst(t.x,t.y,col,20);
+    S.fx.push({k:'txt',x:t.x,y:t.y-46,s:`+${got} ❤`,c:'#ffe066',t:1.4,m:1.4}); }
+  t.charge[k]=0; emit('skill',{t,k});
+  msg(`${t.look.name}: ${sk.name}!`);
+}
+function updateZones(dt){
+  for(const z of S.zones){ z.t-=dt; z.tick-=dt; const tick=z.tick<=0; if(tick) z.tick=z.every;
+    for(const e of S.enemies){ if(e.dead || dist(e.x,e.y,z.x,z.y)>z.r+e.r*0.5) continue;
+      e.slowF=Math.min(e.slowT>0?e.slowF:1, z.slow); e.slowT=Math.max(e.slowT,0.3);
+      if(tick) hit(e,z.dmg,z.st,'cold'); } }
+  S.zones=S.zones.filter(z=>z.t>0);
+}
+function drawZones(){
+  for(const z of S.zones){ const a=Math.min(1,z.t/0.6)*0.5;
+    ctx.globalAlpha=a; ctx.fillStyle='#bfeaff'; circle(z.x,z.y,z.r); ctx.fill();
+    ctx.globalAlpha=Math.min(1,a*1.6); ctx.strokeStyle='#5ad1ff'; ctx.lineWidth=2; ctx.setLineDash([6,5]); circle(z.x,z.y,z.r); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#ffffff'; for(let i=0;i<7;i++){ const an=i*0.9+S.time*0.8, rr=z.r*((i*37%10)/10);
+      ctx.fillRect(z.x+Math.cos(an)*rr-1.2, z.y+Math.sin(an)*rr*0.8+((S.time*40+i*13)%14)-7, 2.4, 2.4); }
+    ctx.globalAlpha=1; }
+}
+function drawSkillBubbles(sel){
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(const t of S.towers){ if(!t.cls.length) continue;
+    for(const b of skillBubbles(t)){ if(!b.ready && t!==sel) continue;
+      const sk=SKILLS[b.k], c=CLASSES[b.k].color, pulse=b.ready?1+Math.sin(S.time*6)*0.08:1, r=SKILL_BUBBLE.r*pulse, f=(t.charge?.[b.k]||0)/sk.need;
+      ctx.globalAlpha=b.ready?1:0.75;
+      circle(b.x,b.y,r); inked(b.ready?c:'rgba(12,10,7,0.8)',2);
+      if(!b.ready){ ctx.strokeStyle=c; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(b.x,b.y,r-2,-Math.PI/2,-Math.PI/2+Math.PI*2*f); ctx.stroke(); }
+      ctx.font=`${b.ready?13:11}px sans-serif`; ctx.fillStyle=b.ready?MAP_INK:c; ctx.fillText(sk.icon,b.x,b.y+1);
+      ctx.globalAlpha=1; } }
+  ctx.textBaseline='alphabetic';
+}
+const bubbleAt = (x,y) => { for(const t of S.towers) for(const b of skillBubbles(t)) if(b.ready && dist(x,y,b.x,b.y)<=SKILL_BUBBLE.r+6) return {t,k:b.k}; return null; };
+
 function burst(x,y,c,n){
   for(let i=0;i<n;i++){ const a=Math.random()*6.28, v=40+Math.random()*90;
     S.fx.push({k:'p',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,c,t:0.5,m:0.5}); }
@@ -676,10 +761,10 @@ function loadRegion(i, carry){
   S={ regionIdx:i, region:r, path:buildPath(r.path), wave:0, lives:20, gold:carry?carry.gold:Math.round(START_GOLD*(1+R('startGold'))),
       towers:[], enemies:[], fx:[], queue:[], spawnT:0, waveActive:false,
       selected:null, fuseMode:false, fuseTarget:null, moveMode:false, state:'play', banner:3, time:0, paused:false,
-      cd:Object.fromEntries(Object.keys(POWERS).map(k=>[k,0])), aim:null, aimAt:null };
+      cd:Object.fromEntries(Object.keys(POWERS).map(k=>[k,0])), aim:null, aimAt:null, zones:[] };
   S.props=makeProps(i);
   for(const t of carry?carry.towers:[]){
-    t.cd=0; t.shot=0; delete t.skip;
+    t.cd=0; t.shot=0; t.surgeT=0; delete t.skip;
     t.uid||=newUid(); t.renown=Math.max(t.renown||0, P.roster[t.uid]?.renown||0);   // a retry keeps renown from the lost attempt
     [t.x,t.y]=freeSpot(t.x,t.y); S.towers.push(t);
   }
@@ -726,7 +811,7 @@ function serialize(){
         heroic:!!S.heroic, afterClear:S.afterClear?{ gold:Math.floor(S.afterClear.gold), towers:S.afterClear.towers.map(saveTower) }:null } };
 }
 const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, target:t.target, cls:[...t.cls], abil:[...t.abil], level:t.level,
-  baseCost:t.baseCost, spent:t.spent, look:{...t.look}, uid:t.uid, renown:t.renown||0 });
+  baseCost:t.baseCost, spent:t.spent, look:{...t.look}, uid:t.uid, renown:t.renown||0, charge:{...(t.charge||{})} });
 function saveGame(){
   if(!G.started) return;
   try{ localStorage.setItem(SAVE_KEY, S.waveActive && S.checkpoint ? S.checkpoint : JSON.stringify(serialize())); }
@@ -755,6 +840,8 @@ function hydrate(d){
     abil:(Array.isArray(t.abil)?t.abil:[]).filter(k=>ABILITIES[k]),
     level:num(t.level,1,MAX_LEVEL,1)|0, baseCost:num(t.baseCost,1,1e6,SPECIES[t.sp].cost),
     spent:num(t.spent,0,1e9,SPECIES[t.sp].cost), cd:0, shot:0,
+    charge:Object.fromEntries(Object.entries(t.charge&&typeof t.charge==='object'?t.charge:{}).filter(([k])=>SKILLS[k])
+      .map(([k,v])=>[k,num(v,0,SKILLS[k].need,0)|0])),
     uid:typeof t.uid==='string'&&t.uid?t.uid.slice(0,24):newUid(), renown:num(t.renown,0,1e9,0)|0,
     look:{...newLook(t.sp), ...(t.look&&typeof t.look==='object'?t.look:{})} }));
   S.towers=heroes(s.towers);
@@ -928,6 +1015,8 @@ on('newTrait', d=>{ const tr=TRAITS[d.k]; msg(`New foe: ${tr.icon} ${tr.name}. $
   S.fx.push({k:'txt',newTrait:true,x:W/2,y:H*0.2+stack*20,s:`${tr.icon} New: ${tr.name}!`,c:'#ffd27a',t:2.5,m:2.5}); });
 on('kill', d=>addRenown(d.t, d.e.role==='boss'?RENOWN.gain.boss:RENOWN.gain.kill));
 on('lost', ()=>syncRoster());
+on('skillReady', d=>{ sfx('star'); S.fx.push({k:'txt',x:d.t.x,y:d.t.y-74,s:`${SKILLS[d.k].name} ready!`,c:CLASSES[d.k].color,t:1.2,m:1.2}); });
+on('skill', d=>{ sfx(d.k==='wizard'?'fire':d.k==='sorcerer'?'lightning':d.k==='cleric'?'laurel':'level'); if(d.k==='wizard') shake('power'); });
 on('renown', d=>{ sfx('level'); burst(d.t.x,d.t.y,'#ffd84a',16);
   S.fx.push({k:'txt',x:d.t.x,y:d.t.y-46,s:`🏅 ${d.tier.title}!`,c:'#ffd84a',t:2,m:2});
   const extra=d.tier.cloak?' New cloak colours on the Sheet.':d.tier.badge?' A new badge marks them on the field.':'';
@@ -995,8 +1084,9 @@ function update(dt){
       for(const o of S.enemies) if(!o.dead && dist(o.x,o.y,e.x,e.y)<=tr.healR) o.hp=Math.min(o.maxHp,o.hp+o.maxHp*tr.heal);
       S.fx.push({k:'ring',x:e.x,y:e.y,r:tr.healR,c:'#6fe07a',t:0.4,m:0.4}); }
   }
+  updateZones(dt);
   for(const t of S.towers){
-    t.cd-=dt;
+    t.cd-=dt; if(t.surgeT>0) t.surgeT-=dt;
     if(t.stunT>0){ t.stunT-=dt; continue; }
     if(t.cd>0) continue;
     const st=towerStats(t);
@@ -1004,7 +1094,7 @@ function update(dt){
     let target=null, best=-Infinity;
     for(const e of S.enemies){ if(e.dead || dist(e.x,e.y,t.x,t.y)>st.range || (hasTrait(e,'invisible') && !st.sees)) continue;
       const v=score(e,t); if(v>best){ best=v; target=e; } }
-    if(target){ t.cd=st.rate; fire(t,st,target); }
+    if(target){ t.cd=st.rate*(t.surgeT>0?SKILLS.fighter.rateMul:1); fire(t,st,target); }
   }
   S.enemies=S.enemies.filter(e=>!e.dead);
 
@@ -1427,8 +1517,10 @@ function draw(){
   }
 
   // heroes and enemies share one back-to-front pass so overlaps read correctly
+  drawZones();
   const actors=[...S.towers.map(t=>({y:t.y+8,t})), ...S.enemies.map(e=>({y:e.y,e}))].sort((a,b)=>a.y-b.y);
   for(const a of actors){ if(a.t){ drawHero(a.t,a.t===sel);
+      if(a.t.surgeT>0){ ctx.globalAlpha=0.5+Math.sin(S.time*14)*0.2; ctx.strokeStyle=CLASSES.fighter.color; ctx.lineWidth=3; ell(a.t.x,a.t.y+8,24,11); ctx.stroke(); ctx.globalAlpha=1; }
       if(a.t.stunT>0){ ctx.font='16px sans-serif'; ctx.textAlign='center'; ctx.fillText('💫',a.t.x,a.t.y-40+Math.sin(S.time*6)*2); }
       continue; }
     const e=a.e, inv=hasTrait(e,'invisible'); if(inv) ctx.globalAlpha=0.35;
@@ -1443,6 +1535,7 @@ function draw(){
       ctx.fillStyle=on?'#0c0a07':'#ffd27a'; ctx.fillText(name,t.x,t.y-44); }
   }
 
+  if(!S.fuseMode && S.state==='play') drawSkillBubbles(sel);
   drawFx();
   drawPowers();
   drawTutorial();
@@ -2153,6 +2246,7 @@ function openSheet(t){
     <div class="stats"><b>${dps(st).toFixed(0)}</b> DPS · range <b>${st.range|0}</b> · attack every <b>${st.rate.toFixed(2)}s</b>${st.blessed?` · blessed +${Math.round(st.blessed*100)}%`:''}<br>
       Damage: ${t.cls.length?t.cls.map(k=>CLASSES[k].dtype).join(', '):'physical'}${fx?' · '+fx:''}<br>
       Abilities: ${t.abil.length?t.abil.map(k=>ABILITIES[k].name).join(', '):'none yet'}<br>
+      Skills: ${t.cls.filter(k=>SKILLS[k]).map(k=>`${SKILLS[k].icon} <b>${SKILLS[k].name}</b> (${t.charge?.[k]||0}/${SKILLS[k].need}): ${SKILLS[k].blurb}`).join('<br>')||'pick a class at Lv3'}<br>
       ${nextU?`Next unlock: ${UNLOCKS[nextU]} at Lv${nextU}`:'All unlocks earned'}</div>
     <div class="lbl">Skin</div>${sw('skin',LOOKS.skin)}
     <div class="lbl">Hair</div>${sw('hair',LOOKS.hair)}
@@ -2230,6 +2324,8 @@ cv.addEventListener('pointerdown',ev=>{
     S.aim=pk; S.aimAt=null; S.moveMode=false; S.fuseMode=false; S.fuseTarget=null;
     return msg(`${p.name}: ${p.blurb} Tap the map to cast, or the button again to cancel.`); }
   if(S.aim){ if(x>=0&&x<=W&&y>=0&&y<=H) castPower(S.aim,x,y); return; }
+  const bub=!S.moveMode && !S.fuseMode && S.state==='play' && bubbleAt(x,y);
+  if(bub) return useSkill(bub.t,bub.k);
   if(S.moveMode && S.selected){ const m=S.selected; S.moveMode=false;
     if(S.waveActive) return msg('Heroes can only move between waves');
     if(!canStand(x,y,m)) return msg('Can\'t stand there: road or another hero');
@@ -2252,7 +2348,7 @@ function updateUI(){
   $('gold').textContent=Math.floor(S.gold);
   for(const [k,b] of Object.entries(buildBtns)){
     b.classList.toggle('sel',G.build===k && !S.selected);
-    b.classList.toggle('poor',S.gold<SPECIES[k].cost);
+    b.classList.toggle('poor',S.gold<placeCost(k));
   }
   const t=S.selected, bu=$('bUp'), bf=$('bFuse'), bs=$('bSell'), bw=$('bWave');
   bu.disabled=!t||t.level>=MAX_LEVEL;

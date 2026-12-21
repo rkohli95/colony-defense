@@ -28,9 +28,10 @@
 - [x] Save progress (localStorage first)
 - [x] World map screen: regions -> worlds, unlock flow, per-phase rewards (phase seal)
 - [x] Star ratings per region (lives remaining) and a Heroic challenge for a laurel
-- [ ] Unlockable cosmetics (hats, cloaks, armor tints) earned by play, never sold as power
+- [~] Unlockable cosmetics (hats, cloaks, armor tints) earned by play, never sold as power (renown cloaks and badges done; hats and tints to come)
 
 ## Phase 4: Content depth
+- [x] Hero class skills: charge from attacks, tap to fire (Action Surge, Fireball, Ice Storm, Chain Lightning, Mass Cure)
 - [ ] More species (Dragonborn, Gnome, Tiefling, Half-Orc) and classes (Rogue, Ranger, Bard, Warlock, Paladin as base classes)
 - [ ] More abilities per class; Lv-gated subclass picks
 - [x] Enemy traits: shields, splitters, flyers that ignore the road, healers, invisible
