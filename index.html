@@ -101,7 +101,7 @@
       <button id="bUp">Train</button><button id="bFuse">Multiclass</button><button id="bSheet">Sheet</button><button id="bSell">Dismiss</button>
     </div>
     <div class="row">
-      <button id="bMove">Move</button><button id="bAim">🎯 First</button><button id="bWave" style="flex:2">Start wave</button><button id="bSpeed">Speed 1x</button>
+      <button id="bMove">Move</button><button id="bAim">🎯 First</button><button id="bWave" style="flex:2">Start wave</button><button id="bHeroic" class="hidden">⚔ Heroic</button><button id="bSpeed">Speed 1x</button>
     </div>
   </div>
   <div id="home" class="hidden">
@@ -141,6 +141,12 @@ const POWERS = {
                  blurb:'A pillar of fire burns everything in the circle.' },
 };
 const POWER_EARLY_CUT = 5;
+
+// Region ratings. Clearing a region scores stars by lives left (of 20); best per region per phase is kept forever.
+// After a clear you can take the Heroic challenge: the same region with your current party, fewer lives and
+// tougher enemies, for a laurel. Losing it costs nothing: you return to the cleared state.
+const STAR_RULES = [ {lives:18, stars:3}, {lives:10, stars:2}, {lives:1, stars:1} ];
+const HEROIC = { lives:5, hpMult:1.3 };
 const POWER_BTN_R = 22, powerSlot = i => [34+i*56, H-34];
 
 // Who a hero shoots among enemies in range. score(enemy, hero): the highest score is the target. Order = cycle order.
@@ -437,7 +443,7 @@ function makeWave(n){
   return q;
 }
 const globalWave = n => ((G.phase-1)*REGIONS.length + S.regionIdx)*WAVES_PER_REGION + n;
-const hpScale = n => (1+HP_PER_WAVE*(globalWave(n)-1))*S.region.hpMult*Math.pow(PHASE_HP,G.phase-1);
+const hpScale = n => (1+HP_PER_WAVE*(globalWave(n)-1))*S.region.hpMult*Math.pow(PHASE_HP,G.phase-1)*(S.heroic?HEROIC.hpMult:1);
 function spawn({role, n}){   // n = the wave this enemy belongs to, so overlapping waves keep their own HP
   const f=faction(), b=f.units[role], hp=b.hp*hpScale(n);
   const [x,y]=posAt(0);
@@ -545,7 +551,8 @@ function serialize(){
     G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction },
     S:{ regionIdx:S.regionIdx, wave:S.wave, lives:S.lives, gold:Math.floor(S.gold), state:S.state,
         towers:S.towers.map(saveTower),
-        start:{ gold:Math.floor(S.start.gold), towers:S.start.towers.map(saveTower) } } };   // what Retry restores
+        start:{ gold:Math.floor(S.start.gold), towers:S.start.towers.map(saveTower) },   // what Retry restores
+        heroic:!!S.heroic, afterClear:S.afterClear?{ gold:Math.floor(S.afterClear.gold), towers:S.afterClear.towers.map(saveTower) }:null } };
 }
 const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, target:t.target, cls:[...t.cls], abil:[...t.abil], level:t.level,
   baseCost:t.baseCost, spent:t.spent, look:{...t.look} });
@@ -581,6 +588,10 @@ function hydrate(d){
   S.towers=heroes(s.towers);
   const st=s.start&&typeof s.start==='object'?s.start:null;   // older saves have no retry snapshot: use the current heroes
   S.start={ gold:num(st?st.gold:S.gold,0,1e9,S.gold), towers:st?heroes(st.towers):structuredClone(S.towers) };
+  S.heroic=!!s.heroic;
+  const ac=s.afterClear&&typeof s.afterClear==='object'?s.afterClear:null;
+  S.afterClear=ac?{ gold:num(ac.gold,0,1e9,0), towers:heroes(ac.towers) }:null;
+  if(S.heroic && S.state==='play') S.lives=Math.min(S.lives,HEROIC.lives);
   S.nextQueue=rollNext();
   msg(`Welcome back. ${S.region.name}, wave ${S.wave}/${WAVES_PER_REGION}.`);
   G.started=true;
@@ -597,6 +608,44 @@ function loadSave(){   // true if a saved run was restored
     loadRegion(0); return false;
   }
 }
+// ===================== PROFILE (forever) =====================
+// Kept apart from the run save: survives New campaign. Stars and laurels by "phase:region".
+const PROFILE_KEY = 'wardens-watch:profile';
+const P = (()=>{ const d={v:1, stars:{}, laurels:{}};
+  try{ const o=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');
+    if(o && o.v===1) return {...d, stars:{...(o.stars||{})}, laurels:{...(o.laurels||{})}}; }catch(e){}
+  return d; })();
+const saveProfile = () => { try{ localStorage.setItem(PROFILE_KEY, JSON.stringify(P)); }catch(e){} };
+const regionKey = () => `${G.phase}:${S.regionIdx}`;
+const starsFor = lives => (STAR_RULES.find(r=>lives>=r.lives)||{stars:0}).stars;
+const totalStars = () => Object.values(P.stars).reduce((a,b)=>a+b,0) + Object.keys(P.laurels).length;
+const starText = n => `${n}/3 ★`;   // hollow-star glyphs are unreliable across fonts
+function regionCleared(){   // called once when the last wave of a region is beaten
+  const k=regionKey();
+  if(S.heroic){ P.laurels[k]=true; S.result={heroic:true, t:0, shown:0, stars:0}; emit('laurel'); }
+  else {
+    const n=starsFor(S.lives); P.stars[k]=Math.max(P.stars[k]||0,n);
+    S.result={stars:n, t:0, shown:0, best:P.stars[k]};
+    S.afterClear={ gold:S.gold, towers:structuredClone(S.towers.map(saveTower)) };
+  }
+  saveProfile();
+}
+const canHeroic = () => (S.state==='cleared'||S.state==='world') && !S.heroic && S.afterClear && !P.laurels[regionKey()];
+const heroesFrom = list => list.map(t=>({...structuredClone(t), cd:0, shot:0}));
+function startHeroic(){
+  const ac=S.afterClear; loadRegion(S.regionIdx,{gold:ac.gold, towers:heroesFrom(ac.towers)});
+  S.heroic=true; S.lives=HEROIC.lives; S.afterClear=ac;
+  msg(`Heroic challenge: ${HEROIC.lives} lives, enemies +${Math.round((HEROIC.hpMult-1)*100)}% HP. Win for a laurel.`);
+  saveGame();
+}
+function endHeroic(){   // lost the challenge: back to the cleared region, nothing lost
+  const ac=S.afterClear; loadRegion(S.regionIdx,{gold:ac.gold, towers:heroesFrom(ac.towers)});
+  S.afterClear=ac; S.wave=S.clearedThrough=WAVES_PER_REGION; S.nextQueue=null; S.banner=0;
+  S.state=S.regionIdx<REGIONS.length-1?'cleared':'world';
+  msg('You fall back to camp. The region stays cleared.');
+  saveGame();
+}
+
 // ===================== SOUND & FEEDBACK =====================
 // Every sound is synthesized with Web Audio, so there are no asset files. An entry is either one tone that
 // sweeps f[0] -> f[1] over dur seconds, or a short tune (notes, one every step seconds). noise:true = filtered noise.
@@ -618,6 +667,8 @@ const SFX = {
   clear:     { wave:'triangle', notes:[523,659,784],        step:0.09, dur:0.16, vol:0.09 },
   regionClear:{ wave:'triangle', notes:[523,659,784,1047],  step:0.11, dur:0.25, vol:0.10 },
   lost:      { wave:'triangle', notes:[392,330,262,196],    step:0.18, dur:0.3,  vol:0.10 },
+  star:      { wave:'triangle', f:[880,1760], dur:0.2,  vol:0.11 },
+  laurel:    { wave:'triangle', notes:[523,659,784,1047,1319], step:0.08, dur:0.22, vol:0.10 },
   entangle:  { noise:true,      f:[400,1400], dur:0.35, vol:0.14 },
   flameStrike:{ noise:true,     f:[2000,120], dur:0.6,  vol:0.22 },
 };
@@ -660,7 +711,8 @@ on('leak', ()=>{ sfx('leak'); shake('leak'); });
 on('wave', d=>sfx(d.early?'coin':'wave'));
 on('boss', ()=>{ sfx('boss'); shake('boss'); });
 on('power', d=>{ sfx(d.k); if(d.k==='flameStrike') shake('power'); });
-for(const k of ['place','level','fuse','clear','regionClear','lost']) on(k, ()=>sfx(k));
+for(const k of ['place','level','fuse','clear','regionClear','lost','laurel']) on(k, ()=>sfx(k));
+on('star', d=>{ audio.last.star=-1; sfx('star'); });
 window.addEventListener('pointerdown', audioUnlock, true);
 window.addEventListener('keydown', audioUnlock, true);
 $('bMute').onclick=()=>{ settings.muted=!settings.muted; saveSettings(); };
@@ -688,6 +740,7 @@ function update(dt){
   if(S.banner>0) S.banner-=dt;
   for(const f of S.fx){ f.t-=dt; if(f.k==='p'){ f.x+=f.vx*dt; f.y+=f.vy*dt; f.vx*=0.94; f.vy*=0.94; } if(f.k==='txt') f.y-=20*dt; }
   S.fx=S.fx.filter(f=>f.t>0);
+  const R=S.result; if(R){ R.t+=dt; while(R.shown<R.stars && R.t>0.35*(R.shown+1)+0.3){ R.shown++; emit('star',{i:R.shown}); } }
   if(S.state!=='play') return;
 
   if(S.waveActive && S.queue.length){
@@ -721,7 +774,9 @@ function update(dt){
     S.clearedThrough=S.wave; S.gold+=bonus; emit(S.wave>=WAVES_PER_REGION?'regionClear':'clear');
     if(S.wave>=WAVES_PER_REGION){
       S.state=S.regionIdx<REGIONS.length-1?'cleared':'world';
-      msg(S.state==='world'?`The world is safe... for now. Phase ${G.phase+1} awaits.`:`${S.region.name} is safe! March to the next region.`);
+      regionCleared();
+      msg(S.heroic?'Heroic victory! You earned a laurel.'
+        : S.state==='world'?`The world is safe... for now. Phase ${G.phase+1} awaits.`:`${S.region.name} is safe! March to the next region.`);
     } else msg(`Wave cleared  +${bonus}🪙`);
     saveGame();
   }
@@ -1037,6 +1092,23 @@ function drawPowers(){
   });
   ctx.textBaseline='alphabetic';
 }
+function drawResult(Rs){   // star rating card after a region clear
+  const y=H*0.36, a=Math.min(1,Rs.t*3);
+  ctx.globalAlpha=a; ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.fillRect(0,0,W,H);
+  ctx.beginPath(); ctx.roundRect(W/2-150,y-58,300,150,14); inked('#f0dcae',3);
+  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
+  ctx.font='900 22px Georgia'; ctx.fillStyle='#5a2e12'; ctx.fillText(Rs.heroic?'Heroic victory!':`${S.region.name} cleared!`,W/2,y-32);
+  if(Rs.heroic){ ctx.font='44px sans-serif'; ctx.fillText('🏅',W/2,y+14); ctx.font='bold 13px Georgia'; ctx.fillStyle='#6b4a2e'; ctx.fillText('Laurel earned for this region',W/2,y+58); }
+  else {
+    for(let i=0;i<3;i++){ const on=i<Rs.shown, pop=on?Math.max(0,1-(Rs.t-0.35*(i+1)-0.3)*4):0;
+      const sx=W/2+(i-1)*58, sy=y+12-(i===1?8:0), r=22*(1+pop*0.5);
+      star5(sx,sy,r,on?'#ffd27a':'rgba(90,60,30,.25)'); }
+    ctx.font='bold 13px Georgia'; ctx.fillStyle='#6b4a2e';
+    ctx.fillText(`${Math.max(0,S.lives)} lives left · best ${starText(Rs.best||0)}`,W/2,y+52);
+    if(canHeroic()){ ctx.font='italic 12px Georgia'; ctx.fillText(`⚔ Heroic: ${HEROIC.lives} lives, enemies +${Math.round((HEROIC.hpMult-1)*100)}% HP, for a laurel`,W/2,y+74); }
+  }
+  ctx.textBaseline='alphabetic'; ctx.globalAlpha=1;
+}
 function drawD20(f){   // a natural 20 tumbles up and lands on a crit
   const a=Math.max(0,f.t/f.m), land=Math.max(0,(a-0.55)/0.45);   // 1 -> 0 while it tumbles, then rests
   ctx.save(); ctx.globalAlpha=Math.min(1,a*3); ctx.translate(f.x,f.y-(1-a)*14); ctx.rotate(land*land*5); ctx.scale(1+land*0.4,1+land*0.4);
@@ -1055,6 +1127,9 @@ function drawBanner(R){   // parchment ribbon for the region title
   ctx.font='bold 14px Georgia'; ctx.strokeStyle=MAP_INK; ctx.lineWidth=4;
   ctx.strokeText(R.desc,W/2,y+52); ctx.fillStyle='#fff3d0'; ctx.fillText(R.desc,W/2,y+52);
   ctx.strokeText(`Phase ${G.phase} · vs. ${faction().name}`,W/2,y+74); ctx.fillStyle='#ffd27a'; ctx.fillText(`Phase ${G.phase} · vs. ${faction().name}`,W/2,y+74);
+  const best=P.stars[regionKey()], lau=P.laurels[regionKey()];
+  if(S.heroic||best){ const t=S.heroic?'⚔ Heroic challenge':`Best ${starText(best)}${lau?'  🏅':''}`;
+    ctx.strokeText(t,W/2,y+96); ctx.fillStyle='#ffd27a'; ctx.fillText(t,W/2,y+96); }
   ctx.globalAlpha=1;
 }
 
@@ -1099,7 +1174,9 @@ function draw(){
 
   drawFx();
   drawPowers();
-  if(S.banner>0) drawBanner(R);
+  const showResult=S.result && (S.state==='cleared'||S.state==='world');
+  if(S.banner>0 && !showResult) drawBanner(R);
+  if(showResult) drawResult(S.result);
   ctx.restore();
 }
 
@@ -1382,7 +1459,8 @@ function showHome(){
   G.home=true; home.last=0; home.party=tavernParty();
   $('home').classList.remove('hidden'); resizeHome();
   $('hPlay').innerHTML=G.started?'Return to the fight ▶':'Take a quest ▶';
-  $('hSub').textContent=G.started?`${S.region.name}, wave ${S.wave}/${WAVES_PER_REGION} · Phase ${G.phase} vs. ${faction().name}`:(G.saveNote||'');
+  const ts=totalStars(), st=ts?` · ★ ${ts}`:'';
+  $('hSub').textContent=G.started?`${S.region.name}, wave ${S.wave}/${WAVES_PER_REGION} · Phase ${G.phase} vs. ${faction().name}${st}`:((G.saveNote||'')+st);
   saveGame();
   $('hNew').classList.toggle('hidden',!G.started); $('hNew').textContent='New campaign'; $('hNew').dataset.armed='';
   $('hRumor').textContent=pick(TAVERN_RUMORS);
@@ -1747,8 +1825,10 @@ $('bFuse').onclick=()=>{ if(!S.selected) return;
 $('bSheet').onclick=()=>{ if(S.selected) openSheet(S.selected); };
 $('bSell').onclick=()=>{ const t=S.selected; if(!t) return; S.gold+=sellVal(t);
   S.towers=S.towers.filter(x=>x!==t); S.selected=null; S.fuseMode=false; S.fuseTarget=null; };
+$('bHeroic').onclick=()=>{ if(canHeroic()) startHeroic(); };
 $('bWave').onclick=()=>{
-  if(S.state==='lost') loadRegion(S.regionIdx,S.start);
+  if(S.state==='lost' && S.heroic) endHeroic();
+  else if(S.state==='lost') loadRegion(S.regionIdx,S.start);
   else if(S.state==='cleared') loadRegion(S.regionIdx+1,carryOver());
   else if(S.state==='world'){ G.phase++; G.needFaction=true; loadRegion(0,carryOver()); resumePending(); }
   else startWave();
@@ -1813,7 +1893,8 @@ function updateUI(){
   $('bMove').disabled=!t||S.waveActive; $('bMove').textContent=S.moveMode?'Cancel move':'Move';
   bs.disabled=!t; bs.textContent=t?`Dismiss +${sellVal(t)}🪙`:'Dismiss';
   bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly();
-  bw.textContent= S.state==='lost'?'Retry region' : S.state==='cleared'?'March to next region ▶'
+  const h=canHeroic(); $('bHeroic').classList.toggle('hidden',!h); $('bAim').classList.toggle('hidden',h); $('bMove').classList.toggle('hidden',h);
+  bw.textContent= S.state==='lost'?(S.heroic?'Back to camp':'Retry region') : S.state==='cleared'?'March to next region ▶'
     : S.state==='world'?`Begin Phase ${G.phase+1} ▶` : S.waveActive?(canCallEarly()?`Call early +${earlyBonus()}🪙`:'Wave in progress') : `Start wave ${S.wave+1}`;
   $('bSpeed').textContent=`Speed ${G.speed}x`;
   $('bMute').textContent=settings.muted?'🔇':'🔊';

@@ -27,7 +27,7 @@
 - [ ] Camp between regions: research tree that carries between regions (persistent upgrades)
 - [x] Save progress (localStorage first)
 - [ ] World map screen: regions -> worlds, unlock flow, per-phase rewards
-- [ ] Star ratings per region (lives remaining) to encourage replays
+- [x] Star ratings per region (lives remaining) and a Heroic challenge for a laurel
 - [ ] Unlockable cosmetics (hats, cloaks, armor tints) earned by play, never sold as power
 
 ## Phase 4: Content depth
