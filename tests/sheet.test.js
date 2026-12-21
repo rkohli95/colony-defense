@@ -22,7 +22,7 @@ run('sheet', async ({ page }) => {
   await page.evaluate(() => openSheet(S.towers[0]));
   await page.click('#shAim');
   check(await page.evaluate(() => S.towers[0].target === 'last' && /Last/.test($('shAim').textContent)), 'Target cycles from the sheet');
-  check(await page.evaluate(() => /Wizard/.test($('paneStats').textContent) && /🔥/.test($('paneStats').textContent)), 'class and damage type shown');
+  check(await page.evaluate(() => /Wizard/.test($('paneStats').textContent) && !!$('paneStats').querySelector('path[fill="#f08a24"]')), 'class and damage type shown');
   await page.click('#shClose');
   check(await page.evaluate(() => $('modal').classList.contains('hidden')), 'Done closes');
 });
