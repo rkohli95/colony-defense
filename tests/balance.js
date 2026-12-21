@@ -31,6 +31,8 @@ const BANDS = [
     test: r => r.stuck && r.stuck.n >= 9 },
   { id: 'typical-gold',   profile: 'typical', enforce: true,  why: 'typical bot takes each stronghold with under 1,500 gold unspent (fortifications soak the rest)',
     test: r => r.strongholdGold.length > 0 && r.strongholdGold.every(g => g < 1500) },
+  { id: 'no-idle',        profile: 'typical', enforce: true,  why: 'no stretch inside a wave longer than 20 s without a hero shot (F27)',
+    test: r => r.rows.every(w => w.idle <= 20) },
   { id: 'skilled-stars',  profile: 'skilled', enforce: true,  why: 'skilled bot clears 12 regions (all of Phase 1 and into Phase 2), averaging 15+ lives left per region',
     test: r => r.avgLives >= 15 && !r.stuck },
 ];
@@ -121,7 +123,8 @@ async function play(name, regions, seed) {
     let leaks = {}; const lossLeaks = [];   // what got through, by role and traits
     on('leak', ({ e }) => { const k = [e.role, ...(e.traits || [])].join('+'); leaks[k] = (leaks[k] || 0) + 1; });
     const leakText = () => Object.entries(leaks).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(', ');
-    let waveTime = 0;
+    let waveTime = 0, idle = 0, lastShot = 0;   // idle: longest stretch inside a wave with no hero shot (F27)
+    on('shot', () => { lastShot = S.time; });
     while ((G.phase - 1) * REGIONS.length + S.regionIdx < regions) {
       handleModal();
       if (S.state === 'lost') {
@@ -134,14 +137,14 @@ async function play(name, regions, seed) {
       if (S.state === 'cleared' || S.state === 'world') {
         rows.push({ n: (G.phase - 1) * REGIONS.length + S.regionIdx + 1, stronghold: !!S.region.stronghold, phase: G.phase, region: S.regionIdx, name: S.region.name, lives: S.lives, gold: Math.floor(S.gold), heroes: S.towers.length,
           levels: S.towers.map(t => t.level).join(','), sigils: G.sigils | 0, retries: retries[regionKey()] || 0,
-          waveSecs: Math.round(waveTime / WAVES_PER_REGION), leaks: leakText() });
-        waveTime = 0; leaks = {};
+          waveSecs: Math.round(waveTime / WAVES_PER_REGION), idle: Math.round(idle), leaks: leakText() });
+        waveTime = 0; idle = 0; leaks = {};
         marchOn(); handleModal(); continue;
       }
       spend();
-      const t0 = S.time; startWave();
+      const t0 = S.time; startWave(); lastShot = S.time;
       for (let n = 0; S.waveActive && S.state === 'play' && n < 30 * 400; n++) {
-        update(1 / 30);
+        update(1 / 30); idle = Math.max(idle, S.time - lastShot);
         if (prof.skills) for (const t of S.towers) for (const b of skillBubbles(t)) if (b.ready) useSkill(t, b.k);
         if (prof.powers) castPowers();
       }
@@ -167,8 +170,8 @@ async function play(name, regions, seed) {
   else for (const { n, seed, r } of runs) {
     console.log(`\n${n} (seed ${seed}): avg lives ${r.avgLives}, first loss ${r.firstLoss ? `P${r.firstLoss.phase} R${r.firstLoss.region + 1} W${r.firstLoss.wave}` : 'none'}, ` +
       `max retries ${r.maxRetries}, fusions ${r.fusions}, forts ${r.forts}${r.stuck ? `, STUCK at P${r.stuck.phase} R${r.stuck.region + 1}` : ''}`);
-    console.log('  region                         lives  gold   heroes  levels                        retries  s/wave');
-    for (const w of r.rows) console.log(`  P${w.phase} ${w.name.padEnd(28)} ${String(w.lives).padStart(5)} ${String(w.gold).padStart(6)} ${String(w.heroes).padStart(7)}  ${w.levels.padEnd(30)} ${String(w.retries).padStart(6)} ${String(w.waveSecs).padStart(7)}${w.leaks ? '  leaked: ' + w.leaks : ''}`);
+    console.log('  region                         lives  gold   heroes  levels                        retries  s/wave  idle');
+    for (const w of r.rows) console.log(`  P${w.phase} ${w.name.padEnd(28)} ${String(w.lives).padStart(5)} ${String(w.gold).padStart(6)} ${String(w.heroes).padStart(7)}  ${w.levels.padEnd(30)} ${String(w.retries).padStart(6)} ${String(w.waveSecs).padStart(7)} ${String(w.idle).padStart(5)}${w.leaks ? '  leaked: ' + w.leaks : ''}`);
     for (const l of r.lossLeaks) console.log(`  lost ${l}`);
   }
   let failed = 0;

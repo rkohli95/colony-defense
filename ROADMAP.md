@@ -63,7 +63,7 @@ A scripted bot that never casts powers, fires skills, multiclasses or changes ta
 - [ ] F24 Multiclass perks: one unique passive per pair
 - [ ] F25 Deterministic ability picks and free respec
 - [ ] F26 Phase mutators: each new phase adds a rule
-- [ ] F27 Wave pacing: faster spawns when the field clears, optional auto-start
+- [x] F27 Wave pacing: faster spawns when the field clears, optional auto-start
 
 ## M6: Clarity and feel
 - [x] F28 Phone layout pass: map fills the dead bands, hero bar with an overflow, no truncated Train
