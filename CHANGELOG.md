@@ -6,6 +6,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Save code (F38).** Settings > Save code shows one copyable code holding your profile, run and settings, and restores one pasted from another device (two taps; the replaced data is kept on the device as a backup). Every save now also keeps the save before it, and if the latest one can't be read the game restores that one instead of starting over.
 - **Character sheet in three tabs (F32): Stats, Growth and Look.** Ascension and the Potential board moved from Stats to their own Growth tab, which shows a dot when the hero can Ascend or buy a node. The Ascend button now sits under its explanation instead of beside it.
 - **Just-in-time tips (F33).** Six one-time tips appear in the strip at the top of the map the first time they matter: a hero reaching its level cap, your first sigils, your first Camp visit, your first wave in a region with fog, your first ready skill bubble, and your first cleared region (Heroic). Each shows once per profile, fades after 9 s, and a tap dismisses it. Long tutorial and tip lines now shrink to fit the strip on narrow phones.
 - **Threat preview in plain words (F30).** The next-wave strip now leads with the wave's main threat and how to answer it, for example "3 shields · Sorcerers and Dwarves break shields" or "Boss · save Flame Strike and skills for it". The raw "HP x1.20" is gone; from wave 2 the strip says how much tougher the next wave is ("8% tougher").

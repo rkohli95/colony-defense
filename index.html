@@ -1411,7 +1411,7 @@ function msg(t){ const el=$('msg'); if(!el.firstElementChild) el.innerHTML='<spa
 // One run is kept in localStorage. Between waves the live state is saved; during a wave the snapshot taken
 // when it started is saved instead, so resuming restarts that wave. Enemies and effects are never saved.
 // To change the format: bump SAVE_VERSION and add MIGRATIONS[old] = data => data in the new shape.
-const SAVE_KEY = 'wardens-watch:save:v1', SAVE_VERSION = 3;
+const SAVE_KEY = 'wardens-watch:save:v1', SAVE_VERSION = 3, BACKUP_KEY = SAVE_KEY+':backup';
 // The realm had 4 regions before save v3 / profile realm 10. Old progress is counted in regions cleared, so a run in
 // old Phase 2, region 1 (its 5th region) continues at Phase 1, region 5 with the same difficulty and party cap.
 const OLD_REALM = 4, REALM_V3 = 10;
@@ -1444,7 +1444,9 @@ const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, target:t.target, cls:[...t.cls]
   rank:t.rank|0, pot:{...(t.pot||{})}, ins:t.ins|0, perk:t.perk||null });
 function saveGame(){
   if(!G.started || G.side) return;   // side modes (daily quest, expedition) are never saved over the campaign
-  try{ localStorage.setItem(SAVE_KEY, S.waveActive && S.checkpoint ? S.checkpoint : JSON.stringify(serialize())); }
+  try{ const next=S.waveActive && S.checkpoint ? S.checkpoint : JSON.stringify(serialize()), prev=localStorage.getItem(SAVE_KEY);
+    if(prev && prev!==next) localStorage.setItem(BACKUP_KEY, prev);   // the last good save, in case this one is ever unreadable (F38)
+    localStorage.setItem(SAVE_KEY, next); }
   catch(e){ /* storage full or blocked (private mode): play on without saving */ }
 }
 function clearSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
@@ -1500,6 +1502,8 @@ function loadSave(){   // true if a saved run was restored
   try{ hydrate(JSON.parse(raw)); return true; }
   catch(e){
     console.warn('Save ignored:', e);
+    try{ const b=localStorage.getItem(BACKUP_KEY); if(b){ hydrate(JSON.parse(b)); G.saveNote='Your latest save couldn\'t be read, so the one before it was restored.'; return true; } }
+    catch(e2){ console.warn('Backup ignored:', e2); }
     G.started=false; G.phase=1; G.faction='goblins'; G.needFaction=false;
     G.saveNote="Your saved run couldn't be read, so a new one will start.";
     loadRegion(0); return false;
@@ -1537,6 +1541,43 @@ function playStat(won){
 }
 on('regionClear',()=>playStat(true));
 on('lost',()=>playStat(false));
+// Save code (F38): profile, run and settings in one copyable string ('WW1.' + base64 JSON). Restoring one keeps the
+// replaced data under ':before-restore' keys, then reloads.
+const SAVE_CODE_KEYS = () => ({ profile:PROFILE_KEY, save:SAVE_KEY, settings:SETTINGS_KEY });
+function saveCode(){
+  const d={game:'wardens-watch', v:1, at:new Date().toISOString()};
+  for(const [k,key] of Object.entries(SAVE_CODE_KEYS())){ try{ const v=localStorage.getItem(key); if(v) d[k]=JSON.parse(v); }catch(e){} }
+  return 'WW1.'+btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+}
+function readSaveCode(code){   // the decoded data, or an error string
+  try{ const t=String(code||'').trim(); if(!t.startsWith('WW1.')) return 'That is not a Warden\'s Watch save code.';
+    const d=JSON.parse(decodeURIComponent(escape(atob(t.slice(4)))));
+    if(d.game!=='wardens-watch' || !d.profile || d.profile.v!==1) return 'That code is damaged or from another game.';
+    return d; }catch(e){ return 'That code is damaged or incomplete.'; }
+}
+function restoreSaveCode(d){
+  for(const [k,key] of Object.entries(SAVE_CODE_KEYS())){ try{ const old=localStorage.getItem(key);
+    if(old) localStorage.setItem(key+':before-restore', old); if(d[k]) localStorage.setItem(key, JSON.stringify(d[k])); else localStorage.removeItem(key); }catch(e){} }
+  location.reload();
+}
+function openSaveCode(){
+  const code=saveCode();
+  openModal(`<h2>${ic('scroll')}Save code</h2><div class="sub">Your profile, run and settings in one code. Keep it somewhere safe, or paste it on another device.</div>
+    <textarea id="codeOut" readonly style="width:100%;height:90px;font:10px monospace;background:#1a120a;color:#e8dcc0;border:1px solid #5a4028;border-radius:6px;word-break:break-all">${esc(code)}</textarea>
+    <div class="row"><button id="codeCopy">Copy code</button></div>
+    <div class="sub" style="margin-top:10px">Restore: paste a code. It replaces everything on this device (the old data is kept as a backup).</div>
+    <textarea id="codeIn" placeholder="WW1...." style="width:100%;height:60px;font:10px monospace;background:#1a120a;color:#e8dcc0;border:1px solid #5a4028;border-radius:6px"></textarea>
+    <div class="sub" id="codeTip" style="margin:4px 0 0"></div>
+    <div class="row"><button id="codeRestore">Restore</button><button id="codeDone" class="pri">Done</button></div>`,'parch',{close:openSettings});
+  $('codeCopy').onclick=()=>{ const t=$('codeOut'); t.select();
+    (navigator.clipboard?.writeText(code)||Promise.reject()).then(()=>{ $('codeCopy').textContent='Copied'; },()=>{ try{ document.execCommand('copy'); $('codeCopy').textContent='Copied'; }catch(e){ $('codeCopy').textContent='Select and copy'; } }); };
+  $('codeRestore').onclick=()=>{ const d=readSaveCode($('codeIn').value);
+    if(typeof d==='string') return setRich($('codeTip'),d);
+    const b=$('codeRestore'); if(!b.dataset.armed){ b.dataset.armed='1'; b.textContent='Tap again to replace';
+      return setRich($('codeTip'),`Code from ${d.at?.slice(0,10)||'an unknown date'}: ${Object.keys(d.profile.stars||{}).length} regions starred${d.save?', with a run in progress':''}.`); }
+    restoreSaveCode(d); };
+  $('codeDone').onclick=openSettings;
+}
 function exportStats(){
   const data={game:"Warden's Watch", exported:new Date().toISOString(), since:P.stats.since, regions:P.stats.regions,
     profile:{stars:totalStars(), seals:Object.keys(P.seals).length, codex:Object.keys(P.codex).length, research:P.research, expedition:P.expedition,
@@ -3614,6 +3655,7 @@ function openSettings(){
     <div class="set"><span>Auto-start waves<small>The next wave starts ${PACING.autoDelay} s after one is cleared. Tap the wave button to go sooner.</small></span>${chips('autoWave',[[false,'Off'],[true,'On']])}</div>
     <div class="set"><span>Speed<small>Also on the Speed button.</small></span>${chips('speed',[[1,'1x'],[2,'2x'],[3,'3x']])}</div>
     <div class="set"><span>Play stats<small>${(()=>{ const v=Object.values(P.stats.regions); return v.length?`${v.reduce((a,r)=>a+r.tries,0)} region attempts, ${v.reduce((a,r)=>a+r.clears,0)} cleared. Kept on this device only.`:'Nothing recorded yet. Kept on this device only.'; })()}</small></span><button id="setStats">${ic('chart')}Export</button></div>
+    <div class="set"><span>Save code<small>Back up your progress or move it to another device.</small></span><button id="setCode">${ic('scroll')}Open</button></div>
     <div class="sub" style="margin-top:10px">Keys: 1-4 pick a hero card · F forts · Space starts or calls the wave · Esc cancels · M mutes</div>
     <div class="row"><button id="setClose" class="pri">Done</button></div>`,'parch',{close:true});
   $('card').querySelector('[data-set="speed"]').querySelectorAll('button').forEach(b=>b.classList.toggle('sel',+b.dataset.v===G.speed));
@@ -3626,6 +3668,7 @@ function openSettings(){
   $('setVol').onchange=()=>{ audio.last.coin=-1; sfx('coin'); };
   $('setClose').onclick=closeModal;
   $('setStats').onclick=exportStats;
+  $('setCode').onclick=openSaveCode;
 }
 $('hSet').onclick=openSettings;
 $('hDaily').onclick=openDaily;

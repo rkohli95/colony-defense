@@ -78,7 +78,7 @@ A scripted bot that never casts powers, fires skills, multiclasses or changes ta
 - [x] F35 CI on every pull request (tests + balance harness)
 - [ ] F36 Fixed-step, seeded simulation (replayable; daily identical on every device)
 - [ ] F37 Split the script into plain `<script src>` files, still no build *(needs Ravi's call)*
-- [ ] F38 Save export and import
+- [x] F38 Save export and import
 - [ ] F39 Hot-path cache for hero stats and auras
 - [ ] F40 Installable web app (PWA) (replaces "Deploy as a web app / PWA" above)
 
