@@ -179,6 +179,7 @@
   @keyframes ascGlow{from{box-shadow:0 4px 0 #0a0603,0 0 4px var(--rc)}to{box-shadow:0 4px 0 #0a0603,0 0 22px 3px var(--rc)}}
   body.bigText .tabs .ic{display:none}
   @media (max-width:360px){ .rk{font-size:9.5px} .tabs .ic,#card.sheet>.row .ic{display:none} #card.sheet>.row .bsub .ic{display:inline-block} }
+  @media (max-width:340px){ .rk{font-size:9px;letter-spacing:-.02em} }
   .hint{font-size:12px;line-height:1.35;color:#c9b48a;text-align:center;margin-top:7px}
   .tabs .dotNew{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff7b54;margin-left:4px;vertical-align:top}
   .potH{display:flex;justify-content:space-between;align-items:flex-end}
@@ -349,12 +350,13 @@
   #hDock .ib i{position:absolute}
   body.bigText .mode small{font-size:13px} body.bigText #hDock button{font-size:12.5px;letter-spacing:0}
   body.bigText #heroRow button,body.bigText #heroMore button{font-size:13px} body.bigText #hud{font-size:13px;gap:4px} body.bigText #hud #region{font-size:11.5px} body.bigText #hud #region .bsub{font-size:11px} body.bigText #hSub{font-size:14px}
-  @media (max-width:399px){ #hud,body.bigText #hud{gap:3px;font-size:12px} #hud #bHome,#hud #bMute{padding:2px 4px} #hud #region{font-size:11.5px} #hud #region .bsub{font-size:10.5px} }
+  @media (max-width:399px){ #heroRow button,#heroMore button{padding-left:1px;padding-right:1px} #hud,body.bigText #hud{gap:3px;font-size:12px} #hud #bHome,#hud #bMute{padding:2px 4px} #hud #region{font-size:11.5px} #hud #region .bsub{font-size:10.5px} }
   @media (min-width:386px) and (max-width:399px){ body.bigText #hud{font-size:13px} }
   /* the narrowest phones (under 360 px): tighter type and fewer columns, so nothing is cut */
   @media (max-width:359px){
     #hud,body.bigText #hud{gap:3px;font-size:11px;padding:4px} #hud #bHome,#hud #bMute{padding:2px;font-size:13px} #hud #region{font-size:10.5px} #hud #region .bsub{font-size:10px}
     #heroRow button,#heroMore button{font-size:10.5px;padding-left:1px;padding-right:1px} #heroRow #bMore,#heroRow #bDesel{width:30px}
+    #build button,#forts button{font-size:11px;padding-left:1px;padding-right:1px} #bHeroic,#bForts,#bSpeed{font-size:11px;padding-left:1px;padding-right:1px}
     .camp{grid-template-columns:minmax(0,1fr)} .codex{grid-template-columns:repeat(2,minmax(0,1fr))}
     .mode{gap:6px;padding:8px 6px} .mode>span>.ic{width:24px;height:24px} .mode b{font-size:13px} .mode small{font-size:10px} #hDock button{font-size:10px;letter-spacing:0}
   }

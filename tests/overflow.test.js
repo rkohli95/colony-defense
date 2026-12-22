@@ -4,10 +4,11 @@
 const { open, newRun, check } = require('./lib');
 const fs = require('fs'), path = require('path');
 const SHOTS = process.env.SHOTS;
-// The game is set in Georgia, which phones have and CI does not. Gelasio (OFL) has the same letter widths, so it stands in.
+// The game is set in Georgia, which phones have and CI does not. Gelasio (OFL) has the same letter widths, so it stands in,
+// drawn 3% wider so that small differences between browsers' text rendering can't tip a tight fit over.
 const FONTS = [['400', 'normal'], ['700', 'normal'], ['400', 'italic'], ['700', 'italic']].map(([weight, style]) =>
   ({ weight, style, data: fs.readFileSync(path.join(__dirname, 'fonts', `gelasio-latin-${weight}-${style}.woff2`)).toString('base64') }));
-const loadFonts = fonts => Promise.all(fonts.map(f => { const face = new FontFace('Georgia', `url(data:font/woff2;base64,${f.data})`, { weight: f.weight, style: f.style }); document.fonts.add(face); return face.load(); }));
+const loadFonts = fonts => Promise.all(fonts.map(f => { const face = new FontFace('Georgia', `url(data:font/woff2;base64,${f.data})`, { weight: f.weight, style: f.style, sizeAdjust: '103%' }); document.fonts.add(face); return face.load(); }));
 
 const install = () => {
   window.T = { rec: null };
