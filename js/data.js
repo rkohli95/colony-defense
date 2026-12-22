@@ -215,6 +215,7 @@ const TIPS = {
   camp:   { on:'camp',       text:'{tent} Stars buy Camp research. Refunds are always free.' },
   fog:    { on:'wave',       when:()=>!!hz().fog?.length, text:'{eye} Fog hides foes. Only heroes who see invisible can hit them there.' },
   skill:  { on:'skillReady', text:'{star} A skill is ready: tap the bubble over the hero.' },
+  battle: { on:'clear',      when:()=>S.wave>=2, text:'{flag} Tap the party flag up top to see what each hero did.' },
   heroic: { on:'regionClear',when:()=>!S.heroic && !G.side, text:'{swords} Cleared! Try Heroic: 5 lives, tougher foes, a laurel.' },
 };
 const TIP_SECS = 9;
@@ -232,6 +233,15 @@ const mut = () => (!G.side && G.phase>=2 && MUTATORS[G.mutator]) || {};
 const TUT_BAR = { y0:6, h:30 };   // prompt strip at the top of the visible map; its ✕ skips the tutorial
 const tutY = () => Math.max(0,view.top||0)+TUT_BAR.y0;
 
+// Battle stats: what each hero contributed, one column per entry. credit(hero, key, n) in sim.js does the counting, and a
+// column shows only once somebody has a number in it, so a new stat (healing, damage taken) is one entry here plus its
+// credit() calls. fmt: 'secs' for seconds, else a plain number.
+const BATTLE_STATS = {
+  dmg:   { name:'Damage',  icon:'swords', color:'#e8603c', blurb:'HP and shields taken off foes' },
+  hold:  { name:'Control', icon:'snow',   color:'#5ab8e8', blurb:'time foes lost to slows', fmt:'secs' },
+  aid:   { name:'Support', icon:'sun',    color:'#f0c040', blurb:'damage a Cleric aura added to allies' },
+  lives: { name:'Lives',   icon:'heart',  color:'#7cc968', blurb:'lives restored' },
+};
 // After-action report (F29): what got through, the heroes who carried the wave, and one counter for the biggest cause
 // (weighted by lives lost). Causes: an enemy trait, 'fog' (slipped through fog unseen), 'boss', 'tank' or 'rush'.
 const AAR_TIPS = {
