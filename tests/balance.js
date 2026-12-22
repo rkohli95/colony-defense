@@ -6,7 +6,7 @@
 // up; CI runs it as its own step (about 30 s). Change PROFILES / BANDS here, never the game, to tune the bots.
 const path = require('path');
 const { chromium } = require('playwright');
-const URL = 'file://' + path.resolve(process.env.GAME || path.join(__dirname, '..', 'index.html'));   // GAME=path tries a tuned copy
+const URL = 'file://' + path.resolve(process.env.GAME || path.join(__dirname, '..', 'index.html'));   // GAME=path/index.html tries a tuned copy (copy the js/ folder with it)
 const SEEDS = [1234, 77, 9001];   // every band must hold on every seed
 
 // What each bot does. want(n) = heroes it tries to keep on the field after n regions; species are posted in that order.

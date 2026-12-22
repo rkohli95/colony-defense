@@ -1,0 +1,604 @@
+// Warden's Watch: data tables and constants (everything tunable). Loaded first; see index.html for the order.
+// ===================== DATA =====================
+// UI icons: one cartoon set (24x24, ink outline, flat fills) for menus and modal titles, instead of emoji. ic(name) returns inline SVG.
+const ICONS = {
+  play:    '<path d="M8 5l11 7-11 7z" fill="#fff3d6"/>',
+  scroll:  '<path d="M7 5h11v13a2 2 0 0 1-2 2H6" fill="#f3dfae"/><rect x="4" y="3" width="15" height="3.6" rx="1.8" fill="#d9b06a"/><rect x="3" y="16.6" width="12" height="3.6" rx="1.8" fill="#d9b06a"/><path d="M9.5 9.5h6M9.5 12.5h4.5" stroke-width="1.4"/>',
+  compass: '<circle cx="12" cy="12" r="9" fill="#f3dfae"/><path d="M12 4.6l2.4 7.4H9.6z" fill="#c0392b" stroke-width="1.3"/><path d="M12 19.4l2.4-7.4H9.6z" fill="#fff8ea" stroke-width="1.3"/><circle cx="12" cy="12" r="1.3" fill="#2a1608"/>',
+  book:    '<path d="M3.5 5.5c3-1.2 5.8-1 8.5 1 2.7-2 5.5-2.2 8.5-1V19c-3-1-5.8-.8-8.5 1.2C9.3 18.2 6.5 18 3.5 19z" fill="#3f6fa8"/><path d="M5.5 6.6c2.2-.6 4.4-.3 6.5 1.2v10.4c-2.1-1.3-4.3-1.6-6.5-1.1z" fill="#f3dfae" stroke-width="1.2"/><path d="M12 6.5v13.7"/>',
+  medal:   '<path d="M6.5 2.5h4.5l2 6.5H8.5z" fill="#c0392b"/><path d="M17.5 2.5H13l-2 6.5h4.5z" fill="#3f6fa8"/><circle cx="12" cy="15" r="6.3" fill="#e7c25a"/><path d="M12 11.3l1.1 2.3 2.5.3-1.8 1.7.5 2.5-2.3-1.3-2.3 1.3.5-2.5-1.8-1.7 2.5-.3z" fill="#fff3d6" stroke-width="1.1"/>',
+  mug:     '<path d="M5 8h10v10.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="#c98b4a"/><path d="M15 10h2.2a2.3 2.3 0 0 1 2.3 2.3v2.4a2.3 2.3 0 0 1-2.3 2.3H15"/><path d="M4.3 8.4C3.8 5.9 6 4.6 7.7 5.3c1-1.8 4.3-1.9 5.3-.2 1.7-.6 3.2.8 2.6 3.3z" fill="#fff8ea"/><path d="M8.5 11.5v6M11.5 11.5v6" stroke-width="1.3" opacity=".55"/>',
+  gear:    '<path d="M18.8 10.3L21.5 10.6L21.5 13.4L18.8 13.7L18 15.6L19.7 17.7L17.7 19.7L15.6 18L13.7 18.8L13.4 21.5L10.6 21.5L10.3 18.8L8.4 18L6.3 19.7L4.3 17.7L6 15.6L5.2 13.7L2.5 13.4L2.5 10.6L5.2 10.3L6 8.4L4.3 6.3L6.3 4.3L8.4 6L10.3 5.2L10.6 2.5L13.4 2.5L13.7 5.2L15.6 6L17.7 4.3L19.7 6.3L18 8.4z" fill="#c9d2da"/><circle cx="12" cy="12" r="3" fill="#5b4a3a"/>',
+  close:   '<path d="M7 7l10 10M17 7L7 17" stroke-width="5"/><path d="M7 7l10 10M17 7L7 17" stroke="#fff3d6" stroke-width="2.4"/>',
+  coin:    '<circle cx="12" cy="12" r="8" fill="#e7c25a"/><circle cx="12" cy="12" r="5" stroke="#a8761c" stroke-width="1.3"/>',
+  tent:    '<path d="M2.5 19.5L12 4.5l9.5 15z" fill="#c0703a"/><path d="M9.3 19.5L12 12.5l2.7 7z" fill="#3a2414"/><path d="M12 4.5V3"/>',
+  map:     '<path d="M3 6.5l6-2.3 6 2.3 6-2.3v13.6l-6 2.3-6-2.3-6 2.3z" fill="#f3dfae"/><path d="M9 4.2v13.6M15 6.5v13.6" stroke-width="1.3"/><path d="M5.5 14l3-2.5 3 2 4.5-4.5" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="2 1.6"/>',
+  swords:  '<path d="M5 4l11 11M19 4L8 15" stroke-width="4.4"/><path d="M5 4l11 11M19 4L8 15" stroke="#e3e8ee" stroke-width="2"/><path d="M13.5 17.5l4-4M10.5 17.5l-4-4" stroke-width="2.6"/><circle cx="18.6" cy="18.6" r="1.6" fill="#e7c25a"/><circle cx="5.4" cy="18.6" r="1.6" fill="#e7c25a"/>',
+  dice:    '<rect x="4" y="4" width="16" height="16" rx="3.6" fill="#fff8ea"/><circle cx="8.5" cy="8.5" r="1.3" fill="#2a1608" stroke="none"/><circle cx="15.5" cy="15.5" r="1.3" fill="#2a1608" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="#2a1608" stroke="none"/><circle cx="15.5" cy="8.5" r="1.3" fill="#2a1608" stroke="none"/><circle cx="8.5" cy="15.5" r="1.3" fill="#2a1608" stroke="none"/>',
+  heart:   '<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" fill="#d0583a"/>',
+  star:    '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="#e7c25a"/>',
+  shield:  '<path d="M12 3l7.5 3v5.2c0 5-3.6 8-7.5 9.8-3.9-1.8-7.5-4.8-7.5-9.8V6z" fill="#8a2e1a"/><path d="M12 6v12.4M7.5 10.5h9" stroke="#e7c25a" stroke-width="1.6"/>',
+  flag:    '<path d="M6 3v18"/><path d="M6 4.5h11.5l-2.6 4 2.6 4H6z" fill="#c0392b"/>',
+  sound:   '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#f3dfae"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  mute:    '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#f3dfae"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" stroke-width="2.2"/>',
+  wave:    '<path d="M2.5 11c2.2-3 4.3-3 6.5 0s4.3 3 6.5 0 3.8-2.6 6 0v9h-19z" fill="#5aa9d6"/><path d="M3.5 16c2-2.2 3.8-2.2 5.6 0s4.1 2.2 6.1 0 3.3-2 4.9 0" stroke="#e8f6ff" stroke-width="1.4"/>',
+  target:  '<circle cx="12" cy="12" r="9" fill="#d0583a"/><circle cx="12" cy="12" r="6" fill="#fff8ea"/><circle cx="12" cy="12" r="2.8" fill="#d0583a"/>',
+  leaf:    '<path d="M5 19C5 10 10 5 19.5 4.5 19 14 14 19 5 19z" fill="#6fbf4a"/><path d="M5 19l9-9M10 14h4M12 12v-3" stroke-width="1.5"/>',
+  fire:    '<path d="M12 2.5c1 4 6.5 6 6.5 11.5a6.5 6.5 0 0 1-13 0c0-3.2 2-4.6 3-6.5 1 2 2 2.5 3 2.5 0-2.4-1-4.6.5-7.5z" fill="#f08a24"/><path d="M12 12.5c1 2 3.3 2.8 3.3 5.2a3.3 3.3 0 0 1-6.6 0c0-1.6 1.1-2.3 1.6-3.3.5.9 1 1.1 1.7 1.1z" fill="#ffd27a" stroke-width="1.3"/>',
+  snow:    '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9" stroke-width="4.4"/><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9" stroke="#bfe8ff" stroke-width="2"/>',
+  bolt:    '<path d="M13.5 2.5L5 13.5h6l-1.5 8 8.5-11h-6z" fill="#ffd23a"/>',
+  sun:     '<path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke-width="2.2"/><circle cx="12" cy="12" r="4.8" fill="#ffd23a"/>',
+  comet:   '<path d="M3 4l9 6M6 2.5l7.5 7.5M2.5 7.5l8 4.5" stroke="#f08a24" stroke-width="2.2"/><circle cx="15" cy="15" r="6" fill="#f08a24"/><circle cx="14" cy="14" r="2.5" fill="#ffd27a" stroke-width="1.2"/>',
+  cross:   '<path d="M9 3.5h6v5.5h5.5v6H15v5.5H9V15H3.5V9H9z" fill="#6fe07a"/>',
+  wing:    '<path d="M3 17c4-1 7-4 9-11 3 3 6 9 9 10-5 3-12 3-18 1z" fill="#fff8ea"/><path d="M9.5 13.5c2.3.5 5 .4 7.5-.3M8 16.2c3 .6 6 .5 9-.1" stroke-width="1.2"/>',
+  burst:   '<path d="M12 2l2 6.5 6.5-2.5-4 5.5 5.5 3.5-7 .5 1 6.5L12 17l-4 4 1-6.5-7-.5 5.5-3.5-4-5.5L10 8.5z" fill="#ffb03a"/>',
+  boom:    '<path d="M12 2l2 6.5 6.5-2.5-4 5.5 5.5 3.5-7 .5 1 6.5L12 17l-4 4 1-6.5-7-.5 5.5-3.5-4-5.5L10 8.5z" fill="#f0603a"/><circle cx="12" cy="12.3" r="3" fill="#ffd27a" stroke-width="1.2"/>',
+  eye:     '<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z" fill="#fff8ea"/><circle cx="12" cy="12" r="3.8" fill="#5b7fa8"/><circle cx="12" cy="12" r="1.5" fill="#2a1608" stroke="none"/>',
+  pick:    '<path d="M12 7v14" stroke-width="4.2"/><path d="M12 7v14" stroke="#c98b4a" stroke-width="2"/><path d="M3.5 9.5C7 4 17 4 20.5 9.5 16.5 7.5 7.5 7.5 3.5 9.5z" fill="#c9d2da"/>',
+  anvil:   '<path d="M3 7h13c0 2.5 2 3.5 5 3.5V12h-6l-1.5 3h2.5v3.5H7V15h2.5L8 12H5C4 10.5 3 9.2 3 7z" fill="#8a96a3"/>',
+  rune:    '<circle cx="12" cy="12" r="9" fill="#5a3a8a"/><path d="M12 5.2l5.9 10.3H6.1zM12 18.8L6.1 8.5h11.8z" stroke="#e7c25a" stroke-width="1.3"/>',
+  rings:   '<circle cx="9" cy="12" r="5.3" stroke-width="4.2"/><circle cx="15" cy="12" r="5.3" stroke-width="4.2"/><circle cx="9" cy="12" r="5.3" stroke="#e7c25a" stroke-width="2"/><circle cx="15" cy="12" r="5.3" stroke="#e7c25a" stroke-width="2"/>',
+  hourglass:'<path d="M7 3.5h10c0 5-5 6-5 8.5s5 3.5 5 8.5H7c0-5 5-6 5-8.5S7 8.5 7 3.5z" fill="#f3dfae"/><path d="M9.2 19.5c1-1.8 1.9-2.4 2.8-2.4s1.8.6 2.8 2.4z" fill="#e7c25a" stroke-width="1"/><path d="M5.5 3h13M5.5 21h13" stroke-width="2.4"/>',
+  sparkle: '<path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8z" fill="#e7c25a"/><path d="M18 13l.9 2.1 2.1.9-2.1.9L18 19l-.9-2.1L15 16l2.1-.9z" fill="#fff3d6" stroke-width="1.2"/>',
+  bag:     '<path d="M9 6.5C5 9 3.5 13 4.5 17c.6 2.4 2.7 3.5 7.5 3.5s6.9-1.1 7.5-3.5c1-4-.5-8-4.5-10.5z" fill="#c98b4a"/><path d="M9 6.5h6l-1.5-3.2h-3z" fill="#c98b4a"/><circle cx="12" cy="14" r="3" fill="#e7c25a" stroke-width="1.3"/>',
+  dagger:  '<path d="M12 2.5l2.2 3V14h-4.4V5.5z" fill="#e3e8ee"/><path d="M7 14h10" stroke-width="2.6"/><path d="M12 15v4" stroke-width="3"/><circle cx="12" cy="20.3" r="1.7" fill="#e7c25a"/>',
+  drum:    '<path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8" fill="#c0392b"/><path d="M6.5 12l3 6M12 12v7M17.5 12l-3 6" stroke="#e7c25a" stroke-width="1.3"/><ellipse cx="12" cy="8" rx="8" ry="3" fill="#f3dfae"/>',
+  spyglass:'<path d="M3 15.5l11.5-7.5 3 4.5L6 20z" fill="#c98b4a"/><path d="M14.5 8l3.5-2.3 3 4.5-3.5 2.3z" fill="#e7c25a"/><path d="M6 20l-1.5 2.5" stroke-width="1.6"/>',
+  clover:  '<path d="M12 13v8" stroke-width="2.2"/><circle cx="8.6" cy="8.6" r="3.5" fill="#5fbf4a"/><circle cx="15.4" cy="8.6" r="3.5" fill="#5fbf4a"/><circle cx="8.6" cy="14.4" r="3.5" fill="#5fbf4a"/><circle cx="15.4" cy="14.4" r="3.5" fill="#5fbf4a"/>',
+  sigil:   '<path d="M12 2.5l8 4.6v9.8l-8 4.6-8-4.6V7.1z" fill="#5a3a8a"/><path d="M12 6.5l4.6 2.7v5.6L12 17.5l-4.6-2.7V9.2z" fill="#ffd84a" stroke-width="1.3"/><path d="M12 9.3v5.4M9.6 12h4.8" stroke-width="1.3"/>',
+  orb:     '<circle cx="12" cy="12" r="8.5" fill="#6fb3e0"/><circle cx="9.4" cy="9.2" r="2.6" fill="#e8f6ff" stroke="none"/><path d="M6.5 15.5c2.6 2.4 7.6 2.6 10.6-.6" stroke="#2e5a7a" stroke-width="1.3"/>',
+  crystal: '<path d="M12 2.5l6 5-2 11-4 3-4-3-2-11z" fill="#bfe8ff"/><path d="M12 2.5v19M6 7.5l6 3 6-3" stroke-width="1.2"/>',
+  storm:   '<path d="M6.5 13a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.5 1.5A3.3 3.3 0 0 1 17 13z" fill="#9aa6b3"/><path d="M12.5 10.5l-3.2 5.3h3l-1.4 5.2 4.6-6.6h-3l1.6-3.9z" fill="#ffd23a" stroke-width="1.3"/>',
+  notes:   '<path d="M9 17.5V5.5l10-2.2v12" stroke-width="2"/><path d="M9 9l10-2.2" stroke-width="2"/><circle cx="6.5" cy="17.5" r="2.8" fill="#3f6fa8"/><circle cx="16.5" cy="15.3" r="2.8" fill="#3f6fa8"/>',
+  bow:     '<path d="M6.5 3c8 3 8 15 0 18" stroke-width="4.2"/><path d="M6.5 3c8 3 8 15 0 18" stroke="#c98b4a" stroke-width="2"/><path d="M6.5 3v18" stroke-width="1"/><path d="M3 12h15" stroke-width="1.8"/><path d="M21 12l-3.5-2.2v4.4z" fill="#c9d2da"/>',
+  lock:    '<path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke-width="2.6"/><rect x="5" y="10.5" width="14" height="10.5" rx="2.2" fill="#e7c25a"/><circle cx="12" cy="15.5" r="1.7" fill="#2a1608" stroke="none"/>',
+  tree:    '<path d="M12 17v4.5" stroke-width="3"/><path d="M12 2.5l6 7.5h-3l4.5 6.5h-15L9 10H6z" fill="#3f8a4a"/>',
+  peak:    '<path d="M1.5 20.5L9 7l4 6 2.8-3.8 6.7 11.3z" fill="#8a96a3"/><path d="M9 7l-2.6 4.6 2.6-1.1 2 1.3z" fill="#fff" stroke-width="1.2"/>',
+  ruin:    '<path d="M4 20.5V10l8-6 8 6v10.5z" fill="#a8927a"/><path d="M10 20.5V15h4v5.5" fill="#3a2414"/><path d="M15 6.8l1.8-1.8M7 13l3 1" stroke-width="1.3"/>',
+  shell:   '<path d="M12 20.5L3 11.5C3.5 6 7.5 3.5 12 3.5s8.5 2.5 9 8z" fill="#f2b89a"/><path d="M12 20V4M12 20L7 5.2M12 20l5-14.8" stroke-width="1.2"/><path d="M8.5 20.5h7" stroke-width="2.6"/>',
+  cactus:  '<path d="M9.5 21V6a2.5 2.5 0 0 1 5 0v15z" fill="#5f9e3a"/><path d="M9.5 15H7a2.5 2.5 0 0 1-2.5-2.5V10M14.5 12.5H17a2.5 2.5 0 0 0 2.5-2.5V8" stroke-width="4.4"/><path d="M9.5 15H7a2.5 2.5 0 0 1-2.5-2.5V10M14.5 12.5H17a2.5 2.5 0 0 0 2.5-2.5V8" stroke="#5f9e3a" stroke-width="2"/>',
+  column:  '<path d="M5 3.5h14v3H5zM5 17.5h14v3H5z" fill="#cfd8c8"/><path d="M7.5 6.5h9v11h-9z" fill="#e8ecdc"/><path d="M10.5 8.5v7M13.5 8.5v7" stroke-width="1.2"/>',
+  castle:  '<path d="M3.5 21V6h3v2.5H9V4h6v4.5h2.5V6h3v15z" fill="#5a4a78"/><path d="M10 21v-4.5a2 2 0 0 1 4 0V21z" fill="#ff8a2a"/><path d="M12 4V1.5M6.8 12v2M17.2 12v2" stroke-width="1.6"/>',
+  chart:   '<rect x="3.5" y="3.5" width="17" height="17" rx="2.5" fill="#fff8ea"/><path d="M7.5 17v-4M12 17V8M16.5 17v-6" stroke-width="2.8"/>',
+  palette: '<path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 1.5-2-.6-1.2 0-2.5 1.5-2.5H18a3 3 0 0 0 3-3C21 8 17 3 12 3z" fill="#f3dfae"/><circle cx="7.5" cy="11" r="1.7" fill="#c0392b"/><circle cx="10.5" cy="7" r="1.7" fill="#3f6fa8"/><circle cx="15" cy="7.5" r="1.7" fill="#5fbf4a"/>',
+  warn:    '<path d="M12 3L22 20.5H2z" fill="#ffd23a"/><path d="M12 9.5v5" stroke-width="2.4"/><circle cx="12" cy="17.4" r="1.3" fill="#2a1608" stroke="none"/>',
+  stun:    '<path d="M3.5 14.5c0-3 3.8-5.5 8.5-5.5s8.5 2.5 8.5 5.5-3.8 5.5-8.5 5.5" stroke="#ffd23a" stroke-width="2.2"/><path d="M12 2l1.4 3 3.1.4-2.3 2.1.6 3.1L12 9.1l-2.8 1.5.6-3.1-2.3-2.1 3.1-.4z" fill="#ffd23a" stroke-width="1.2"/>',
+  fleur:   '<path d="M12 3c2.5 2.5 2.5 6 0 9-2.5-3-2.5-6.5 0-9z" fill="#e7c25a"/><path d="M12 12c-1-3.5-6-4.5-7.5-1.5 2-.5 3.5.5 4 3.5h7c.5-3 2-4 4-3.5C18 7.5 13 8.5 12 12z" fill="#e7c25a"/><path d="M8 15.5h8M12 15.5V21" stroke-width="2.2"/>',
+};
+const ic = (k, cls='') => `<svg class="ic${cls?' '+cls:''}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#2a1608" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]||''}</svg>`;
+// Rich text: strings may carry {icon} tokens (e.g. `+20{coin}`). rich() escapes the rest and swaps tokens for ic() for the DOM;
+// fillRich() draws the same strings on a canvas. Use tokens instead of emoji anywhere text names an icon.
+const ICON_TOKEN = /\{([a-z]+)\}/g;
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rich = t => esc(t).replace(ICON_TOKEN, (m,k) => ICONS[k]?ic(k):m);
+const plain = t => String(t).replace(ICON_TOKEN, (m,k) => ICONS[k]?'':m).replace(/\s+/g,' ').trim();
+function setRich(el, t){ if(el._rich!==t){ el._rich=t; el.innerHTML=rich(t); } }
+function setRich2(el, t, sub){ const k=t+'|'+sub; if(el._rich!==k){ el._rich=k; el.innerHTML=rich(t)+(sub?`<small class="bsub">${rich(sub)}</small>`:''); } }   // a label with a small second line (costs)
+const icAt = (k,x,y,size) => `<svg x="${x-size/2}" y="${y-size/2}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#2a1608" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]||''}</svg>`;   // inside another svg
+const icImgs = {};
+function icImg(k){   // the icon as an image for canvas drawing (decoded once, async)
+  if(!icImgs[k]){ const im=new Image(); im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(ic(k).replace('<svg ','<svg width="64" height="64" ')); icImgs[k]=im; }
+  return icImgs[k];
+}
+function drawIc(k, x, y, size){ const im=icImg(k); if(im.complete && im.naturalWidth) ctx.drawImage(im, x-size/2, y-size/2, size, size); }
+// Draw a rich string centred (or per ctx.textAlign) at x,y with the current font; stroke = outline width (0 for none).
+function fillRich(t, x, y, fill, stroke=0, strokeStyle=MAP_INK){
+  const parts=String(t).split(ICON_TOKEN), sz=parseFloat(/(\d+(\.\d+)?)px/.exec(ctx.font)?.[1]||12)*1.25, gap=2;
+  const w=parts.reduce((a,p,i)=>a+(i%2?(ICONS[p]?sz+gap*2:0):ctx.measureText(p).width),0);
+  const align=ctx.textAlign; let cx=align==='center'?x-w/2:align==='right'||align==='end'?x-w:x;
+  ctx.textAlign='left';
+  parts.forEach((p,i)=>{ if(i%2){ if(ICONS[p]){ drawIc(p,cx+gap+sz/2,ctx.textBaseline==='middle'?y:y-sz*0.32,sz); cx+=sz+gap*2; } return; }
+    if(!p) return; if(stroke){ ctx.strokeStyle=strokeStyle; ctx.lineWidth=stroke; ctx.strokeText(p,cx,y); } ctx.fillStyle=fill; ctx.fillText(p,cx,y); cx+=ctx.measureText(p).width; });
+  ctx.textAlign=align;
+}
+const W = 480, H = 720;
+const FUSE_COST = 60, FUSE_RANGE = 90, WAVES_PER_REGION = 8;   // MAX_LEVEL comes from ASCENSION
+// Heroes and gold carry over between regions and phases, so difficulty runs on one continuous curve:
+// global wave = (phase-1)*regions*waves + region*waves + wave. Enemy HP = (1 + HP_PER_WAVE*(gw-1)) x HP_GROWTH^(gw-1)
+// x STRONGHOLD_HP^(strongholds taken).
+// The compounding term keeps pace with Ascension (heroes multiply level x rank x Potential); side modes skip it,
+// since they run short flat curves tuned on their own. Tune with `node tests/balance.js`.
+const HP_PER_WAVE = 0.2;
+const HP_GROWTH = 1.015;              // campaign only: x1.6 after 4 regions, x3.2 by the end of Phase 1 (10 regions)
+const STRONGHOLD_HP = 1.3;            // extra HP multiplier per stronghold taken, campaign only (3 strongholds per phase, so Phase 2 opens at x2.20)
+const WAVE_SIZE_CAP = 24;             // wave size stops growing at this global wave; HP keeps climbing
+const START_GOLD = 200, REGION_GOLD = 100;   // gold at a new game; bonus gold when entering each new region
+const WEAK_MULT = 1.5, RESIST_MULT = 0.5;
+// Calling the next wave while one is still on the field pays base + per enemy of the latest wave still queued or alive.
+// The boss wave can't be called early. Each wave still pays its own clear bonus (20 + 5 x wave) when the field clears.
+const CALL_EARLY_BASE = 5, CALL_EARLY_PER_ENEMY = 1;
+// Wave pacing (F27): when the field is empty the rest of the wave walks on almost at once (emptyGap seconds apart),
+// and with Auto-start on (Settings) the next wave starts autoDelay seconds after one is cleared. Wave 1 is always manual.
+const PACING = { gap:0.6, swarmGap:0.25, emptyGap:0.15, autoDelay:4 };
+
+// Warden powers: spells the player aims on the map (tap the button, then tap the map). Effects are data:
+// root = seconds enemies stand still (bosses half), dmg = damage x the current wave's HP scale, dtype = damage type.
+// Cooldowns run in game time and reset when a region starts; calling a wave early cuts POWER_EARLY_CUT s off each.
+const POWERS = {
+  entangle:    { name:'Entangle',     icon:'leaf', color:'#5fbf4a', r:60, cd:20, root:2.5,
+                 blurb:'Vines root enemies in place for 2.5 s (bosses 1.25 s).' },
+  flameStrike: { name:'Flame Strike', icon:'fire', color:'#ff7a2a', r:50, cd:60, dmg:120, dtype:'fire',
+                 blurb:'A pillar of fire burns everything in the circle.' },
+};
+const POWER_EARLY_CUT = 5;
+
+// Camp research: spend research points (stars + laurels + phase seals) on small permanent bonuses, kept in the
+// profile (P.research, id -> rank). Each effect (`eff`) adds `per` x rank; no single effect passes RESEARCH_CAP.
+// Effects are read with R(eff). Refunds are free, so trying a build costs nothing.
+const RESEARCH = {
+  drill:    { branch:'Training', icon:'anvil', name:'Drill Yard',        eff:'trainCost',  per:0.08, cost:[2,4,6], fmt:'pct-', blurb:'Training costs less' },
+  barracks: { branch:'Training', icon:'tent', name:'Barracks',          eff:'placeCost',  per:0.05, cost:[2,4,6], fmt:'pct-', blurb:'Posting a hero costs less' },
+  circle:   { branch:'Fusion',   icon:'rune', name:'Ritual Circle',     eff:'fuseCost',   per:0.08, cost:[2,4,6], fmt:'pct-', blurb:'Multiclassing costs less' },
+  bond:     { branch:'Fusion',   icon:'rings', name:'Shared Oaths',      eff:'fuseRange',  per:0.08, cost:[2,4,6], fmt:'pct+', blurb:'Heroes can multiclass from farther apart' },
+  focus:    { branch:'Powers',   icon:'hourglass', name:'Meditation',        eff:'powerCd',    per:0.08, cost:[2,4,6], fmt:'pct-', blurb:'Warden powers recharge faster' },
+  fury:     { branch:'Powers',   icon:'sparkle', name:'Wild Magic Study',  eff:'powerPow',   per:0.08, cost:[2,4,6], fmt:'pct+', blurb:'Flame Strike hits harder; Entangle holds longer' },
+  purse:    { branch:'Economy',  icon:'bag', name:'War Chest',         eff:'startGold',  per:0.08, cost:[2,4,6], fmt:'pct+', blurb:'More gold when a new campaign starts' },
+  toll:     { branch:'Economy',  icon:'coin', name:'Road Tolls',        eff:'regionGold', per:0.08, cost:[2,4,6], fmt:'pct+', blurb:'More gold when you march to a new region' },
+};
+const RESEARCH_CAP = 0.25;   // the most any one effect can add (ranks x per stays under this)
+const PHASE_SEAL = 5;        // research points for clearing every region of a phase
+
+// Daily quest (F14): one seeded quest per local calendar day, the same for every player: region, faction, twist and
+// every wave come from the date. Fresh party, not saved mid-run, never touches the campaign. Stars by lives kept
+// (DAILY.stars, fractions of starting lives). The streak counts days with a cleared quest and survives one missed
+// day (DAILY.grace). Streak rewards are cosmetic cloaks (DAILY.cloaks). Twists are data: goldMul, hpMul, speedMul,
+// lives, oneSpecies (only one seeded species can be posted), noPowers.
+const DAILY = {
+  gold:300, waveOffset:3, grace:2, stars:[{f:0.9,stars:3},{f:0.5,stars:2},{f:0,stars:1}],
+  cloaks:[{at:3, c:'#d9762a', title:'Dawnrunner'}, {at:7, c:'#2a3f8f', title:'Duskwarden'}],
+  twists:{
+    plain:   { name:'Clear skies',    blurb:'No twist today.' },
+    swift:   { name:'Forced march',   blurb:'Enemies move 20% faster.', speedMul:1.2 },
+    tough:   { name:'Iron rations',   blurb:'Enemies have 25% more HP; you start with 30% more gold.', hpMul:1.25, goldMul:1.3 },
+    lean:    { name:'Lean purse',     blurb:'You start with 30% less gold.', goldMul:0.7 },
+    kin:     { name:'Kinfolk only',   blurb:'Only one species answers the call today.', oneSpecies:true },
+    silent:  { name:'Dead magic',     blurb:'Warden powers are sealed.', noPowers:true },
+    fragile: { name:'Thin line',      blurb:'Only 10 lives.', lives:10 },
+  },
+};
+
+// Expedition (F15): a roguelite side mode. A fresh party marches through EXPEDITION.legs regions drawn
+// at random, waves on one flat curve (leg x 8 + wave), with gold carried leg to leg. After every cleared wave
+// you draft 1 of 3 BOONS. Losing ends the run; the best number of waves cleared is kept in P.expedition. No effect on
+// the campaign.
+const EXPEDITION = { gold:250, legGold:100, legs:4, offer:3, legHp:2.2 };   // legHp: enemy HP x per leg on top of the curve (leg 4 = x10.6), since boons stack every wave
+// Boons: mul / add on towerStats() fields (same vocabulary as ABILITIES), for every hero or only those with a class
+// (cls) or species (sp). gold and lives pay out once. max = how many times one boon can be drafted.
+const BOONS = {
+  whetstone: { icon:'dagger', name:'Whetstones',       blurb:'All heroes deal +15% damage.',        mul:{dmg:1.15}, max:3 },
+  drills:    { icon:'drum', name:'War Drums',        blurb:'All heroes attack 10% faster.',       mul:{rate:0.9}, max:3 },
+  spyglass:  { icon:'spyglass', name:'Spyglasses',       blurb:'All heroes get +10% range.',          mul:{range:1.1}, max:2 },
+  charm:     { icon:'clover', name:'Lucky Charms',     blurb:'All heroes get +8% crit chance.',      add:{crit:0.08}, max:3 },
+  powder:    { icon:'boom', name:'Blasting Powder',  blurb:'Wizard splash +30%.',                  mul:{splash:1.3}, cls:'wizard', max:2 },
+  rime:      { icon:'crystal', name:'Rime Totems',      blurb:'Druid slows are 20% stronger.',        mul:{slow:0.8}, cls:'druid', max:2 },
+  arc:       { icon:'storm', name:'Lodestones',       blurb:'Sorcerer lightning jumps to 1 more foe.', add:{chain:1}, cls:'sorcerer', max:2 },
+  hymn:      { icon:'notes', name:'Battle Hymns',     blurb:'Cleric auras +10% damage, +20% radius.', add:{auraDmg:0.1}, mul:{auraR:1.2}, cls:'cleric', max:2 },
+  oath:      { icon:'shield', name:'Sworn Blades',     blurb:'Fighters deal +30% damage.',           mul:{dmg:1.3}, cls:'fighter', max:2 },
+  stonecut:  { icon:'pick', name:'Stonecutters',     blurb:'Dwarves ignore 4 more armor.',         add:{pierce:4}, sp:'dwarf', max:2 },
+  fletch:    { icon:'bow', name:'Elven Fletching',  blurb:'Elves deal +25% damage.',              mul:{dmg:1.25}, sp:'elf', max:2 },
+  plunder:   { icon:'bag', name:'Plunder',          blurb:'+120 gold now.',                       gold:120, max:9 },
+  rally:     { icon:'heart', name:'Rally the Line',   blurb:'+5 lives now.',                        lives:5, max:9 },
+};
+
+// Region ratings. Clearing a region scores stars by lives left (of 20); best per region per phase is kept forever.
+// After a clear you can take the Heroic challenge: the same region with your current party, fewer lives and
+// tougher enemies, for a laurel. Losing it costs nothing: you return to the cleared state.
+// Guided first region (Phase 1, region 1, first time only). Each step shows a short prompt and points at a spot
+// on the map (map), a power button (power: index) or a panel button (el: element id). It completes on its game
+// event (done); `ready` gates when it appears; `skip` completes it silently (e.g. the player already did it).
+const TUTORIAL = [
+  { text:'Tap a hero card, then beside the road.', point:{map:[240,180], el:'build'}, done:'place', skip:()=>S.towers.length>0 },
+  { text:'Tap Start wave when you are ready.',   point:{el:'bWave'},    done:'wave',  skip:()=>S.wave>0 },
+  { text:'Select a hero, then tap Train.',        point:{el:'bUp'},      done:'level', ready:()=>S.wave>=1 && !S.waveActive,
+    skip:()=>S.towers.some(t=>t.level>1) },
+  { text:'At Lv3 a hero picks a class. Keep training!', point:{el:'bUp'}, done:'classPick', skip:()=>S.towers.some(t=>t.cls.length) },
+  { text:'Mid-wave, tap {leaf} then tap the road.',   point:{power:0},       done:'power', ready:()=>S.waveActive && S.wave>=2 },
+  { text:'Two classed heroes close by can Multiclass.', point:{el:'bFuse'}, done:'fuse',
+    ready:()=>S.towers.filter(t=>t.cls.length).length>=2, skip:()=>S.wave>=7 },
+];
+// Just-in-time tips (F33): each shows once per profile (P.tips), in the tutorial strip, the first time its event fires
+// and `when` holds. Campaign only; a tip waits while a tutorial step is showing. Tap the strip to dismiss; it fades after TIP_SECS.
+const TIPS = {
+  cap:    { on:'level',      when:d=>d.t && d.t.level>=levelCap(d.t) && levelCap(d.t)<MAX_LEVEL, text:'{sigil} Level cap. Ascend from the Sheet with sigils to go higher.' },
+  sigil:  { on:'sigils',     text:'{sigil} Sigils! Spend them to Ascend a capped hero (Sheet).' },
+  camp:   { on:'camp',       text:'{tent} Stars buy Camp research. Refunds are always free.' },
+  fog:    { on:'wave',       when:()=>!!hz().fog?.length, text:'{eye} Fog hides foes. Only heroes who see invisible can hit them there.' },
+  skill:  { on:'skillReady', text:'{star} A skill is ready: tap the bubble over the hero.' },
+  heroic: { on:'regionClear',when:()=>!S.heroic && !G.side, text:'{swords} Cleared! Try Heroic: 5 lives, tougher foes, a laurel.' },
+};
+const TIP_SECS = 9;
+// Phase mutators (F26): from Phase 2 on, the player picks one extra rule for the whole phase right after the faction.
+// Each pays more gold (kills and wave clears, x(1+gold)). Effects: hpMul, speedMul, rangeMul (heroes), regen (share of
+// max HP healed per second), twinBoss (boss waves bring a second boss). Campaign only. Read with mut().
+const MUTATORS = {
+  hardy:     { name:'Hardy foes',     icon:'shield',  blurb:'Foes have 20% more HP.',                  hpMul:1.2,     gold:0.15 },
+  march:     { name:'Forced march',   icon:'compass', blurb:'Foes move 12% faster.',                   speedMul:1.12, gold:0.15 },
+  nightfall: { name:'Nightfall',      icon:'eye',     blurb:'Heroes see 10% less far.',                rangeMul:0.9,  gold:0.15 },
+  regen:     { name:'Regeneration',   icon:'leaf',    blurb:'Foes heal 1.5% of their HP each second.', regen:0.015,   gold:0.2 },
+  twin:      { name:'Twin warlords',  icon:'swords',  blurb:'Boss waves bring a second boss.',         twinBoss:true, gold:0.2 },
+};
+const mut = () => (!G.side && G.phase>=2 && MUTATORS[G.mutator]) || {};
+const TUT_BAR = { y0:6, h:30 };   // prompt strip at the top of the visible map; its ✕ skips the tutorial
+const tutY = () => Math.max(0,view.top||0)+TUT_BAR.y0;
+
+// After-action report (F29): what got through, the heroes who carried the wave, and one counter for the biggest cause
+// (weighted by lives lost). Causes: an enemy trait, 'fog' (slipped through fog unseen), 'boss', 'tank' or 'rush'.
+const AAR_TIPS = {
+  fog:       'Foes in the fog can only be targeted by heroes that see invisible foes: post an Elf, or a hero in a Cleric aura, beside the fog.',
+  flying:    'Flyers ignore the road and fly straight to the exit. Post heroes along that line; Elves hit flyers 50% harder.',
+  invisible: 'Invisible foes can only be targeted by Elves, Clerics, heroes in a Cleric aura and Keen Eye.',
+  shield:    'Shields soak damage first. Sorcerer lightning and Dwarves break them twice as fast.',
+  healer:    'Healers keep the pack alive. Set a hero to target Strong, or splash the pack with a Wizard.',
+  split:     'Splitters burst into swarms when they fall. Wizard splash and a Spike Pit clean up the pieces.',
+  boss:      'The boss costs 5 lives. Save Flame Strike and skills for it; a Barricade holds it in range.',
+  tank:      'Tanks wear armour. Dwarves ignore some of it; Flame Strike and Spike Pits ignore all of it.',
+  rush:      'Too many slipped past. Caltrops and Druid frost slow the road, a Barricade holds it, and Entangle roots a pack.',
+};
+// Threat preview (F30): the next-wave strip names the wave's main threat and a short counter, in plain words. Causes as
+// in AAR_TIPS; threatOf(queue) picks one (boss, then the most common trait, then a heavy tank or swarm share).
+const THREAT_COUNTER = {
+  boss:      'save Flame Strike and skills for it',
+  flying:    'Elves on the flight line',
+  invisible: 'Elves, Clerics or Keen Eye see them',
+  shield:    'Sorcerers and Dwarves break shields',
+  healer:    'target Strong or splash the pack',
+  split:     'Wizard splash and Spike Pits',
+  tank:      'Dwarves pierce armour',
+  rush:      'Caltrops, frost and splash',
+};
+const THREAT_NAME = { boss:'the boss', flying:'flyers', invisible:'invisible foes', shield:'shields', healer:'healers', split:'splitters', tank:'armoured tanks', rush:'a swarm' };
+function threatOf(q){
+  if(!q || !q.length) return null;
+  if(q.some(x=>x.role==='boss')) return {k:'boss', n:1};
+  const tc={}; for(const {traits} of q) for(const k of traits||[]) if(THREAT_COUNTER[k]) tc[k]=(tc[k]||0)+1;
+  const top=Object.entries(tc).sort((a,b)=>b[1]-a[1])[0];
+  if(top && top[1]>=2) return {k:top[0], n:top[1]};
+  const tanks=q.filter(x=>x.role==='tank').length, swarm=q.filter(x=>x.role==='swarm').length;
+  if(tanks>=q.length/3) return {k:'tank', n:tanks};
+  if(swarm>=q.length/3) return {k:'rush', n:swarm};
+  return top ? {k:top[0], n:top[1]} : null;
+}
+const STAR_RULES = [ {lives:18, stars:3}, {lives:10, stars:2}, {lives:1, stars:1} ];
+const HEROIC = { lives:5, hpMult:1.3 };
+const POWER_BTN_R = 22, powerSlot = i => [(view.left||0)+34+i*56, Math.min(H,view.bot||H)-34];   // stays on screen when the map is panned
+
+// Who a hero shoots among enemies in range. score(enemy, hero): the highest score is the target. Order = cycle order.
+const TARGETING = {
+  first:  { name:'First',  blurb:'closest to the exit', score:(e)=>e.d/e.len },
+  last:   { name:'Last',   blurb:'furthest back',       score:(e)=>-e.d/e.len },
+  strong: { name:'Strong', blurb:'most HP left',        score:(e)=>(e.hp+(e.shield||0))*1e4+e.d/e.len },
+  close:  { name:'Close',  blurb:'nearest to the hero',     score:(e,t)=>-dist(e.x,e.y,t.x,t.y) },
+};
+// Party size (F23): heroes on the field at once. The campaign starts at `base` and adds 1 every `every` regions cleared
+// (counting every phase), up to `max`; side modes allow `side`. Multiclassing frees a slot, so a full party grows by
+// merging. Heroes carried over above the cap stay; you just can't post more until the party is under it.
+const PARTY = { base:4, every:2, max:8, side:6 };
+// Fortifications (F21): traps and barricades bought with gold and placed ON the road. They last one region and are
+// the gold sink for a party that has trained everything it can. Cost x fortScale() (grows each region); damage and
+// barricade HP x the wave's enemy HP scale, so a trap is worth the same at every point of the campaign. Flyers pass over
+// all of them. At most FORT_MAX on the road at once.
+//   spikes:    the first `uses` foes to cross take dmg (ignores armour), once each
+//   caltrops:  foes inside r are slowed to `slow` x speed for the whole region
+//   barricade: foes stop at it and chew `chew` HP/s each (bosses x`bossChew`) until it breaks; it holds them for splash
+const FORTS = {
+  spikes:    { name:'Spike Pit', icon:'dagger', cost:40, r:20, dmg:45, uses:8,  blurb:'Wounds the first 8 foes to cross.' },
+  caltrops:  { name:'Caltrops',  icon:'burst',  cost:60, r:34, slow:0.6,         blurb:'Slows foes on this stretch by 40% all region.' },
+  barricade: { name:'Barricade', icon:'shield', cost:80, r:16, hp:260, chew:14, bossChew:6, blurb:'Holds foes in place until they break it.' },
+};
+const FORT_MAX = 6;
+const UNLOCKS = { 3:'class', 5:'ability', 6:'ability', 12:'ability' };   // level reached -> what the player picks
+
+// Towers are species. Base stats + one passive trait.
+const SPECIES = {
+  human:    { name:'Human',    cost:50, range:105, rate:0.5,  dmg:11, color:'#d9c7a3', upDiscount:0.2, trait:'Versatile: training costs 20% less.' },
+  elf:      { name:'Elf',      cost:60, range:135, rate:0.35, dmg:8,  color:'#8fd18a', sees:true, traitMul:{flying:1.5}, trait:'Keen sight: longest range, sees invisible foes, +50% vs. flyers.' },
+  dwarf:    { name:'Dwarf',    cost:70, range:85,  rate:0.9,  dmg:20, color:'#c48b5a', pierce:4, traitMul:{shield:2}, trait:'Stout: ignores 4 armor and smashes shields (x2).' },
+  halfling: { name:'Halfling', cost:45, range:95,  rate:0.3,  dmg:6,  color:'#e8b86b', crit:0.2, trait:'Lucky: 20% chance to crit for double damage.' },
+};
+
+// Picked at Lv3. Each class brings a damage type and an effect.
+const CLASSES = {
+  fighter:  { name:'Fighter',  dtype:'physical',  color:'#e05a5a', rateMul:0.7,               blurb:'Strikes 30% faster.' },
+  wizard:   { name:'Wizard',   dtype:'fire',      color:'#ff9f40', rateMul:1.6, dmgMul:1.9, splash:55, blurb:'Slow fire bolts that splash.' },
+  druid:    { name:'Druid',    dtype:'cold',      color:'#5ad1ff', slow:0.5,                  blurb:'Frost slows enemies by 50%.' },
+  sorcerer: { name:'Sorcerer', dtype:'lightning', color:'#c77dff', rateMul:1.4, dmgMul:1.2, chain:3, blurb:'Lightning jumps to 3 more enemies.' },
+  cleric:   { name:'Cleric',   dtype:'radiant',   color:'#ffe066', aura:{r:80, dmg:0.15},     blurb:'Radiant. Heroes within 80 deal +15% damage.' },
+};
+
+// Damage types: an icon beside every colour so nothing depends on colour alone (sheet, class pick, wave preview, map badges).
+const DTYPES = {
+  physical:  { icon:'swords', color:'#d9c7a3' },
+  fire:      { icon:'fire', color:'#ff9f40' },
+  cold:      { icon:'snow', color:'#5ad1ff' },
+  lightning: { icon:'bolt', color:'#c77dff' },
+  radiant:   { icon:'sun', color:'#ffe066' },
+};
+const dtText = k => `${DTYPES[k]?ic(DTYPES[k].icon):''} ${k}`;   // HTML
+
+// Class skills: every attack charges each of the hero's classes by 1. At `need`, a bubble pops over the hero;
+// tap it to fire. Multiclass heroes have one skill per class. Effects are in useSkill() keyed by class id.
+const SKILLS = {
+  fighter:  { name:'Action Surge',    icon:'swords', need:30, dur:4, rateMul:0.5,     blurb:'Attacks twice as fast for 4 s.' },
+  wizard:   { name:'Fireball',        icon:'comet', need:12, r:70, dmgMul:4,         blurb:'A fireball for 4x damage around its best target in range.' },
+  druid:    { name:'Ice Storm',       icon:'snow', need:18, r:55, dur:5, slow:0.3, tick:0.5, dmgMul:0.6, blurb:'A storm on the road slows enemies by 70% and chills them for 5 s.' },
+  sorcerer: { name:'Chain Lightning', icon:'bolt', need:16, targets:8, dmgMul:2,    blurb:'Lightning strikes up to 8 enemies in range for 2x damage.' },
+  cleric:   { name:'Mass Cure',       icon:'cross', need:40, lives:2,                blurb:'Restores 2 lives (never above 20, or 5 in a Heroic).' },
+};
+const SKILL_BUBBLE = { dy:-54, gap:26, r:12 };   // where skill bubbles sit over a hero, and their tap size
+
+// Keys are class ids sorted alphabetically and joined with '+'.
+const MULTICLASS_NAMES = {
+  'cleric+fighter':'Paladin',  'druid+fighter':'Ranger',     'fighter+sorcerer':'Spellblade', 'fighter+wizard':'Battlemage',
+  'cleric+druid':'Oracle',     'cleric+sorcerer':'Zealot',   'cleric+wizard':'Theurge',
+  'druid+sorcerer':'Stormcaller', 'druid+wizard':'Hexwarden', 'sorcerer+wizard':'Arcanist',
+};
+const MULTI_3 = 'Champion', MULTI_4 = 'Legend';
+// Multiclass perks (F24): each pair has one passive on top of the synergy bonus, in the ability vocabulary (mul / add on
+// towerStats fields, plus traitMul and sees). A hero keeps the perk of the first pair it formed (t.perk, see perkOf);
+// Champions and Legends keep that one, so growing further never trades it away.
+const MULTICLASS_PERKS = {
+  'cleric+fighter':   { name:'Sacred Oath',   blurb:'Aura radius +50%.',                         mul:{auraR:1.5} },
+  'druid+fighter':    { name:'Hunter\'s Mark', blurb:'x1.5 damage vs. flyers; +10% range.',       traitMul:{flying:1.5}, mul:{range:1.1} },
+  'fighter+sorcerer': { name:'Arc Strike',    blurb:'Chains to 1 more enemy; +10% crit.',        add:{chain:1, crit:0.1} },
+  'fighter+wizard':   { name:'Arcane Blade',  blurb:'Splash +30%; attacks 10% faster.',          mul:{splash:1.3, rate:0.9} },
+  'cleric+druid':     { name:'Second Sight',  blurb:'Sees invisible foes; slows 10% harder.',    sees:true, mul:{slow:0.9} },
+  'cleric+sorcerer':  { name:'Smite',         blurb:'x1.6 damage vs. healers; chains to 1 more.', traitMul:{healer:1.6}, add:{chain:1} },
+  'cleric+wizard':    { name:'Holy Fire',     blurb:'Aura +5% damage; splash +20%.',             add:{auraDmg:0.05}, mul:{splash:1.2} },
+  'druid+sorcerer':   { name:'Thunderhead',   blurb:'Chains to 2 more enemies.',                 add:{chain:2} },
+  'druid+wizard':     { name:'Sundering Hex', blurb:'x1.5 damage vs. shields; slows 10% harder.', traitMul:{shield:1.5}, mul:{slow:0.9} },
+  'sorcerer+wizard':  { name:'Overload',      blurb:'+20% damage.',                              mul:{dmg:1.2} },
+};
+const perkOf = t => t.cls.length<2 ? null : MULTICLASS_PERKS[t.perk] ? t.perk : t.cls.slice(0,2).join('+');   // old saves: first two classes
+
+// The tavern codex: one page per multiclass name. Discovering one (first multiclass of that kind, ever) pays
+// CODEX_REWARD gold and reveals its page. Keys: the MULTICLASS_NAMES key, or 'champion' (3 classes) / 'legend' (4+).
+const CODEX_REWARD = 25;
+const CODEX_LORE = {
+  'cleric+fighter':'Steel and sunlight. The line holds wherever a paladin stands.',
+  'druid+fighter':'Blade and bramble. Frost-tipped arrows for anything that runs.',
+  'fighter+sorcerer':'A sword that crackles. Strike once, and lightning finishes the thought.',
+  'fighter+wizard':'Fire at arm\'s length, steel up close.',
+  'cleric+druid':'Reads the storm before it breaks, and blesses those who weather it.',
+  'cleric+sorcerer':'Radiance that leaps from foe to foe.',
+  'cleric+wizard':'Holy fire, carefully aimed.',
+  'druid+sorcerer':'Ice and lightning: the mountain\'s temper.',
+  'druid+wizard':'Frost to slow them, flame to finish them.',
+  'sorcerer+wizard':'Two schools of magic, and no patience for either.',
+  champion:'Three paths walked as one. Bards argue over which came first.',
+  legend:'Four trades or more. The songs are already being written.',
+};
+const codexKey = cls => cls.length===2 ? cls.join('+') : cls.length===3 ? 'champion' : cls.length>3 ? 'legend' : null;
+
+// Picked at Lv5 and Lv6 (pick 1 of 3). cls:null = any class. mul multiplies an existing stat, add adds to it.
+const ABILITIES = {
+  extraAttack: { name:'Extra Attack',      cls:'fighter',  blurb:'Attack 25% faster.',            mul:{rate:0.75} },
+  greatWeapon: { name:'Great Weapon',      cls:'fighter',  blurb:'+40% damage, 10% slower.',      mul:{dmg:1.4, rate:1.1} },
+  fireball:    { name:'Fireball',          cls:'wizard',   blurb:'Splash radius +50%.',           mul:{splash:1.5} },
+  evocation:   { name:'Empowered Evocation',cls:'wizard',  blurb:'+30% damage.',                  mul:{dmg:1.3} },
+  deepFreeze:  { name:'Deep Freeze',       cls:'druid',    blurb:'Slow 50% -> 70%.',              mul:{slow:0.6} },
+  iceStorm:    { name:'Ice Storm',         cls:'druid',    blurb:'Shots splash in a 35 radius.',  add:{splash:35} },
+  twinned:     { name:'Twinned Spell',     cls:'sorcerer', blurb:'Chains to 2 more enemies.',     add:{chain:2} },
+  overchannel: { name:'Overchannel',       cls:'sorcerer', blurb:'+35% damage.',                  mul:{dmg:1.35} },
+  bless:       { name:'Bless',             cls:'cleric',   blurb:'Aura +10% damage, +30% radius.',add:{auraDmg:0.1}, mul:{auraR:1.3} },
+  guidingBolt: { name:'Guiding Bolt',      cls:'cleric',   blurb:'+50% damage.',                  mul:{dmg:1.5} },
+  sharpshooter:{ name:'Sharpshooter',      cls:null,       blurb:'Range +25%.',                   mul:{range:1.25} },
+  keenEye:     { name:'Keen Eye',          cls:null,       blurb:'+10% crit chance; sees invisible foes.', add:{crit:0.1}, sees:true },
+};
+
+// Enemy factions (player picks one per world phase). Roles: scout, grunt, tank, swarm, boss.
+// Faction difficulty on the Quest Board (1-3), from the balance bots: the lazy bot (2 heroes, no powers) holds all 20 lives in
+// Wildwood vs. goblins, drops 0-5 vs. the dead, and vs. the Dragon Cult loses 7-10 there and gets stuck a region earlier.
+const DIFFICULTY = ['', 'Easier', 'Normal', 'Harder'];
+// Quest Board crests: 64x64 cartoon SVG per faction (ink outline, flat fills), drawn by factionCrest(k).
+const FACTION_ART = {
+  goblins: { bg:'#4f6e34', art:'<path d="M19 31L3 20l4 15 13 6z" fill="#7fbf4d"/><path d="M45 31l16-11-4 15-13 6z" fill="#7fbf4d"/><path d="M8 25l9 8M56 25l-9 8" stroke-width="1.4"/>'
+    +'<ellipse cx="32" cy="35" rx="15" ry="14" fill="#7fbf4d"/><path d="M22 29l7 3M42 29l-7 3" stroke-width="2.6"/><ellipse cx="26" cy="35" rx="3.6" ry="3" fill="#ffe066"/><ellipse cx="38" cy="35" rx="3.6" ry="3" fill="#ffe066"/>'
+    +'<circle cx="26.5" cy="35.3" r="1.4" fill="#2a1608" stroke="none"/><circle cx="37.5" cy="35.3" r="1.4" fill="#2a1608" stroke="none"/><path d="M30 40l2 2.5 2-2.5" stroke-width="1.6"/>'
+    +'<path d="M23 44c5 5 13 5 18 0z" fill="#5a2410"/><path d="M26 44.5l1.5 3 1.5-2.6M35 44.5l1.5 2.6 1.5-3" fill="#fff8ea" stroke-width="1.2"/>' },
+  undead:  { bg:'#463760', art:'<path d="M32 12c-12 0-20 8.5-20 19.5 0 6.5 3 10 6.5 12V50h27v-6.5c3.5-2 6.5-5.5 6.5-12C52 20.5 44 12 32 12z" fill="#efe6d0"/>'
+    +'<ellipse cx="24.5" cy="32" rx="5.3" ry="6" fill="#2a1608"/><ellipse cx="39.5" cy="32" rx="5.3" ry="6" fill="#2a1608"/><circle cx="25" cy="32.5" r="1.9" fill="#6fe7ff" stroke="none"/><circle cx="40" cy="32.5" r="1.9" fill="#6fe7ff" stroke="none"/>'
+    +'<path d="M32 38l-3 5h6z" fill="#2a1608"/><path d="M26 50v-5M30 50v-5M34 50v-5M38 50v-5" stroke-width="1.6"/><path d="M41 15l-3 7 4 2-2 5" stroke-width="1.4"/>' },
+  dragonkin:{ bg:'#7a2418', art:'<path d="M27 22L17 6l15 13z" fill="#f3dfae"/><path d="M36 21l2-15 6 16z" fill="#f3dfae"/>'
+    +'<path d="M10 52c0-17 9-31 26-31l13 5 8 8-6 2 4 6-11 2c-4 7-12 11-21 11z" fill="#d9583b"/><path d="M11 40l-5 2 5 3M12 33l-5 0 4 4M15 27l-4-2 2 5" fill="#f08a24" stroke-width="1.4"/>'
+    +'<path d="M36 30c3-2 7-2 9 1-3 2-6 2-9-1z" fill="#ffe066"/><path d="M40.5 28.5v4" stroke-width="1.6"/><circle cx="52" cy="33" r="1.2" fill="#2a1608" stroke="none"/><path d="M38 43l6-2M30 45l4 2" stroke-width="1.4"/>' },
+};
+const factionCrest = k => { const A=FACTION_ART[k]||{bg:'#6b4423',art:ICONS.shield}; return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" fill="none" stroke="#2a1608" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">`
+  +`<circle cx="32" cy="32" r="30" fill="${A.bg}"/><circle cx="32" cy="32" r="26.5" stroke="#e7c25a" stroke-width="1.6" opacity=".7"/><g>${A.art}</g><circle cx="32" cy="32" r="30" stroke-width="2.4"/></svg>`; };
+const FACTIONS = {
+  goblins: { name:'Goblin Horde', difficulty:1, blurb:'Fast and numerous. No resistances.', weak:[], resist:[], units:{
+    scout:{ name:'Wolf Rider',        hp:28,  speed:78, reward:4,  r:8,  color:'#b9a47e' },
+    grunt:{ name:'Goblin',            hp:60,  speed:45, reward:6,  r:9,  color:'#7fbf4d' },
+    tank: { name:'Bugbear',           hp:230, speed:28, reward:14, r:13, color:'#a0673a', armor:4 },
+    swarm:{ name:'Goblin Rabble',     hp:14,  speed:62, reward:2,  r:5,  color:'#c6e07a' },
+    boss: { name:'Hobgoblin Warlord', hp:900, speed:24, reward:60, r:18, color:'#d9583b', armor:6,
+            phases:[ {at:0.66, act:'summon', role:'swarm', n:5, say:'Rally to me!'}, {at:0.33, act:'dash', mul:2, dur:2.5, say:'Charge!'} ] } } },
+  undead: { name:'Restless Dead', difficulty:2, blurb:'Slow and tough.', weak:['radiant'], resist:['cold'], units:{
+    scout:{ name:'Ghoul',          hp:32,  speed:68, reward:4,  r:8,  color:'#9aa58a' },
+    grunt:{ name:'Skeleton',       hp:66,  speed:42, reward:6,  r:9,  color:'#e8e2cf' },
+    tank: { name:'Ogre Zombie',    hp:270, speed:24, reward:14, r:14, color:'#6f7f5c', armor:2 },
+    swarm:{ name:'Crawling Claw',  hp:14,  speed:58, reward:2,  r:5,  color:'#cfc4a8' },
+    boss: { name:'Wight',          hp:950, speed:22, reward:60, r:17, color:'#7a8fb0', armor:4,
+            phases:[ {at:0.66, act:'summon', role:'grunt', n:3, say:'Rise, my servants!'}, {at:0.33, act:'shield', amt:0.25, say:'A ward of shadow!'} ] } } },
+  dragonkin: { name:'Dragon Cult', difficulty:3, blurb:'Kobolds and drakes.', weak:[], resist:['fire'], units:{
+    scout:{ name:'Winged Kobold',  hp:24,  speed:86, reward:4,  r:7,  color:'#d97a4a' },
+    grunt:{ name:'Kobold',         hp:52,  speed:50, reward:6,  r:8,  color:'#c4553a' },
+    tank: { name:'Guard Drake',    hp:240, speed:30, reward:14, r:13, color:'#8c2f2f', armor:5 },
+    swarm:{ name:'Kobold Pack',    hp:12,  speed:66, reward:2,  r:5,  color:'#e0a070' },
+    boss: { name:'Young Red Dragon', hp:1000, speed:26, reward:60, r:19, color:'#e0412b', armor:5, weak:['cold'],
+            phases:[ {at:0.66, act:'breath', r:110, dur:2.5, say:'Fire breath!'}, {at:0.33, act:'dash', mul:2, dur:2.5, say:'The dragon takes wing!'} ] } } },
+};
+
+// Boss phases (FACTIONS[*].units.boss.phases): when HP drops to `at`, the boss shouts `say`, a warning shows for
+// BOSS_WARN seconds, then the act runs. Acts: summon n of a role beside it; shield = amt x max HP; dash = speed x mul
+// for dur s; breath = heroes within r stop attacking for dur s.
+const BOSS_WARN = 1.5;
+const BOSS_ACTS = {
+  summon: (e,p) => { for(let i=0;i<p.n;i++){ const c=spawn({role:p.role, n:e.n}); c.d=Math.max(0,e.d-10-i*9); [c.x,c.y]=posAt(c.d); } },
+  shield: (e,p) => { e.shield=e.maxShield=e.maxHp*p.amt; },
+  dash:   (e,p) => { e.dashT=p.dur; e.dashMul=p.mul; },
+  breath: (e,p) => { for(const t of S.towers) if(dist(t.x,t.y,e.x,e.y)<=p.r) t.stunT=p.dur;
+                     S.fx.push({k:'ring',x:e.x,y:e.y,r:p.r,c:'#ff7a2a',t:0.6,m:0.6}); },
+};
+
+// Enemy traits. A unit of one of these roles rolls the trait with this chance once the campaign reaches global wave
+// `from` (8 waves per region, so Phase 1 meets one new trait per region). Bosses never roll traits.
+// Counters live on species/abilities: traitMul (damage x vs. that trait) and sees (can target invisible foes).
+const TRAITS = {
+  shield:    { name:'Shielded',  icon:'shield', from:5,  roles:['grunt','tank'],  chance:0.3,  shield:0.6, breakBy:{lightning:2},
+               blurb:'A shield soaks 60% of its HP first. Lightning and Dwarves break it twice as fast.' },
+  flying:    { name:'Flying',    icon:'wing', from:9,  roles:['scout'],         chance:0.6,  speedMul:0.75,
+               blurb:'Flies straight to the exit at 75% speed, ignoring the road. Elves hit flyers 50% harder.' },
+  healer:    { name:'Healer',    icon:'cross',  from:17, roles:['grunt'],         chance:0.12, heal:0.08, healR:60, healEvery:2,
+               blurb:'Heals nearby allies 8% every 2 s. Kill it first.' },
+  split:     { name:'Splitter',  icon:'burst',  from:21, roles:['tank'],          chance:0.5,  splitInto:2,
+               blurb:'Bursts into 2 swarm enemies when it falls. Splash cleans up.' },
+  invisible: { name:'Invisible', icon:'eye', from:25, roles:['scout','grunt'], chance:0.15,
+               blurb:'Unseen. Only Elves, Keen Eye, Clerics and heroes in a Cleric aura can target it.' },
+};
+const hasTrait = (e,k) => e.traits && e.traits.includes(k);
+// Terrain (F22): features that make one legal spot better than another. Each region lists them in `terrain` as circles
+// {kind, x, y, r}. A hero standing inside gets the kind's mods (mul/add on towerStats fields, like abilities); `block`
+// refuses placement; `sight` blocks line of sight: a hero can't target a foe if the line between them crosses it.
+const TERRAIN_KINDS = {
+  hill:    { name:'High ground', mul:{range:1.15}, blurb:'+15% range' },
+  shrine:  { name:'Shrine',      mul:{dmg:1.1}, add:{crit:0.05}, blurb:'+10% damage, +5% crit' },
+  thicket: { name:'Thicket',     block:true, sight:true, blurb:'blocks line of sight; nothing can stand in it' },
+};
+const HAZARD_KINDS = { pond:{name:'the pond', fill:'#3d7fa8'}, crevasse:{name:'the crevasse', fill:'#1c2730'}, lava:{name:'the lava', fill:'#ff6a1a'},
+  // kinds with a `rim` use the generic painter: rim, fill, then `lines` (ripples) or `deep` (a darker heart)
+  tidepool:{name:'the tide pool', fill:'#3fa3b8', rim:'#e9d9a8', lines:'#c8f0f0'}, quicksand:{name:'the quicksand', fill:'#c79a55', rim:'#a87a3c', lines:'#8f6630'},
+  flood:{name:'the flooded hall', fill:'#2f7f86', rim:'#9fae9a', lines:'#a8e0d8'}, chasm:{name:'the chasm', fill:'#241d38', rim:'#7d73a0', deep:'#0e0a1a'} };
+
+// Regions of the world. path = polyline in a 480x720 world. Beat the last one -> Phase N+1 from region 1.
+// icon, pos = its stop on the realm map (WM_W x WM_H). stronghold = the end of a stretch of road: clearing it pays
+// SIGIL_GAIN.stronghold, toughens the foes beyond it (STRONGHOLD_HP) and lets the player pick who marches next. The last
+// region must be one. mods (optional) = mul / add on towerStats fields for every hero there, like abilities.
+// hazards (F16): blocks = ellipses heroes can't stand in (kind: HAZARD_KINDS); fog = circles over the road where
+// enemies can only be targeted by heroes that see invisible foes (Elves, Keen Eye, Cleric aura); slides = during a
+// wave, every `every` s a rockslide is telegraphed for `warn` s on one of `spots`, then stuns heroes within r for `stun` s
+// (look and wording from SLIDE_KINDS, `kind` defaults to rock). fogTint = the fog's r,g,b.
+const SLIDE_KINDS = { rock:{ say:'Rockslide!', c:'#9aa6ad', bed:'110,120,130', bit:'#8a96a0' }, crystal:{ say:'Falling crystals!', c:'#b9a0f0', bed:'110,120,190', bit:'#b9a0f0' },
+  bolt:{ say:'Lightning strike!', c:'#ffe14a', bed:'40,46,66', bit:'#5a6078', icon:'bolt' } };
+const REGIONS = [
+  { name:'Wildwood Grove', icon:'tree', pos:[78,500], desc:'A quiet forest road. No modifiers.', ground:['#18331d','#244a2a'], road:'#6b5536', prop:'tree',
+    path:[[-20,100],[380,100],[380,260],[100,260],[100,420],[380,420],[380,580],[240,580],[240,740]],
+    speedMult:1, hpMult:1, splashMult:1, rangeMult:1,
+    hazard:'A mill pond blocks the meadow.', hazards:{ blocks:[{kind:'pond',x:250,y:342,rx:62,ry:34}] },
+    terrain:[{kind:'hill',x:442,y:180,r:32},{kind:'hill',x:40,y:340,r:32},{kind:'shrine',x:300,y:500,r:22},{kind:'thicket',x:170,y:500,r:28}] },
+  { name:'Frostpeak Pass', icon:'peak', pos:[240,488], desc:'Icy mountain road: enemies move 20% faster.', ground:['#22323d','#3b5664'], road:'#a9b9c4', prop:'rock',
+    path:[[240,-20],[240,120],[60,120],[60,320],[420,320],[420,500],[120,500],[120,640],[500,640]],
+    speedMult:1.2, hpMult:1.15, splashMult:1, rangeMult:1,
+    hazard:'Rockslides stun heroes on the scree.', hazards:{
+      blocks:[{kind:'crevasse',x:330,y:215,rx:44,ry:18}],
+      slides:{ every:16, warn:2, stun:3, r:46, spots:[[150,220],[270,412],[300,570],[420,215]] } },
+    terrain:[{kind:'hill',x:190,y:410,r:30},{kind:'hill',x:370,y:570,r:28},{kind:'shrine',x:36,y:560,r:20},{kind:'thicket',x:250,y:225,r:28}] },
+  { name:'Shadowcursed Moor', icon:'ruin', pos:[392,506], desc:'Choking gloom: hero range -15%.', ground:['#151022','#2a1f3a'], road:'#4a4058', prop:'deadtree',
+    path:[[500,90],[90,90],[90,250],[300,250],[300,400],[80,400],[80,560],[400,560],[400,740]],
+    speedMult:1, hpMult:1.25, splashMult:1, rangeMult:0.85,
+    hazard:'Fog hides foes from all but keen eyes.', hazards:{ fog:[{x:300,y:325,r:62},{x:250,y:560,r:62}] },
+    terrain:[{kind:'hill',x:200,y:170,r:32},{kind:'hill',x:190,y:480,r:30},{kind:'shrine',x:400,y:330,r:22},{kind:'thicket',x:185,y:325,r:28}] },
+  { name:'Emberforge Undercity', icon:'fire', pos:[392,356], stronghold:true, desc:'Furnace streets: tougher enemies, splash +40%.', ground:['#2a0f08','#4a1d12'], road:'#5a4a40', prop:'brazier',
+    path:[[-20,620],[120,620],[120,80],[260,80],[260,560],[400,560],[400,140],[500,140]],
+    speedMult:1, hpMult:1.4, splashMult:1.4, rangeMult:1,
+    hazard:'Lava pools leave little room to build.', hazards:{ blocks:[
+      {kind:'lava',x:190,y:250,rx:30,ry:46},{kind:'lava',x:330,y:400,rx:30,ry:50},{kind:'lava',x:48,y:330,rx:28,ry:60},{kind:'lava',x:448,y:380,rx:26,ry:56}] },
+    terrain:[{kind:'hill',x:190,y:450,r:28},{kind:'hill',x:330,y:220,r:28},{kind:'shrine',x:56,y:500,r:20},{kind:'thicket',x:190,y:145,r:26}] },  { name:'Saltwind Coast', icon:'shell', pos:[240,370], desc:'Clear sea air: hero range +10%, but enemies move 10% faster.', ground:['#2f5a5e','#4a8a86'], road:'#d9c48a', prop:'palm',
+    path:[[-20,80],[200,80],[200,220],[60,300],[60,440],[280,440],[280,260],[420,260],[420,600],[160,600],[160,740]],
+    speedMult:1.1, hpMult:1.05, splashMult:1, rangeMult:1.1,
+    hazard:'Tide pools break up the beach.', hazards:{ blocks:[
+      {kind:'tidepool',x:72,y:178,rx:44,ry:32},{kind:'tidepool',x:385,y:125,rx:52,ry:34},{kind:'tidepool',x:350,y:520,rx:34,ry:38},{kind:'tidepool',x:60,y:560,rx:34,ry:48}] },
+    terrain:[{kind:'hill',x:342,y:350,r:28},{kind:'hill',x:135,y:370,r:28},{kind:'shrine',x:440,y:662,r:20},{kind:'thicket',x:272,y:168,r:26}] },
+  { name:'Sunscorch Dunes', icon:'cactus', pos:[78,358], desc:'Deep sand slows enemies 10%; the heat slows hero attacks 8%.', ground:['#6a4a1e','#a87a34'], road:'#e8c77a', prop:'cactus',
+    path:[[240,-20],[240,90],[420,90],[420,240],[140,240],[60,360],[200,460],[400,380],[440,520],[300,640],[60,600],[-20,600]],
+    speedMult:0.9, hpMult:1.25, splashMult:1, rangeMult:1, mods:{mul:{rate:1.08}},
+    hazard:'Sandstorms hide foes from all but keen eyes.', hazards:{ fogTint:'232,200,140', fog:[{x:420,y:165,r:56},{x:320,y:412,r:60}],
+      blocks:[{kind:'quicksand',x:120,y:130,rx:56,ry:36},{kind:'quicksand',x:240,y:335,rx:42,ry:26},{kind:'quicksand',x:165,y:548,rx:48,ry:24}] },
+    terrain:[{kind:'hill',x:330,y:165,r:30},{kind:'hill',x:330,y:500,r:28},{kind:'shrine',x:442,y:312,r:20},{kind:'thicket',x:150,y:352,r:24}] },
+  { name:'Drowned Temple', icon:'column', pos:[78,212], stronghold:true, desc:'Flooded halls: tougher enemies, and wet stone smothers splash 20%.', ground:['#12353a','#2a6468'], road:'#8fa08e', prop:'column',
+    path:[[500,60],[300,60],[300,180],[80,180],[80,340],[400,340],[400,480],[180,480],[180,620],[340,620],[340,740]],
+    speedMult:1, hpMult:1.35, splashMult:0.8, rangeMult:1,
+    hazard:'Deep water leaves little room to build.', hazards:{ blocks:[
+      {kind:'flood',x:402,y:200,rx:54,ry:66},{kind:'flood',x:235,y:260,rx:66,ry:28},{kind:'flood',x:290,y:550,rx:56,ry:26},{kind:'flood',x:72,y:480,rx:44,ry:56}] },
+    terrain:[{kind:'hill',x:440,y:584,r:30},{kind:'hill',x:180,y:98,r:30},{kind:'shrine',x:70,y:616,r:20},{kind:'thicket',x:290,y:410,r:26}] },
+  { name:'Crystal Hollow', icon:'crystal', pos:[240,226], desc:'Singing crystals guide every blow: hero crit chance +8%.', ground:['#1a2446','#34487e'], road:'#9a8cb8', prop:'crystal',
+    path:[[60,740],[60,560],[400,560],[400,420],[80,420],[80,260],[240,260],[240,110],[400,110],[400,270],[500,270]],
+    speedMult:1, hpMult:1.2, splashMult:1, rangeMult:1, mods:{add:{crit:0.08}},
+    hazard:'Crystals shake loose and stun heroes below.', hazards:{
+      blocks:[{kind:'chasm',x:148,y:128,rx:44,ry:48},{kind:'chasm',x:320,y:190,rx:36,ry:34},{kind:'chasm',x:240,y:490,rx:66,ry:24},{kind:'chasm',x:330,y:662,rx:66,ry:32}],
+      slides:{ kind:'crystal', every:16, warn:2, stun:3, r:44, spots:[[320,345],[160,340],[160,640],[446,490]] } },
+    terrain:[{kind:'hill',x:320,y:340,r:28},{kind:'hill',x:446,y:350,r:26},{kind:'shrine',x:50,y:160,r:20},{kind:'thicket',x:200,y:622,r:26}] },
+  { name:'Stormspire Heights', icon:'storm', pos:[392,208], desc:'Above the clouds: hero range +10%, but the gale drives enemies 15% faster.', ground:['#2a3348','#4c5a78'], road:'#b0a890', prop:'pine',
+    path:[[240,740],[240,620],[60,620],[60,460],[420,460],[420,320],[140,320],[140,180],[340,180],[340,60],[500,60]],
+    speedMult:1.15, hpMult:1.25, splashMult:1, rangeMult:1.1,
+    hazard:'Lightning strikes the peaks and stuns heroes.', hazards:{
+      blocks:[{kind:'chasm',x:150,y:540,rx:54,ry:26},{kind:'chasm',x:58,y:240,rx:38,ry:58},{kind:'chasm',x:275,y:390,rx:66,ry:22},{kind:'chasm',x:430,y:185,rx:34,ry:58}],
+      slides:{ kind:'bolt', every:12, warn:1.6, stun:2.5, r:40, spots:[[235,250],[340,540],[150,390],[240,110]] } },
+    terrain:[{kind:'hill',x:235,y:250,r:28},{kind:'hill',x:340,y:540,r:30},{kind:'shrine',x:440,y:570,r:20},{kind:'thicket',x:345,y:250,r:26}] },
+  { name:'Obsidian Citadel', icon:'castle', pos:[240,76], stronghold:true, desc:'The last gate: enemies are tougher and move 10% faster.', ground:['#1a1226','#3a2a4a'], road:'#6a6078', prop:'obsidian',
+    path:[[400,-20],[400,120],[80,120],[80,280],[240,280],[240,400],[80,400],[80,580],[400,580],[400,360],[500,360]],
+    speedMult:1.1, hpMult:1.3, splashMult:1, rangeMult:1,
+    hazard:'Lava moats and ash clouds guard the walls.', hazards:{ fogTint:'150,130,150', fog:[{x:160,y:580,r:56},{x:400,y:450,r:54}], blocks:[
+      {kind:'lava',x:326,y:222,rx:44,ry:52},{kind:'lava',x:160,y:200,rx:42,ry:24},{kind:'lava',x:320,y:488,rx:42,ry:44},{kind:'lava',x:62,y:680,rx:40,ry:24}] },
+    terrain:[{kind:'hill',x:442,y:250,r:28},{kind:'hill',x:322,y:360,r:28},{kind:'shrine',x:240,y:660,r:20},{kind:'thicket',x:160,y:340,r:26}] },
+];
+// Strongholds taken before region i of a phase; every phase adds a full set. Drives STRONGHOLD_HP.
+const strongholdsBefore = (phase, i) => (phase-1)*REGIONS.filter(r=>r.stronghold).length + REGIONS.slice(0,i).filter(r=>r.stronghold).length;
+
+// Character sheet customization options (cosmetic only).
+const LOOKS = {
+  skin:  ['#f3d2b3','#e0ac69','#c68642','#8d5524','#5c3a21','#9fbf8f','#a7b8d8'],
+  hair:  ['#2b1d14','#6b4423','#b5651d','#e6c36a','#e8e8e8','#a33a2a','#3a4a8a'],
+  cloak: ['#7a2e2e','#2e5a7a','#2f6b3a','#6b4a2a','#5a3a7a','#8a7a3a','#333333'],
+  eyes:  ['#5b7fa8','#4f9a6a','#6b4a2e','#8a6a2e','#7a5aa8','#3c8f9a','#9a3a3a'],
+  style: ['short','long','braids','bald'],
+};
+// Renown (cosmetic only): heroes earn it from kills, bosses and cleared regions. Each tier gives a title and may
+// unlock cloak colours (`cloak`) or a map badge (`badge`: pennant, crown). The Hall of Legends (P.roster) keeps
+// every hero's best renown and look, so a lost or abandoned run never erases them; a new hero can take up a legend's name.
+const RENOWN = {
+  gain:{ kill:1, boss:25, region:15, laurel:30 },
+  tiers:[
+    { at:0,   title:'Recruit' },
+    { at:40,  title:'Blooded',  cloak:['#b0302a','#1f7a7a'] },
+    { at:120, title:'Veteran',  badge:'pennant' },
+    { at:300, title:'Champion', cloak:['#d4a62a','#c0c8d0'] },
+    { at:700, title:'Legend',   badge:'crown' },
+  ],
+  hallMax:40,   // the Hall keeps this many legends (highest renown first)
+};
+// Ascension: the long road after Lv6. A hero's rank sets its level cap. At the cap, Ascend spends sigils plus gold
+// to raise it. Sigils come only from play (clearing regions and strongholds, laurels): never bought, never timed.
+// Each rank adds a damage multiplier (`mul`), opens one more node on every Potential route, and changes the hero's
+// look; the last rank is a transformation (`form`). Dismissing a hero refunds the sigils spent on it.
+const ASCENSION = [
+  { name:'Novice',    cap:6,  color:'#b9ad98' },
+  { name:'Adept',     cap:10, sigils:1, gold:150, mul:1.05, color:'#6fb3e0' },
+  { name:'Exalted',   cap:14, sigils:2, gold:300, mul:1.10, color:'#6fcf7a' },
+  { name:'Mythic',    cap:18, sigils:3, gold:500, mul:1.15, color:'#b98ae8' },
+  { name:'Ascendant', cap:22, sigils:4, gold:800, mul:1.25, color:'#ffd84a', form:'Transformed: a golden aura and a crown of light.' },
+];
+const MAX_LEVEL = ASCENSION[ASCENSION.length-1].cap;
+const SIGIL_GAIN = { region:2, laurel:2, stronghold:3 };   // per region cleared, per Heroic laurel, extra for a stronghold
+const TRAIN_LATE = 0.1;   // training past Lv6 costs +10% more per level above 6 (Lv10 -> 11 costs x1.4)
+// Potential board (hidden potential): four routes of five nodes, bought with the hero's own Insight, which it earns by
+// fighting. Node i of a route needs rank >= i (a Novice opens node 1 of each route; an Ascendant opens all five).
+// Nodes use the ability vocabulary (mul / add on towerStats fields); `sees` grants true sight; `bounty` = gold per kill.
+const POTENTIAL = {
+  might:   { name:'Might',     icon:'swords',   color:'#d9583b', nodes:[
+    {mul:{dmg:1.05}, blurb:'+5% damage'},{mul:{dmg:1.05}, blurb:'+5% damage'},{mul:{dmg:1.06}, blurb:'+6% damage'},{mul:{dmg:1.06}, blurb:'+6% damage'},
+    {mul:{dmg:1.12}, add:{pierce:2}, blurb:'Capstone: +12% damage, ignores 2 more armor'}] },
+  swift:   { name:'Swiftness', icon:'wing',     color:'#5fb3d9', nodes:[
+    {mul:{rate:0.97}, blurb:'Attacks 3% faster'},{mul:{rate:0.97}, blurb:'Attacks 3% faster'},{mul:{rate:0.96}, blurb:'Attacks 4% faster'},{mul:{rate:0.96}, blurb:'Attacks 4% faster'},
+    {mul:{rate:0.9, slow:0.9}, blurb:'Capstone: attacks 10% faster, slows 10% harder'}] },
+  reach:   { name:'Reach',     icon:'spyglass', color:'#6fcf7a', nodes:[
+    {mul:{range:1.03}, blurb:'+3% range'},{mul:{range:1.03}, blurb:'+3% range'},{mul:{range:1.04, splash:1.1}, blurb:'+4% range, +10% splash'},{mul:{range:1.04, splash:1.1}, blurb:'+4% range, +10% splash'},
+    {mul:{range:1.06}, add:{chain:1}, sees:true, blurb:'Capstone: +6% range, chains +1, sees invisible'}] },
+  fortune: { name:'Fortune',   icon:'clover',   color:'#e7c25a', nodes:[
+    {add:{crit:0.02}, blurb:'+2% crit'},{add:{crit:0.02}, blurb:'+2% crit'},{add:{crit:0.03}, blurb:'+3% crit'},{add:{crit:0.03}, blurb:'+3% crit'},
+    {add:{crit:0.05, bounty:1}, blurb:'Capstone: +5% crit, +1 gold per kill'}] },
+};
+const POTENTIAL_COST = [20, 40, 70, 110, 160];   // Insight per node, by depth (a full board is 4 x 400 = 1600)
+const INSIGHT = { kill:1, boss:20, wave:3, region:10 };   // earned by the hero that lands the blow / every hero on the field
+const NAMES = ['Aria','Bram','Corin','Dara','Eryn','Finn','Galen','Hilde','Ivo','Jora','Kael','Lira','Milo','Nessa',
+  'Orin','Pip','Quill','Rowan','Sable','Tamsin','Ulric','Vex','Wren','Yara','Zane','Brenna','Tobin','Ysolde'];
+

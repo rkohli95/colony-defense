@@ -1,0 +1,776 @@
+// Warden's Watch: realm map, camp, portraits, modals, DOM UI, input and the main loop. Loaded last.
+// ===================== WORLD MAP & CAMP =====================
+// The world map shows the phase's regions on a winding road with your stars, opens the Camp, and is where you march on.
+const WM_W = 480, WM_H = 590;   // the map's own space; each region's `pos` is a point in it
+function marchOn(){
+  closeModal();
+  if(S.state==='cleared'){ if(S.region.stronghold) G.needFaction=true;   // past a stronghold the player picks the next foe
+    loadRegion(S.regionIdx+1,carryOver()); }
+  else if(S.state==='world'){ G.phase++; G.needFaction=true; G.needMutator=true; G.mutator=null; loadRegion(0,carryOver()); }
+  if(G.needFaction||G.needMutator) resumePending();
+}
+// The road between two stops: a gentle bend along a row; between rows it swings outside the stops, clear of their names.
+function wmLeg([x1,y1],[x2,y2],i){
+  if(Math.abs(y2-y1)<60) return `M${x1} ${y1}Q${(x1+x2)/2} ${(y1+y2)/2+(i%2?16:-16)} ${x2} ${y2}`;
+  const out=x1>WM_W/2?1:-1, k=x=>x+out*88;
+  return `M${x1} ${y1}C${k(x1)} ${y1-12} ${x2===x1?k(x2):x1+out*20} ${y2+(x2===x1?12:0)} ${x2} ${y2}`;
+}
+function wmSplit(name){ const w=name.split(' '); return [w[0], w.slice(1).join(' ')]; }   // names sit on two lines so they fit a phone
+function wmInfo(i){
+  const r=REGIONS[i], bits=[r.desc, r.hazard].filter(Boolean).join(' ');
+  return `<b>${i+1}. ${r.name}</b>${r.stronghold?` ${ic('flag')}Stronghold: +${SIGIL_GAIN.stronghold}${ic('sigil')}, then a new foe.`:''}<br>${bits}`;
+}
+function openWorldMap(){
+  const done=S.state==='cleared'||S.state==='world', cur=S.regionIdx, next=S.state==='world'?0:cur+1, focus=S.state==='cleared'?next:cur;
+  const reached=done?cur+1:cur;   // legs of road already travelled or open
+  let land='', doodles='', road='', stops='';
+  REGIONS.forEach((r,i)=>{ const [x,y]=r.pos, A=REGION_ART[r.name], k=`${G.phase}:${i}`, st=P.stars[k]||0, here=i===cur, locked=i>cur && !(done && i===next), R=rng(i*131+5);
+    land+=`<ellipse cx="${x}" cy="${y+12}" rx="84" ry="66" fill="${A.grass}" opacity=".75"/><ellipse cx="${x+(R()-.5)*50}" cy="${y+(R()-.5)*40}" rx="52" ry="38" fill="${A.light}" opacity=".5"/>`;
+    for(const [dx,dy] of [[-52,-26],[50,-32],[-58,34],[60,28]]) doodles+=icAt(r.icon,x+dx+(R()-.5)*14,y+dy+(R()-.5)*12,17+R()*7);
+    if(i<REGIONS.length-1){ const d=wmLeg(r.pos,REGIONS[i+1].pos,i), open=i<reached;
+      road+=`<path d="${d}" stroke="#5c3f1f" stroke-width="12" opacity="${open?1:.45}"/><path d="${d}" stroke="${open?'#e8c77a':'#b99c68'}" stroke-width="7"/>${open?'':`<path d="${d}" stroke="#7a5a30" stroke-width="2.5" stroke-dasharray="3 9"/>`}`; }
+    const big=r.stronghold, c=big?27:23, [n1,n2]=wmSplit(r.name), ly=y+c+17;
+    stops+=`<g class="stop${here?' here':''}" data-i="${i}"><circle cx="${x}" cy="${y+24}" r="56" fill="transparent" stroke="none"/>
+      ${here||(done&&i===next)?`<circle cx="${x}" cy="${y}" r="${c+8}" fill="none" stroke="${here?'#fff3d6':'#ffb52e'}" stroke-width="4" class="pulse"/>`:''}
+      ${big?`<circle cx="${x}" cy="${y}" r="${c+3}" fill="#e7c25a" stroke="#2a1a0c" stroke-width="3"/>`:''}
+      <circle cx="${x}" cy="${y}" r="${c-(big?2:0)}" fill="${locked?'#8d8474':shade(r.ground[1],0.12)}" stroke="#2a1a0c" stroke-width="3"/>
+      <g opacity="${locked?.55:1}">${icAt(r.icon,x,y,big?31:27)}</g>${locked?icAt('lock',x+c-4,y+c-6,19):''}
+      <text x="${x}" y="${ly}">${n1}</text><text x="${x}" y="${ly+16}">${n2}</text>
+      ${Array.from({length:st},(_,j)=>icAt('star',x+(j-(st-1)/2)*16,ly+29,16)).join('')}${P.laurels[k]?icAt('medal',x+(st?st*8+11:0),ly+29,18):''}</g>`; });
+  const pts=researchLeft(), seal=P.seals[G.phase];
+  const go=done?`<div class="row"><button id="wmGo" class="pri">${ic('play')}${S.state==='world'?`Begin Phase ${G.phase+1}`:`March to ${REGIONS[next].name}`}</button></div>`:'';
+  openModal(`<h2>${ic('map')}The Realm · Phase ${G.phase}</h2>
+    <div class="sub">${seal?`Phase seal earned (+${PHASE_SEAL} research).`:`Clear all ${REGIONS.length} regions for a seal worth ${PHASE_SEAL} research points.`}</div>
+    <div class="wmBox"><svg viewBox="0 0 ${WM_W} ${WM_H}" class="wm"><filter id="wmSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="13"/></filter>
+      <g filter="url(#wmSoft)">${land}</g><g opacity=".3">${doodles}</g><g fill="none" stroke-linecap="round">${road}</g>${stops}</svg></div>
+    <div id="wmInfo">${wmInfo(focus)}</div>${go}
+    <div class="row"><button id="wmCamp">${ic('tent')}Camp${pts>0?` · ${pts} research to spend`:''}</button></div>`,'parch realm',{close:true});
+  const box=$('card').querySelector('.wmBox');   // a short screen scrolls the map: open it on the stop that matters
+  box.scrollTop=REGIONS[focus].pos[1]/WM_H*box.scrollHeight-box.clientHeight/2;
+  $('card').querySelectorAll('.stop').forEach(g=>g.addEventListener('click',()=>{ $('wmInfo').innerHTML=wmInfo(+g.dataset.i); }));
+}
+function openCamp(){
+  emit('camp');
+  const left=researchLeft(), busy=S.waveActive;
+  let h=`<h2>${ic('tent')}Camp Research</h2><div class="sub">Research points: <b>${left}</b> of ${researchPoints()} (1 per star and laurel, ${PHASE_SEAL} per phase seal).
+    No bonus goes past +${RESEARCH_CAP*100}%. Refunds are free${busy?', but only between waves':''}.</div><div class="camp">`;
+  const branches=[...new Set(Object.values(RESEARCH).map(r=>r.branch))];
+  for(const b of branches){ h+=`<div class="br"><b>${b}</b>`;
+    for(const [k,r] of Object.entries(RESEARCH)) if(r.branch===b){
+      const n=P.research[k]||0, max=r.cost.length, c=r.cost[n], val=Math.round(Math.min(RESEARCH_CAP,r.per*n)*100), nxt=Math.round(Math.min(RESEARCH_CAP,r.per*(n+1))*100);
+      h+=`<div class="rs"><div>${ic(r.icon)} <b>${r.name}</b> <span class="pip">${'●'.repeat(n)}${'○'.repeat(max-n)}</span></div>
+        <small>${r.blurb}: ${n?`${r.fmt==='pct-'?'-':'+'}${val}%`:'none yet'}${n<max?` → ${r.fmt==='pct-'?'-':'+'}${nxt}%`:''}</small>
+        ${n<max?`<button data-r="${k}" ${c>left||busy?'disabled':''}>Research · ${c}${ic('star')}</button>`:'<small><i>Mastered</i></small>'}</div>`; }
+    h+=`</div>`; }
+  openModal(h+`</div><div class="row"><button id="campReset" ${busy||!researchSpent()?'disabled':''}>Refund all</button><button id="campBack">Back to the map</button></div>`,'parch',{close:()=>openWorldMap()});
+}
+function afterResearch(){ refreshBuildCosts(); saveProfile(); openCamp(); }
+$('card').addEventListener('click',e=>{ const id=e.target.id, r=e.target.dataset?.r;
+  if(id==='wmGo') marchOn();
+  else if(id==='wmCamp') openCamp();
+  else if(id==='campBack') openWorldMap();
+  else if(id==='campReset' && !S.waveActive){ P.research={}; msg('Research refunded.'); afterResearch(); }
+  else if(r && RESEARCH[r] && !S.waveActive){ const n=P.research[r]||0, c=RESEARCH[r].cost[n];
+    if(c!=null && c<=researchLeft()){ P.research[r]=n+1; emit('research',{k:r, rank:n+1}); msg(`${RESEARCH[r].name} rank ${n+1}.`); afterResearch(); } } });
+$('region').onclick=()=>{ if(!G.home && !S.aim && !G.side) openWorldMap(); };
+function openHall(){
+  if(G.started) syncRoster();
+  const list=Object.values(P.roster).sort((a,b)=>b.renown-a.renown);
+  let h=`<h2>${ic('medal')}Hall of Legends</h2><div class="sub">Every hero who fought for you, by renown. A lost run never erases them;
+    a new hero of the same species can take up their name from the character sheet.</div><div class="codex">`;
+  if(!list.length) h+=`<div class="sub" style="grid-column:1/-1">No legends yet. Heroes earn renown from kills, bosses and cleared regions.</div>`;
+  for(const L of list) h+=`<div class="page"><div class="pv">${portraitSVG({sp:L.sp, cls:L.cls, look:L.look, renown:L.renown})}</div>
+    <b>${L.name}</b><small>${className(L.cls)||SPECIES[L.sp].name}</small><span class="rn">${ic('medal')} ${renownTier(L).title} · ${L.renown}</span></div>`;
+  openModal(h+`</div>`,'parch',{close:true});
+}
+$('hHall').onclick=openHall;
+$('hNewGame').onclick=confirmNewGame;
+$('hHow').onclick=()=>openModal(`<h2>${ic('mug')}Barkeep's Advice</h2><div class="rumor">${home.rumor||pick(TAVERN_RUMORS)}</div>
+  <p>Pick a species below the map and tap anywhere off the road to post a hero. Start the wave when ready.</p>
+  <p>Select a hero and <b>Train</b> it. At Lv3 it takes a class; at Lv5 and Lv6 it learns an ability (${ic('star')} on the button).</p>
+  <p>Two classed heroes standing close can <b>Multiclass</b> into one hero who keeps both trades, and then some. Each new combination fills a page of the <b>${ic('book')} Codex</b> and pays a reward.</p>
+  <p>Mind the foe: each faction is weak to some damage and shrugs off other kinds.</p>
+  <p>Your own spells sit bottom-left: tap ${ic('leaf')} <b>Entangle</b> or ${ic('fire')} <b>Flame Strike</b>, then tap the road to cast.</p>
+  <p>Tap a selected hero, or <b>Sheet</b>, to see their character sheet and change their look.</p>
+  <div class="row"><button id="hHowClose" class="pri">Back to my ale</button></div>`,'parch',{close:true});
+$('card').addEventListener('click',e=>{ if(e.target.id==='hHowClose') closeModal(); });
+$('bHome').onclick=()=>G.side?leaveSide():showHome();   // leaving a side mode returns to the campaign
+
+// ===================== PORTRAITS =====================
+// Character sheet portrait: a layered cartoon bust drawn as inline SVG in a 120x120 box.
+// Layers, back to front: badge -> class backdrops -> hair (back) -> body, outfit, cloak -> braids -> ears -> face
+// -> eyes, brows, nose, mouth -> beard -> hair (front) -> headgear -> accessories -> class emblems.
+// Species shape the head (SPECIES_ART); LOOKS colours fill skin, hair, eyes and cloak; classes add art (CLASS_ART).
+// The primary class (first in t.cls) sets outfit and headgear; every class adds its backdrop, accessory and emblem.
+const INK = '#26170f';   // outline colour
+
+// cy/rx/ry = head centre and radii, jaw = chin width (0 pointy .. 1 square), sh = shoulder half-width.
+const SPECIES_ART = {
+  human:    { cy:58, rx:20,   ry:23,   jaw:0.6,  ear:'human',  nose:'small',  brow:2.4, sh:44, eyes:'#5b7fa8' },
+  elf:      { cy:58, rx:18.5, ry:23.5, jaw:0.4,  ear:'pointy', nose:'fine',   brow:1.8, sh:40, eyes:'#4f9a6a', almond:true },
+  dwarf:    { cy:60, rx:23,   ry:21,   jaw:0.85, ear:'small',  nose:'big',    brow:3.6, sh:52, eyes:'#6b4a2e', beard:true },
+  halfling: { cy:62, rx:21,   ry:20.5, jaw:0.66, ear:'round',  nose:'button', brow:2.2, sh:38, eyes:'#7d6a34', freckles:true },
+};
+
+// Mix a hex colour toward white (amt > 0) or black (amt < 0).
+function shade(hex, amt){
+  const n=parseInt(hex.slice(1),16), to=amt<0?0:255, a=Math.abs(amt);
+  const ch=s=>Math.round(((n>>s)&255)*(1-a)+to*a);
+  return '#'+((1<<24)|(ch(16)<<16)|(ch(8)<<8)|ch(0)).toString(16).slice(1);
+}
+const svgP = (d,fill,sw=2.6,extra='') => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round" ${extra}/>`;
+const svgE = (cx,cy,rx,ry,fill,sw=2.6,extra='') => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${sw?INK:'none'}" stroke-width="${sw}" ${extra}/>`;
+const svgL = (d,col,w,extra='') => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
+const star4 = (x,y,r,fill,extra='') => `<path d="M${x},${y-r} Q${x+r*.18},${y-r*.18} ${x+r},${y} Q${x+r*.18},${y+r*.18} ${x},${y+r} Q${x-r*.18},${y+r*.18} ${x-r},${y} Q${x-r*.18},${y-r*.18} ${x},${y-r}Z" fill="${fill}" ${extra}/>`;
+const leaf = (x,y,len,ang,fill,sw=1.4) => `<g transform="translate(${x},${y}) rotate(${ang})">${svgP(`M0,0 C${len*.3},${-len*.32} ${len*.75},${-len*.3} ${len},0 C${len*.75},${len*.3} ${len*.3},${len*.32} 0,0Z`,fill,sw)}${svgL(`M1,0 L${len*.8},0`,shade(fill,-0.35),0.8)}</g>`;
+
+// Per-class art. outfit/headgear: primary class only. back/accessory: every class the hero has.
+// Each gets p = geometry and colours of the hero (see portraitSVG).
+const CLASS_ART = {
+  fighter: {
+    glyph:'<path d="M0,-5.2 L1.4,-3.4 L1.4,1.8 L3.4,1.8 L3.4,3 L0.9,3 L0.9,5.2 L-0.9,5.2 L-0.9,3 L-3.4,3 L-3.4,1.8 L-1.4,1.8 L-1.4,-3.4Z"/>',
+    back: p => `<g opacity=".22" fill="#fff">${[-1,1].map(s=>`<path transform="rotate(${s*38} 60 64)" d="M58,4 L62,4 L63,92 L67,92 L67,96 L62.5,96 L62.5,108 L57.5,108 L57.5,96 L53,96 L53,92 L57,92Z"/>`).join('')}</g>`,
+    outfit: p => {
+      const st='#a3adb8', y=p.bodyTop;
+      return svgP(`M${60-p.sh},121 C${60-p.sh},${y+10} ${60-p.sh*.5},${y} 60,${y} C${60+p.sh*.5},${y} ${60+p.sh},${y+10} ${60+p.sh},121Z`,'#5a4636')
+        + svgP(`M${60-p.sh*.62},121 C${60-p.sh*.66},${y+12} 50,${y+4} 60,${y+4} C70,${y+4} ${60+p.sh*.66},${y+12} ${60+p.sh*.62},121Z`,st)
+        + svgL(`M60,${y+6} L60,121`,shade(st,-0.35),1.6)
+        + svgL(`M${60-p.sh*.5},${y+22} Q60,${y+30} ${60+p.sh*.5},${y+22}`,shade(st,-0.35),1.4);
+    },
+    headgear: p => {
+      const st='#a3adb8', top=p.cy-p.ry, l=60-p.rx-3, r=60+p.rx+3, rim=p.eyeY-7;
+      return svgP(`M60,${top-14} C${54},${top-24} ${44},${top-22} ${40},${top-30} C${52},${top-30} ${62},${top-26} ${64},${top-14}Z`,'#c0392b',2)
+        + svgP(`M${l},${rim} C${l},${top-16} ${r},${top-16} ${r},${rim}Z`,st)
+        + `<path d="M${60+2},${top-12} C${r-2},${top-10} ${r},${rim-8} ${r},${rim}L${60+6},${rim}Z" fill="${shade(st,-0.25)}"/>`
+        + svgL(`M${l+6},${top+2} Q${l+9},${top-6} ${60-6},${top-10}`,'#fff',2,'opacity=".55"')
+        + svgP(`M${l-1},${rim-4} Q60,${rim-7.5} ${r+1},${rim-4} L${r+1},${rim+1.5} Q60,${rim-2} ${l-1},${rim+1.5}Z`,shade(st,-0.12),2)
+        + svgP(`M57.6,${rim-3} L62.4,${rim-3} L61.6,${p.eyeY+8} L60,${p.eyeY+9.5} L58.4,${p.eyeY+8}Z`,shade(st,-0.08),1.8)
+        + [l+5,60-10,60+10,r-5].map(x=>`<circle cx="${x}" cy="${rim-1.4}" r="1" fill="${shade(st,0.5)}"/>`).join('');
+    },
+    accessory: p => [-1,1].map(s=>{ const x=60+s*p.sh*.72, y=p.bodyTop+12;
+      return `<g>${svgE(x,y,12.5,9,'#a3adb8')}${svgL(`M${x-10},${y+2} Q${x},${y-4} ${x+10},${y+2}`,'#6c7680',1.3)}${svgL(`M${x-11},${y+5.5} Q${x},${y} ${x+11},${y+5.5}`,'#6c7680',1.3)}${svgL(`M${x-7},${y-5} Q${x-2},${y-8} ${x+3},${y-7.5}`,'#fff',1.6,'opacity=".6"')}</g>`; }).join(''),
+  },
+  wizard: {
+    glyph:'<path d="M0,-5.4 C2.6,-2.2 3.8,0 3.4,2.2 C3,4.4 1.2,5.3 0,5.3 C-1.2,5.3 -3.2,4.4 -3.4,2.1 C-3.6,0 -1.8,-1 -1.2,-3 C-0.5,-1.6 0.3,-1.1 0.9,-0.6 C1.1,-2.2 0.6,-3.6 0,-5.4Z"/>',
+    back: p => `<g fill="#ffd98a">${star4(18,26,4.5,'#ffd98a','opacity=".8"')}${star4(100,44,3.2,'#ffd98a','opacity=".7"')}${star4(94,18,2.2,'#fff','opacity=".8"')}${star4(24,52,2,'#fff','opacity=".6"')}</g>`,
+    outfit: p => {
+      const robe='#3b3f9e', y=p.bodyTop;
+      return svgP(`M${60-p.sh},121 C${60-p.sh},${y+10} ${60-p.sh*.5},${y} 60,${y} C${60+p.sh*.5},${y} ${60+p.sh},${y+10} ${60+p.sh},121Z`,robe)
+        + svgP(`M50,${y+1} L60,${y+18} L70,${y+1} L66,${y-1} L60,${y+10} L54,${y-1}Z`,'#e7c25a',1.6)
+        + svgL(`M60,${y+18} L60,121`,'#e7c25a',2.4)
+        + star4(46,y+24,3,'#ffd98a') + star4(73,y+30,2.2,'#ffd98a');
+    },
+    headgear: p => {
+      const hat='#3b3f9e', top=p.cy-p.ry, b=top+7, w=p.rx+15;
+      return svgE(60,b,w,6.5,hat)
+        + `<path d="M${60-w+3},${b+1} Q60,${b+9} ${60+w-3},${b+1} Q60,${b+5} ${60-w+3},${b+1}Z" fill="${shade(hat,-0.35)}"/>`
+        + svgP(`M${60-p.rx+1},${b+1} C${60-p.rx+3},${b-14} ${52},${b-24} ${60},${b-34} C${64},${b-39} ${74},${b-40} ${82},${b-33} C${74},${b-32} ${70},${b-28} ${70},${b-20} C${70},${b-12} ${60+p.rx-2},${b-8} ${60+p.rx-1},${b+1} Q60,${b+4} ${60-p.rx+1},${b+1}Z`,hat)
+        + `<path d="M${64},${b-26} C${70},${b-30} ${70},${b-12} ${60+p.rx-2},${b-4} L${60+p.rx-1},${b+1} Q${66},${b+3} ${64},${b+3}Z" fill="${shade(hat,-0.3)}"/>`
+        + svgP(`M${60-p.rx+1.5},${b-5} Q60,${b-2} ${60+p.rx-1.5},${b-5} L${60+p.rx-1},${b+1} Q60,${b+4} ${60-p.rx+1},${b+1}Z`,'#e7c25a',1.8)
+        + star4(54,b-16,3.4,'#ffd98a') + star4(62,b-27,2,'#ffd98a')
+        + svgL(`M${60-p.rx+6},${b-10} Q${56},${b-22} ${60},${b-30}`,'#fff',1.6,'opacity=".35"');
+    },
+    accessory: p => { const y=p.bodyTop;   // tall mage collar behind the neck
+      return svgP(`M${60-17},${y+6} C${60-20},${y-8} ${60-16},${y-14} ${60-11},${y-15} L${60-9},${y+2}Z`,'#4a4fb8',1.8)
+        + svgP(`M${60+17},${y+6} C${60+20},${y-8} ${60+16},${y-14} ${60+11},${y-15} L${60+9},${y+2}Z`,'#343894',1.8); },
+    accessoryBehind:true,
+  },
+  druid: {
+    glyph:'<path d="M-4,4 C-4.4,-1.6 -0.6,-4.8 4.4,-4.4 C4.8,0.6 1.6,4.4 -4,4Z"/><path d="M-3,3 L2.6,-2.6" stroke="#5ad1ff" stroke-width=".9" fill="none"/>',
+    back: p => `${leaf(16,30,9,-30,'#6dbb54',1.2)}${leaf(98,58,8,150,'#9bcf5a',1.2)}${leaf(104,24,6,200,'#6dbb54',1.2)}`,
+    outfit: p => {
+      const y=p.bodyTop;
+      return svgP(`M${60-p.sh},121 C${60-p.sh},${y+10} ${60-p.sh*.5},${y} 60,${y} C${60+p.sh*.5},${y} ${60+p.sh},${y+10} ${60+p.sh},121Z`,'#6b4f30')
+        + svgP(`M${60-p.sh*.55},121 C${60-p.sh*.5},${y+14} 52,${y+5} 60,${y+5} C68,${y+5} ${60+p.sh*.5},${y+14} ${60+p.sh*.55},121Z`,'#4f7a36')
+        + svgL(`M54,${y+12} L66,${y+20} M66,${y+12} L54,${y+20} M54,${y+24} L66,${y+32} M66,${y+24} L54,${y+32}`,'#c9a46a',1.3);
+    },
+    headgear: p => {
+      const top=p.cy-p.ry, ant=s=>{ const x=60+s*(p.rx*.55);
+        const d=`M${x},${top+4} C${x+s*2},${top-8} ${x+s*8},${top-14} ${x+s*14},${top-22} M${x+s*4},${top-8} L${x+s*-1},${top-16} M${x+s*9},${top-14} L${x+s*16},${top-12}`;
+        return svgL(d,INK,5.6)+svgL(d,'#d9c39a',3)+svgL(`M${x+s*1},${top-2} C${x+s*3},${top-8} ${x+s*7},${top-13} ${x+s*12},${top-20}`,'#fff4dc',1,'opacity=".7"'); };
+      let h=ant(-1)+ant(1);
+      for(let i=0;i<=8;i++){ const a=Math.PI*(1.06+i*0.11), x=60+Math.cos(a)*(p.rx+1.5), y=p.cy-3+Math.sin(a)*(p.ry+1.5);
+        h+=leaf(x,y,9,a*180/Math.PI+(i%2?60:120),i%2?'#5fae4a':'#8cc950',1.3); }
+      return h + `<circle cx="60" cy="${top-1}" r="2.6" fill="#e86a8a" stroke="${INK}" stroke-width="1.2"/>`;
+    },
+    accessory: p => { let h=''; const y=p.bodyTop+3;   // leaf mantle on the collar
+      for(let i=0;i<7;i++){ const x=60+(i-3)*6.5; h+=leaf(x,y+Math.abs(i-3)*1.6-2,10,80+(i-3)*12,i%2?'#5fae4a':'#8cc950',1.3); } return h; },
+  },
+  sorcerer: {
+    glyph:'<path d="M1.4,-5.4 L-3.2,0.6 L-0.2,0.6 L-1.4,5.4 L3.2,-0.9 L0.2,-0.9Z"/>',
+    back: p => `<g filter="url(#${p.id}glow)">${star4(20,36,5,'#e3b8ff')}${star4(101,30,4,'#c77dff')}${star4(96,70,2.6,'#fff')}${star4(14,72,2.4,'#e3b8ff')}</g>`,
+    outfit: p => {
+      const y=p.bodyTop;
+      return svgP(`M${60-p.sh},121 C${60-p.sh},${y+10} ${60-p.sh*.5},${y} 60,${y} C${60+p.sh*.5},${y} ${60+p.sh},${y+10} ${60+p.sh},121Z`,'#4a2a6e')
+        + svgP(`M48,${y+1} Q60,${y+22} 72,${y+1} L68,${y-1} Q60,${y+12} 52,${y-1}Z`,'#2a1640',1.6)
+        + svgL(`M60,${y+20} L60,121`,'#c77dff',1.4,'opacity=".7"');
+    },
+    headgear: p => { const y=p.cy-p.ry*0.62;   // silver circlet with a glowing gem
+      return svgL(`M${60-p.rx+1},${y+4} Q60,${y-5} ${60+p.rx-1},${y+4}`,INK,4.4)+svgL(`M${60-p.rx+1},${y+4} Q60,${y-5} ${60+p.rx-1},${y+4}`,'#d6dbe6',2.2)
+        + `<g filter="url(#${p.id}glow)">${svgP(`M60,${y-6} L63.5,${y-1} L60,${y+3.5} L56.5,${y-1}Z`,'#c77dff',1.4)}</g>`
+        + svgL(`M58.6,${y-3} L60,${y-4.6}`,'#fff',1); },
+    accessory: p => '',     // glowing eyes (see portraitSVG: p.glowEyes)
+    eyes:'#e9c2ff',
+  },
+  cleric: {
+    glyph:'<circle r="2.3"/><path d="M0,-5.3V-3.4M0,5.3V3.4M-5.3,0H-3.4M5.3,0H3.4M-3.7,-3.7L-2.5,-2.5M3.7,3.7L2.5,2.5M-3.7,3.7L-2.5,2.5M3.7,-3.7L2.5,-2.5" stroke-width="1.5" stroke-linecap="round"/>',
+    back: p => `<circle cx="60" cy="${p.cy-6}" r="${p.rx+15}" fill="url(#${p.id}halo)"/>`
+      + `<circle cx="60" cy="${p.cy-6}" r="${p.rx+12}" fill="none" stroke="#ffe7a0" stroke-width="1.6" opacity=".55"/>`,
+    outfit: p => {
+      const y=p.bodyTop;
+      return svgP(`M${60-p.sh},121 C${60-p.sh},${y+10} ${60-p.sh*.5},${y} 60,${y} C${60+p.sh*.5},${y} ${60+p.sh},${y+10} ${60+p.sh},121Z`,'#8a7a5a')
+        + svgP(`M${60-14},121 L${60-12},${y+3} Q60,${y+8} ${60+12},${y+3} L${60+14},121Z`,'#efe8d6')
+        + svgL(`M${60-12.6},${y+6} L${60-13.6},121 M${60+12.6},${y+6} L${60+13.6},121`,'#d9b24a',2.4);
+    },
+    headgear: p => { const y=p.cy-p.ry*0.6;   // gold circlet with a sun gem
+      return svgL(`M${60-p.rx+1},${y+4} Q60,${y-5} ${60+p.rx-1},${y+4}`,INK,4.6)+svgL(`M${60-p.rx+1},${y+4} Q60,${y-5} ${60+p.rx-1},${y+4}`,'#e7c25a',2.4)
+        + `<circle cx="60" cy="${y-1}" r="3.6" fill="#fff1b0" stroke="${INK}" stroke-width="1.4"/>`
+        + svgL(`M60,${y-6.8} V${y-5.4} M55,${y-3.4} L56,${y-2.7} M65,${y-3.4} L64,${y-2.7}`,'#e7c25a',1.4); },
+    accessory: p => { const y=p.bodyTop+20;   // holy symbol pendant
+      return svgL(`M52,${p.bodyTop+2} Q60,${y-2} 68,${p.bodyTop+2}`,'#d9b24a',1.2)
+        + `<circle cx="60" cy="${y}" r="5" fill="#e7c25a" stroke="${INK}" stroke-width="1.6"/>`
+        + `<g transform="translate(60 ${y}) scale(.62)" fill="${INK}" stroke="${INK}">${'<circle r="2.3"/><path d="M0,-5.3V-3.4M0,5.3V3.4M-5.3,0H-3.4M5.3,0H3.4" stroke-width="1.5" stroke-linecap="round"/>'}</g>`; },
+  },
+};
+const PLAIN_OUTFIT = p => { const y=p.bodyTop;   // unclassed recruit: simple tunic with laces
+  return svgP(`M${60-p.sh},121 C${60-p.sh},${y+10} ${60-p.sh*.5},${y} 60,${y} C${60+p.sh*.5},${y} ${60+p.sh},${y+10} ${60+p.sh},121Z`,'#8a6a46')
+    + svgP(`M53,${y+1} L60,${y+14} L67,${y+1}`,shade('#8a6a46',-0.25),1.6)
+    + svgL(`M57,${y+6} L63,${y+9} M63,${y+6} L57,${y+9}`,'#e9d8b0',1); };
+
+let portraitUid=0;
+// Returns an <svg> string. t needs sp, cls and look; it is not modified.
+function portraitSVG(t){
+  const A=SPECIES_ART[t.sp]||SPECIES_ART.human, L=t.look, cls=t.cls||[], prim=CLASS_ART[cls[0]];
+  const id='pt'+(++portraitUid), cx=60, {cy,rx,ry,jaw,sh}=A;
+  const skin=L.skin, skinS=shade(skin,-0.2), hair=L.hair, hairS=shade(hair,-0.3), hairH=shade(hair,0.35);
+  const eyeY=cy+ry*0.1, top=cy-ry, chin=cy+ry, bodyTop=chin+7, glowEyes=cls.includes('sorcerer');
+  const p={id,cy,rx,ry,sh,eyeY,bodyTop,skin,hair};
+  const accent=cls.length?CLASSES[cls[0]].color:SPECIES[t.sp].color, accent2=cls.length>1?CLASSES[cls[1]].color:accent;
+  const face=`M${cx},${top} C${cx+rx*.6},${top} ${cx+rx},${cy-ry*.6} ${cx+rx},${cy-ry*.05} C${cx+rx},${cy+ry*.45} ${cx+rx*jaw},${chin} ${cx},${chin} C${cx-rx*jaw},${chin} ${cx-rx},${cy+ry*.45} ${cx-rx},${cy-ry*.05} C${cx-rx},${cy-ry*.6} ${cx-rx*.6},${top} ${cx},${top}Z`;
+  const body=`M${cx-sh},121 C${cx-sh},${bodyTop+10} ${cx-sh*.5},${bodyTop} ${cx},${bodyTop} C${cx+sh*.5},${bodyTop} ${cx+sh},${bodyTop+10} ${cx+sh},121Z`;
+  const style=L.style, hasHair=style!=='bald', capY=eyeY-3, longSide=style==='long'?eyeY+9:capY;
+  const helm=cls[0]==='fighter', hat=cls[0]==='wizard';
+  let s='';
+
+  // defs: badge gradient, halo, glow, clips
+  s+=`<defs><radialGradient id="${id}bg" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="${shade(accent,-0.35)}"/><stop offset=".55" stop-color="${shade(accent,-0.7)}"/><stop offset="1" stop-color="#0d0906"/></radialGradient>
+    <linearGradient id="${id}rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${accent}"/><stop offset="1" stop-color="${accent2}"/></linearGradient>
+    <radialGradient id="${id}halo"><stop offset=".55" stop-color="#ffe7a0" stop-opacity=".55"/><stop offset="1" stop-color="#ffe7a0" stop-opacity="0"/></radialGradient>
+    <filter id="${id}glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="${id}frame"><rect width="120" height="120" rx="14"/></clipPath>
+    <clipPath id="${id}face"><path d="${face}"/></clipPath>
+    <clipPath id="${id}body"><path d="${body}"/></clipPath></defs><g clip-path="url(#${id}frame)">`;
+
+  // badge background: gradient, sunburst, class backdrops
+  s+=`<rect width="120" height="120" fill="url(#${id}bg)"/><g fill="#fff" opacity=".045">`;
+  for(let i=0;i<12;i++) s+=`<path transform="rotate(${i*30} 60 52)" d="M60,52 L52,-40 L68,-40Z"/>`;
+  s+='</g>';
+  for(const k of cls) s+=CLASS_ART[k]?.back(p)||'';
+  const rk=Math.min(ASCENSION.length-1, t.rank|0);   // ascension: a glow behind the head that grows with rank; rays when transformed
+  if(rk){ const c=ASCENSION[rk].color;
+    if(rk===ASCENSION.length-1){ s+=`<g fill="${c}" opacity=".35">`; for(let i=0;i<16;i++) s+=`<path transform="rotate(${i*22.5} 60 ${cy})" d="M60,${cy} L56,${cy-70} L64,${cy-70}Z"/>`; s+='</g>'; }
+    s+=`<circle cx="60" cy="${cy}" r="${rx+10+rk*4}" fill="${c}" opacity="${0.12+rk*0.06}"/><circle cx="60" cy="${cy}" r="${rx+8+rk*4}" fill="none" stroke="${c}" stroke-width="${1+rk*0.5}" opacity=".7"/>`; }
+
+  // hair, back layer
+  if(style==='long') s+=svgP(`M${cx-rx-2},${cy-ry*.3} C${cx-rx-10},${cy+ry*.5} ${cx-rx-5},${chin+8} ${cx-rx-12},${chin+22} Q${cx},${chin+28} ${cx+rx+12},${chin+22} C${cx+rx+5},${chin+8} ${cx+rx+10},${cy+ry*.5} ${cx+rx+2},${cy-ry*.3} C${cx+rx+2},${top-8} ${cx-rx-2},${top-8} ${cx-rx-2},${cy-ry*.3}Z`,hair)
+    + svgL(`M${cx-rx-4},${cy} C${cx-rx-7},${chin} ${cx-rx-6},${chin+10} ${cx-rx-9},${chin+18} M${cx+rx+4},${cy} C${cx+rx+7},${chin} ${cx+rx+6},${chin+10} ${cx+rx+9},${chin+18}`,hairS,1.3);
+
+  // body: wizard collar sits behind the shoulders, then outfit, cel shadow, cloak, accessories
+  for(const k of cls) if(CLASS_ART[k]?.accessoryBehind) s+=CLASS_ART[k].accessory(p);
+  s+=svgP(`M${cx-7},${chin-8} L${cx-7.5},${bodyTop+6} L${cx+7.5},${bodyTop+6} L${cx+7},${chin-8}Z`,skin,2);
+  s+=`<path d="M${cx-7},${chin-4} Q${cx},${chin+6} ${cx+7},${chin-4} L${cx+7},${chin+2} Q${cx},${chin+9} ${cx-7},${chin+2}Z" fill="${skinS}"/>`;
+  s+=(prim?prim.outfit(p):PLAIN_OUTFIT(p));
+  s+=`<g clip-path="url(#${id}body)"><path d="M${cx+sh*.35},${bodyTop} L130,${bodyTop} L130,121 L${cx+sh*.5},121Z" fill="#000" opacity=".16"/></g>`;
+  const ck=L.cloak, ckS=shade(ck,-0.3);
+  for(const sd of [-1,1]){ const o=cx+sd*(sh+3);
+    s+=svgP(`M${o},121 C${o},${bodyTop+16} ${cx+sd*sh*.75},${bodyTop+1} ${cx+sd*11},${bodyTop+1} C${cx+sd*14},${bodyTop+12} ${cx+sd*16},${bodyTop+24} ${cx+sd*18},121Z`,sd<0?ck:ckS);
+    s+=svgL(`M${cx+sd*(sh*.7)},${bodyTop+12} Q${cx+sd*(sh*.65)},${bodyTop+30} ${cx+sd*(sh*.72)},121`,sd<0?ckS:shade(ck,-0.5),1.4); }
+  s+=svgL(`M${cx-11},${bodyTop+7} Q${cx},${bodyTop+12} ${cx+11},${bodyTop+7}`,'#c9a24a',1.4);
+  for(const sd of [-1,1]) s+=`<circle cx="${cx+sd*11}" cy="${bodyTop+6.5}" r="3" fill="#e7c25a" stroke="${INK}" stroke-width="1.4"/>`;
+  for(const k of cls) if(CLASS_ART[k] && !CLASS_ART[k].accessoryBehind) s+=CLASS_ART[k].accessory(p);
+
+  // braids hang in front of the shoulders
+  if(style==='braids') for(const sd of [-1,1]){ const bx=cx+sd*(rx-1);
+    for(let i=0;i<5;i++) s+=svgE(bx+sd*i*0.6,eyeY+2+i*6.2,4.4-i*.2,4,i%2?hairS:hair,1.6);
+    s+=svgE(bx+sd*3,eyeY+33,2.8,2.2,'#e7c25a',1.4)+svgP(`M${bx+sd*3-2.4},${eyeY+35} L${bx+sd*3},${eyeY+42} L${bx+sd*3+2.4},${eyeY+35}Z`,hair,1.4); }
+
+  // ears
+  for(const sd of [-1,1]){ const e=cx+sd*rx;
+    if(A.ear==='pointy') s+=svgP(`M${e-sd*2},${eyeY-4} Q${e+sd*9},${eyeY-9} ${e+sd*17},${eyeY-17} Q${e+sd*11},${eyeY+2} ${e-sd*1},${eyeY+7}Z`,skin)+svgL(`M${e+sd*1},${eyeY-1} Q${e+sd*8},${eyeY-6} ${e+sd*13},${eyeY-12}`,skinS,1.6);
+    else if(A.ear==='round') s+=svgP(`M${e-sd*2},${eyeY-6} Q${e+sd*9},${eyeY-12} ${e+sd*7.5},${eyeY+1} Q${e+sd*6.5},${eyeY+9} ${e-sd*1},${eyeY+6}Z`,skin)+svgL(`M${e+sd*1.5},${eyeY-3} Q${e+sd*5.5},${eyeY-4} ${e+sd*4},${eyeY+3}`,skinS,1.6);
+    else { const r=A.ear==='small'?4:4.6; s+=svgE(e+sd*1.5,eyeY+1.5,r,r*1.35,skin)+svgL(`M${e+sd*1},${eyeY-1.5} Q${e+sd*3.5},${eyeY+1.5} ${e+sd*1},${eyeY+4}`,skinS,1.5); } }
+
+  // face with cel shading, cheek blush, freckles
+  s+=svgP(face,skin);
+  s+=`<g clip-path="url(#${id}face)"><ellipse cx="${cx+rx*.95}" cy="${cy+ry*.25}" rx="${rx*.55}" ry="${ry*1.1}" fill="${skinS}" opacity=".75"/>`
+    + `<ellipse cx="${cx}" cy="${chin+3}" rx="${rx*.8}" ry="5" fill="${skinS}" opacity=".6"/>`
+    + `<ellipse cx="${cx-rx*.45}" cy="${cy-ry*.45}" rx="6.5" ry="4" fill="#fff" opacity=".22"/></g>`;
+  s+=svgP(face,'none');
+  for(const sd of [-1,1]) s+=`<ellipse cx="${cx+sd*rx*.55}" cy="${eyeY+7.5}" rx="3.8" ry="2.1" fill="#e8665a" opacity=".3"/>`;
+  if(A.freckles) for(const sd of [-1,1]) for(const [fx,fy] of [[0,0],[2.6,0.9],[1.2,2.4]])
+    s+=`<circle cx="${cx+sd*(rx*.42+fx)}" cy="${eyeY+6+fy}" r=".75" fill="${shade(skin,-0.4)}" opacity=".7"/>`;
+
+  // eyes: sclera, iris, pupil, two glints, heavy upper lid, lash flick
+  const eyeCol=glowEyes?CLASS_ART.sorcerer.eyes:(L.eyes||A.eyes), dx=rx*0.42;
+  for(const sd of [-1,1]){ const ex=cx+sd*dx, rot=A.almond?-sd*10:0, ery=A.almond?3.9:4.8;
+    s+=`<g transform="rotate(${rot} ${ex} ${eyeY})">`
+      + svgE(ex,eyeY,4.4,ery,'#fffaf0',1.3)
+      + `<circle cx="${ex+0.4}" cy="${eyeY+0.5}" r="${A.almond?2.9:3.1}" fill="${eyeCol}" ${glowEyes?`filter="url(#${id}glow)"`:''}/>`
+      + (glowEyes?`<ellipse cx="${ex+0.4}" cy="${eyeY+0.5}" rx=".8" ry="2.3" fill="#3a1450"/>`:`<circle cx="${ex+0.4}" cy="${eyeY+0.6}" r="1.5" fill="${INK}"/>`)
+      + `<circle cx="${ex-0.7}" cy="${eyeY-0.9}" r="1.1" fill="#fff"/><circle cx="${ex+1.6}" cy="${eyeY+1.8}" r=".5" fill="#fff"/>`
+      + svgL(`M${ex-4.8},${eyeY-0.6} Q${ex},${eyeY-ery-2.4} ${ex+4.8},${eyeY-0.6}`,INK,2.3)
+      + svgL(`M${ex+sd*4.4},${eyeY-1.4} L${ex+sd*6.3},${eyeY-3.4}`,INK,1.5) + '</g>';
+    const bw=A.brow, by=eyeY-(A.almond?8:9);
+    s+=svgL(`M${ex-sd*4.6},${by+1.4} Q${ex+sd*0.5},${by-2.4} ${ex+sd*5},${by-0.4}`,hasHair||A.beard?shade(hair,-0.15):shade(skin,-0.35),bw); }
+
+  // nose and mouth
+  const ny=eyeY+6, my=A.beard?ny+10.5:cy+ry*0.56;
+  if(A.beard){   // dwarf beard under the nose and mouth; the moustache goes on last
+    s+=svgP(`M${cx-rx+0.5},${eyeY+1} C${cx-rx-2},${chin+4} ${cx-12},${chin+16} ${cx},${chin+22} C${cx+12},${chin+16} ${cx+rx+2},${chin+4} ${cx+rx-0.5},${eyeY+1} C${cx+rx-3},${eyeY+9} ${cx+9},${ny+5} ${cx},${ny+5} C${cx-9},${ny+5} ${cx-rx+3},${eyeY+9} ${cx-rx+0.5},${eyeY+1}Z`,hair)
+      + svgL(`M${cx-10},${my+6} Q${cx-8},${chin+8} ${cx-4},${chin+14} M${cx+10},${my+6} Q${cx+8},${chin+8} ${cx+4},${chin+14} M${cx},${my+8} L${cx},${chin+16}`,hairS,1.3)
+      + svgL(`M${cx-rx+3},${eyeY+5} Q${cx-rx+1},${chin} ${cx-8},${chin+10}`,hairH,1.4,'opacity=".6"')
+      + svgE(cx,chin+19,3.4,2.4,'#e7c25a',1.4);
+  }
+  if(A.nose==='big') s+=svgE(cx,ny+1.5,5.4,4.4,shade(skin,-0.06),1.6)+`<ellipse cx="${cx-1.8}" cy="${ny}" rx="1.6" ry="1.1" fill="#fff" opacity=".45"/>`;
+  else if(A.nose==='button') s+=`<ellipse cx="${cx}" cy="${ny+2.4}" rx="2.6" ry="1.9" fill="${shade(skin,-0.16)}"/><circle cx="${cx-0.8}" cy="${ny+1.8}" r=".7" fill="#fff" opacity=".5"/>`;
+  else s+=svgL(`M${cx+0.4},${ny-1} Q${cx+3},${ny+3.6} ${cx-0.6},${ny+4.4}`,shade(skin,-0.38),A.nose==='fine'?1.2:1.5);
+  s+=svgP(`M${cx-5},${my} Q${cx},${my+1.2} ${cx+5},${my-0.4} Q${cx+0.5},${my+6.5} ${cx-5},${my}Z`,'#7a2c26',1.5)
+    + `<path d="M${cx-3.8},${my+0.8} Q${cx},${my+1.7} ${cx+3.8},${my+0.3} L${cx+3.2},${my+1.9} Q${cx},${my+2.9} ${cx-3.2},${my+2.2}Z" fill="#fff"/>`
+    + `<ellipse cx="${cx+0.4}" cy="${my+3.7}" rx="2" ry="1" fill="#e0706a"/>`;
+  if(A.beard) s+=svgP(`M${cx},${ny+6.4} C${cx-4},${ny+4.4} ${cx-9},${ny+5} ${cx-12},${ny+10} C${cx-8},${ny+8.6} ${cx-4},${ny+9.4} ${cx},${ny+8.6} C${cx+4},${ny+9.4} ${cx+8},${ny+8.6} ${cx+12},${ny+10} C${cx+9},${ny+5} ${cx+4},${ny+4.4} ${cx},${ny+6.4}Z`,hair,1.6);
+
+  // hair, front layer (cap + fringe); a helmet hides it, a hat brim covers its top
+  if(hasHair && !helm){
+    const capTop=`M${cx-rx-1.5},${longSide} L${cx-rx-1.5},${capY} C${cx-rx-2.5},${top-4} ${cx-rx*.5},${top-6.5} ${cx},${top-6.5} C${cx+rx*.5},${top-6.5} ${cx+rx+2.5},${top-4} ${cx+rx+1.5},${capY} L${cx+rx+1.5},${longSide}`;
+    const fringe=style==='short'
+      ? `Q${cx+rx},${cy-ry*.5} ${cx+rx*.6},${cy-ry*.4} Q${cx+rx*.38},${cy-ry*.66} ${cx+rx*.05},${cy-ry*.34} Q${cx-rx*.14},${cy-ry*.64} ${cx-rx*.46},${cy-ry*.46} Q${cx-rx*.78},${cy-ry*.6} ${cx-rx-1.5},${capY}Z`
+      : `Q${cx+rx+1},${cy-ry*.1} ${cx+rx-1.5},${capY-1} Q${cx+rx-2},${cy-ry*.62} ${cx+rx*.3},${cy-ry*.74} Q${cx+2},${cy-ry*.8} ${cx},${cy-ry*.96} Q${cx-2},${cy-ry*.8} ${cx-rx*.3},${cy-ry*.74} Q${cx-rx+2},${cy-ry*.62} ${cx-rx+1.5},${capY-1} Q${cx-rx-1},${cy-ry*.1} ${cx-rx-1.5},${longSide}Z`;
+    s+=`<g clip-path="url(#${id}face)"><path d="${capTop} ${fringe}" fill="${skinS}" transform="translate(1.2 2.4)"/></g>`;   // hair shadow on the forehead
+    s+=svgP(`${capTop} ${fringe}`,hair);
+    s+=svgL(style==='short'
+        ? `M${cx+rx*.2},${top-4} Q${cx+rx*.5},${cy-ry*.75} ${cx+rx*.62},${cy-ry*.45} M${cx-rx*.2},${top-4} Q${cx},${cy-ry*.7} ${cx+rx*.05},${cy-ry*.4}`
+        : `M${cx},${top-5.5} L${cx},${cy-ry*.92} M${cx-rx*.55},${top-1} Q${cx-rx*.85},${cy-ry*.6} ${cx-rx+0.5},${capY+4} M${cx+rx*.55},${top-1} Q${cx+rx*.85},${cy-ry*.6} ${cx+rx-0.5},${capY+4}`,hairS,1.3);
+    s+=svgL(`M${cx-rx*.75},${top+3} Q${cx-rx*.45},${top-4.5} ${cx-rx*.05},${top-5}`,hairH,2.2,'opacity=".75"');
+  } else if(!hasHair && !helm && !hat) s+=`<ellipse cx="${cx-rx*.35}" cy="${top+5}" rx="6" ry="3" fill="#fff" opacity=".35" transform="rotate(-20 ${cx-rx*.35} ${top+5})"/>`;
+
+  if(prim) s+=prim.headgear(p);
+
+  // class emblems, bottom-left (one badge per class)
+  cls.forEach((k,i)=>{ const bx=13+i*15, by=107;
+    s+=`<circle cx="${bx}" cy="${by}" r="7.4" fill="${CLASSES[k].color}" stroke="${INK}" stroke-width="1.8"/>`
+      + `<g transform="translate(${bx} ${by}) scale(.95)" fill="${INK}" stroke="${INK}" stroke-width="0">${CLASS_ART[k]?.glyph||''}</g>`; });
+
+  if((t.renown||0)>=RENOWN.tiers.find(r=>r.badge==='crown').at){   // Legend: gold laurel wreath over the brow
+    for(const sd of [-1,1]) for(let i=0;i<4;i++){ const a=(0.35+i*0.32), lx=cx+sd*Math.cos(a)*(rx+4), ly=top+10-Math.sin(a)*12+i*4;
+      s+=`<ellipse cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" rx="5" ry="2.4" transform="rotate(${sd*(30+i*25)} ${lx.toFixed(1)} ${ly.toFixed(1)})" fill="#e7c25a" stroke="${INK}" stroke-width="1.2"/>`; } }
+  s+=`</g><rect x="1" y="1" width="118" height="118" rx="13.5" fill="none" stroke="url(#${id}rim)" stroke-width="2" opacity=".85"/>`
+    + `<rect x="3.5" y="3.5" width="113" height="113" rx="11.5" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="1"/>`;
+  return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${L.name}">${s}</svg>`;
+}
+
+// ===================== MODALS =====================
+// opt.close: true (or a function to run instead of closeModal) makes the modal dismissable with the corner ✕, a tap on the backdrop or Esc.
+// Choices the game needs (faction, class, ability, boon) leave it out.
+let modalClose=null;
+function openModal(html, cls='', opt={}){
+  $('card').className=cls; $('frame').className=cls; $('card').innerHTML=html; $('card').scrollTop=0;
+  modalClose=opt.close?(typeof opt.close==='function'?opt.close:closeModal):null;
+  $('mX').classList.toggle('hidden',!modalClose);
+  $('modal').classList.remove('hidden'); S.paused=true; }
+function closeModal(){ $('modal').classList.add('hidden'); S.paused=false; modalClose=null; }
+$('mX').innerHTML=ic('close');
+$('mX').onclick=()=>modalClose&&modalClose();
+$('modal').addEventListener('click',e=>{ if(e.target===$('modal') && modalClose) modalClose(); });
+window.addEventListener('keydown',e=>{ if(e.key==='Escape' && modalClose && !$('modal').classList.contains('hidden') && e.target.tagName!=='INPUT') modalClose(); });
+
+// back: what the ✕ / backdrop / Esc does (leave it out only when there is nowhere to go back to)
+function chooseMutator(after){
+  let h=`<h2>${ic('scroll')}Phase ${G.phase} decree</h2><div class="sub">The realm grows bolder. Pick one rule for the whole phase; each pays extra gold.</div>`;
+  for(const [k,m] of Object.entries(MUTATORS))
+    h+=`<button class="opt" data-k="${k}"><b>${ic(m.icon)} ${m.name}</b><small>${m.blurb} +${Math.round(m.gold*100)}% gold.</small></button>`;
+  openModal(h,'parch');
+  $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ G.mutator=b.dataset.k; closeModal(); msg(`${MUTATORS[G.mutator].name} for Phase ${G.phase}: ${MUTATORS[G.mutator].blurb}`); after&&after(); });
+}
+function chooseFaction(after, back){
+  let h=`<h2>${ic('shield')}The Quest Board</h2><div class="sub">Phase ${G.phase}${G.needFaction&&S.regionIdx?`, ${S.region.name}`:''}. Pick a bounty: who marches on the realm?</div>`;
+  for(const [k,f] of Object.entries(FACTIONS)){
+    const d=f.difficulty||2, tags=[...f.weak.map(x=>`<span class="tg weak">Weak ${dtText(x)}</span>`), ...f.resist.map(x=>`<span class="tg res">Resists ${dtText(x)}</span>`)];
+    h+=`<button class="opt foe" data-k="${k}"><span class="crest">${factionCrest(k)}</span><span class="fb"><b>${f.name}</b>
+      <span class="diff d${d}" title="Difficulty">${[1,2,3].map(i=>`<i class="${i<=d?'on':''}"></i>`).join('')}<em>${DIFFICULTY[d]}</em></span>
+      <small>${f.blurb}</small>${tags.length?`<span class="tags">${tags.join('')}</span>`:''}
+      <small class="units">${Object.values(f.units).map(u=>u.name).join(' · ')}</small></span></button>`;
+  }
+  openModal(h,'parch',back?{close:back}:{});
+  $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ G.faction=b.dataset.k; closeModal(); after&&after(); });
+}
+function chooseClass(t){
+  let h=`<h2>${ic('star')}${t.look.name} reached Lv${t.level}</h2><div class="sub">Choose a class for this ${SPECIES[t.sp].name}.</div>`;
+  for(const [k,c] of Object.entries(CLASSES))
+    h+=`<button class="opt" data-k="${k}"><div class="pv">${portraitSVG({...t,cls:[k]})}</div><b>${c.name}</b><small>${c.blurb} Damage: ${dtText(c.dtype)}.</small></button>`;
+  openModal(h);
+  $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ t.cls=[b.dataset.k]; closeModal(); burst(t.x,t.y,CLASSES[t.cls[0]].color,16); describe(t); emit('classPick',{t}); saveGame(); pendingPick(); });
+}
+// Ability pick (F25): every eligible ability is offered, never a random three. With swap (an owned ability's key) it is a
+// free respec from the sheet between waves: the chosen ability takes that one's place.
+function chooseAbility(t, swap){
+  const pool=abilityPool(t);
+  if(!pool.length) return swap?openSheet(t):describe(t);
+  let h=swap?`<h2>${ic('star')}Swap ${ABILITIES[swap].name}</h2><div class="sub">Free between waves. Pick the ability that takes its place.</div>`
+    :`<h2>${ic('star')}${t.look.name} reached Lv${t.level}</h2><div class="sub">Choose an ability. You can swap it for free between waves from the Sheet.</div>`;
+  for(const k of pool){ const a=ABILITIES[k];
+    h+=`<button class="opt" data-k="${k}"><b>${a.name}</b><small>${a.blurb}${a.cls?' ('+CLASSES[a.cls].name+')':''}</small></button>`; }
+  openModal(h, '', swap?{close:()=>openSheet(t)}:{});
+  $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    if(swap){ t.abil[t.abil.indexOf(swap)]=b.dataset.k; saveGame(); msg(`${t.look.name} now has ${ABILITIES[b.dataset.k].name}.`); return openSheet(t); }
+    t.abil.push(b.dataset.k); closeModal(); burst(t.x,t.y,'#ffffff',16); describe(t); saveGame(); pendingPick(); });
+}
+// Character sheet (F32): Stats (numbers first, as tiles and chips), Growth (Ascension and the Potential board) and Look
+// (cosmetics). sheetTab remembers the last one; a dot on Growth means something there can be bought now.
+const potReady = t => Object.keys(POTENTIAL).some(r=>{ const n=t.pot?.[r]||0; return n<potOpen(t) && n<POTENTIAL[r].nodes.length && (t.ins|0)>=POTENTIAL_COST[n]; });
+let sheetTab='stats';
+function openSheet(t, focus){
+  if(focus) sheetTab='growth';   // Ascend and Potential live on the Growth tab (F32)
+  const st=towerStats(t), sp=SPECIES[t.sp];
+  const nextTier=RENOWN.tiers[tierIdx(t)+1];
+  const legends=Object.entries(P.roster).filter(([u,L])=>L.sp===t.sp && u!==t.uid && !S.towers.some(o=>o.uid===u))
+    .sort((a,b)=>b[1].renown-a[1].renown).slice(0,6);
+  const sw=(key,cols)=>`<div class="sw" data-key="${key}">${cols.map(c=>`<span style="background:${c}" data-v="${c}" class="${t.look[key]===c?'on':''}"></span>`).join('')}</div>`;
+  const dts=t.cls.length?[...new Set(t.cls.map(k=>CLASSES[k].dtype))]:['physical'];
+  const cap=levelCap(t), rk=rankOf(t), nx=nextRank(t), lo=(t.rank|0)?ASCENSION[(t.rank|0)-1].cap+1:1;
+  const up=t.level<cap?towerStats({...t, level:t.level+1}):null;
+  const tile=(label,val,sub='')=>`<div class="tile"><small>${label}</small><b>${val}</b>${sub?`<i>${sub}</i>`:''}</div>`;
+  const pips=Array.from({length:cap-lo+1},(_,i)=>{ const l=lo+i, u=UNLOCKS[l];
+    return `<span class="pip${l<=t.level?' on':''}" title="Lv${l}${u?': '+u+' pick':''}">${u==='class'?ic('fleur'):u==='ability'?ic('star'):l}</span>`; }).join('');
+  const chips=[];
+  if(st.slow) chips.push(['snow',`Slows ${Math.round((1-st.slow)*100)}%`]);
+  if(st.splash) chips.push(['boom',`Splash ${st.splash|0}`]);
+  if(st.chain) chips.push(['bolt',`Chains to ${st.chain}`]);
+  if(st.auraR) chips.push(['cross',`Aura +${Math.round(st.auraDmg*100)}% · r${st.auraR|0}`]);
+  if(st.pierce) chips.push(['pick',`Ignores ${st.pierce} armor`]);
+  if(st.blessed) chips.push(['sun',`Blessed +${Math.round(st.blessed*100)}%`]);
+  if(st.sees) chips.push(['eye','Sees invisible']);
+  for(const k of st.terrain||[]) chips.push([k==='hill'?'peak':'sun',`${TERRAIN_KINDS[k].name}: ${TERRAIN_KINDS[k].blurb}`]);
+  for(const [k,m] of Object.entries(st.traitMul||{})) chips.push([TRAITS[k]?.icon||'star',`x${m} vs ${(TRAITS[k]?.name||k).toLowerCase()}`]);
+  const respec=canRespec(t);
+  const perk=MULTICLASS_PERKS[perkOf(t)];
+  const abilRows=[...(perk?[`<div class="li"><b>${ic('star')} ${perk.name}</b><span>${perk.blurb} Multiclass perk.</span></div>`]:[]), ...t.abil.map(k=>`<div class="li"><b>${ABILITIES[k].name}</b><span>${ABILITIES[k].blurb}</span>${respec?`<button class="swap" data-ab="${k}">Swap</button>`:''}</div>`),
+    ...Object.entries(UNLOCKS).filter(([l,u])=>u==='ability' && +l>t.level).map(([l])=>`<div class="li dim"><b>Lv${l}</b><span>Ability pick</span></div>`)];
+  const skillRows=t.cls.filter(k=>SKILLS[k]).map(k=>{ const sk=SKILLS[k], c=t.charge?.[k]||0;
+    return `<div class="li"><b>${ic(sk.icon)} ${sk.name}</b><span>${sk.blurb}</span><div class="bar"><i style="width:${Math.min(100,c/sk.need*100)}%;background:${CLASSES[k].color}"></i><em>${c}/${sk.need}</em></div></div>`; });
+  const tgt=TARGETING[t.target]||TARGETING.first;
+  const statsPane=`
+    <div class="tiles">
+      ${tile('DPS',dps(st).toFixed(0),up?`Lv${t.level+1}: ${dps(up).toFixed(0)}`:nx?'at level cap':'max level')}
+      ${tile('Per hit',st.dmg.toFixed(0),`${(1/st.rate).toFixed(1)} hits/s`)}
+      ${tile('Range',st.range|0,up?`Lv${t.level+1}: ${up.range|0}`:'')}
+      ${tile('Crit',`${Math.round((st.crit||0)*100)}%`,'double damage')}
+      ${tile('Damage',dts.map(d=>ic(DTYPES[d].icon)).join(''),dts.join(', '))}
+      ${tile('Targets',tgt.name,tgt.blurb)}
+    </div>
+    ${chips.length?`<div class="chips">${chips.map(([i,l])=>`<span>${ic(i)} ${l}</span>`).join('')}</div>`:''}
+    <div class="sec">Class</div>
+    <div class="chips">${t.cls.length?t.cls.map(k=>`<span style="border-color:${CLASSES[k].color}"><i class="dot" style="background:${CLASSES[k].color}"></i>${CLASSES[k].name} ${ic(DTYPES[CLASSES[k].dtype].icon)}</span>`).join(''):'<span class="dim">Picks a class at Lv3</span>'}</div>
+    <div class="sec">Abilities</div>${abilRows.join('')||'<div class="li dim"><span>None</span></div>'}
+    ${skillRows.length?`<div class="sec">Skills</div>${skillRows.join('')}`:''}
+    <div class="sec">Trait</div><div class="li"><span>${sp.trait}</span></div>`;
+  const growthPane=`
+    <div class="sec">Ascension</div>
+    <div class="asc"><div class="li"><b style="color:${rk.color}">${rk.name}</b><span>Level cap ${cap}${rk.mul?` · +${Math.round((rk.mul-1)*100)}% damage`:''}${rk.form?' · '+rk.form:''}</span>
+      ${nx?`<br><span>Next: <b style="color:${nx.color}">${nx.name}</b> at Lv${cap}: cap ${nx.cap}, +${Math.round((nx.mul-1)*100)}% damage, opens Potential tier ${(t.rank|0)+2}. Costs ${nx.sigils}${ic('sigil')} ${nx.gold}${ic('coin')}.</span>`:'<br><span>The road is walked to its end.</span>'}
+      <br><span>${ic('sigil')} ${G.sigils|0} sigils in hand. Earned by clearing regions (+${SIGIL_GAIN.region}), Heroic laurels (+${SIGIL_GAIN.laurel}) and strongholds (+${SIGIL_GAIN.stronghold}).</span></div>
+      ${nx?`<button id="shAscend"${canAscend(t)&&!G.side&&(G.sigils|0)>=nx.sigils&&S.gold>=nx.gold?' class="pri"':' disabled'}>${ic('sigil')}Ascend</button>`:''}</div>
+    <div class="sec">Potential · ${ic('orb')} ${t.ins|0} Insight</div>
+    <div class="pot">${Object.entries(POTENTIAL).map(([r,R])=>{ const n=t.pot?.[r]||0;
+      return `<div class="route" style="--rc:${R.color}"><b>${ic(R.icon)} ${R.name}</b>${R.nodes.map((nd,i)=>{
+        const st2=i<n?'on':i===n&&i<potOpen(t)?'open':i>=potOpen(t)?'lock':'';
+        return `<button class="node ${st2}" data-r="${r}" data-i="${i}" title="${esc(nd.blurb)}${i>=potOpen(t)?` (needs ${ASCENSION[i].name})`:''}">${i<n?ic('star'):i>=potOpen(t)?ic('lock'):`${POTENTIAL_COST[i]}`}</button>`; }).join('')}</div>`; }).join('')}</div>
+    <div class="sub" id="potTip" style="margin:4px 0 0">Tap a node to see it; tap an open node again to unlock it. Insight comes from kills (+${INSIGHT.kill}), bosses (+${INSIGHT.boss}), waves (+${INSIGHT.wave}) and regions (+${INSIGHT.region}).</div>`;
+  const lookPane=`
+    <div class="lbl">Skin</div>${sw('skin',LOOKS.skin)}
+    <div class="lbl">Hair</div>${sw('hair',LOOKS.hair)}
+    <div class="lbl">Hair style</div><div class="sw" id="styles">${LOOKS.style.map(s=>`<button data-v="${s}" class="${t.look.style===s?'sel':''}">${s}</button>`).join('')}</div>
+    <div class="lbl">Eyes</div>${sw('eyes',LOOKS.eyes)}
+    <div class="lbl">Cloak</div>${sw('cloak',LOOKS.cloak)}
+    <div class="sw" data-key="cloak">${lockedCloaks().map(o=>cloakOpen(t,o.c)
+      ?`<span style="background:${o.c}" data-v="${o.c}" class="${t.look.cloak===o.c?'on':''}" title="${o.title}"></span>`
+      :`<span class="lock" style="background:${o.c}" title="Unlocks with ${o.need}">${ic('lock')}</span>`).join('')}</div>
+    ${legends.length&&!(t.renown>0)?`<div class="lbl">Take up a legend's name (Hall of Legends)</div><div class="sw" id="legends">${legends.map(([u,L])=>
+      `<button data-u="${u}">${L.name} · ${L.renown} ${ic('medal')}</button>`).join('')}</div>`:''}`;
+  openModal(`
+    <div class="sheetTop"><div id="portrait"></div>
+      <div style="flex:1;min-width:0"><input id="nm" maxlength="16" value="${t.look.name}">
+      <div class="shName">${towerName(t)}</div>
+      <div class="pips">${pips}<span class="lv">Lv${t.level}/${cap}</span></div>
+      <span class="rankChip" style="border-color:${rk.color};color:${rk.color}">${ic('sigil')}${rk.name}</span>
+      <div class="sub" style="margin:4px 0 0">${ic('medal')} <b>${renownTier(t).title}</b> · ${t.renown||0} renown${nextTier?` · ${nextTier.title} at ${nextTier.at}`:''}</div></div></div>
+    <div class="tabs"><button data-tab="stats">${ic('chart')}Stats</button><button data-tab="growth">${ic('sigil')}Growth${canAscend(t)||potReady(t)?'<i class="dotNew"></i>':''}</button><button data-tab="look">${ic('palette')}Look</button></div>
+    <div id="paneStats">${statsPane}</div><div id="paneGrowth">${growthPane}</div><div id="paneLook">${lookPane}</div>
+    <div class="row" style="margin-top:12px">
+      <button id="shTrain"${t.level>=cap||S.state!=='play'&&S.state!=='cleared'&&S.state!=='world'?' disabled':''}>${t.level>=cap?(nx?'Level cap':'Max level'):`Train ${upCost(t)}${ic('coin')}${UNLOCKS[t.level+1]?ic('star'):''}`}</button>
+      <button id="shAim">${ic('target')}${tgt.name}</button><button id="shClose" class="pri">Done</button></div>`, 'sheet', {close:()=>{ closeModal(); describe(t); }});
+  const tabs=()=>{ $('card').querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('sel',b.dataset.tab===sheetTab));
+    $('paneStats').classList.toggle('hidden',sheetTab!=='stats'); $('paneGrowth').classList.toggle('hidden',sheetTab!=='growth'); $('paneLook').classList.toggle('hidden',sheetTab!=='look'); };
+  $('card').querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ sheetTab=b.dataset.tab; tabs(); }); tabs();
+  const redraw=()=>{ $('portrait').innerHTML=portraitSVG(t); }; redraw();
+  $('nm').oninput=e=>{ t.look.name=e.target.value.trim()||t.look.name; };
+  $('card').querySelectorAll('.sw[data-key]').forEach(row=>row.querySelectorAll('span[data-v]').forEach(s=>s.onclick=()=>{
+    t.look[row.dataset.key]=s.dataset.v;
+    $('card').querySelectorAll(`.sw[data-key="${row.dataset.key}"] span`).forEach(o=>o.classList.toggle('on',o===s)); redraw(); }));
+  $('card').querySelectorAll('#legends button').forEach(b=>b.onclick=()=>{   // a fresh hero takes up a fallen legend's name, look and renown
+    const L=P.roster[b.dataset.u]; if(!L) return;
+    t.uid=b.dataset.u; t.look={...newLook(t.sp), ...L.look}; t.renown=L.renown;
+    msg(`${L.name} returns to the field (${renownTier(t).title}).`); openSheet(t); });
+  $('styles').querySelectorAll('button').forEach(b=>b.onclick=()=>{ t.look.style=b.dataset.v;
+    $('styles').querySelectorAll('button').forEach(o=>o.classList.toggle('sel',o===b)); redraw(); });
+  $('shTrain').onclick=()=>{ const lv=t.level; train(t); if(t.level>lv && $('shClose')) openSheet(t); };   // a class or ability pick replaces the sheet
+  $('shAim').onclick=()=>{ $('bAim').onclick(); openSheet(t); };
+  $('card').querySelectorAll('button.swap').forEach(b=>b.onclick=()=>chooseAbility(t,b.dataset.ab));
+  if($('shAscend')) $('shAscend').onclick=()=>{ if(ascend(t)) openSheet(t,'asc'); };
+  if(focus) $('card').querySelector(focus==='pot'?'.pot':'.asc')?.scrollIntoView({block:'center'});
+  $('card').querySelectorAll('.pot .node').forEach(b=>b.onclick=()=>{   // first tap explains, second tap on an open node buys
+    const r=b.dataset.r, i=+b.dataset.i, nd=POTENTIAL[r].nodes[i], n=t.pot?.[r]||0;
+    if(i===n && b.dataset.armed){ const ok=buyNode(t,r); if(ok===true) openSheet(t,'pot'); else setRich($('potTip'),ok); return; }
+    $('card').querySelectorAll('.pot .node').forEach(o=>delete o.dataset.armed); b.dataset.armed='1';
+    setRich($('potTip'),`${POTENTIAL[r].name} ${i+1}: ${nd.blurb}. `+(i<n?'Unlocked.':i>=potOpen(t)?`Opens at ${ASCENSION[i].name}.`
+      :i>n?'Unlock the nodes before it first.':`Costs ${POTENTIAL_COST[i]}{orb}; tap again to unlock.`)); });
+  $('shClose').onclick=()=>{ closeModal(); describe(t); };
+}
+
+function openSettings(){
+  const chips=(key,opts)=>`<div class="sw" data-set="${key}">${opts.map(([v,l])=>`<button data-v="${v}" class="${String(settings[key])===String(v)?'sel':''}">${l}</button>`).join('')}</div>`;
+  openModal(`<h2>${ic('gear')}Settings</h2><div class="sub">Saved on this device.</div>
+    <div class="set"><span>Sound</span>${chips('muted',[[false,ic('sound')+'On'],[true,ic('mute')+'Off']])}</div>
+    <div class="set"><span>Volume</span><input id="setVol" type="range" min="0" max="1" step="0.05" value="${settings.volume}"></div>
+    <div class="set"><span>Motion<small>Reduced: no screen shake, no popping words or tumbling dice, no pulsing glows.${osReduced()?' Your device asks for reduced motion.':''}</small></span>${chips('motion',[['auto','Auto'],['full','Full'],['reduce','Reduced']])}</div>
+    <div class="set"><span>Damage icons on the map<small>${Object.keys(DTYPES).map(dtText).join(' ')}, beside each classed hero.</small></span>${chips('icons',[[true,'On'],[false,'Off']])}</div>
+    <div class="set"><span>Large text</span>${chips('bigText',[[false,'Off'],[true,'On']])}</div>
+    <div class="set"><span>Auto-start waves<small>The next wave starts ${PACING.autoDelay} s after one is cleared. Tap the wave button to go sooner.</small></span>${chips('autoWave',[[false,'Off'],[true,'On']])}</div>
+    <div class="set"><span>Speed<small>Also on the Speed button.</small></span>${chips('speed',[[1,'1x'],[2,'2x'],[3,'3x']])}</div>
+    <div class="set"><span>Play stats<small>${(()=>{ const v=Object.values(P.stats.regions); return v.length?`${v.reduce((a,r)=>a+r.tries,0)} region attempts, ${v.reduce((a,r)=>a+r.clears,0)} cleared. Kept on this device only.`:'Nothing recorded yet. Kept on this device only.'; })()}</small></span><button id="setStats">${ic('chart')}Export</button></div>
+    <div class="set"><span>Save code<small>Back up your progress or move it to another device.</small></span><button id="setCode">${ic('scroll')}Open</button></div>
+    <div class="sub" style="margin-top:10px">Keys: 1-4 pick a hero card · F forts · Space starts or calls the wave · Esc cancels · M mutes</div>
+    <div class="row"><button id="setClose" class="pri">Done</button></div>`,'parch',{close:true});
+  $('card').querySelector('[data-set="speed"]').querySelectorAll('button').forEach(b=>b.classList.toggle('sel',+b.dataset.v===G.speed));
+  $('card').querySelectorAll('.sw[data-set]').forEach(row=>row.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const k=row.dataset.set, v=b.dataset.v, val=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;
+    if(k==='speed') G.speed=val; else { settings[k]=val; saveSettings(); }
+    row.querySelectorAll('button').forEach(o=>o.classList.toggle('sel',o===b)); }));
+  $('setVol').oninput=e=>{ settings.volume=+e.target.value; if(settings.muted && settings.volume>0){ settings.muted=false;
+    $('card').querySelectorAll('[data-set="muted"] button').forEach(o=>o.classList.toggle('sel',o.dataset.v==='false')); } saveSettings(); };
+  $('setVol').onchange=()=>{ audio.last.coin=-1; sfx('coin'); };
+  $('setClose').onclick=closeModal;
+  $('setStats').onclick=exportStats;
+  $('setCode').onclick=openSaveCode;
+}
+$('hSet').onclick=openSettings;
+$('hDaily').onclick=openDaily;
+$('hExp').onclick=openExpedition;
+
+// ===================== UI =====================
+const buildBtns={};
+for(const [k,s] of Object.entries(SPECIES)){
+  const b=document.createElement('button');
+  b.innerHTML=`<span class="dot" style="background:${s.color}"></span>${s.name}<br><span class="pc">${s.cost}</span><span class="coin">${ic('coin')}</span>`;
+  b.onclick=()=>{
+    if(S.placing && G.build===k) return cancelMode();   // tap the lit card again to put it down
+    if(S.onlySp && k!==S.onlySp) return msg(`Only ${SPECIES[S.onlySp].name}s answer the call today`);
+    if(partyFull()) return msg(`Your party is full (${S.towers.length}/${partyCap()}). Multiclass two heroes to make room, or Dismiss one.`);
+    cancelMode(true); S.selected=null; G.build=k; S.placing=true;
+    msg(`Tap the map to post ${/^[AEIOU]/.test(s.name)?'an':'a'} ${s.name} ({close} or Esc cancels). ${s.trait}`); };
+  $('build').appendChild(b); buildBtns[k]=b;
+}
+// Fortification cards share the build row: the Forts button swaps hero cards for trap cards and back (G.fortRow).
+const fortBtns={};
+for(const [k,f] of Object.entries(FORTS)){
+  const b=document.createElement('button');
+  b.innerHTML=`${ic(f.icon)}${f.name}<br><span class="pc"></span><span class="coin">${ic('coin')}</span>`; b.title=f.blurb;
+  b.onclick=()=>{
+    if(S.fortPlacing===k) return cancelMode();
+    cancelMode(true); S.selected=null; S.fortPlacing=k;
+    msg(`Tap the road to build a ${f.name} for ${fortCost(k)}{coin} ({close} or Esc cancels). ${f.blurb} Lasts this region; flyers pass over.`); };
+  $('forts').appendChild(b); fortBtns[k]=b;
+}
+$('bForts').onclick=()=>{ cancelMode(true); G.fortRow=!G.fortRow; msg(G.fortRow?`Fortifications: traps and barricades on the road, ${FORT_MAX} at most. They last this region.`:'Pick a hero card to post a hero'); };
+function refreshBuildCosts(){ for(const [k,b] of Object.entries(buildBtns)) b.querySelector('.pc').textContent=placeCost(k); }
+// Leave whatever mode the map is in (placing, moving, multiclass, aiming a power); with no mode, drop the selection.
+// quiet = switching straight into another mode, so no message.
+function cancelMode(quiet){
+  const was=S.placing?'Placing':S.fortPlacing?FORTS[S.fortPlacing].name:S.moveMode?'Move':S.fuseMode?'Multiclass':S.aim?POWERS[S.aim].name:null;
+  if(!was && !quiet){ if(S.selected){ S.selected=null; msg('Pick a hero card to post a hero, or tap a hero to train it'); } return; }
+  S.placing=false; S.fortPlacing=null; S.hover=null; S.moveMode=false; S.fuseMode=false; S.fuseTarget=null; S.aim=null; S.aimAt=null;
+  if(!quiet) msg(`${was} cancelled`);
+}
+refreshBuildCosts();
+$('bUp').onclick=()=>{ if(S.selected) train(S.selected); };
+$('bMore').onclick=()=>{ S.more=true; };   // the selected hero's less-used actions (F28)
+$('bLess').onclick=()=>{ S.more=false; cancelMode(true); };
+$('bDesel').onclick=()=>{ cancelMode(true); S.selected=null; msg('Pick a hero card to post a hero, or tap a hero to train it'); };
+$('bFuse').onclick=()=>{ if(!S.selected) return;
+  if(S.fuseMode && S.fuseTarget) return tryFuse(S.selected,S.fuseTarget);
+  if(!S.fuseMode && !S.selected.cls.length) return msg('Train this hero to Lv3 and pick a class first');
+  S.fuseMode=!S.fuseMode; S.fuseTarget=null; S.placing=false;
+  msg(S.fuseMode?'Tap a highlighted hero to preview the multiclass':'Multiclass cancelled'); };
+$('bSheet').onclick=()=>{ if(S.selected) openSheet(S.selected); };
+$('bSell').onclick=()=>{ const t=S.selected; if(!t) return;
+  if(S.sellArm!==t){ S.sellArm=t; return msg(`Dismiss ${t.look.name} for ${sellVal(t)}{coin}${sigilsSpent(t)&&!G.side?` and ${sigilsSpent(t)}{sigil} back`:''}? Tap Dismiss again.`); }   // two taps: a hero is never lost to a stray tap
+  S.sellArm=null; S.gold+=sellVal(t); if(!G.side) G.sigils=(G.sigils|0)+sigilsSpent(t);   // sigils are never lost
+  S.towers=S.towers.filter(x=>x!==t); S.selected=null; S.fuseMode=false; S.fuseTarget=null; };
+$('bHeroic').onclick=()=>{ if(canHeroic()) startHeroic(); };
+$('bWave').onclick=()=>{
+  if(G.side && S.state==='done') G.side.mode==='expedition' && !G.side.done ? expeditionNext() : leaveSide();
+  else if(G.side && S.state==='lost') SIDE[G.side.mode].retry();
+  else if(S.state==='lost' && S.heroic) endHeroic();
+  else if(S.state==='lost') loadRegion(S.regionIdx,S.start);
+  else if(S.state==='cleared'||S.state==='world') openWorldMap();
+  else startWave();
+};
+$('bNext').onclick=()=>{ if(S.state==='cleared'||S.state==='world') marchOn(); else if(S.state==='done') $('bWave').click(); };
+$('bMove').onclick=()=>{ if(!S.selected||S.waveActive) return;
+  S.moveMode=!S.moveMode; S.fuseMode=false; S.fuseTarget=null; S.placing=false;
+  msg(S.moveMode?`Tap where ${S.selected.look.name} should stand`:'Move cancelled'); };
+$('bAim').onclick=()=>{ const t=S.selected; if(!t) return;
+  const ks=Object.keys(TARGETING); t.target=ks[(ks.indexOf(t.target)+1)%ks.length];
+  msg(`${t.look.name} now targets ${TARGETING[t.target].name}: ${TARGETING[t.target].blurb}`); saveGame(); };
+$('bSpeed').onclick=()=>{ G.speed=G.speed===1?2:G.speed===2?3:1; };
+
+function describe(t){
+  const st=towerStats(t), fx=fxText(st);
+  const ter=(st.terrain||[]).map(k=>`${TERRAIN_KINDS[k].name} (${TERRAIN_KINDS[k].blurb})`).join(', ');
+  msg(`${t.look.name} · ${towerName(t)} Lv${t.level} · ${dps(st).toFixed(0)} DPS · range ${st.range|0}${fx?' · '+fx:''}${ter?' · on '+ter:''}`);
+}
+
+// A tap acts on release; a drag of more than 8 px pans a map bigger than the screen instead.
+let drag=null;
+cv.addEventListener('pointerdown',ev=>{ if(ev.button===2) return; drag={x:ev.clientX, y:ev.clientY, ox:view.ox, oy:view.oy, moved:false, ev}; try{ cv.setPointerCapture(ev.pointerId); }catch(e){} });
+cv.addEventListener('pointermove',ev=>{ if(!drag || (view.minOy>=0 && view.minOx>=0)) return;
+  const dx=ev.clientX-drag.x, dy=ev.clientY-drag.y; if(drag.moved || Math.hypot(dx,dy)>8){ drag.moved=true; panTo(drag.oy+dy, drag.ox+dx); } });
+window.addEventListener('pointerup',ev=>{ const d=drag; drag=null; if(d && !d.moved && ev.target===cv) mapTap(d.ev); });
+cv.addEventListener('pointercancel',()=>{ drag=null; });
+cv.addEventListener('wheel',ev=>{ if(view.minOy<0||view.minOx<0){ ev.preventDefault(); panTo(view.oy-ev.deltaY, view.ox-ev.deltaX); } },{passive:false});
+function mapTap(ev){
+  if(S.paused || ev.button===2) return;   // right-click is cancel (contextmenu below)
+  const [x,y]=toWorld(ev), t=towerAt(x,y);
+  if(tutStep() && y>=tutY() && y<=tutY()+TUT_BAR.h){ if(x>=W-56) tutSkip(); return; }
+  if(tipShowing() && y>=tutY() && y<=tutY()+TUT_BAR.h){ S.tip=null; return; }   // tap a tip to dismiss it
+  const pk=Object.keys(POWERS).find((k,i)=>{ const [bx,by]=powerSlot(i); return dist(x,y,bx,by)<=POWER_BTN_R+4; });
+  if(pk){ const p=POWERS[pk];
+    if(S.aim===pk){ S.aim=null; S.aimAt=null; return msg(`${p.name} cancelled`); }
+    if(S.state!=='play') return;
+    if(S.noPowers) return msg('Warden powers are sealed today');
+    if(S.cd[pk]>0) return msg(`${p.name} is ready in ${Math.ceil(S.cd[pk])} s`);
+    S.aim=pk; S.aimAt=null; S.moveMode=false; S.fuseMode=false; S.fuseTarget=null; S.placing=false;
+    return msg(`${p.name}: ${p.blurb} Tap the map to cast, or the button again to cancel.`); }
+  if(S.aim){ if(x>=0&&x<=W&&y>=0&&y<=H) castPower(S.aim,x,y); return; }
+  const bub=!S.moveMode && !S.fuseMode && S.state==='play' && bubbleAt(x,y);
+  if(bub) return useSkill(bub.t,bub.k);
+  if(S.moveMode && S.selected){ const m=S.selected; S.moveMode=false;
+    if(S.waveActive) return msg('Heroes can only move between waves');
+    if(!canStand(x,y,m)) return msg('Can\'t stand there: road, hazard or another hero');
+    m.x=x; m.y=y; burst(x,y,'#ffd27a',8); return msg(`${m.look.name} moved`); }
+  if(S.fuseMode && S.selected){
+    if(t && t===S.fuseTarget) tryFuse(S.selected,t);
+    else if(t && t!==S.selected) previewFuse(S.selected,t);
+    else { S.fuseMode=false; S.fuseTarget=null; msg('Multiclass cancelled'); }
+    return;
+  }
+  if(t){ S.placing=false; S.hover=null; if(t===S.selected) openSheet(t); else { S.selected=t; describe(t); } return; }   // tapping a hero always leaves placing
+  if(S.selected){ S.selected=null; return; }
+  if(S.fortPlacing && S.state==='play'){ if(tryFort(x,y)){ S.fortPlacing=null; S.hover=null; } return; }
+  if(S.placing && S.state==='play'){ if(tryPlace(x,y)){ S.placing=false; S.hover=null; } return; }
+  msg('Pick a hero card below to post a hero');
+}
+cv.addEventListener('contextmenu',ev=>{ ev.preventDefault(); if(!S.paused) cancelMode(); });   // right-click cancels on desktop
+window.addEventListener('keydown',ev=>{
+  if(G.home || !$('modal').classList.contains('hidden') || ev.target.tagName==='INPUT') return;   // modals keep their own buttons
+  if(ev.key==='Escape') return cancelMode();
+  if(ev.key==='f'||ev.key==='F') return $('bForts').click();
+  if(ev.key==='m'||ev.key==='M'){ settings.muted=!settings.muted; saveSettings(); return msg(settings.muted?'Sound off':'Sound on'); }
+  const sp=Object.keys(SPECIES)[+ev.key-1];
+  if(sp && /^[1-9]$/.test(ev.key)) return buildBtns[sp].click();
+  if(ev.key===' '||ev.key==='Enter'){ ev.preventDefault(); const n=$('bNext'); if(!n.classList.contains('hidden')) n.click(); else if(!regionDone() && !$('bWave').disabled) $('bWave').click(); }
+});
+
+// The big button under the cleared card: straight on to the next region, phase or Expedition leg.
+const regionDone = () => ['cleared','world','done'].includes(S.state);
+function updateNextButton(){
+  const b=$('bNext'), show=regionDone() && !(S.result && S.result.t<NEXT_DELAY*G.speed);
+  b.classList.toggle('hidden',!show); if(!show) return;
+  const [lbl,sub]=S.state==='cleared'?['{play}March on',`to ${REGIONS[S.regionIdx+1].name}`]:S.state==='world'?[`{play}Begin Phase ${G.phase+1}`,'the realm resets, harder']
+    :G.side?.mode==='expedition'&&!G.side.done?['{play}March on',`to ${REGIONS[G.side.order[G.side.leg+1]].name}`]:['{mug}Back to the tavern',''];
+  setRich2(b,lbl,sub);
+  const w=Math.min(300*view.s,view.w-24), h=b.offsetHeight, x=Math.max(12,Math.min(view.w-w-12,view.ox+W/2*view.s-w/2));
+  const y=Math.max(8,Math.min(view.h-h-12,view.oy+(resultBottom(S.result)+12)*view.s));   // stays on screen when the map is panned
+  b.style.width=w+'px'; b.style.left=cv.offsetLeft+x+'px'; b.style.top=cv.offsetTop+y+'px';
+}
+function updateUI(){
+  setRich($('region'),G.side?(G.side.mode==='daily'?`{scroll} Daily · ${S.region.name}`:`{compass} Leg ${G.side.leg+1}/${G.side.order.length} · ${S.region.name.split(' ')[0]}`):`${S.region.name} ${S.regionIdx+1}/${REGIONS.length}${G.phase>1?' · P'+G.phase:''}`);
+  setRich($('wave'),`{wave} ${S.wave}/${WAVES_PER_REGION}`);
+  $('lives').textContent=Math.max(0,S.lives);
+  $('gold').textContent=Math.floor(S.gold);
+  const full=partyFull(); $('party').textContent=`${S.towers.length}/${partyCap()}`; $('partyW').classList.toggle('full',full);
+  for(const [k,b] of Object.entries(buildBtns)){
+    const on=S.placing && G.build===k;
+    b.classList.toggle('sel',on);
+    b.classList.toggle('poor',!on && (S.gold<placeCost(k) || full));
+    b.disabled=!!S.onlySp && k!==S.onlySp;
+    const pc=b.querySelector('.pc'), lbl=on?'{close}Cancel':String(placeCost(k));
+    if(pc._rich!==lbl){ setRich(pc,lbl); b.querySelector('.coin').classList.toggle('hidden',on); }
+  }
+  const t=S.selected, bu=$('bUp'), bf=$('bFuse'), bs=$('bSell'), bw=$('bWave');
+  const atCap=t&&t.level>=levelCap(t);
+  bu.disabled=!t||(atCap&&!canAscend(t));
+  const un=t&&UNLOCKS[t.level+1];
+  setRich2(bu,!t?'Train':atCap?(canAscend(t)?'{sigil}Ascend':'Max level'):'Train',t&&!atCap?`${upCost(t)}{coin}${un?'{star}':''}`:'');
+  bf.disabled=!t||(!S.fuseMode&&t.cls.length>=Object.keys(CLASSES).length);
+  setRich(bf,S.fuseMode?(S.fuseTarget?`Confirm ${fuseCost()}{coin}`:'Cancel'):`Multiclass`);
+  $('bSheet').disabled=!t;
+  if(S.waveActive) S.moveMode=false;
+  $('bAim').disabled=!t; setRich($('bAim'),`{target}${t?(TARGETING[t.target]||TARGETING.first).name:'Target'}`);
+  $('bMove').disabled=!t||S.waveActive; $('bMove').textContent=S.moveMode?'Cancel move':'Move';
+  if(S.sellArm && S.sellArm!==t) S.sellArm=null;
+  bs.disabled=!t; setRich2(bs,!t?'Dismiss':S.sellArm===t?'Confirm':'Dismiss',t?`+${sellVal(t)}{coin}`:'');
+  bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly();
+  const h=canHeroic(); $('bHeroic').classList.toggle('hidden',!h); $('bAim').classList.toggle('hidden',h||!t); $('bMove').classList.toggle('hidden',h||!t);
+  $('build').classList.toggle('hidden',!!t||!!G.fortRow); $('forts').classList.toggle('hidden',!!t||!G.fortRow); $('heroRow').classList.toggle('hidden',!t||!!S.more); $('heroMore').classList.toggle('hidden',!t||!S.more);
+  if(!t) S.more=false;
+  setRich($('bForts'),G.fortRow?'Heroes':'{anvil}Forts'); $('bForts').classList.toggle('hidden',!!t||S.state!=='play');
+  if(G.fortRow) for(const [k,b] of Object.entries(fortBtns)){ const on=S.fortPlacing===k, c=fortCost(k);
+    b.classList.toggle('sel',on); b.classList.toggle('poor',!on && (S.gold<c || S.forts.length>=FORT_MAX));
+    const pc=b.querySelector('.pc'), lbl=on?'{close}Cancel':String(c); if(pc._rich!==lbl){ setRich(pc,lbl); b.querySelector('.coin').classList.toggle('hidden',on); } }   // one row: hero cards, or the selected hero's actions
+  setRich(bw, S.state==='done'?(G.side?.mode==='expedition'&&!G.side.done?'{compass}March on':'{mug}Back to the tavern') : S.state==='lost'?(G.side?'Try again':S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'||S.state==='world'?'{map}Realm map' : S.waveActive?(canCallEarly()?`{play}Call early +${earlyBonus()}{coin}`:'Wave in progress') : S.autoT>0?`{play}Wave ${S.wave+1} in ${Math.ceil(S.autoT)}`:`{play}Start wave ${S.wave+1}`);
+  bw.classList.toggle('quiet', S.state==='cleared'||S.state==='world');   // the big map button is the primary then
+  updateNextButton();
+  bw.classList.toggle('go', S.state==='play' && !S.waveActive && !S.paused);
+  $('bSpeed').textContent=`Speed ${G.speed}x`;
+  setRich($('bMute'),settings.muted?'{gear}{mute}':'{gear}');
+  const ts=tutStep(), tel=ts&&ts.point.el;
+  for(const id of ['bWave','bUp','bFuse']) $(id).classList.toggle('tut',id===tel);
+  for(const b of Object.values(buildBtns)) b.classList.toggle('tut',tel==='build' && !S.placing);
+  renderNext();
+}
+
+// ===================== LOOP =====================
+let last=performance.now();
+// Fixed-step simulation (F36): the sim always advances in SIM_STEP slices, G.speed times as many at 2x/3x, whatever the
+// frame rate, so a seeded run (the daily quest) plays out the same on every device. A long stall (tab in the background)
+// counts as at most SIM_MAX_FRAME of real time.
+const SIM_STEP = 1/60, SIM_MAX_FRAME = 0.1;
+let simAcc=0;
+function simAdvance(realDt){
+  simAcc+=Math.min(SIM_MAX_FRAME,Math.max(0,realDt))*G.speed;
+  while(simAcc>=SIM_STEP-1e-9){ update(SIM_STEP); simAcc-=SIM_STEP; }
+}
+function frame(now){
+  const dt=(now-last)/1000; last=now;
+  if(G.home) drawTavern(now);
+  else { if(!S.paused) simAdvance(dt); draw(); }
+  updateUI();
+  requestAnimationFrame(frame);
+}
+window.addEventListener('resize',()=>{ resize(); if(G.home) resizeHome(); });
+// Save when the page is hidden or closed (the reliable moments on mobile), and every 5 s as a backstop.
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') saveGame(); });
+window.addEventListener('pagehide',saveGame);
+setInterval(saveGame,5000);
+applySettings(); loadRegion(0); loadSave(); resize(); showHome();
+requestAnimationFrame(frame);
