@@ -456,9 +456,9 @@ function renderNext(){
       :S.state==='world'?`Phase ${G.phase} complete · onward when ready`:S.state==='lost'?'The line broke · try again':S.state==='done'?'Quest complete':''; return; }
   const f=faction(), counts={}, tcount={}; for(const {role,traits} of q){ counts[role]=(counts[role]||0)+1; for(const k of traits) tcount[k]=(tcount[k]||0)+1; }
   let h=`<span>Next · wave ${S.wave+1}</span>`;
-  const mu=mut(); if(mu.name) h+=`<span class="threat" title="${esc(mu.blurb)}">${ic(mu.icon)}${mu.name}</span>`;
   const th=threatOf(q), cause={boss:'swords',rush:'burst',tank:'anvil'}[th?.k];
   if(th) h+=`<span class="threat">${ic(TRAITS[th.k]?.icon||cause||'warn')}<b>${th.k==='boss'?'Boss':`${th.n} ${THREAT_NAME[th.k]}`}</b> · ${THREAT_COUNTER[th.k]}</span>`;
+  const mu=mut(); if(mu.name) h+=`<span class="threat" title="${esc(mu.blurb)}">${ic(mu.icon)}${mu.name}</span>`;
   for(const k of Object.keys(f.units)) if(counts[k])
     h+=`<span><span class="dot" style="background:${f.units[k].color}"></span><b>${counts[k]}</b> ${f.units[k].name}</span>`;
   for(const [k,c] of Object.entries(tcount)) h+=`<span title="${TRAITS[k].blurb}">${ic(TRAITS[k].icon)}<b>${c}</b> ${TRAITS[k].name}</span>`;
