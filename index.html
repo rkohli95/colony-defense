@@ -239,6 +239,28 @@
   .codex i{display:block;font-size:10px;color:#3a2414;margin-top:3px;line-height:1.25}
   .codex .locked .pv{filter:brightness(0) opacity(.35)}
   .codex .locked b{color:#8a7a62}
+  /* merge scene: positions and timing come from mergeDraw() */
+  #heroRow #bFuse.hot{color:#2a1608;text-shadow:0 1px 0 rgba(255,240,200,.6);border-color:#1a0f07;background:linear-gradient(#ffd27a,#d99a3a);box-shadow:0 0 14px 2px rgba(255,210,122,.8)}
+  #heroRow #bFuse.hot .bsub{color:#5a2e12}
+  #merge{position:absolute;inset:0;z-index:9;overflow:hidden;cursor:pointer}
+  #mgShake{position:absolute;inset:0;transform:translate(var(--sx,0),var(--sy,0))}
+  #mgCv{position:absolute;inset:0;width:100%;height:100%}
+  #mgA,#mgB,#mgHero{position:absolute;left:0;top:0;will-change:transform}
+  #merge svg[role=img]{width:100%;height:100%;display:block}
+  #mgA b,#mgB b{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);padding:2px 9px;border:2px solid #2a1608;border-radius:999px;color:#2a1608;font-size:12px;white-space:nowrap}
+  #mgText{position:absolute;left:14px;right:14px;text-align:center;color:#f1e6cf}
+  .mgKick{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#ffd27a;font-weight:bold}
+  .mgName{font-size:clamp(38px,12vw,54px);font-weight:900;line-height:1.05;color:#fff3d6;-webkit-text-stroke:7px #2a1608;paint-order:stroke fill;text-shadow:0 5px 0 #2a1608,0 0 26px rgba(255,210,122,.8)}
+  .mgWho{font-size:14px;font-style:italic;margin-top:4px}
+  .mgCls{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .mgCls span{padding:2px 11px;border:2px solid #2a1608;border-radius:999px;color:#2a1608;font-weight:bold;font-size:13px}
+  .mgDps{font-size:16px;font-weight:bold} .mgDps b{font-size:32px;color:#ffd27a;line-height:1;font-variant-numeric:tabular-nums} .mgDps small{display:block;font-size:13px;color:#a9e08a}
+  .mgPerk,.mgNew{display:flex;align-items:center;justify-content:center;gap:7px;width:fit-content;max-width:100%;box-sizing:border-box;margin:9px auto 0;padding:7px 13px;border-radius:12px;font-size:14px;line-height:1.3;border:2px solid #e7c25a;background:#2a2015}
+  .mgPerk b{color:#ffd27a} .mgNew{background:linear-gradient(#c0502e,#8a2e1a);border-color:#2a1608;color:#fff3d6}
+  #mgFlash{position:absolute;inset:0;background:#fffaf0;pointer-events:none;opacity:0}
+  #mgTap{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));text-align:center;font-size:14px;color:#e8d3a0;pointer-events:none}
+  @media (max-height:640px){ .mgWho{display:none} .mgCls{margin:5px 0} .mgPerk,.mgNew{margin-top:6px;padding:4px 11px;font-size:13px} }
+  body.bigText .mgPerk,body.bigText .mgNew,body.bigText .mgDps small,body.bigText #mgTap{font-size:16px}
   /* tavern home screen */
   #home{position:absolute;inset:0;z-index:6;background:#24150b;overflow:hidden}
   #hcv{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -301,6 +323,7 @@
         <button id="hHall"><span class="ib" data-ic="medal"></span>Hall</button><button id="hNewGame" class="hidden"><span class="ib" data-ic="flag"></span>New game</button><button id="hSet" title="Settings"><span class="ib" data-ic="gear"></span>Settings</button></nav>
     </div>
   </div>
+  <div id="merge" class="hidden" role="dialog" aria-label="Multiclass"><div id="mgShake"><canvas id="mgCv"></canvas><div id="mgA"></div><div id="mgB"></div><div id="mgHero"></div><div id="mgText"></div></div><div id="mgFlash"></div><div id="mgTap">Tap to continue</div></div>
   <div id="modal" class="hidden"><div id="frame"><div id="card"></div><button id="mX" class="hidden" aria-label="Close"></button></div></div>
 </div>
 

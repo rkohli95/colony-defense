@@ -722,7 +722,8 @@ function updateUI(){
   const un=t&&UNLOCKS[t.level+1];
   setRich2(bu,!t?'Train':atCap?(canAscend(t)?'{sigil}Ascend':'Max level'):'Train',t&&!atCap?`${upCost(t)}{coin}${un?'{star}':''}`:'');
   bf.disabled=!t||(!S.fuseMode&&t.cls.length>=Object.keys(CLASSES).length);
-  setRich(bf,S.fuseMode?(S.fuseTarget?`Confirm ${fuseCost()}{coin}`:'Cancel'):`Multiclass`);
+  setRich2(bf,S.fuseMode?(S.fuseTarget?'Confirm':'Cancel'):'Multiclass',S.fuseMode&&S.fuseTarget?`${fuseCost()}{coin}`:'');
+  bf.classList.toggle('hot',!!(S.fuseMode&&S.fuseTarget));
   $('bSheet').disabled=!t;
   if(S.waveActive) S.moveMode=false;
   $('bAim').disabled=!t; setRich($('bAim'),`{target}${t?(TARGETING[t.target]||TARGETING.first).name:'Target'}`);
@@ -749,6 +750,121 @@ function updateUI(){
   renderNext();
 }
 
+// ===================== MERGE SCENE =====================
+// Multiclassing two heroes plays a short scene over the paused map: both circle a rune ring, collide, and the new hero is
+// revealed. The merge itself is already done when it starts, so a skip (tap or key) loses nothing. Every frame is a pure
+// function of merge.T (seconds), which makes it easy to skip, test and film. Timings and tiers are in MERGE.
+let merge=null;
+const clamp01 = v => Math.max(0,Math.min(1,v)), easeOut = v => 1-(1-clamp01(v))**3;
+const backOut = v => { v=clamp01(v)-1; return 1+2.7*v*v*v+1.7*v*v; };
+const hash = i => { const v=Math.sin(i*127.1+11.7)*43758.5453; return v-Math.floor(v); };
+on('fuse', d=>{ if(d.from) openMerge(d); });
+function openMerge(d){
+  const {t,from,fresh}=d, calm=reducedMotion(), cols=t.cls.map(k=>CLASSES[k].color), spin=fresh?MERGE.spin:MERGE.spinKnown;
+  const pk=MULTICLASS_PERKS[perkOf(t)], pages=Object.keys(CODEX_LORE), found=pages.filter(k=>P.codex[k]||k===codexKey(t.cls)).length;
+  merge={ ...d, calm, cols, spin, hit:calm?0:MERGE.gather+spin, tier:MERGE.tiers[Math.min(4,t.cls.length)], T:0, done:{}, S, snd:[], shown:-1 };
+  from.forEach((h,i)=>{ $(i?'mgB':'mgA').innerHTML=`${portraitSVG(h)}<b style="background:${CLASSES[h.cls[0]].color}">${className(h.cls)}</b>`; });
+  $('mgHero').innerHTML=portraitSVG(t);
+  $('mgText').innerHTML=`<div class="mgKick">${merge.tier.kicker}</div><div class="mgName">${className(t.cls)}</div>
+    <div class="mgWho">${esc(t.look.name)} the ${SPECIES[t.sp].name}</div>
+    <div class="mgCls">${t.cls.map(k=>`<span style="background:${CLASSES[k].color}">${CLASSES[k].name}</span>`).join('')}</div>
+    <div class="mgDps"><b id="mgNum"></b> DPS<small>${d.after>=d.before*1.01?`+${Math.round((d.after/d.before-1)*100)}% over the two apart`:'in a single hero'}</small></div>
+    ${pk?`<div class="mgPerk">${ic('star')}<span><b>${pk.name}</b> ${pk.blurb}</span></div>`:''}
+    ${fresh?`<div class="mgNew">${ic('book')}<span><b>New codex page</b> ${found} of ${pages.length} · +${CODEX_REWARD}${ic('coin')}</span></div>`:''}`;
+  document.activeElement?.blur?.();   // a held Enter or Space must not press the button behind the scene
+  $('merge').classList.remove('hidden'); S.paused=true; mergeDraw();
+}
+function closeMerge(){
+  const m=merge; if(!m) return; merge=null; $('merge').classList.add('hidden');
+  m.snd.forEach(s=>s.stop()); if(m.S===S) S.paused=false;
+}
+function mergeTap(){   // first tap skips to the reveal, the next one goes back to the map
+  const m=merge; if(!m) return;
+  if(m.T<m.hit){ if(m.T>0.3){ m.snd.forEach(s=>s.stop()); m.snd=[]; m.T=m.hit; mergeStep(0); } }   // 0.3 s: ignore a double tap on Confirm
+  else if(m.T>m.hit+MERGE.tapAfter) closeMerge();
+}
+$('merge').addEventListener('click',mergeTap);
+window.addEventListener('keydown',ev=>{ if(!merge) return; ev.stopImmediatePropagation();
+  if([' ','Enter','Escape'].includes(ev.key)){ ev.preventDefault(); if(!ev.repeat) mergeTap(); } },true);
+function mergeStep(dt){
+  const m=merge; if(!m) return; m.T+=dt;
+  const once=(k,at,fn)=>{ if(!m.done[k] && m.T>=at){ m.done[k]=true; fn(); } };
+  if(!m.calm && m.T<m.hit) once('rise',MERGE.gather*0.6,()=>{ const d=m.hit-m.T; m.snd=[...sfx('fuseRise',d),...sfx('fuseWind',d)]; });
+  once('hit',m.hit,()=>{ m.snd=[]; sfx('fuseHit'); sfx('fuseBoom'); sfx('fuseChord');
+    if(!m.calm && navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate([25,40,70]); });
+  once('name',m.hit+0.3,()=>sfx('fuse'));
+  if(m.fresh || m.t.cls.length>2) once('new',m.hit+1.5,()=>sfx('laurel'));
+  mergeDraw();
+}
+function mergePos(m,i,T,R){   // where hero i (0 left, 1 right) stands at time T, relative to the ring's centre
+  const g=easeOut(T/MERGE.gather), u=clamp01((T-MERGE.gather)/m.spin), a=Math.PI*(1-i)+Math.PI*2*MERGE.turns*u**2.2, r=(R+(1-g)*R*2.5)*(1-u**3);
+  return [Math.cos(a)*r, Math.sin(a)*r, 1-0.45*u*u];
+}
+function mergeDraw(){
+  const m=merge, el=$('merge'), c=$('mgCv'), w=el.clientWidth, h=el.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1);
+  if(c.width!==Math.round(w*dpr) || c.height!==Math.round(h*dpr)){ c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); }
+  const g=c.getContext('2d'), T=m.T, q=T-m.hit, cx=w/2, cy=h*0.33, R=Math.min(w*0.32,h*0.22), ps=R*0.95, hs=Math.min(w*0.46,h*0.27,210);
+  const dot=(x,y,r,col,a)=>{ g.globalAlpha=clamp01(a); g.fillStyle=col; g.beginPath(); g.arc(x,y,Math.max(0,r),0,7); g.fill(); };
+  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+  el.style.background=`rgba(13,7,3,${m.calm?0.9:0.9*clamp01(T/0.3)})`;   // on the element, so the shake never bares an edge
+  const [ca,cb]=m.from.map(f=>CLASSES[f.cls[0]].color);
+  if(q<0){   // the ritual: rune ring, sparks pulled in, trails
+    const u=clamp01((T-MERGE.gather)/m.spin), on=clamp01(T/MERGE.gather), pow=u*u;
+    g.save(); g.translate(cx,cy); g.globalCompositeOperation='lighter';
+    const glow=g.createRadialGradient(0,0,0,0,0,R*1.5); glow.addColorStop(0,'#fff3c8'); glow.addColorStop(0.25,ca+'99'); glow.addColorStop(1,cb+'00');
+    g.globalAlpha=0.15+0.75*pow; g.fillStyle=glow; g.beginPath(); g.arc(0,0,R*1.5,0,7); g.fill();
+    const ink=g.createLinearGradient(-R,0,R,0); ink.addColorStop(0,ca); ink.addColorStop(1,cb); g.strokeStyle=ink; g.lineJoin=g.lineCap='round';
+    const spinA=T*0.6+u*u*5;
+    for(const [r,lw] of [[1.22,3],[1.02,1.5],[0.6,1.5]]){ g.globalAlpha=on*(0.55+0.45*u); g.lineWidth=lw; g.beginPath(); g.arc(0,0,R*r,-Math.PI/2,-Math.PI/2+Math.PI*2*on); g.stroke(); }
+    g.save(); g.rotate(spinA); g.lineWidth=2;
+    for(let i=0;i<16;i++){ g.save(); g.rotate(i/16*Math.PI*2); g.translate(0,-R*1.12); g.globalAlpha=on*(i/16<=u*1.15?1:0.3); g.beginPath();   // runes light up one by one
+      g.moveTo(0,-6); g.lineTo(0,6); const s=hash(i)<0.5?-1:1, y=hash(i+40)*6-4; g.moveTo(0,y); g.lineTo(s*5,y-4); if(hash(i+80)<0.6){ g.moveTo(0,y+3); g.lineTo(-s*4,y+6); } g.stroke(); g.restore(); }
+    g.restore();
+    g.save(); g.rotate(-spinA*0.8); g.globalAlpha=on*(0.35+0.5*u); g.lineWidth=2;
+    for(let k=0;k<2;k++){ g.beginPath(); for(let i=0;i<3;i++){ const a=k*Math.PI/3+i*Math.PI*2/3; g.lineTo(Math.cos(a)*R*1.02,Math.sin(a)*R*1.02); } g.closePath(); g.stroke(); } g.restore();
+    for(let i=0;i<70;i++){ const f=(hash(i)+T*(0.6+hash(i+9)*0.7))%1, a=hash(i+200)*6.28+f*2.4, r=R*2.1*(1-f); dot(Math.cos(a)*r,Math.sin(a)*r,1+2.2*f,i%2?ca:cb,on*Math.sqrt(f)*(0.5+0.8*u)); }
+    for(let i=0;i<2;i++) for(let k=16;k>0;k--){ const [x,y,s]=mergePos(m,i,Math.max(0,T-k*0.014),R); dot(x,y,ps*0.42*s*(1-k/22),i?cb:ca,0.13); }
+    g.restore();
+  } else {   // the reveal: light rays, shockwaves, debris, confetti, embers
+    const cols=m.cols, n=m.tier.rays, L=Math.hypot(w,h)*0.75, rise=m.calm?1:easeOut(q/0.5);
+    g.save(); g.translate(cx,cy); g.globalCompositeOperation='lighter';
+    g.save(); g.rotate(m.calm?0:q*0.16);
+    const grads=cols.map(col=>{ const gr=g.createRadialGradient(0,0,hs*0.2,0,0,L*rise); gr.addColorStop(0,col); gr.addColorStop(1,col+'00'); return gr; });
+    for(let i=0;i<n;i++){ const a=i/n*Math.PI*2, wd=Math.PI/n*(i%2?0.75:0.45); g.globalAlpha=0.42; g.fillStyle=grads[i%cols.length]; g.beginPath(); g.moveTo(0,0); g.arc(0,0,L*rise,a-wd,a+wd); g.closePath(); g.fill(); }
+    g.restore();
+    const halo=g.createRadialGradient(0,0,0,0,0,hs*1.1); halo.addColorStop(0,'#fff6d8'); halo.addColorStop(1,'#ffd27a00');
+    g.globalAlpha=0.55; g.fillStyle=halo; g.beginPath(); g.arc(0,0,hs*1.1,0,7); g.fill();
+    if(!m.calm){
+      for(let k=0;k<3;k++){ const p=clamp01((q-k*0.09)/0.75); if(p<=0||p>=1) continue; g.globalAlpha=1-p; g.strokeStyle=k?cols[k%cols.length]:'#fff'; g.lineWidth=16*(1-p)+1; g.beginPath(); g.arc(0,0,L*easeOut(p),0,7); g.stroke(); }
+      for(let i=0;i<80;i++){ const life=0.7+hash(i)*0.8, p=q/life; if(p>=1) continue; const a=hash(i+300)*6.28, r=(90+hash(i+50)*260)*easeOut(p); dot(Math.cos(a)*r,Math.sin(a)*r+p*p*70,(2+hash(i+7)*4)*(1-p),i%4?cols[i%cols.length]:'#fff',1.3-p); }
+      for(let i=0;i<34;i++){ const f=(hash(i)+q*(0.12+hash(i+5)*0.12))%1; dot((hash(i+60)-0.5)*w+Math.sin(q*1.5+i)*8,h*0.66-f*h,1+hash(i+3)*1.8,cols[i%cols.length],Math.sin(f*Math.PI)*clamp01(q)); }
+    }
+    g.restore();
+    const conf=m.calm?0:m.tier.confetti+(m.fresh?40:0);
+    for(let i=0;i<conf;i++){ const t0=q-0.25-hash(i)*0.6; if(t0<=0) continue; const x=hash(i+90)*w+Math.sin(t0*3+i)*14, y=-20+t0*(110+hash(i+70)*150); if(y>h) continue;
+      g.save(); g.translate(x,y); g.rotate(t0*4+i); g.scale(1,Math.cos(t0*7+i)); g.globalAlpha=0.95; g.fillStyle=i%3?cols[i%cols.length]:'#ffd27a'; g.fillRect(-4,-2.5,8,5); g.restore(); }
+  }
+  g.globalAlpha=1;
+  const amp=m.calm||q<0?0:9*(1-clamp01(q/0.45)), jit=q<0&&!m.calm?2.5*clamp01((T-MERGE.gather)/m.spin)**4:0;
+  el.style.setProperty('--sx',(Math.sin(T*83)*(amp+jit)).toFixed(1)+'px'); el.style.setProperty('--sy',(Math.cos(T*97)*(amp+jit)).toFixed(1)+'px');
+  for(let i=0;i<2;i++){ const e=$(i?'mgB':'mgA'); e.classList.toggle('hidden',q>=0); if(q>=0) continue;
+    const [x,y,s]=mergePos(m,i,T,R), u=clamp01((T-MERGE.gather)/m.spin);
+    e.style.width=e.style.height=ps+'px'; e.style.transform=`translate(${cx+x-ps/2}px,${cy+y-ps/2}px) scale(${s})`; e.style.filter=`brightness(${1+u*u*1.6})`; e.lastElementChild.style.opacity=1-clamp01(u*3); }
+  const he=$('mgHero'); he.classList.toggle('hidden',q<0); $('mgText').classList.toggle('hidden',q<0);
+  $('mgFlash').style.opacity=m.calm?0:q<0?0.5*clamp01((q+0.12)/0.12):0.9*(1-clamp01(q/0.45));
+  $('mgTap').style.opacity=q<0?0:clamp01((q-MERGE.tapAfter-0.6)/0.3);
+  if(q<0) return;
+  const pop=m.calm?1:0.5+0.5*backOut(q/0.4);
+  he.style.width=he.style.height=hs+'px'; he.style.transform=`translate(${cx-hs/2}px,${cy-hs/2}px) scale(${pop})`;
+  he.style.filter=m.calm?'':`brightness(${1+5*(1-clamp01((q-0.08)/0.45))}) drop-shadow(0 6px 14px #000)`;   // white-hot, then the colours come in
+  const tx=$('mgText'); tx.style.top=cy+hs/2+14+'px';
+  const at=[['mgKick',0.2],['mgName',0.3],['mgWho',0.5],['mgCls',0.6],['mgDps',0.75],['mgPerk',1.1],['mgNew',1.5]];
+  for(const [k,t0] of at){ const e=tx.querySelector('.'+k); if(!e) continue; const p=m.calm?1:clamp01((q-t0)/0.28), stamp=k==='mgName'||k==='mgNew';
+    e.style.opacity=clamp01(p*2); e.style.transform=stamp?`scale(${1+1.4*(1-easeOut(p))})`:`translateY(${14*(1-easeOut(p))}px)`; }
+  const p=m.calm?1:easeOut((q-0.8)/MERGE.count), from=Math.min(m.before,m.after), num=Math.round(from+(m.after-from)*p);
+  if(num!==m.shown){ if(m.shown>=0 && q>0.8) sfx('tick'); m.shown=num; $('mgNum').textContent=num; }
+}
+
 // ===================== LOOP =====================
 let last=performance.now();
 // Fixed-step simulation (F36): the sim always advances in SIM_STEP slices, G.speed times as many at 2x/3x, whatever the
@@ -764,6 +880,7 @@ function frame(now){
   const dt=(now-last)/1000; last=now;
   if(G.home) drawTavern(now);
   else { if(!S.paused) simAdvance(dt); draw(); }
+  mergeStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt)));
   updateUI();
   requestAnimationFrame(frame);
 }
