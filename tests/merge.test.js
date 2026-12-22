@@ -1,6 +1,6 @@
 // Merge scene: multiclassing pauses the map, plays the ritual, reveals the new hero, and hands the map back.
 // It can be skipped, is shorter for a multiclass you already know, and holds still with reduced motion.
-const { run, newRun, check, tapWorld } = require('./lib');
+const { run, newRun, check } = require('./lib');
 
 const setup = page => page.evaluate(() => {
   S.banner = 0; S.gold = 99999; S.towers = []; S.selected = null; G.build = 'human'; tryPlace(200, 180); tryPlace(240, 180);
@@ -11,9 +11,10 @@ const mergeState = page => page.evaluate(() => ({ open: !$('merge').classList.co
 run('merge', async ({ page }) => {
   await newRun(page);
   await setup(page);
-  await page.click('#bFuse'); await tapWorld(page, 240, 180);
-  check(await page.evaluate(() => { updateUI(); return $('bFuse').classList.contains('hot'); }), 'the Confirm button lights up once a partner is picked');
+  check(await page.evaluate(() => { updateUI(); return $('bFuse').classList.contains('hot') && /1 ready/.test($('bFuse').textContent); }), 'the Multiclass button lights up and counts the partners');
   await page.click('#bFuse');
+  check(await page.evaluate(() => /Paladin/.test($('card').querySelector('.mcRow').textContent) && /Ready/.test($('card').textContent)), 'it lists each partner and what the pair becomes');
+  await page.click('.mcRow'); await page.click('#mcGo');
   let s = await mergeState(page);
   check(s.open && s.paused && s.hit > 1.5, 'confirming opens the scene and pauses the map');
   check(await page.evaluate(() => S.towers.length === 1 && S.towers[0].cls.length === 2), 'the merge is already done, so a skip loses nothing');

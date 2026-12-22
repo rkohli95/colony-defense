@@ -229,15 +229,19 @@ function train(t){
 
 // Multiclass: both heroes need a class and together they must add a new one.
 const fusedCls = (a,b) => [...new Set([...a.cls,...b.cls])].sort();
-const canFuse  = (a,b) => a!==b && a.cls.length>0 && b.cls.length>0 && dist(a.x,a.y,b.x,b.y)<=fuseRange()
-                          && fusedCls(a,b).length>Math.max(a.cls.length,b.cls.length) && Math.min(a.level,b.level)>=mergeLevel(a,b);
-const mergeReady = () => S.towers.some(a=>S.towers.some(b=>canFuse(a,{...b, x:a.x, y:a.y}) && a!==b));   // some pair could merge if it stood close
+const mergeAdds = (a,b) => a!==b && a.cls.length>0 && b.cls.length>0 && fusedCls(a,b).length>Math.max(a.cls.length,b.cls.length);
+const mergeFit  = (a,b) => mergeAdds(a,b) && Math.min(a.level,b.level)>=mergeLevel(a,b);   // classes and levels are right
+// Between waves heroes move freely, so distance doesn't matter; during a wave the two must stand close.
+const inReach   = (a,b) => !S.waveActive || dist(a.x,a.y,b.x,b.y)<=fuseRange();
+const canFuse   = (a,b) => mergeFit(a,b) && inReach(a,b);
+const mergeReady = () => S.towers.some(a=>S.towers.some(b=>mergeFit(a,b)));
+const partnersOf = t => S.towers.filter(o=>canFuse(t,o) && S.gold>=fuseCost(t,o));   // heroes t could merge with right now
 function whyNoFuse(a,b){   // what stops these two from merging, as a sentence
   if(!a.cls.length||!b.cls.length) return `Both heroes need a class (Lv3) and Lv${mergeRule(2).level} to multiclass`;
-  if(fusedCls(a,b).length<=Math.max(a.cls.length,b.cls.length)) return 'Multiclassing needs a new class';
+  if(!mergeAdds(a,b)) return 'Multiclassing needs a new class';
   const lv=mergeLevel(a,b), low=[a,b].filter(t=>t.level<lv);
   if(low.length) return `${className(fusedCls(a,b))} needs both heroes at Lv${lv}: ${low.map(t=>`${t.look.name} is Lv${t.level}`).join(', ')}`;
-  return 'Too far apart. Heroes must be close to multiclass.';
+  return 'Too far apart. During a wave, heroes must stand close to multiclass.';
 }
 // The merged hero keeps the higher rank and the better of each Potential route; Insight spent on the nodes that
 // don't carry over comes back, on top of both heroes' unspent Insight.
@@ -249,17 +253,8 @@ function fusedHero(a,b){
     rank:Math.max(a.rank|0,b.rank|0), pot, ins:(a.ins|0)+(b.ins|0)+potSpent(a.pot)+potSpent(b.pot)-potSpent(pot)};
 }
 
-function previewFuse(a,b){
-  if(!canFuse(a,b)) return msg(whyNoFuse(a,b));
-  S.fuseTarget=b;
-  const h=fusedHero(a,b), st=towerStats(h);
-  const before=dps(towerStats(a))+dps(towerStats(b)), fx=fxText(st);
-  const fresh=!P.codex[codexKey(h.cls)];
-  const pk=MULTICLASS_PERKS[perkOf(h)];
-  msg(`${fresh?'{book} NEW! ':''}${towerName(h)} Lv${h.level} · ${dps(st).toFixed(0)} DPS (now ${before.toFixed(0)}) · range ${st.range|0}${pk?` · ${pk.name}: ${pk.blurb}`:''}`
-    +`${fx?' · '+fx:''} · tap again to multiclass for ${fuseCost(a,b)}{coin}`);
-}
-function tryFuse(a,b){
+// a leads: it keeps its name, species and look. The merged hero stands at spot (a's own place by default).
+function tryFuse(a,b,spot){
   if(!canFuse(a,b)) return msg(whyNoFuse(a,b));
   const fc=fuseCost(a,b);
   if(S.gold<fc) return msg(`Multiclassing costs ${fc}{coin}`);
@@ -271,8 +266,8 @@ function tryFuse(a,b){
   mergeTally(a,b);
   a.charge={...(b.charge||{}), ...(a.charge||{})};   // the new class keeps the charge it brought
   addRenown(a, b.renown||0); if(b.uid) delete P.roster[b.uid];   // b's deeds join a's legend
-  S.towers=S.towers.filter(t=>t!==b);
-  S.fuseMode=false; S.fuseTarget=null;
+  S.towers=S.towers.filter(t=>t!==b); S.selected=a;
+  if(spot) [a.x,a.y]=spot;
   for(const k of a.cls) burst(a.x,a.y,CLASSES[k].color,14);
   S.fx.push({k:'ring',x:a.x,y:a.y,r:40,c:'#ffffff',t:0.4,m:0.4},{k:'pillar',x:a.x,y:a.y,cs:a.cls.map(k=>CLASSES[k].color),t:1.1,m:1.1});
   msg(`${a.look.name} is now a ${towerName(a)}! (${b.look.name} joined the party)`);
@@ -447,6 +442,18 @@ function drawSkillBubbles(sel){
       ctx.globalAlpha=1; } }
   ctx.textBaseline='alphabetic';
 }
+// Marks beside a hero that is ready to grow, shown between waves; a tap opens the matching screen.
+function heroBadges(t){
+  if(S.waveActive || S.state!=='play' || S.drag || S.moveMode) return [];
+  return [...(ascReady(t)?[{k:'asc',icon:'sigil'}]:[]), ...(partnersOf(t).length?[{k:'fuse',icon:'rings'}]:[])]
+    .map((b,i)=>({...b, t, x:t.x+HERO_BADGE.dx, y:t.y+HERO_BADGE.dy-i*HERO_BADGE.gap}));
+}
+const badgeAt = (x,y) => S.towers.flatMap(heroBadges).find(b=>dist(x,y,b.x,b.y)<=HERO_BADGE.r+3)||null;
+function drawHeroBadges(){
+  for(const t of S.towers) for(const b of heroBadges(t)){ const p=reducedMotion()?0.5:0.5+0.5*Math.sin(S.time*4);
+    circle(b.x,b.y,HERO_BADGE.r+3+p*2); ctx.fillStyle='rgba(255,210,122,.4)'; ctx.fill();
+    circle(b.x,b.y,HERO_BADGE.r); inked(b.k==='asc'?'#4a2f7a':'#8a3a12',2); drawIc(b.icon,b.x,b.y,14); }
+}
 const bubbleAt = (x,y) => { for(const t of S.towers) if(!(t.downT>0)) for(const b of skillBubbles(t)) if(b.ready && dist(x,y,b.x,b.y)<=SKILL_BUBBLE.r+6) return {t,k:b.k}; return null; };
 
 function burst(x,y,c,n){
@@ -567,7 +574,7 @@ function loadRegion(i, carry){
   const r=REGIONS[i];
   S={ regionIdx:i, region:r, path:buildPath(r.path), wave:0, lives:20, gold:carry?carry.gold:Math.round(START_GOLD*(1+R('startGold'))),
       towers:[], enemies:[], fx:[], queue:[], spawnT:0, autoT:0, waveActive:false,
-      selected:null, fuseMode:false, fuseTarget:null, moveMode:false, placing:false, hover:null, state:'play', banner:3, time:0, paused:false,
+      selected:null, moveMode:false, drag:null, placing:false, hover:null, state:'play', banner:3, time:0, paused:false,
       cd:Object.fromEntries(Object.keys(POWERS).map(k=>[k,0])), aim:null, aimAt:null, zones:[], field:{}, forts:[], fortPlacing:null, rand:Math.random, crand:rng((Math.random()*2147483647)|0) };   // rand rolls waves; crand is combat luck (crits, rockslides)
   S.props=makeProps(i);
   if(Number.isFinite(carry?.sigils)) G.sigils=carry.sigils;   // Retry and Heroic restore the sigils of their snapshot
@@ -585,6 +592,13 @@ function loadRegion(i, carry){
 function readyHero(t){ t.cd=0; t.shot=0; t.surgeT=0; t.stunT=0; t.hurt=0; t.downT=0; delete t.hurtAt; delete t.fireAt; delete t.tally; }
 const canStand = (x,y,self) => x>=16 && x<=W-16 && y>=16 && y<=H-16 && !onPath(x,y,30) && !blockAt(x,y,10) && !thicketAt(x,y,6)
   && !S.towers.some(t=>t!==self && dist(x,y,t.x,t.y)<32);
+// Where a hero let go at (x,y) would stand: there, or the nearest legal ground within DRAG.snap, or null.
+function snapSpot(x,y,self){
+  x=Math.max(16,Math.min(W-16,x)); y=Math.max(16,Math.min(H-16,y));
+  if(canStand(x,y,self)) return [x,y];
+  for(let r=4;r<=DRAG.snap;r+=4) for(let i=0;i<24;i++){ const a=i/24*Math.PI*2, nx=x+Math.cos(a)*r, ny=y+Math.sin(a)*r; if(canStand(nx,ny,self)) return [nx,ny]; }
+  return null;
+}
 function freeSpot(x,y,self){
   if(canStand(x,y,self)) return [x,y];
   for(let r=8;r<600;r+=8) for(let a=0;a<16;a++){
@@ -1090,6 +1104,7 @@ on('kill', d=>{ if(!d.t) return; gainInsight(d.t, d.e.role==='boss'?INSIGHT.boss
 for(const k of ['clear','regionClear']) on(k, ()=>{ for(const t of S.towers) gainInsight(t, INSIGHT.wave); });
 // Upgrades climb a scale, so a run of them builds up: levels from the last cap to the next one, nodes along their route.
 const UP_SCALE = [0,2,4,5,7,9,11,12], upPitch = i => 2**(UP_SCALE[Math.max(0,Math.min(UP_SCALE.length-1,i))]/12);
+on('move', ()=>sfx('place'));
 on('level', d=>{ if(!d.t) return sfx('level'); const lo=(d.t.rank|0)?ASCENSION[(d.t.rank|0)-1].cap:1;
   if(d.t.level>=levelCap(d.t)) sfx('laurel'); else sfx('level',0,upPitch(d.t.level-lo-1)); });
 on('potential', d=>d.n>=POTENTIAL[d.r].nodes.length ? sfx('laurel') : sfx('level',0,upPitch(d.n)));
@@ -1296,7 +1311,7 @@ function update(dt){
     if(!S.enemies.length) S.spawnT=Math.min(S.spawnT,PACING.emptyGap);   // nothing to shoot at: hurry the rest along
     if(S.spawnT<=0){ spawn(S.queue.shift()); S.spawnT=S.queue[0]?.role==='swarm'?PACING.swarmGap:PACING.gap; }
   }
-  if(S.autoT>0 && !S.waveActive){ if(!settings.autoWave || S.moveMode) S.autoT=0; else if((S.autoT-=dt)<=0){ S.autoT=0; startWave(); } }
+  if(S.autoT>0 && !S.waveActive && !S.drag){ if(!settings.autoWave || S.moveMode) S.autoT=0; else if((S.autoT-=dt)<=0){ S.autoT=0; startWave(); } }
   for(const e of S.enemies){
     let sp=e.speed*S.region.speedMult*(S.speedMul||1);
     const free=sp; let slowed=0;   // for the Control stat: the pace this foe would walk at, and the share a hero's slow takes

@@ -9,7 +9,7 @@ run('perks', async ({ page }) => {
     S.banner = 0; S.gold = 99999; S.towers = []; G.build = 'human'; tryPlace(200, 180); tryPlace(240, 180); tryPlace(280, 180);
     const [a, b, c] = S.towers; a.cls = ['sorcerer']; b.cls = ['wizard']; c.cls = ['fighter']; a.level = b.level = c.level = 8;
     const plain = towerStats(fusedHero(a, b)).dmg / 1.2;
-    previewFuse(a, b); const preview = $('msg').textContent;
+    openMergeCard(a, b); const preview = $('card').textContent; closeModal();
     tryFuse(a, b); const h = S.towers.find(t => t.cls.length === 2);
     const st = towerStats(h);
     openSheet(h); const sheet = $('card').textContent; closeModal();

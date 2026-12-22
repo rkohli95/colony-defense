@@ -38,7 +38,7 @@ run('strikes', async ({ page }) => {
 
   const m = await page.evaluate(() => {
     S.towers = []; S.gold = 99999; G.sigils = 0; const o = {}; G.build = 'human'; tryPlace(200, 180); tryPlace(240, 180); const [a, b] = S.towers;
-    a.cls = ['wizard']; b.cls = ['fighter']; a.level = 6; b.level = 4; previewFuse(a, b); o.low = !canFuse(a, b) && /Lv5/.test($('msg').textContent) && /Lv4/.test($('msg').textContent);
+    a.cls = ['wizard']; b.cls = ['fighter']; a.level = 6; b.level = 4; o.low = !canFuse(a, b) && /Lv5/.test(whyNoFuse(a, b)) && /Lv4/.test(whyNoFuse(a, b));
     b.level = 5; o.ok = canFuse(a, b) && fuseCost(a, b) === 120; b.cls = ['fighter', 'druid']; a.level = b.level = 7; o.champ = !canFuse(a, b); a.level = b.level = 8; o.champOk = canFuse(a, b) && fuseCost(a, b) === 350;
     G.side = { mode: 'daily' }; a.level = b.level = 3; o.side = canFuse(a, b) && fuseCost(a, b) === 60; G.side = null;
     a.cls = ['fighter']; o.solo = abilityFor(a, ABILITIES.greatWeapon).mul.dmg; a.cls = ['cleric', 'fighter']; o.pair = abilityFor(a, ABILITIES.greatWeapon).mul.dmg;
