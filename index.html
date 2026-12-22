@@ -1186,7 +1186,7 @@ function fire(t,st,target){
   S.fx.push({k:'shot',x1:t.x,y1:t.y-14,x2:target.x,y2:target.y-target.r,c:col,d:dtype,t:0.16,m:0.16,w:t.cls.length>1?4:2.5});
   t.fireAt=S.time; t.face=target.x<t.x?-1:1; emit('shot',{dtype});
   let dmg=st.dmg;
-  if(st.crit && Math.random()<st.crit){ dmg*=2; S.fx.push({k:'d20',x:target.x,y:target.y-16,t:0.8,m:0.8}); emit('crit'); }
+  if(st.crit && S.crand()<st.crit){ dmg*=2; S.fx.push({k:'d20',x:target.x,y:target.y-16,t:0.8,m:0.8}); emit('crit'); }
   const tx=target.x, ty=target.y;
   st.src=t;   // kill credit for renown
   chargeSkills(t);
@@ -1306,7 +1306,7 @@ function makeWave(n){
 // Side modes run their own flat curve (wave + offset) so the region they borrow doesn't change difficulty.
 const globalWave = n => G.side ? n+(S.waveOffset||0) : ((G.phase-1)*REGIONS.length + S.regionIdx)*WAVES_PER_REGION + n;
 const hpScale = n => (1+HP_PER_WAVE*(globalWave(n)-1))*(G.side?1:Math.pow(HP_GROWTH,globalWave(n)-1))*S.region.hpMult*(G.side?1:Math.pow(STRONGHOLD_HP,strongholdsBefore(G.phase,S.regionIdx)))*(S.heroic?HEROIC.hpMult:1)*(S.hpMul||1)*(mut().hpMul||1);
-function spawn({role, n, traits=[], j=Math.random()}){   // j = speed jitter, rolled with the wave so seeded waves match   // n = the wave this enemy belongs to, so overlapping waves keep their own HP
+function spawn({role, n, traits=[], j=S.crand()}){   // j = speed jitter, rolled with the wave so seeded waves match   // n = the wave this enemy belongs to, so overlapping waves keep their own HP
   const f=faction(), b=f.units[role], hp=b.hp*hpScale(n);
   const [x,y]=posAt(0);
   const e={role,n,hp,maxHp:hp,speed:b.speed*(0.9+j*0.2)*(mut().speedMul||1),reward:b.reward*(1+(mut().gold||0)),traits:[...traits],
@@ -1382,7 +1382,7 @@ function loadRegion(i, carry){
   S={ regionIdx:i, region:r, path:buildPath(r.path), wave:0, lives:20, gold:carry?carry.gold:Math.round(START_GOLD*(1+R('startGold'))),
       towers:[], enemies:[], fx:[], queue:[], spawnT:0, autoT:0, waveActive:false,
       selected:null, fuseMode:false, fuseTarget:null, moveMode:false, placing:false, hover:null, state:'play', banner:3, time:0, paused:false,
-      cd:Object.fromEntries(Object.keys(POWERS).map(k=>[k,0])), aim:null, aimAt:null, zones:[], forts:[], fortPlacing:null, rand:Math.random };
+      cd:Object.fromEntries(Object.keys(POWERS).map(k=>[k,0])), aim:null, aimAt:null, zones:[], forts:[], fortPlacing:null, rand:Math.random, crand:rng((Math.random()*2147483647)|0) };   // rand rolls waves; crand is combat luck (crits, rockslides)
   S.props=makeProps(i);
   if(Number.isFinite(carry?.sigils)) G.sigils=carry.sigils;   // Retry and Heroic restore the sigils of their snapshot
   for(const t of carry?carry.towers:[]){
@@ -1660,7 +1660,7 @@ function leaveSide(){
 function sideSetup(regionIdx, o){   // fresh region for a side mode; o = {gold, lives, hpMul, speedMul, waveOffset, seed, ...}
   G.phase=1; loadRegion(regionIdx);
   Object.assign(S, { gold:o.gold, lives:o.lives||20, startLives:o.lives||20, hpMul:o.hpMul||1, speedMul:o.speedMul||1,
-    waveOffset:o.waveOffset||0, onlySp:o.onlySp||null, noPowers:!!o.noPowers, banner:3, rand:o.seed!=null?rng(o.seed):Math.random });
+    waveOffset:o.waveOffset||0, onlySp:o.onlySp||null, noPowers:!!o.noPowers, banner:3, rand:o.seed!=null?rng(o.seed):Math.random, crand:o.seed!=null?rng(o.seed^0x5bd1e995):S.crand });
   if(o.onlySp) G.build=o.onlySp;
   S.nextQueue=rollNext(); S.start={gold:S.gold, towers:[]};
 }
@@ -2038,7 +2038,7 @@ function updateHazards(dt){
     return; }
   if(!S.waveActive) return;
   S.slideT=(S.slideT??sl.every)-dt;
-  if(S.slideT<=0){ S.slideT=sl.every; const [x,y]=pick(sl.spots); S.slide={x,y,t:sl.warn}; }
+  if(S.slideT<=0){ S.slideT=sl.every; const [x,y]=sl.spots[Math.floor(S.crand()*sl.spots.length)]; S.slide={x,y,t:sl.warn}; }
 }
 function drawHazards(){   // live layer: fog banks and the rockslide warning (blocks are painted into the terrain)
   const h=hz(), calm=reducedMotion(), tint=h.fogTint;
@@ -3881,10 +3881,19 @@ function updateUI(){
 
 // ===================== LOOP =====================
 let last=performance.now();
+// Fixed-step simulation (F36): the sim always advances in SIM_STEP slices, G.speed times as many at 2x/3x, whatever the
+// frame rate, so a seeded run (the daily quest) plays out the same on every device. A long stall (tab in the background)
+// counts as at most SIM_MAX_FRAME of real time.
+const SIM_STEP = 1/60, SIM_MAX_FRAME = 0.1;
+let simAcc=0;
+function simAdvance(realDt){
+  simAcc+=Math.min(SIM_MAX_FRAME,Math.max(0,realDt))*G.speed;
+  while(simAcc>=SIM_STEP-1e-9){ update(SIM_STEP); simAcc-=SIM_STEP; }
+}
 function frame(now){
-  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  const dt=(now-last)/1000; last=now;
   if(G.home) drawTavern(now);
-  else { if(!S.paused) for(let i=0;i<G.speed;i++) update(dt); draw(); }
+  else { if(!S.paused) simAdvance(dt); draw(); }
   updateUI();
   requestAnimationFrame(frame);
 }
