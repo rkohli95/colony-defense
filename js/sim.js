@@ -240,7 +240,7 @@ function tryFuse(a,b){
   const fc=fuseCost();
   if(S.gold<fc) return msg(`Multiclassing costs ${fc}{coin}`);
   S.gold-=fc;
-  const h=fusedHero(a,b);
+  const h=fusedHero(a,b), from=[{...a},{...b}], before=dps(towerStats(a))+dps(towerStats(b)), fresh=!P.codex[codexKey(h.cls)];   // for the merge scene
   if(!G.side) G.sigils=(G.sigils|0)+Math.min(sigilsSpent(a),sigilsSpent(b));   // the lower rank's sigils come back
   a.cls=h.cls; a.perk=h.perk; a.abil=h.abil; a.level=h.level; a.rank=h.rank; a.pot=h.pot; a.ins=h.ins; a.spent+=b.spent+fc; a.baseCost+=b.baseCost;
   a.charge={...(b.charge||{}), ...(a.charge||{})};   // the new class keeps the charge it brought
@@ -248,9 +248,9 @@ function tryFuse(a,b){
   S.towers=S.towers.filter(t=>t!==b);
   S.fuseMode=false; S.fuseTarget=null;
   for(const k of a.cls) burst(a.x,a.y,CLASSES[k].color,14);
-  S.fx.push({k:'ring',x:a.x,y:a.y,r:40,c:'#ffffff',t:0.4,m:0.4});
+  S.fx.push({k:'ring',x:a.x,y:a.y,r:40,c:'#ffffff',t:0.4,m:0.4},{k:'pillar',x:a.x,y:a.y,cs:a.cls.map(k=>CLASSES[k].color),t:1.1,m:1.1});
   msg(`${a.look.name} is now a ${towerName(a)}! (${b.look.name} joined the party)`);
-  emit('fuse',{t:a});
+  emit('fuse',{t:a, from, before, after:dps(towerStats(a)), fresh});
 }
 
 // ===================== COMBAT =====================
@@ -918,6 +918,12 @@ const SFX = {
   coin:      { wave:'square',   notes:[988,1319],           step:0.06, dur:0.09, vol:0.05 },
   level:     { wave:'triangle', notes:[523,659,784],        step:0.07, dur:0.14, vol:0.10 },
   fuse:      { wave:'triangle', notes:[392,523,659,784,1047], step:0.06, dur:0.18, vol:0.10 },
+  fuseRise:  { wave:'sawtooth', f:[90,720],   dur:1.5,  vol:0.07, swell:true },
+  fuseWind:  { noise:true,      f:[250,2600], dur:1.5,  vol:0.16, swell:true },
+  fuseHit:   { noise:true,      f:[1400,70],  dur:0.7,  vol:0.30 },
+  fuseBoom:  { wave:'sine',     f:[170,38],   dur:0.6,  vol:0.32 },
+  fuseChord: { wave:'triangle', notes:[262,392,523,659,784], step:0.02, dur:1.3, vol:0.05 },
+  tick:      { wave:'square',   f:[900,1100], dur:0.03, vol:0.02 },
   wave:      { wave:'square',   notes:[196,262],            step:0.16, dur:0.22, vol:0.06 },
   boss:      { wave:'sawtooth', notes:[110,104,98],         step:0.2,  dur:0.32, vol:0.12 },
   clear:     { wave:'triangle', notes:[523,659,784],        step:0.09, dur:0.16, vol:0.09 },
@@ -960,13 +966,15 @@ function tone(sd, f0, f1, at){
     src.connect(sweep); sweep.connect(g); sweep=sweep.frequency; }
   else { src=c.createOscillator(); src.type=sd.wave; src.connect(g); sweep=src.frequency; }
   sweep.setValueAtTime(f0,at); sweep.exponentialRampToValueAtTime(Math.max(20,f1),at+sd.dur);
-  g.gain.setValueAtTime(0.0001,at); g.gain.exponentialRampToValueAtTime(sd.vol,at+0.01); g.gain.exponentialRampToValueAtTime(0.0001,at+sd.dur);
+  g.gain.setValueAtTime(0.0001,at); g.gain.exponentialRampToValueAtTime(sd.vol,at+(sd.swell?sd.dur*0.92:0.01));   // swell: builds up instead of fading out
+  g.gain.exponentialRampToValueAtTime(0.0001,at+sd.dur);
   g.connect(audio.out); src.start(at); src.stop(at+sd.dur+0.02);
+  return src;
 }
-function sfx(k){
-  const sd=SFX[k]; if(!sd || settings.muted || !audio.ctx || audio.ctx.state!=='running') return;
-  const now=audio.ctx.currentTime; if(now-(audio.last[k]||-1)<SFX_GAP) return; audio.last[k]=now;
-  if(sd.notes) sd.notes.forEach((f,i)=>tone(sd,f,f,now+i*sd.step)); else tone(sd,sd.f[0],sd.f[1],now);
+function sfx(k, dur){   // dur overrides the table's length; returns the playing sources so a long sound can be cut
+  const sd=dur?{...SFX[k],dur}:SFX[k]; if(!sd || settings.muted || !audio.ctx || audio.ctx.state!=='running') return [];
+  const now=audio.ctx.currentTime; if(now-(audio.last[k]||-1)<SFX_GAP) return []; audio.last[k]=now;
+  return sd.notes ? sd.notes.map((f,i)=>tone(sd,f,f,now+i*sd.step)) : [tone(sd,sd.f[0],sd.f[1],now)];
 }
 function shake(kind){ if(reducedMotion()) return; const [t,amp]=SHAKE[kind]; if(!(S.shake>0) || amp>=S.shakeAmp){ S.shake=t; S.shakeAmp=amp; } }
 on('shot', d=>sfx(d.dtype));
@@ -997,7 +1005,7 @@ on('shieldBreak', d=>{ sfx('crit'); comicWord(d.e.x,d.e.y,'CRACK!','#8fd0ff'); }
 on('fuse', d=>{ const k=codexKey(d.t.cls); if(!k || P.codex[k]) return;
   P.codex[k]=true; saveProfile(); S.gold+=CODEX_REWARD;
   S.fx.push({k:'txt',x:d.t.x,y:d.t.y-46,s:`{book} New codex page! +${CODEX_REWARD}{coin}`,c:'#ffd27a',t:2.2,m:2.2});
-  msg(`{book} Codex: ${className(d.t.cls)} discovered! "${CODEX_LORE[k]}" +${CODEX_REWARD}{coin}`); sfx('laurel'); });
+  msg(`{book} Codex: ${className(d.t.cls)} discovered! "${CODEX_LORE[k]}" +${CODEX_REWARD}{coin}`); });   // the merge scene plays its sounds
 on('bossPhase', d=>{ sfx('boss'); shake('boss');
   S.fx.push({k:'txt',x:d.e.x,y:d.e.y-d.e.r*2.6,s:`"${d.ph.say}"`,c:'#ff9a6a',t:BOSS_WARN+0.6,m:BOSS_WARN+0.6});
   msg(`${faction().units.boss.name}: "${d.ph.say}"`); });
@@ -1005,7 +1013,7 @@ on('bossAct', ()=>sfx('flameStrike'));
 on('boon', ()=>sfx('laurel'));
 on('rockslide', d=>{ sfx('flameStrike'); shake('power'); if(d.hit.length) msg(`${slideKind(hz().slides).say} ${d.hit.map(t=>t.look.name).join(', ')} stunned.`); });
 on('power', d=>{ sfx(d.k); if(d.k==='flameStrike') shake('power'); });
-for(const k of ['place','level','fuse','clear','regionClear','lost','laurel']) on(k, ()=>sfx(k));
+for(const k of ['place','level','clear','regionClear','lost','laurel']) on(k, ()=>sfx(k));
 on('star', d=>{ audio.last.star=-1; sfx('star'); });
 window.addEventListener('pointerdown', audioUnlock, true);
 window.addEventListener('keydown', audioUnlock, true);

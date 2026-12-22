@@ -353,6 +353,10 @@ const perkOf = t => t.cls.length<2 ? null : MULTICLASS_PERKS[t.perk] ? t.perk : 
 // The tavern codex: one page per multiclass name. Discovering one (first multiclass of that kind, ever) pays
 // CODEX_REWARD gold and reveals its page. Keys: the MULTICLASS_NAMES key, or 'champion' (3 classes) / 'legend' (4+).
 const CODEX_REWARD = 25;
+// Merge scene: seconds for the two heroes to walk in, circle each other (first find of a multiclass / one you know)
+// and lift the reveal. Tiers by class count: kicker line, number of light rays, confetti.
+const MERGE = { gather:0.45, spin:1.5, spinKnown:0.7, turns:2.25, count:0.8, tapAfter:0.6,
+  tiers:{ 2:{ kicker:'Multiclass', rays:14, confetti:0 }, 3:{ kicker:'Three classes in one', rays:20, confetti:60 }, 4:{ kicker:'A legend is born', rays:28, confetti:110 } } };
 const CODEX_LORE = {
   'cleric+fighter':'Steel and sunlight. The line holds wherever a paladin stands.',
   'druid+fighter':'Blade and bramble. Frost-tipped arrows for anything that runs.',

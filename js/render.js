@@ -388,6 +388,12 @@ function drawFx(){
     } else if(f.k==='p'){ ctx.globalAlpha=a; circle(f.x,f.y,1+3*a); inked(f.c,1); ctx.globalAlpha=1; }
     else if(f.k==='line'){ ctx.globalAlpha=a; ctx.strokeStyle=f.c; ctx.lineWidth=f.w; ctx.beginPath(); ctx.moveTo(f.x1,f.y1); ctx.lineTo(f.x2,f.y2); ctx.stroke(); ctx.globalAlpha=1; }
   }
+  for(const f of S.fx) if(f.k==='pillar'){   // light over a freshly merged hero, one band per class
+    const a=Math.max(0,f.t/f.m), n=f.cs.length, w=(reducedMotion()?16:8+30*a*a)*2/n;
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    f.cs.forEach((c,i)=>{ const g=ctx.createLinearGradient(0,f.y-190,0,f.y+10); g.addColorStop(0,c+'00'); g.addColorStop(1,c);
+      ctx.globalAlpha=Math.min(1,a*1.4)*0.75; ctx.fillStyle=g; ctx.fillRect(f.x+(i-n/2)*w,f.y-190,w,200); });
+    ctx.restore(); }
   for(const f of S.fx) if(f.k==='d20') drawD20(f);
   for(const f of S.fx) if(f.k==='power'){ const a=Math.max(0,f.t/f.m);
     ctx.globalAlpha=a; circle(f.x,f.y,f.r*(1.05-0.1*a)); ctx.fillStyle=f.c+'40'; ctx.fill(); ctx.strokeStyle=f.c; ctx.lineWidth=3; ctx.stroke();
@@ -510,7 +516,10 @@ function draw(){
       for(const t of S.towers){ if(!canFuse(sel,t)) continue;
         const on=t===S.fuseTarget;
         ctx.strokeStyle='#ffd27a'; ctx.lineWidth=on?3.5:2.5; circle(t.x,t.y,23+2*Math.sin(S.time*8)); ctx.stroke();
-        if(on){ ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(sel.x,sel.y); ctx.lineTo(t.x,t.y); ctx.stroke(); ctx.setLineDash([]); } }
+        if(on){ ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(sel.x,sel.y); ctx.lineTo(t.x,t.y); ctx.stroke(); ctx.setLineDash([]);
+          if(!reducedMotion()) for(let i=0;i<12;i++){   // sparks of each class drawn toward the other hero
+            const q=(S.time*0.9+i/12)%1, [p,o]=i%2?[sel,t]:[t,sel], d=dist(p.x,p.y,o.x,o.y)||1, s=Math.sin(q*Math.PI)*12*(i%4<2?1:-1);
+            circle(p.x+(o.x-p.x)*q-(o.y-p.y)/d*s, p.y+(o.y-p.y)*q+(o.x-p.x)/d*s, 1.5+2*Math.sin(q*Math.PI)); inked(CLASSES[p.cls[i%p.cls.length]].color,1); } } }
     }
   }
 
