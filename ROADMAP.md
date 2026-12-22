@@ -62,7 +62,7 @@ A scripted bot that never casts powers, fires skills, multiclasses or changes ta
 - [x] F23 Party cap (Leadership) so multiclassing is how a full party grows *(needs Ravi's call)*
 - [x] F24 Multiclass perks: one unique passive per pair
 - [x] F25 Deterministic ability picks and free respec
-- [ ] F26 Phase mutators: each new phase adds a rule
+- [x] F26 Phase mutators: each new phase adds a rule
 - [x] F27 Wave pacing: faster spawns when the field clears, optional auto-start
 
 ## M6: Clarity and feel
