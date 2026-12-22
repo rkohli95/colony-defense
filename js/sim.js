@@ -111,6 +111,12 @@ const sigilsSpent = t => ASCENSION.slice(1,(t.rank|0)+1).reduce((a,r)=>a+r.sigil
 const potNodes = t => Object.entries(t.pot||{}).flatMap(([r,n])=>POTENTIAL[r]?POTENTIAL[r].nodes.slice(0,n):[]);
 const potOpen = t => (t.rank|0)+1;   // nodes per route the hero's rank allows
 function gainInsight(t,n){ if(t && n) t.ins=(t.ins||0)+n; }
+// What the next rank asks for, in the order a player meets it: the sheet's checklist and the Ascend button read this.
+const ascNeeds = t => { const nx=nextRank(t); return nx?[
+  {k:'level',  icon:'star',  name:'Level',  have:t.level,      need:levelCap(t)},
+  {k:'sigils', icon:'sigil', name:'Sigils', have:G.sigils|0,   need:nx.sigils},
+  {k:'gold',   icon:'coin',  name:'Gold',   have:Math.floor(S.gold), need:nx.gold}]:[]; };
+const ascReady = t => !G.side && !!nextRank(t) && ascNeeds(t).every(n=>n.have>=n.need);
 function buyNode(t,r){   // true, or the reason it can't (also shown in the message bar)
   const n=t.pot?.[r]||0, route=POTENTIAL[r], no=w=>(msg(w),w); if(!route || n>=route.nodes.length) return no('That route is complete');
   if(n>=potOpen(t)) return no(`${t.look.name} must ascend to ${ASCENSION[n].name} to open this node`);
@@ -124,9 +130,10 @@ function ascend(t){
   if(t.level<levelCap(t)){ msg(`Train ${t.look.name} to Lv${levelCap(t)} first`); return false; }
   if((G.sigils|0)<nx.sigils){ msg(`Needs ${nx.sigils}{sigil} (you have ${G.sigils|0}). Clear regions to earn sigils.`); return false; }
   if(S.gold<nx.gold){ msg(`Needs ${nx.gold}{coin}`); return false; }
+  const before=dps(towerStats(t));
   G.sigils-=nx.sigils; S.gold-=nx.gold; t.spent+=nx.gold; t.rank=(t.rank|0)+1;
   burst(t.x,t.y,nx.color,22); S.fx.push({k:'ring',x:t.x,y:t.y,r:56,c:nx.color,t:0.6,m:0.6});
-  emit('ascend',{t, rank:nx});
+  emit('ascend',{t, rank:nx, before, after:dps(towerStats(t))});   // the ascension scene plays from this (ui.js)
   msg(`${t.look.name} ascends to ${nx.name}! Level cap ${nx.cap}, +${Math.round((nx.mul-1)*100)}% damage, new Potential nodes open.${nx.form?' '+nx.form:''}`);
   saveGame(); return true;
 }
@@ -200,7 +207,7 @@ function tryPlace(x,y){
 }
 
 function train(t){
-  if(t.level>=levelCap(t)) return canAscend(t) ? (sheetTab='stats', openSheet(t)) : undefined;   // at the cap the sheet holds Ascend
+  if(t.level>=levelCap(t)) return canAscend(t) ? openSheet(t,'asc') : undefined;   // at the cap the Growth tab holds Ascend
   const c=upCost(t); if(S.gold<c) return msg(`Need ${c}{coin}`);
   S.gold-=c; t.spent+=c; t.level++; burst(t.x,t.y,'#ffd27a',10); emit('level',{t});
   const u=UNLOCKS[t.level];
@@ -923,6 +930,7 @@ const SFX = {
   fuseHit:   { noise:true,      f:[1400,70],  dur:0.7,  vol:0.30 },
   fuseBoom:  { wave:'sine',     f:[170,38],   dur:0.6,  vol:0.32 },
   fuseChord: { wave:'triangle', notes:[262,392,523,659,784], step:0.02, dur:1.3, vol:0.05 },
+  sigil:     { wave:'triangle', notes:[440,660],            step:0.05, dur:0.28, vol:0.12 },
   tick:      { wave:'square',   f:[900,1100], dur:0.03, vol:0.02 },
   wave:      { wave:'square',   notes:[196,262],            step:0.16, dur:0.22, vol:0.06 },
   boss:      { wave:'sawtooth', notes:[110,104,98],         step:0.2,  dur:0.32, vol:0.12 },
@@ -971,10 +979,10 @@ function tone(sd, f0, f1, at){
   g.connect(audio.out); src.start(at); src.stop(at+sd.dur+0.02);
   return src;
 }
-function sfx(k, dur){   // dur overrides the table's length; returns the playing sources so a long sound can be cut
+function sfx(k, dur, mul=1){   // dur overrides the table's length, mul shifts the pitch; returns the playing sources so a long sound can be cut
   const sd=dur?{...SFX[k],dur}:SFX[k]; if(!sd || settings.muted || !audio.ctx || audio.ctx.state!=='running') return [];
   const now=audio.ctx.currentTime; if(now-(audio.last[k]||-1)<SFX_GAP) return []; audio.last[k]=now;
-  return sd.notes ? sd.notes.map((f,i)=>tone(sd,f,f,now+i*sd.step)) : [tone(sd,sd.f[0],sd.f[1],now)];
+  return sd.notes ? sd.notes.map((f,i)=>tone(sd,f*mul,f*mul,now+i*sd.step)) : [tone(sd,sd.f[0]*mul,sd.f[1]*mul,now)];
 }
 function shake(kind){ if(reducedMotion()) return; const [t,amp]=SHAKE[kind]; if(!(S.shake>0) || amp>=S.shakeAmp){ S.shake=t; S.shakeAmp=amp; } }
 on('shot', d=>sfx(d.dtype));
@@ -991,8 +999,11 @@ on('kill', d=>addRenown(d.t, d.e.role==='boss'?RENOWN.gain.boss:RENOWN.gain.kill
 on('kill', d=>{ if(!d.t) return; gainInsight(d.t, d.e.role==='boss'?INSIGHT.boss:INSIGHT.kill);
   const b=towerStats(d.t,true).bounty; if(b) S.gold+=b; });
 for(const k of ['clear','regionClear']) on(k, ()=>{ for(const t of S.towers) gainInsight(t, INSIGHT.wave); });
-on('ascend', ()=>{ sfx('laurel'); shake('power'); });
-on('potential', ()=>sfx('level'));
+// Upgrades climb a scale, so a run of them builds up: levels from the last cap to the next one, nodes along their route.
+const UP_SCALE = [0,2,4,5,7,9,11,12], upPitch = i => 2**(UP_SCALE[Math.max(0,Math.min(UP_SCALE.length-1,i))]/12);
+on('level', d=>{ if(!d.t) return sfx('level'); const lo=(d.t.rank|0)?ASCENSION[(d.t.rank|0)-1].cap:1;
+  if(d.t.level>=levelCap(d.t)) sfx('laurel'); else sfx('level',0,upPitch(d.t.level-lo-1)); });
+on('potential', d=>d.n>=POTENTIAL[d.r].nodes.length ? sfx('laurel') : sfx('level',0,upPitch(d.n)));
 on('sigils', d=>msg(`+${d.n}{sigil} sigils (${G.sigils} in hand). Spend them in a hero's sheet to Ascend past its level cap.`));
 on('lost', ()=>syncRoster());
 on('skillReady', d=>{ sfx('star'); S.fx.push({k:'txt',x:d.t.x,y:d.t.y-74,s:`${SKILLS[d.k].name} ready!`,c:CLASSES[d.k].color,t:1.2,m:1.2}); });
@@ -1013,7 +1024,7 @@ on('bossAct', ()=>sfx('flameStrike'));
 on('boon', ()=>sfx('laurel'));
 on('rockslide', d=>{ sfx('flameStrike'); shake('power'); if(d.hit.length) msg(`${slideKind(hz().slides).say} ${d.hit.map(t=>t.look.name).join(', ')} stunned.`); });
 on('power', d=>{ sfx(d.k); if(d.k==='flameStrike') shake('power'); });
-for(const k of ['place','level','clear','regionClear','lost','laurel']) on(k, ()=>sfx(k));
+for(const k of ['place','clear','regionClear','lost','laurel']) on(k, ()=>sfx(k));
 on('star', d=>{ audio.last.star=-1; sfx('star'); });
 window.addEventListener('pointerdown', audioUnlock, true);
 window.addEventListener('keydown', audioUnlock, true);

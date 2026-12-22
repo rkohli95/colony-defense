@@ -1,6 +1,6 @@
 // Text must stay inside its box on phones, with late-game content: long region and hero names, big numbers, large text.
-// Every screen is opened at several phone sizes; text() below reports anything clipped, spilling out or off screen.
-// SHOTS=<dir> also saves a picture of each screen. The character sheet has its own thread of work and is not covered here.
+// Every screen is opened at several phone sizes; the checks below reports anything clipped, spilling out or off screen.
+// SHOTS=<dir> also saves a picture of each screen.
 const { open, newRun, check } = require('./lib');
 const fs = require('fs'), path = require('path');
 const SHOTS = process.env.SHOTS;
@@ -57,7 +57,7 @@ const SIZES = [[390, 660, false], [375, 600, false], [430, 760, false], [360, 78
 (async () => {
   console.log('overflow');
   const found = {};
-  for (const [width, height, big] of SIZES) {
+  const one = async ([width, height, big]) => {
     const { browser, page, errors } = await open({ width, height });
     const tag = `${width}x${height}${big ? ' large text' : ''}`;
     try {
@@ -107,9 +107,12 @@ const SIZES = [[390, 660, false], [375, 600, false], [430, 760, false], [360, 78
         report: '(S.towers.forEach(t=>t.look.name="Wilhelmina Thorn"),S.aar={leaks:Array.from({length:40},(_,i)=>({role:["grunt","tank","boss","scout"][i%4],traits:Object.keys(TRAITS).slice(0,3),fogged:i%2>0,lives:1})),dmg:Object.fromEntries(S.towers.map(t=>[t.uid,9]))},openReport())' };
       for (const [k, code] of Object.entries(M)) { await look(`modal ${k}`, `()=>{ T.late(3); S.towers.forEach(t=>t.look.name='Wilhelmina Thorn'); ${code}; }`, '#modal'); await page.evaluate(() => closeModal()); }
       for (let i = 0; i < n; i++) { await look(`daily ${i}`, `()=>{ window._ds||=dailySpec; dailySpec=()=>({date:'2026-12-22',region:${i},faction:'dragonkin' in FACTIONS?'dragonkin':Object.keys(FACTIONS)[2],twist:Object.keys(DAILY.twists)[${i}%Object.keys(DAILY.twists).length],sp:'halfling',seed:1}); openDaily(); }`, '#modal'); await page.evaluate(() => closeModal()); }
+      for (const [k, h] of [['stats', 3], ['growth', 3], ['growth', 4], ['look', 3]]) { await look(`sheet ${k} ${h}`, `()=>{ T.late(3); const t=S.towers[${h}]; t.look.name='Wilhelmina Thorn'; t.ins=99999; if(${h}===4){ t.level=18; t.rank=3; } t.abil=abilityPool(t).slice(0,4); sheetTab='${k}'; openSheet(t); }`, '#modal'); await page.evaluate(() => closeModal()); }
       await page.evaluate(() => { closeModal(); });
       await look('merge scene', () => { T.late(3); const [a, b] = [S.towers[4], S.towers[5]]; const m = { ...a, cls: ['druid', 'sorcerer'] }; openMerge({ t: m, from: [a, b], before: 99999, after: 1234567, fresh: true }); merge.T = merge.hit + 5; mergeStep(0); }, '#merge');
       await look('merge scene five', () => { closeMerge(); const [a, b] = [S.towers[4], S.towers[5]]; const m = { ...a, cls: Object.keys(CLASSES) }; openMerge({ t: m, from: [S.towers[0], b], before: 99999, after: 1234567, fresh: true }); merge.T = merge.hit + 5; mergeStep(0); }, '#merge');
+      await page.evaluate(() => closeMerge());
+      await look('ascend scene', () => { T.late(3); const t = S.towers[4]; t.level = 18; t.rank = 3; t.look.name = 'Wilhelmina Thorn'; G.sigils = 99; S.gold = 99999; ascend(t); merge.T = merge.hit + 5; mergeStep(0); }, '#merge');
       await page.evaluate(() => closeMerge());
       for (const mode of ['daily', 'expedition']) {
         await look(`${mode} play`, `()=>{ start${mode === 'daily' ? 'Daily' : 'Expedition'}(); if(G.side.order){ G.side.leg=1; G.side.order=[0,3,8,9]; G.side.waves=1234; loadRegion(3); } S.banner=3; }`, '#wrap', 0);
@@ -120,7 +123,9 @@ const SIZES = [[390, 660, false], [375, 600, false], [430, 760, false], [360, 78
       await look('home', () => { G.started = true; T.late(3); S.wave = 8; P.daily.best[today()] = 3; P.expedition.best = 12345; showHome(); }, '#home');
       if (errors.length) throw new Error(errors.join(' | '));
     } finally { await browser.close(); }
-  }
+  };
+  const todo = [...SIZES], worker = async () => { while (todo.length) await one(todo.shift()); };
+  await Promise.all([worker(), worker(), worker()]);   // three phones at a time
   const list = Object.entries(found);
   if (list.length) console.log(list.map(([k, v]) => `  ${k}\n      ${v.join('; ')}`).join('\n'));
   check(!list.length, `no text is cut off or leaves its box (${list.length} problems)`);

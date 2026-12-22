@@ -6,6 +6,8 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Ascending is now an event.** Tapping Ascend plays a scene on the same stage as a merge: the hero's sigils fly in one by one and lock onto a ring of light, spin inward and burst, and the hero is revealed at its new rank with a DPS counter, the new level cap and its rank stars. Higher ranks spend more sigils, so the build-up grows from 1.4 s (Adept) to 2.2 s (Ascendant), with more rays and confetti. A tap skips it, then returns you to the sheet. Reduced motion shows the reveal only.
+- **Every upgrade on the hero sheet pays off on the spot.** The portrait now carries a DPS plate that stays visible on every tab. Training or unlocking a Potential node makes the number roll up, floats the gain over the portrait and throws sparks. Level and node sounds climb in pitch as you get closer to the cap or the end of a path, with a fanfare at the top.
 - **Multiclassing is now an event.** Confirming a merge pauses the map and plays a scene: both heroes circle a rune ring in their class colours, collide in a flash, and the new hero is revealed with its class name, a DPS counter that climbs from the old total to the new one, its perk and any new codex page. New sounds build up to the impact and the fanfare. The first time you find a multiclass the build-up takes 2 s, after that 1.2 s; a tap skips it. Champions (three classes) and Legends (four or more) get more light and confetti. A pillar of light marks the hero back on the map. With reduced motion on, it goes straight to a still reveal with no flash or shake. No balance change.
 - Picking a merge partner draws sparks between the two heroes, and the Confirm button turns gold with its cost on a second line (it was cut off on phones).
 - **Same seed, same battle (F36).** The game now simulates in fixed 1/60 s steps whatever your frame rate, and crits, rockslides and spawn speed jitter come from a seeded stream per region instead of plain randomness. A daily quest now plays out identically on a 30 fps phone and a 120 Hz desktop. A tab left in the background catches up at most 0.1 s per frame instead of jumping.
@@ -140,7 +142,8 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - Floating words, terrain hints and multiclass labels near the edge of the map move inward instead of being cut.
   - The next-wave strip puts the main threat before the phase decree, and fades out where there is more to swipe to.
   - Buttons, the realm map title, Camp, Codex and the home screen fit on 320-360 px phones and with Large text on. "Cancel move" now reads "Cancel".
-  - New test `tests/overflow.test.js` opens the game's screens (except the character sheet) with late-game content at six phone setups and fails on any cut text.
+  - New test `tests/overflow.test.js` opens the game's screens with late-game content at six phone setups and fails on any cut text.
+- Hero sheet: Swap buttons line up in one column, skill charge counts sit beside their bars instead of in white on yellow, and Train shows its full cost on a second line.
 - **No strangers at the tavern table**: with 1 to 3 heroes, only they sit there; the default patrons show only while you have no heroes.
 - **Tavern pets no longer hidden behind heroes**: renown pennants now stand on the hero's nameplate instead of a tall pole beside the figure, the front seats moved 6 units in, and the two cats moved outward (the tabby is also about 6% smaller). A test checks every species and class at full size.
 - **Flat purple map after marching to a new region.** Heroes kept the time of their last attack from the old region, whose clock restarts at 0, so their attack pose blew up: a sorcerer's orb grew until it covered the map, and other heroes were drawn far off screen until the new clock caught up. Heroes now start each region, retry and Expedition leg with their combat state cleared (including any leftover stun), and the attack pose is capped.
@@ -152,6 +155,9 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 - **Tapping a hero is much easier.** The tap target was a 20-unit circle on the hero's base (about 12 px on a phone), while the figure is drawn well above it. It now covers the whole figure (24 wide, 56 up, 20 down; `HERO_HIT`), grows on small screens so it never drops under about 40 px tall, and picks the nearest figure when two overlap.
 
 ### Changed
+- **The Growth tab explains itself.** Ascension is now a track of the five ranks and one card for the next: level cap, DPS and nodes per path before and after, and a checklist of level, sigils and gold with progress bars. A button that can't be pressed yet says why ("Train 3 more levels first"). The Growth dot only shows when something can really be bought (it used to show for a capped hero without the sigils).
+- Potential paths say what their next node does and have their own Unlock button: one tap instead of two. Costs and effects are unchanged.
+- The sheet's portrait, tabs and buttons stay in place and only the open tab scrolls. Upgrades keep your scroll position, and Ascend on the map opens the Growth tab (it opened Stats).
 - **The game script is now five plain files (F37).** `index.html` keeps the markup and styles and loads `js/data.js`, `js/sim.js`, `js/render.js`, `js/tavern.js` and `js/ui.js` in that order. Still no build step: it opens from disk and from GitHub Pages as before. The code moved unchanged; nothing plays differently.
 - Tavern pets are about 30% smaller (`PET_SPOTS` scale 1.25 / 1.2 / 1.35 -> 0.88 / 0.85 / 0.92), so they read as pets next to the party.
 - **Quest Board (pick your foe)**:

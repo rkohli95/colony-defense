@@ -424,12 +424,35 @@ function chooseAbility(t, swap){
     if(swap){ t.abil[t.abil.indexOf(swap)]=b.dataset.k; saveGame(); msg(`${t.look.name} now has ${ABILITIES[b.dataset.k].name}.`); return openSheet(t); }
     t.abil.push(b.dataset.k); closeModal(); burst(t.x,t.y,'#ffffff',16); describe(t); saveGame(); pendingPick(); });
 }
+// Upgrade feedback on the sheet: the DPS plate under the portrait rolls to its new value, the gain floats up, sparks fly.
+// Call after openSheet(t) has redrawn; `was` is the DPS before the upgrade.
+let nodeAt=0, sheetOf=null;
+function rollNum(el, a, b, secs=0.6){
+  if(!el) return; if(reducedMotion() || Math.round(a)===Math.round(b)){ el.textContent=Math.round(b); return; }
+  const t0=performance.now(); el.textContent=Math.round(a);
+  const step=()=>{ if(!el.isConnected) return; const p=(performance.now()-t0)/1000/secs; el.textContent=Math.round(a+(b-a)*easeOut(p)); if(p<1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function sheetSparks(el, col, n){
+  if(reducedMotion() || !el) return; const r=el.getBoundingClientRect(), m=$('modal').getBoundingClientRect(), box=document.createElement('div');
+  box.className='sparks'; box.style.cssText=`left:${r.left+r.width/2-m.left}px;top:${r.top+r.height/2-m.top}px`;
+  box.innerHTML=Array.from({length:n},(_,i)=>{ const a=(i+Math.random()*0.8)/n*Math.PI*2, d=26+Math.random()*(20+n*1.6), s=3+Math.random()*4;
+    return `<i style="--dx:${(Math.cos(a)*d).toFixed(0)}px;--dy:${(Math.sin(a)*d).toFixed(0)}px;width:${s}px;height:${s}px;background:${i%3?col:'#fff3c8'}"></i>`; }).join('');
+  $('modal').appendChild(box); setTimeout(()=>box.remove(),750);
+}
+function sheetGain(t, was, txt){
+  const now=dps(towerStats(t)), w=$('ptWrap'); if(!w) return;
+  rollNum($('shDps'),was,now); rollNum($('paneStats').querySelector('.tile b'),was,now);
+  const f=document.createElement('span'); f.className='shUp'; f.textContent=txt||`+${Math.max(1,Math.round(now-was))} DPS`;
+  w.appendChild(f); w.classList.add('pop'); setTimeout(()=>f.remove(),1300);
+}
 // Character sheet (F32): Stats (numbers first, as tiles and chips), Growth (Ascension and the Potential board) and Look
 // (cosmetics). sheetTab remembers the last one; a dot on Growth means something there can be bought now.
 const potReady = t => Object.keys(POTENTIAL).some(r=>{ const n=t.pot?.[r]||0; return n<potOpen(t) && n<POTENTIAL[r].nodes.length && (t.ins|0)>=POTENTIAL_COST[n]; });
 let sheetTab='stats';
 function openSheet(t, focus){
   if(focus) sheetTab='growth';   // Ascend and Potential live on the Growth tab (F32)
+  const keep=sheetOf===t && !focus && !$('modal').classList.contains('hidden') && $('shBody') ? $('shBody').scrollTop : 0; sheetOf=t;   // an upgrade redraws in place
   const st=towerStats(t), sp=SPECIES[t.sp];
   const nextTier=RENOWN.tiers[tierIdx(t)+1];
   const legends=Object.entries(P.roster).filter(([u,L])=>L.sp===t.sp && u!==t.uid && !S.towers.some(o=>o.uid===u))
@@ -453,10 +476,10 @@ function openSheet(t, focus){
   for(const [k,m] of Object.entries(st.traitMul||{})) chips.push([TRAITS[k]?.icon||'star',`x${m} vs ${(TRAITS[k]?.name||k).toLowerCase()}`]);
   const respec=canRespec(t);
   const perk=MULTICLASS_PERKS[perkOf(t)];
-  const abilRows=[...(perk?[`<div class="li"><b>${ic('star')} ${perk.name}</b><span>${perk.blurb} Multiclass perk.</span></div>`]:[]), ...t.abil.map(k=>`<div class="li"><b>${ABILITIES[k].name}</b><span>${ABILITIES[k].blurb}</span>${respec?`<button class="swap" data-ab="${k}">Swap</button>`:''}</div>`),
+  const abilRows=[...(perk?[`<div class="li"><b>${ic('star')} ${perk.name}</b><span>${perk.blurb} Multiclass perk.</span></div>`]:[]), ...t.abil.map(k=>`<div class="li ab"><div><b>${ABILITIES[k].name}</b><span>${ABILITIES[k].blurb}</span></div>${respec?`<button class="swap" data-ab="${k}">Swap</button>`:''}</div>`),
     ...Object.entries(UNLOCKS).filter(([l,u])=>u==='ability' && +l>t.level).map(([l])=>`<div class="li dim"><b>Lv${l}</b><span>Ability pick</span></div>`)];
   const skillRows=t.cls.filter(k=>SKILLS[k]).map(k=>{ const sk=SKILLS[k], c=t.charge?.[k]||0;
-    return `<div class="li"><b>${ic(sk.icon)} ${sk.name}</b><span>${sk.blurb}</span><div class="bar"><i style="width:${Math.min(100,c/sk.need*100)}%;background:${CLASSES[k].color}"></i><em>${c}/${sk.need}</em></div></div>`; });
+    return `<div class="li"><b>${ic(sk.icon)} ${sk.name}</b><span>${sk.blurb}</span><div class="charge"><div class="bar"><i style="width:${Math.min(100,c/sk.need*100)}%;background:${CLASSES[k].color}"></i></div><em>${c>=sk.need?'Ready':`${c}/${sk.need}`}</em></div></div>`; });
   const tgt=TARGETING[t.target]||TARGETING.first;
   const statsPane=`
     <div class="tiles">
@@ -473,18 +496,25 @@ function openSheet(t, focus){
     <div class="sec">Abilities</div>${abilRows.join('')||'<div class="li dim"><span>None</span></div>'}
     ${skillRows.length?`<div class="sec">Skills</div>${skillRows.join('')}`:''}
     <div class="sec">Trait</div><div class="li"><span>${sp.trait}</span></div>`;
+  const needs=ascNeeds(t), miss=needs.find(n=>n.have<n.need), ready=ascReady(t);
+  const needTxt=G.side?'Campaign heroes only':!miss?'':miss.k==='level'?`Train ${miss.need-miss.have} more level${miss.need-miss.have>1?'s':''} first`:`Needs ${miss.need-miss.have} more ${ic(miss.icon)}`;
+  const gain=(label,a,b)=>`<div class="gain"><small>${label}</small><span>${a}</span><i></i><b>${b}</b></div>`;
   const growthPane=`
-    <div class="sec">Ascension</div>
-    <div class="asc"><div class="li"><b style="color:${rk.color}">${rk.name}</b><span>Level cap ${cap}${rk.mul?` · +${Math.round((rk.mul-1)*100)}% damage`:''}${rk.form?' · '+rk.form:''}</span>
-      ${nx?`<br><span>Next: <b style="color:${nx.color}">${nx.name}</b> at Lv${cap}: cap ${nx.cap}, +${Math.round((nx.mul-1)*100)}% damage, opens Potential tier ${(t.rank|0)+2}. Costs ${nx.sigils}${ic('sigil')} ${nx.gold}${ic('coin')}.</span>`:'<br><span>The road is walked to its end.</span>'}
-      <br><span>${ic('sigil')} ${G.sigils|0} sigils in hand. Earned by clearing regions (+${SIGIL_GAIN.region}), Heroic laurels (+${SIGIL_GAIN.laurel}) and strongholds (+${SIGIL_GAIN.stronghold}).</span></div>
-      ${nx?`<button id="shAscend"${canAscend(t)&&!G.side&&(G.sigils|0)>=nx.sigils&&S.gold>=nx.gold?' class="pri"':' disabled'}>${ic('sigil')}Ascend</button>`:''}</div>
-    <div class="sec">Potential · ${ic('orb')} ${t.ins|0} Insight</div>
-    <div class="pot">${Object.entries(POTENTIAL).map(([r,R])=>{ const n=t.pot?.[r]||0;
-      return `<div class="route" style="--rc:${R.color}"><b>${ic(R.icon)} ${R.name}</b>${R.nodes.map((nd,i)=>{
-        const st2=i<n?'on':i===n&&i<potOpen(t)?'open':i>=potOpen(t)?'lock':'';
-        return `<button class="node ${st2}" data-r="${r}" data-i="${i}" title="${esc(nd.blurb)}${i>=potOpen(t)?` (needs ${ASCENSION[i].name})`:''}">${i<n?ic('star'):i>=potOpen(t)?ic('lock'):`${POTENTIAL_COST[i]}`}</button>`; }).join('')}</div>`; }).join('')}</div>
-    <div class="sub" id="potTip" style="margin:4px 0 0">Tap a node to see it; tap an open node again to unlock it. Insight comes from kills (+${INSIGHT.kill}), bosses (+${INSIGHT.boss}), waves (+${INSIGHT.wave}) and regions (+${INSIGHT.region}).</div>`;
+    <div class="asc">
+      <div class="ranks">${ASCENSION.map((r,i)=>`<div class="rk${i<(t.rank|0)?' done':i===(t.rank|0)?' now':i===(t.rank|0)+1?' next':''}" style="--rc:${r.color}"><span>${i<=(t.rank|0)?ic('star'):ic('lock')}</span><b>${r.name}</b></div>`).join('')}</div>
+      ${nx?`<div class="ascCard" style="--rc:${nx.color}"><div class="ascT">Next rank: <b>${nx.name}</b></div>
+        <div class="gains">${gain('Level cap',cap,nx.cap)}${gain('DPS',dps(st).toFixed(0),(dps(st)*nx.mul/(rk.mul||1)).toFixed(0))}${gain('Path nodes',potOpen(t),potOpen(t)+1)}</div>
+        <div class="needs">${needs.map(n=>`<div class="need${n.have>=n.need?' ok':''}"><span>${ic(n.icon)}${n.name}</span><div class="bar"><i style="width:${Math.min(100,n.have/n.need*100)}%"></i></div><em>${n.have>=n.need&&n.k!=='level'?n.need:`${n.have}/${n.need}`}</em>${n.have>=n.need?ic('check'):'<u></u>'}</div>`).join('')}</div>
+        <button id="shAscend"${ready?' class="pri"':' class="wait" disabled'}>${ready?`${ic('sigil')}Ascend to ${nx.name}`:needTxt}</button>
+        ${!G.side&&(G.sigils|0)<nx.sigils?`<div class="hint">Earn sigils by clearing regions (+${SIGIL_GAIN.region}), Heroic laurels (+${SIGIL_GAIN.laurel}) and strongholds (+${SIGIL_GAIN.stronghold}).</div>`:''}</div>`
+      :`<div class="ascCard" style="--rc:${rk.color}"><div class="ascT"><b>${rk.name}</b>, the highest rank</div><div class="hint">${rk.form||''}</div></div>`}</div>
+    <div class="sec potH"><span>Potential</span><span class="ins">${ic('orb')}<b>${t.ins|0}</b> Insight</span></div>
+    <div class="pot">${Object.entries(POTENTIAL).map(([r,R])=>{ const n=t.pot?.[r]||0, nd=R.nodes[n], lock=n>=potOpen(t), c=POTENTIAL_COST[n], can=nd&&!lock&&(t.ins|0)>=c;
+      return `<div class="route" style="--rc:${R.color}"><div class="rt"><b>${ic(R.icon)} ${R.name}</b><span>${nd?nd.blurb.replace(/^Capstone: ./,x=>x.slice(10).toUpperCase()):'Path complete'}</span>
+        <div class="nodes">${R.nodes.map((_,i)=>`<i class="node${i<n?' on':i===n&&!lock?' open':''}${i===R.nodes.length-1?' cap':''}"></i>`).join('')}</div></div>
+        ${!nd?`<div class="buy full">${ic('check')}</div>`:lock?`<div class="buy shut">${ic('lock')}<small>${ASCENSION[n].name}</small></div>`
+          :`<button class="buy${can?' can':''}" data-r="${r}"${can?'':' disabled'} aria-label="Unlock ${R.name} ${n+1}: ${esc(nd.blurb)}">${can?'Unlock':`${t.ins|0}/${c}`}<small>${can?c:'Insight'}${can?ic('orb'):''}</small></button>`}</div>`; }).join('')}</div>
+    <div class="hint" id="potTip">${potReady(t)?`Each unlock is permanent for ${esc(t.look.name)}.`:`Heroes earn Insight by fighting: kills (+${INSIGHT.kill}), bosses (+${INSIGHT.boss}), waves (+${INSIGHT.wave}), regions (+${INSIGHT.region}).`}</div>`;
   const lookPane=`
     <div class="lbl">Skin</div>${sw('skin',LOOKS.skin)}
     <div class="lbl">Hair</div>${sw('hair',LOOKS.hair)}
@@ -497,20 +527,20 @@ function openSheet(t, focus){
     ${legends.length&&!(t.renown>0)?`<div class="lbl">Take up a legend's name (Hall of Legends)</div><div class="sw" id="legends">${legends.map(([u,L])=>
       `<button data-u="${u}">${L.name} · ${L.renown} ${ic('medal')}</button>`).join('')}</div>`:''}`;
   openModal(`
-    <div class="sheetTop"><div id="portrait"></div>
+    <div class="sheetTop"><div id="ptWrap" style="--rc:${rk.color}"><div id="portrait"></div><div class="plate"><b id="shDps">${dps(st).toFixed(0)}</b> DPS</div></div>
       <div style="flex:1;min-width:0"><input id="nm" maxlength="16" value="${t.look.name}">
       <div class="shName">${towerName(t)}</div>
       <div class="pips">${pips}<span class="lv">Lv${t.level}/${cap}</span></div>
       <span class="rankChip" style="border-color:${rk.color};color:${rk.color}">${ic('sigil')}${rk.name}</span>
-      <div class="sub" style="margin:4px 0 0">${ic('medal')} <b>${renownTier(t).title}</b> · ${t.renown||0} renown${nextTier?` · ${nextTier.title} at ${nextTier.at}`:''}</div></div></div>
-    <div class="tabs"><button data-tab="stats">${ic('chart')}Stats</button><button data-tab="growth">${ic('sigil')}Growth${canAscend(t)||potReady(t)?'<i class="dotNew"></i>':''}</button><button data-tab="look">${ic('palette')}Look</button></div>
-    <div id="paneStats">${statsPane}</div><div id="paneGrowth">${growthPane}</div><div id="paneLook">${lookPane}</div>
-    <div class="row" style="margin-top:12px">
-      <button id="shTrain"${t.level>=cap||S.state!=='play'&&S.state!=='cleared'&&S.state!=='world'?' disabled':''}>${t.level>=cap?(nx?'Level cap':'Max level'):`Train ${upCost(t)}${ic('coin')}${UNLOCKS[t.level+1]?ic('star'):''}`}</button>
+      <div class="sub" style="margin:4px 0 0;text-align:left">${ic('medal')} <b>${renownTier(t).title}</b> · ${t.renown||0} renown${nextTier?` · ${nextTier.title} at ${nextTier.at}`:''}</div></div></div>
+    <div class="tabs"><button data-tab="stats">${ic('chart')}Stats</button><button data-tab="growth">${ic('sigil')}Growth${ascReady(t)||potReady(t)?'<i class="dotNew"></i>':''}</button><button data-tab="look">${ic('palette')}Look</button></div>
+    <div id="shBody"><div id="paneStats">${statsPane}</div><div id="paneGrowth">${growthPane}</div><div id="paneLook">${lookPane}</div></div>
+    <div class="row">
+      <button id="shTrain"${t.level>=cap&&!nx||S.state!=='play'&&S.state!=='cleared'&&S.state!=='world'?' disabled':''}>${t.level>=cap?(nx?`${ic('sigil')}Ascend`:'Max level'):`Train<small class="bsub">${upCost(t)}${ic('coin')}${UNLOCKS[t.level+1]?ic('star'):''}</small>`}</button>
       <button id="shAim">${ic('target')}${tgt.name}</button><button id="shClose" class="pri">Done</button></div>`, 'sheet', {close:()=>{ closeModal(); describe(t); }});
   const tabs=()=>{ $('card').querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('sel',b.dataset.tab===sheetTab));
     $('paneStats').classList.toggle('hidden',sheetTab!=='stats'); $('paneGrowth').classList.toggle('hidden',sheetTab!=='growth'); $('paneLook').classList.toggle('hidden',sheetTab!=='look'); };
-  $('card').querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ sheetTab=b.dataset.tab; tabs(); }); tabs();
+  $('card').querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ sheetTab=b.dataset.tab; tabs(); $('shBody').scrollTop=0; }); tabs(); $('shBody').scrollTop=keep;
   const redraw=()=>{ $('portrait').innerHTML=portraitSVG(t); }; redraw();
   $('nm').oninput=e=>{ t.look.name=e.target.value.trim()||t.look.name; };
   $('card').querySelectorAll('.sw[data-key]').forEach(row=>row.querySelectorAll('span[data-v]').forEach(s=>s.onclick=()=>{
@@ -522,17 +552,18 @@ function openSheet(t, focus){
     msg(`${L.name} returns to the field (${renownTier(t).title}).`); openSheet(t); });
   $('styles').querySelectorAll('button').forEach(b=>b.onclick=()=>{ t.look.style=b.dataset.v;
     $('styles').querySelectorAll('button').forEach(o=>o.classList.toggle('sel',o===b)); redraw(); });
-  $('shTrain').onclick=()=>{ const lv=t.level; train(t); if(t.level>lv && $('shClose')) openSheet(t); };   // a class or ability pick replaces the sheet
+  $('shTrain').onclick=()=>{ const lv=t.level, was=dps(towerStats(t)); train(t); if(t.level===lv || !$('shClose')) return;
+    openSheet(t); sheetGain(t,was); sheetSparks($('ptWrap'),'#ffd27a',t.level>=cap?30:14); $('card').querySelectorAll('.pip')[t.level-lo]?.classList.add('pop'); };   // a class or ability pick replaces the sheet
   $('shAim').onclick=()=>{ $('bAim').onclick(); openSheet(t); };
   $('card').querySelectorAll('button.swap').forEach(b=>b.onclick=()=>chooseAbility(t,b.dataset.ab));
-  if($('shAscend')) $('shAscend').onclick=()=>{ if(ascend(t)) openSheet(t,'asc'); };
-  if(focus) $('card').querySelector(focus==='pot'?'.pot':'.asc')?.scrollIntoView({block:'center'});
-  $('card').querySelectorAll('.pot .node').forEach(b=>b.onclick=()=>{   // first tap explains, second tap on an open node buys
-    const r=b.dataset.r, i=+b.dataset.i, nd=POTENTIAL[r].nodes[i], n=t.pot?.[r]||0;
-    if(i===n && b.dataset.armed){ const ok=buyNode(t,r); if(ok===true) openSheet(t,'pot'); else setRich($('potTip'),ok); return; }
-    $('card').querySelectorAll('.pot .node').forEach(o=>delete o.dataset.armed); b.dataset.armed='1';
-    setRich($('potTip'),`${POTENTIAL[r].name} ${i+1}: ${nd.blurb}. `+(i<n?'Unlocked.':i>=potOpen(t)?`Opens at ${ASCENSION[i].name}.`
-      :i>n?'Unlock the nodes before it first.':`Costs ${POTENTIAL_COST[i]}{orb}; tap again to unlock.`)); });
+  if($('shAscend')) $('shAscend').onclick=()=>{ if(ascend(t)) openSheet(t,'asc'); };   // the scene plays over the redrawn sheet
+  if(focus) (focus==='pot'?$('card').querySelector('.pot'):$('shAscend'))?.scrollIntoView({block:'nearest'});
+  $('card').querySelectorAll('.pot button.buy').forEach(b=>b.onclick=()=>{   // one tap unlocks; the pause stops a double tap buying two
+    if(performance.now()-nodeAt<280) return;
+    const r=b.dataset.r, i=t.pot?.[r]||0, was=dps(towerStats(t)), ok=buyNode(t,r); if(ok!==true){ setRich($('potTip'),ok); return; }
+    nodeAt=performance.now(); openSheet(t);
+    const nd=$('card').querySelectorAll('.pot .route')[Object.keys(POTENTIAL).indexOf(r)].querySelectorAll('.node')[i], big=i===POTENTIAL[r].nodes.length-1;
+    nd.classList.add('pop'); sheetSparks(nd,POTENTIAL[r].color,big?26:12); sheetGain(t,was,big?`${POTENTIAL[r].name} mastered!`:POTENTIAL[r].nodes[i].blurb.split(',')[0]); });
   $('shClose').onclick=()=>{ closeModal(); describe(t); };
 }
 
@@ -761,6 +792,21 @@ const clamp01 = v => Math.max(0,Math.min(1,v)), easeOut = v => 1-(1-clamp01(v))*
 const backOut = v => { v=clamp01(v)-1; return 1+2.7*v*v*v+1.7*v*v; };
 const hash = i => { const v=Math.sin(i*127.1+11.7)*43758.5453; return v-Math.floor(v); };
 on('fuse', d=>{ if(d.from) openMerge(d); });
+on('ascend', d=>openAscend(d));
+// Ascending uses the same stage with one hero: its sigils fly in and lock around it, then it is revealed at its new rank.
+function openAscend(d){
+  const {t,rank}=d, r=t.rank|0, calm=reducedMotion(), hit=calm?0:ASCEND.gather+rank.sigils*ASCEND.per+ASCEND.charge, up=Math.round((d.after/d.before-1)*100);
+  merge={ ...d, asc:rank, calm, cols:[rank.color,'#fff3c8',...t.cls.slice(0,1).map(k=>CLASSES[k].color)], hit, tier:{ rays:ASCEND.rays[r], confetti:ASCEND.confetti[r] }, T:0, done:{}, S, snd:[], shown:-1 };
+  icImg('sigil'); $('mgA').innerHTML=portraitSVG({...t,rank:r-1}); $('mgB').innerHTML=''; $('mgHero').innerHTML=portraitSVG(t);
+  $('mgText').innerHTML=`<div class="mgKick">Ascended</div><div class="mgName" style="color:${rank.color}">${rank.name}</div>
+    <div class="mgWho">${esc(t.look.name)} the ${SPECIES[t.sp].name}</div>
+    <div class="mgCls mgStars">${ASCENSION.slice(1).map((_,i)=>`<i class="${i<r?'on':''}">${ic('star')}</i>`).join('')}</div>
+    <div class="mgDps"><b id="mgNum"></b> DPS<small>${up>0?`+${up}% right away`:''}</small></div>
+    <div class="mgPerk">${ic('star')}<span><b>Level cap ${rank.cap}</b> (was ${ASCENSION[r-1].cap}) and a new node on every Potential path</span></div>
+    ${rank.form?`<div class="mgNew">${ic('sun')}<span>${rank.form}</span></div>`:''}`;
+  document.activeElement?.blur?.();
+  $('merge').setAttribute('aria-label','Ascension'); $('merge').classList.remove('hidden'); S.paused=true; mergeDraw();
+}
 function openMerge(d){
   const {t,from,fresh}=d, calm=reducedMotion(), cols=t.cls.map(k=>CLASSES[k].color), spin=fresh?MERGE.spin:MERGE.spinKnown;
   const pk=MULTICLASS_PERKS[perkOf(t)], pages=Object.keys(CODEX_LORE), found=pages.filter(k=>P.codex[k]||k===codexKey(t.cls)).length;
@@ -774,11 +820,11 @@ function openMerge(d){
     ${pk?`<div class="mgPerk">${ic('star')}<span><b>${pk.name}</b> ${pk.blurb}</span></div>`:''}
     ${fresh?`<div class="mgNew">${ic('book')}<span><b>New codex page</b> ${found} of ${pages.length} · +${CODEX_REWARD}${ic('coin')}</span></div>`:''}`;
   document.activeElement?.blur?.();   // a held Enter or Space must not press the button behind the scene
-  $('merge').classList.remove('hidden'); S.paused=true; mergeDraw();
+  $('merge').setAttribute('aria-label','Multiclass'); $('merge').classList.remove('hidden'); S.paused=true; mergeDraw();
 }
 function closeMerge(){
   const m=merge; if(!m) return; merge=null; $('merge').classList.add('hidden');
-  m.snd.forEach(s=>s.stop()); if(m.S===S) S.paused=false;
+  m.snd.forEach(s=>s.stop()); if(m.S===S) S.paused=!$('modal').classList.contains('hidden');   // an ascension goes back to the open sheet
 }
 function mergeTap(){   // first tap skips to the reveal, the next one goes back to the map
   const m=merge; if(!m) return;
@@ -792,15 +838,37 @@ function mergeStep(dt){
   const m=merge; if(!m) return; m.T+=dt;
   const once=(k,at,fn)=>{ if(!m.done[k] && m.T>=at){ m.done[k]=true; fn(); } };
   if(!m.calm && m.T<m.hit) once('rise',MERGE.gather*0.6,()=>{ const d=m.hit-m.T; m.snd=[...sfx('fuseRise',d),...sfx('fuseWind',d)]; });
+  if(m.asc && !m.calm) for(let i=0;i<m.asc.sigils;i++) if(m.T<m.hit) once('sig'+i,ASCEND.gather+i*ASCEND.per+ASCEND.fly,()=>sfx('sigil',0,upPitch(i*2)));
   once('hit',m.hit,()=>{ m.snd=[]; sfx('fuseHit'); sfx('fuseBoom'); sfx('fuseChord');
     if(!m.calm && navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate([25,40,70]); });
   once('name',m.hit+0.3,()=>sfx('fuse'));
-  if(m.fresh || m.t.cls.length>2) once('new',m.hit+1.5,()=>sfx('laurel'));
+  if(m.asc ? m.asc.form : m.fresh || m.t.cls.length>2) once('new',m.hit+1.5,()=>sfx('laurel'));
   mergeDraw();
 }
 function mergePos(m,i,T,R){   // where hero i (0 left, 1 right) stands at time T, relative to the ring's centre
   const g=easeOut(T/MERGE.gather), u=clamp01((T-MERGE.gather)/m.spin), a=Math.PI*(1-i)+Math.PI*2*MERGE.turns*u**2.2, r=(R+(1-g)*R*2.5)*(1-u**3);
   return [Math.cos(a)*r, Math.sin(a)*r, 1-0.45*u*u];
+}
+// The build-up of an ascension: a column of light rises behind the hero while its sigils fly in from below, lock onto a
+// ring, then spin inward. One frame at time m.T.
+function ascendRite(m,g,dot,w,h,cx,cy,hs){
+  const T=m.T, n=m.asc.sigils, col=m.asc.color, R=hs*0.72, u=clamp01((T-m.hit)/ASCEND.charge+1), on=clamp01(T/ASCEND.gather);
+  const landed=i=>clamp01((T-ASCEND.gather-i*ASCEND.per)/ASCEND.fly), full=Array.from({length:n},(_,i)=>landed(i)).reduce((a,b)=>a+b,0)/n;
+  g.save(); g.translate(cx,cy); g.globalCompositeOperation='lighter';
+  const bw=hs*(0.25+0.5*full+0.5*u*u), beam=g.createLinearGradient(-bw,0,bw,0); beam.addColorStop(0,col+'00'); beam.addColorStop(0.5,u>0.5?'#fff3c8':col); beam.addColorStop(1,col+'00');
+  g.globalAlpha=on*(0.12+0.3*full+0.45*u*u); g.fillStyle=beam; g.fillRect(-bw,-cy,bw*2,h);
+  const glow=g.createRadialGradient(0,0,0,0,0,R*1.7); glow.addColorStop(0,'#fff3c8'); glow.addColorStop(0.35,col+'99'); glow.addColorStop(1,col+'00');
+  g.globalAlpha=0.2+0.3*full+0.5*u*u; g.fillStyle=glow; g.beginPath(); g.arc(0,0,R*1.7,0,7); g.fill();
+  const r=R*(1.12-0.75*u**3), spin=u*u*4.5; g.strokeStyle=col; g.lineCap='round';
+  g.globalAlpha=0.3*on; g.lineWidth=2; g.beginPath(); g.arc(0,0,r,0,7); g.stroke();
+  g.globalAlpha=0.9; g.lineWidth=4; g.beginPath(); g.arc(0,0,r,-Math.PI/2+spin,-Math.PI/2+spin+Math.PI*2*full); if(full>0) g.stroke();   // the ring closes as sigils land
+  for(let i=0;i<60;i++){ const f=(hash(i)+T*(0.5+hash(i+9)*0.8))%1; dot((hash(i+200)-0.5)*hs*1.7*(1-0.5*u),(0.5-f)*h*0.8,1+2*hash(i+3),i%3?col:'#fff3c8',on*Math.sin(f*Math.PI)*(0.35+0.6*u)); }
+  for(let i=0;i<n;i++){ const p=landed(i); if(p<=0) continue; const a=-Math.PI/2+i/n*Math.PI*2+spin, k=easeOut(p), sx=(hash(i+17)-0.5)*w*0.9, sy=h*0.72;
+    const x=sx+(Math.cos(a)*r-sx)*k, y=sy+(Math.sin(a)*r-sy)*k, s=hs*0.26*(1+0.9*(1-k)), ring=clamp01((T-ASCEND.gather-i*ASCEND.per-ASCEND.fly)/0.3);
+    for(let t=1;t<7;t++){ const kk=easeOut(Math.max(0,p-t*0.05)); if(p<1) dot(sx+(Math.cos(a)*r-sx)*kk,sy+(Math.sin(a)*r-sy)*kk,s*0.3*(1-t/8),col,0.35); }
+    if(p>=1 && ring<1){ g.globalAlpha=1-ring; g.lineWidth=5*(1-ring)+1; g.beginPath(); g.arc(x,y,s*(0.4+ring),0,7); g.stroke(); }
+    g.globalCompositeOperation='source-over'; g.globalAlpha=1; const im=icImg('sigil'); if(im.complete && im.naturalWidth) g.drawImage(im,x-s/2,y-s/2,s,s); g.globalCompositeOperation='lighter'; }
+  g.restore();
 }
 function mergeDraw(){
   const m=merge, el=$('merge'), c=$('mgCv'), w=el.clientWidth, h=el.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1);
@@ -808,9 +876,10 @@ function mergeDraw(){
   const g=c.getContext('2d'), T=m.T, q=T-m.hit, cx=w/2, cy=h*0.33, R=Math.min(w*0.32,h*0.22), ps=R*0.95, hs=Math.min(w*0.46,h*0.27,210);
   const dot=(x,y,r,col,a)=>{ g.globalAlpha=clamp01(a); g.fillStyle=col; g.beginPath(); g.arc(x,y,Math.max(0,r),0,7); g.fill(); };
   g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
-  el.style.background=`rgba(13,7,3,${m.calm?0.9:0.9*clamp01(T/0.3)})`;   // on the element, so the shake never bares an edge
-  const [ca,cb]=m.from.map(f=>CLASSES[f.cls[0]].color);
-  if(q<0){   // the ritual: rune ring, sparks pulled in, trails
+  el.style.background=`rgba(13,7,3,${(m.asc?0.96:0.9)*(m.calm?1:clamp01(T/0.3))})`;   // on the element, so the shake never bares an edge
+  const [ca,cb]=m.asc?m.cols:m.from.map(f=>CLASSES[f.cls[0]].color);
+  if(q<0 && m.asc) ascendRite(m,g,dot,w,h,cx,cy,hs);
+  else if(q<0){   // the ritual: rune ring, sparks pulled in, trails
     const u=clamp01((T-MERGE.gather)/m.spin), on=clamp01(T/MERGE.gather), pow=u*u;
     g.save(); g.translate(cx,cy); g.globalCompositeOperation='lighter';
     const glow=g.createRadialGradient(0,0,0,0,0,R*1.5); glow.addColorStop(0,'#fff3c8'); glow.addColorStop(0.25,ca+'99'); glow.addColorStop(1,cb+'00');
@@ -847,11 +916,13 @@ function mergeDraw(){
       g.save(); g.translate(x,y); g.rotate(t0*4+i); g.scale(1,Math.cos(t0*7+i)); g.globalAlpha=0.95; g.fillStyle=i%3?cols[i%cols.length]:'#ffd27a'; g.fillRect(-4,-2.5,8,5); g.restore(); }
   }
   g.globalAlpha=1;
-  const amp=m.calm||q<0?0:9*(1-clamp01(q/0.45)), jit=q<0&&!m.calm?2.5*clamp01((T-MERGE.gather)/m.spin)**4:0;
+  const amp=m.calm||q<0?0:9*(1-clamp01(q/0.45)), jit=q<0&&!m.calm?2.5*(m.asc?clamp01(1+q/ASCEND.charge):clamp01((T-MERGE.gather)/m.spin))**4:0;
   el.style.setProperty('--sx',(Math.sin(T*83)*(amp+jit)).toFixed(1)+'px'); el.style.setProperty('--sy',(Math.cos(T*97)*(amp+jit)).toFixed(1)+'px');
-  for(let i=0;i<2;i++){ const e=$(i?'mgB':'mgA'); e.classList.toggle('hidden',q>=0); if(q>=0) continue;
+  for(let i=0;i<2;i++){ const e=$(i?'mgB':'mgA'); e.classList.toggle('hidden',q>=0||!!m.asc&&i>0); if(q>=0) continue;
+    if(m.asc){ if(i) continue; const u=clamp01(1+q/ASCEND.charge), s=(0.6+0.4*easeOut(T/ASCEND.gather))*(1-0.14*u*u);
+      e.style.width=e.style.height=hs+'px'; e.style.transform=`translate(${cx-hs/2}px,${cy-hs/2}px) scale(${s})`; e.style.filter=`brightness(${1+u*u*2.4})`; e.style.opacity=clamp01(T/0.2); continue; }
     const [x,y,s]=mergePos(m,i,T,R), u=clamp01((T-MERGE.gather)/m.spin);
-    e.style.width=e.style.height=ps+'px'; e.style.transform=`translate(${cx+x-ps/2}px,${cy+y-ps/2}px) scale(${s})`; e.style.filter=`brightness(${1+u*u*1.6})`; e.lastElementChild.style.opacity=1-clamp01(u*3); }
+    e.style.width=e.style.height=ps+'px'; e.style.transform=`translate(${cx+x-ps/2}px,${cy+y-ps/2}px) scale(${s})`; e.style.filter=`brightness(${1+u*u*1.6})`; e.style.opacity=1; e.lastElementChild.style.opacity=1-clamp01(u*3); }
   const he=$('mgHero'); he.classList.toggle('hidden',q<0); $('mgText').classList.toggle('hidden',q<0);
   $('mgFlash').style.opacity=m.calm?0:q<0?0.5*clamp01((q+0.12)/0.12):0.9*(1-clamp01(q/0.45));
   $('mgTap').style.opacity=q<0?0:clamp01((q-MERGE.tapAfter-0.6)/0.3);
