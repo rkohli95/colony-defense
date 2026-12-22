@@ -77,7 +77,7 @@ A scripted bot that never casts powers, fires skills, multiclasses or changes ta
 ## M7: Foundations
 - [x] F35 CI on every pull request (tests + balance harness)
 - [x] F36 Fixed-step, seeded simulation (replayable; daily identical on every device)
-- [ ] F37 Split the script into plain `<script src>` files, still no build *(needs Ravi's call)*
+- [x] F37 Split the script into plain `<script src>` files, still no build (Ravi chose to split, 2026-12-22). Not yet: loading data.js and sim.js in Node for the harness (sim.js still touches the DOM at load)
 - [x] F38 Save export and import
 - [ ] F39 Hot-path cache for hero stats and auras
 - [ ] F40 Installable web app (PWA) (replaces "Deploy as a web app / PWA" above)
