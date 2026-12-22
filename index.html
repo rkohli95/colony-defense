@@ -27,10 +27,13 @@
   body{background:radial-gradient(ellipse 70% 55% at 50% 35%,rgba(255,150,60,.16),transparent 70%),repeating-linear-gradient(90deg,#3b2414 0 44px,#24150b 44px 47px,#432a16 47px 92px,#24150b 92px 95px)}
   #wrap{position:relative;box-shadow:0 0 40px #000;display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto}
   #partyW.full b{color:#ffb03a}
-  #hud{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 6px;font-size:13px;font-weight:bold;white-space:nowrap;background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 2px,transparent 2px 13px),linear-gradient(#6b4423,#3a2414);border-bottom:3px solid #1a0f07;box-shadow:inset 0 -2px 0 #b8925a;text-shadow:0 1px 0 #000}
-  #hud #bHome,#hud #bMute{flex:none;padding:2px 5px;font-size:14px;border-radius:9px}
-  #hud #region{flex:1;min-width:0;overflow:hidden;font-size:11.5px;line-height:1.1}
-  #hud #region .bsub{font-size:11px;font-weight:bold;color:inherit;margin:0;text-decoration:inherit}
+  #hud{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 6px 5px;font-size:13px;font-weight:bold;white-space:nowrap;background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 2px,transparent 2px 13px),linear-gradient(#6b4423,#3a2414);border-bottom:3px solid #1a0f07;box-shadow:inset 0 -2px 0 #b8925a;text-shadow:0 1px 0 #000}
+  #hud #bHome,#hud #bMute{flex:none;display:flex;align-items:center;justify-content:center;gap:2px;min-width:34px;height:26px;padding:0 5px;font-size:15px;border-radius:9px}
+  #hud button .ic{margin:0}
+  #hud .st{display:flex;align-items:center;gap:4px;height:24px;padding:0 7px 0 5px;border-radius:12px;background:rgba(15,8,3,.55);box-shadow:inset 0 1px 2px #000,0 1px 0 rgba(255,220,160,.18)}
+  #hud .st .ic{margin:0} #hud .st.low{background:#7a1f14} #hud .st.low b{color:#ffd9c9}
+  #hud #region{flex:1;min-width:0;overflow:hidden;font-size:13px;line-height:1.1}
+  #hud #region .bsub{font-size:11.5px;font-weight:bold;color:#e8d3a0;margin:0;text-decoration:inherit}
   #cv{flex:1;min-height:0;width:100%;display:block;touch-action:none;background:radial-gradient(ellipse at 50% 50%,rgba(255,150,60,.12),transparent 70%),repeating-linear-gradient(0deg,#2c1b0e 0 28px,#1a1009 28px 30px)}
   #panel{background:repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 2px,transparent 2px 96px),repeating-linear-gradient(0deg,rgba(255,220,160,.03) 0 3px,transparent 3px 9px),linear-gradient(#4a2d17,#2a190d);padding:4px 6px max(8px,env(safe-area-inset-bottom));border-top:3px solid #1a0f07;box-shadow:inset 0 2px 0 #b8925a}
   .row{display:flex;gap:5px;margin-top:5px}
@@ -60,14 +63,39 @@
   button.poor{opacity:.45}
   button:disabled{opacity:.35}
   .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
-  #next{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);display:flex;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;align-items:center;gap:4px 10px;padding:3px 22px 3px 8px;font-size:11px;background:#1f140b;border-bottom:2px solid #1a0f07;color:#c9b48a;min-height:18px}
-  #next b{color:#f1e6cf}
-  #next .threat{color:#ffd27a}
+  /* wave track: one segment per wave, filling as foes fall; the last one is the boss */
+  #track{display:flex;align-items:center;gap:3px;height:5px;padding:2px 8px 0;background:#1f140b}
+  #track i{flex:1;height:5px;border-radius:3px;background:#4a3722;overflow:hidden}
+  #track i.nx{box-shadow:inset 0 0 0 1px #c9a46a}
+  #track u{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(#ffe08a,#d99a3a)}
+  #track i:last-of-type u{background:linear-gradient(#ff9a6a,#c0402a)}
+  #track .ic{width:14px;height:14px;margin:0 -3px 0 -1px;position:relative;z-index:1}
+  /* what comes next: a tag, the foes as little portraits with counts, and the main threat with its counter. Tap for the full report */
+  #next{box-sizing:border-box;height:51px;padding:1px 8px 2px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:32px minmax(0,1fr);column-gap:8px;align-items:center;overflow:hidden;white-space:nowrap;font-size:11.5px;background:linear-gradient(#1f140b,#2a1b0f);border-bottom:2px solid #1a0f07;color:#c9b48a}
+  #next.tap{cursor:pointer}
+  #next.idle{display:flex;justify-content:center;font-size:13px}
+  #next.boss{background:linear-gradient(#5a1a12,#38100b);border-bottom-color:#c0402a}
+  #next .tag{line-height:1.15;font-size:10.5px} #next .tag b{display:block;font-size:14px;color:#f1e6cf}
+  #next.boss .tag b{color:#ff9a6a;letter-spacing:.06em}
+  #next .foes{display:flex;gap:4px;min-width:0;align-items:center}
+  #next .foe{position:relative;display:flex;align-items:center;height:32px;padding-right:1px;border-radius:7px}
+  #next .foe.main{background:rgba(255,210,122,.2);box-shadow:inset 0 0 0 1px rgba(255,210,122,.55)}
+  #next .foe img{width:36px;height:36px;margin:-3px 0 -1px;display:block}
+  #next .foe b{position:absolute;left:0;bottom:0;width:36px;text-align:center;font-size:12.5px;line-height:1;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 2px #000,0 0 3px #000}
+  #next .tr{display:flex;flex-direction:column;justify-content:center;margin-left:-5px} #next .tr .ic{width:11px;height:11px;margin:0}
+  #next .side{display:flex;align-items:center;gap:6px} #next .side .ic{width:20px;height:20px;margin:0}
+  #next .threat{grid-column:1/-1;line-height:15px;color:#ffd27a} #next .threat b{color:#fff3d6} #next .threat .ic{margin:-2px 3px -2px 0}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .wfoe{display:flex;gap:10px;align-items:center;text-align:left;padding:7px 0;border-top:1px solid rgba(231,194,90,.22);font-size:13px;line-height:1.35}
+  .wfoe img{width:52px;height:52px;flex:none} .wfoe b{font-size:15px;color:#fff3d6} .wfoe small{display:block;font-size:12px;color:#c9b48a}
+  .wthreat{background:rgba(255,210,122,.14);border:1px solid rgba(255,210,122,.5);border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13.5px;line-height:1.35;color:#ffd27a} .wthreat b{color:#fff3d6}
+  .wthreat.boss{background:#4a150e;border-color:#c0402a}
   .bsub{display:block;font-size:10.5px;font-weight:normal;color:#e8d3a0;line-height:1.1;margin-top:1px}
   .bsub .ic{width:1.15em!important;height:1.15em!important;margin:-2px 0!important}
-  /* iOS 26 Safari blurs the strip just under the status bar: keep the HUD's text below it */
-  @supports (-webkit-touch-callout:none){ #hud{padding-top:calc(4px + max(env(safe-area-inset-top),30px))} }
-  #next .boss{color:#ff7b54;font-weight:bold;letter-spacing:.05em}
+  /* iOS 26 Safari blurs the first ~25 px under the status bar: keep the HUD's text below it, and fade that strip into the
+     status bar's own colour so it doesn't read as an empty plank */
+  @supports (-webkit-touch-callout:none){ #hud{padding-top:calc(3px + max(env(safe-area-inset-top),26px));
+    background:linear-gradient(#1a1009 8px,rgba(26,16,9,0) 30px),repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 2px,transparent 2px 13px),linear-gradient(#6b4423,#3a2414)} }
   #msg{text-align:center;font-size:11px;line-height:1.25;min-height:28px;color:#c9b48a;display:flex;align-items:center;justify-content:center;padding:0 6px}
   /* modals: a carved wooden frame (#frame, rivets in the corners) around a scrolling panel (#card).
      The first h2 is a ribbon banner; dismissable modals get a round close button on the frame's corner. */
@@ -248,7 +276,7 @@
   @media (prefers-reduced-motion:reduce){ .wm .pulse{animation:none} }
   body.calm .wm .pulse,body.calm button.tut{animation:none}
   body.calm button.tut{box-shadow:0 0 10px #ffd27a}
-  body.bigText button{font-size:14px} body.bigText #msg{font-size:15px} body.bigText #next{font-size:14px} 
+  body.bigText button{font-size:14px} body.bigText #msg{font-size:15px} body.bigText #next{font-size:12.5px} body.bigText .wfoe,body.bigText .wthreat{font-size:15px} body.bigText .wfoe small{font-size:14px} 
   body.bigText .opt{font-size:15px} body.bigText .opt small,body.bigText .stats,body.bigText #card .sub{font-size:14px}
   .set{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;font-size:13px}
   .set small{display:block;color:#6b4a2e;font-size:11px}
@@ -351,13 +379,14 @@
   #hDock .ib i{position:absolute}
   body.bigText .mode small{font-size:13px} body.bigText #hDock button{font-size:12.5px;letter-spacing:0}
   body.bigText #heroRow button,body.bigText #heroMore button{font-size:13px} body.bigText #hud{font-size:13px;gap:4px} body.bigText #hud #region{font-size:11.5px} body.bigText #hud #region .bsub{font-size:11px} body.bigText #hSub{font-size:14px}
-  @media (max-width:399px){ #heroRow button,#heroMore button{padding-left:1px;padding-right:1px} #hud,body.bigText #hud{gap:3px;font-size:12px} #hud #bHome,#hud #bMute{padding:2px 4px} #hud #region{font-size:11.5px} #hud #region .bsub{font-size:10.5px} }
+  @media (max-width:399px){ #heroRow button,#heroMore button{padding-left:1px;padding-right:1px} #hud,body.bigText #hud{gap:3px;font-size:12px} #hud #bHome,#hud #bMute{min-width:31px;padding:0 3px} #hud .st{padding:0 5px 0 4px;gap:3px} #hud #region{font-size:11.5px} #hud #region .bsub{font-size:10.5px} }
   @media (min-width:386px) and (max-width:399px){ body.bigText #hud{font-size:13px} }
   /* the narrowest phones (under 360 px): tighter type and fewer columns, so nothing is cut */
   @media (max-width:359px){
-    #hud,body.bigText #hud{gap:3px;font-size:11px;padding:4px} #hud #bHome,#hud #bMute{padding:2px;font-size:13px} #hud #region{font-size:10.5px} #hud #region .bsub{font-size:10px}
+    #hud,body.bigText #hud{gap:3px;font-size:11px;padding-left:4px;padding-right:4px} #hud #bHome,#hud #bMute{min-width:27px;padding:0 2px;font-size:13px} #hud .st{padding:0 4px 0 3px;gap:2px} #hud #region{font-size:10.5px} #hud #region .bsub{font-size:10px}
     #heroRow button,#heroMore button{font-size:10.5px;padding-left:1px;padding-right:1px} #heroRow #bMore,#heroRow #bDesel{width:30px}
     #build button,#forts button{font-size:11px;padding-left:1px;padding-right:1px} #bHeroic,#bForts,#bSpeed{font-size:11px;padding-left:1px;padding-right:1px}
+    #next,body.bigText #next{font-size:10.5px;column-gap:5px;padding-left:5px;padding-right:5px} #next .foes{gap:1px} #next .foe img,#next .foe b{width:31px} #next .foe img{height:31px;margin:0} #next.idle{font-size:11.5px}
     .camp{grid-template-columns:minmax(0,1fr)} .codex{grid-template-columns:repeat(2,minmax(0,1fr))}
     .mode{gap:6px;padding:8px 6px} .mode>span>.ic{width:24px;height:24px} .mode b{font-size:13px} .mode small{font-size:10px} #hDock button{font-size:10px;letter-spacing:0}
   }
@@ -366,9 +395,10 @@
 <body>
 <div id="wrap">
   <div id="hud">
-    <button id="bHome" title="Back to the tavern" data-ic="mug"></button><button id="bMute" title="Settings" data-ic="gear"></button><span id="region" title="World map"></span><span id="wave"></span>
-    <span id="partyW" data-ic="flag" title="Heroes in your party / party size"> <b id="party"></b></span><span data-ic="heart"> <b id="lives"></b></span><span data-ic="coin"> <b id="gold"></b></span>
+    <button id="bHome" title="Back to the tavern" data-ic="mug"></button><button id="bMute" title="Settings" data-ic="gear"></button><span id="region" title="World map"></span>
+    <span id="partyW" class="st" data-ic="flag" title="Heroes in your party / party size"> <b id="party"></b></span><span id="livesW" class="st" data-ic="heart" title="Lives"> <b id="lives"></b></span><span class="st" data-ic="coin" title="Gold"> <b id="gold"></b></span>
   </div>
+  <div id="track"></div>
   <div id="next"></div>
   <canvas id="cv"></canvas>
   <button id="bNext" class="hidden"></button>

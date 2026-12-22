@@ -28,7 +28,7 @@ const { open, newRun, tapWorld, check } = require('./lib');
     await page.click('#bLess');
     check(await page.evaluate(() => new Promise(r => setTimeout(() => r(!$('heroRow').classList.contains('hidden')), 60))), 'Back returns to the main hero actions');
     const h = await page.evaluate(() => $('panel').getBoundingClientRect().height + $('hud').getBoundingClientRect().height + $('next').getBoundingClientRect().height);
-    check(h < 200, `controls take ${Math.round(h)} px of 640`);
+    check(h < 235, `controls take ${Math.round(h)} px of 640`);
     if (errors.length) throw new Error(errors.join(' | '));
   } finally { await browser.close(); }
 

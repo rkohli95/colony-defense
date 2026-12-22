@@ -5,7 +5,7 @@ let view={s:1,ox:0,oy:0,dpr:1,minOy:0,minOx:0};
 // On phones the map always fills the screen with no letterbox wood (F28). A short, wide screen fills the width and
 // crops at most VIEW_MAX_CROP of the height; a tall one fills the height and crops at most VIEW_MAX_SIDE of the width.
 // The cropped part is reached by dragging the map (or the mouse wheel). Desktop fits the whole map.
-const VIEW_MAX_CROP = 0.25, VIEW_MAX_SIDE = 0.18;
+const VIEW_MAX_CROP = 0.34, VIEW_MAX_SIDE = 0.18;
 function resize(){
   const r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
   cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
@@ -342,6 +342,15 @@ function drawEnemy(e){
     ctx.fillStyle=fr>0.5?'#7ddc3a':fr>0.25?'#f0c030':'#e8503a'; ctx.fillRect(e.x-w/2,y,w*fr,3); }
 }
 
+// A foe as a small picture (data URL) for the DOM: the wave strip and the scout report. Bigger foes look bigger.
+const UNIT_PX = { swarm:8.4, scout:10, grunt:10.6, tank:11.4, boss:11.1 }, unitImgs = {};
+function unitImg(role){
+  const key=G.faction+role; if(unitImgs[key]) return unitImgs[key];
+  const u=faction().units[role], c=document.createElement('canvas'), N=40, k=(UNIT_PX[role]||9)/u.r, keep=ctx; c.width=c.height=N*4;
+  ctx=c.getContext('2d'); ctx.scale(4*k,4*k);
+  try{ drawEnemy({role, r:u.r, color:u.color, armor:u.armor||0, d:0, x:N/2/k-(role==='tank'||role==='boss'?u.r*0.25:0), y:(N-5)/k-u.r*0.45, face:1}); } finally { ctx=keep; }
+  return unitImgs[key]=c.toDataURL();
+}
 function drawWings(e){   // flapping wings behind a flyer
   const r=e.r, f=Math.sin(S.time*14+e.d)*0.35;
   for(const s of [-1,1]){ ctx.save(); ctx.translate(e.x+s*r*0.5,e.y-r*0.3); ctx.rotate(s*(0.5+f));

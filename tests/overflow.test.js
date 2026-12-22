@@ -29,12 +29,12 @@ const install = () => {
   T.dom = root => {
     const bad = [], W0 = innerWidth;
     for (const e of document.querySelectorAll(root + ',' + root + ' *')) {
-      if (e.closest('svg') || !vis(e) || !e.textContent.trim()) continue;
+      if (e.closest('svg,.sr') || !vis(e) || !e.textContent.trim()) continue;
       const cs = getComputedStyle(e), name = `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}.${e.className} "${e.textContent.trim().replace(/\s+/g, ' ').slice(0, 50)}"`;
       if (cs.overflowX === 'hidden' && e.scrollWidth > e.clientWidth + 1) bad.push(`cut ${name} ${e.scrollWidth}>${e.clientWidth}`);
-      if (cs.overflowX === 'auto' && e.id !== 'next' && e.scrollWidth > e.clientWidth + 1) bad.push(`scrolls sideways ${name}`);
+      if (cs.overflowX === 'auto' && e.scrollWidth > e.clientWidth + 1) bad.push(`scrolls sideways ${name}`);
       if (cs.overflowY === 'hidden' && e.tagName === 'BUTTON' && e.scrollHeight > e.clientHeight + 1) bad.push(`cut below ${name} ${e.scrollHeight}>${e.clientHeight}`);
-      const own = [...e.childNodes].filter(n => n.nodeType === 3 && n.data.trim()); if (!own.length || e.closest('#next')) continue;
+      const own = [...e.childNodes].filter(n => n.nodeType === 3 && n.data.trim()); if (!own.length) continue;
       let box = e; while (box.parentElement && getComputedStyle(box).display === 'inline') box = box.parentElement;
       const b = box.getBoundingClientRect();
       for (const n of own) { const r = document.createRange(); r.selectNodeContents(n);
@@ -84,6 +84,15 @@ const SIZES = [[390, 660, false], [375, 600, false], [430, 760, false], [360, 78
       }
       await look('heroic cleared', () => { T.late(3); S.towers = []; S.heroic = true; S.state = 'cleared'; S.result = { stars: 3, shown: 3, t: 99, heroic: true }; return [98, 382]; }, '#wrap', 0);
       await look('cleared with heroic on offer', () => { T.late(3); S.towers = []; P.stars[regionKey()] = 3; delete P.laurels[regionKey()]; S.state = 'cleared'; S.afterClear = {}; S.result = { stars: 3, shown: 3, t: 99, best: 3 }; if (!canHeroic()) throw new Error('heroic should be on offer'); return [98, 382]; }, '#wrap', 0);
+      // the wave strip at its fullest: every role, every trait, two bosses; then the longest threat lines
+      const full = `S.wave=7; S.nextQueue=Object.keys(faction().units).flatMap(role=>Array.from({length:role==='boss'?2:88},()=>({role,traits:Object.keys(TRAITS).filter(k=>TRAITS[k].roles.includes(role)),n:8})));`;
+      for (const fac of await page.evaluate(() => Object.keys(FACTIONS))) {
+        await look(`boss strip ${fac}`, `()=>{ T.late(6); G.faction='${fac}'; ${full} }`, '#wrap', 0);
+        await look(`scout report ${fac}`, `()=>{ openScout(); }`, '#modal'); await page.evaluate(() => closeModal());
+      }
+      for (const k of await page.evaluate(() => Object.keys(THREAT_COUNTER))) await look(`strip ${k}`, `()=>{ T.late(6); S.wave=6; S.nextQueue=Array.from({length:88},(_,i)=>({role:'${k}'==='tank'?'tank':'${k}'==='rush'?'swarm':'${k}'==='boss'&&!i?'boss':'grunt',traits:TRAITS['${k}']?['${k}']:[]})); }`, '#next');
+      await look('strip no threat', () => { T.late(0); G.faction = 'goblins'; S.nextQueue = [{ role: 'grunt', traits: [] }]; }, '#next');
+      await look('final wave', () => { T.late(6); S.wave = 8; S.nextQueue = null; S.waveActive = true; S.enemies = []; S.queue = Array.from({ length: 88 }, (_, i) => ({ role: i ? 'grunt' : 'boss', traits: [], n: 8 })); S.sizes = { 8: 200 }; }, '#wrap', 0);
       await look('region lost', () => { T.late(3); S.state = 'lost'; }, '#wrap', 0);
       for (const [nm, set] of [['main', ''], ['more', 'S.more=true;'], ['dismiss', 'S.more=true;S.sellArm=S.selected;$("bSell").onclick&&msg("x");S.sellArm=S.selected;'], ['move', 'S.more=true;S.moveMode=true;'], ['fuse', 'S.fuseMode=true;'], ['fuse confirm', 'S.fuseMode=true;previewFuse(S.towers[4],S.towers[5]);']])
         await look(`hero bar ${nm}`, `()=>{ T.late(3); S.selected=S.towers[4]; describe(S.selected); ${set} }`, '#wrap', 0);
