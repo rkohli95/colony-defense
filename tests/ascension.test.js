@@ -15,6 +15,11 @@ run('ascension', async ({ page }) => {
   check(await page.evaluate(() => { const t = S.towers[0]; train(t); return t.level === 7 && levelCap(t) === 10; }), 'training continues past Lv6 up to the new cap');
   check(await page.evaluate(() => upCost({ ...S.towers[0], level: 10 }) > upCost({ ...S.towers[0], level: 6 }) * 10 / 6), 'late levels cost more than the linear curve');
 
+  // The ascension scene plays from the event, on top of whatever is open
+  check(await page.evaluate(() => !!merge && merge.asc === ASCENSION[1] && merge.hit > 1 && !$('merge').classList.contains('hidden')), 'ascending opens the scene');
+  const sc = await page.evaluate(() => { merge.T = merge.hit; mergeStep(3); const o = { text: $('mgText').textContent, dps: +$('mgNum').textContent, real: Math.round(merge.after), up: merge.after > merge.before }; closeMerge(); return o; });
+  check(/Adept/.test(sc.text) && /Level cap 10/.test(sc.text) && sc.dps === sc.real && sc.up, 'it names the rank, the new cap and the new DPS');
+
   // Potential board
   check(await page.evaluate(() => { const t = S.towers[0]; t.ins = 1000;
     return buyNode(t, 'might') === true && buyNode(t, 'might') === true && typeof buyNode(t, 'might') === 'string' && t.pot.might === 2 && t.ins === 1000 - 60; }), 'rank opens nodes: Adept buys two per route');
@@ -25,14 +30,27 @@ run('ascension', async ({ page }) => {
   check(await page.evaluate(() => { const t = S.towers[0], i = t.ins; emit('kill', { e: { role: 'grunt' }, t }); emit('clear'); return t.ins === i + INSIGHT.kill + INSIGHT.wave; }), 'kills and waves give Insight');
   check(await page.evaluate(() => { const s = G.sigils; regionCleared(); return G.sigils === s + SIGIL_GAIN.region; }), 'clearing a region gives sigils');
 
-  // Sheet: rank chip, ascension block, two-tap node purchase
+  // Sheet: rank chip, ascension block, one-tap node purchase
   await page.evaluate(() => { S.state = 'play'; S.result = null; openSheet(S.towers[0], 'pot'); });
   check(await page.evaluate(() => /Adept/.test($('card').textContent) && /Lv7\/10/.test($('card').textContent) && document.querySelectorAll('.pot .route').length === 4), 'sheet shows rank, cap and the board');
-  await page.click('.pot .node[data-r="swift"][data-i="0"]');
-  check(await page.evaluate(() => !S.towers[0].pot.swift && /tap again/.test($('potTip').textContent)), 'first tap on a node explains it');
-  await page.click('.pot .node[data-r="swift"][data-i="0"]');
-  check(await page.evaluate(() => S.towers[0].pot.swift === 1 && !!document.querySelector('.pot .node.on[data-r="swift"]')), 'second tap unlocks it');
-  await page.evaluate(() => closeModal());
+  check(await page.evaluate(() => /Attacks 3% faster/.test($('card').querySelector('.pot').textContent)), 'each path says what its next node does');
+  await page.dblclick('.pot .buy[data-r="swift"]');
+  check(await page.evaluate(() => S.towers[0].pot.swift === 1 && document.querySelectorAll('.pot .route')[1].querySelectorAll('.node.on').length === 1), 'one tap unlocks a node, and a double tap does not buy two');
+  await page.waitForTimeout(750);
+  check(await page.evaluate(() => +$('shDps').textContent === Math.round(dps(towerStats(S.towers[0])))), 'the DPS plate rolls to the new value');
+
+  // Ascend card: names what is missing, then lights up and returns to the sheet after the scene
+  const need = await page.evaluate(() => { const t = S.towers[0], out = []; const see = () => { openSheet(t, 'asc'); out.push([$('shAscend').disabled, $('shAscend').textContent, !!document.querySelector('.tabs .dotNew')]); };
+    t.ins = 0; G.sigils = 0; S.gold = 0; see(); t.level = 10; see(); G.sigils = 2; see(); S.gold = 99999; see(); return out; });
+  check(need[0][0] && /3 more levels/.test(need[0][1]) && /2 more/.test(need[1][1]) && /300 more/.test(need[2][1]), 'the button says what is missing: levels, then sigils, then gold');
+  check(!need[2][2] && need[3][2] && !need[3][0] && /Ascend to Exalted/.test(need[3][1]), 'with all three it lights up, and so does the tab dot');
+  await page.click('#shAscend');
+  check(await page.evaluate(() => { const on = !!merge; closeMerge(); return on && S.paused && !$('modal').classList.contains('hidden') && /Exalted/.test($('card').textContent); }), 'after the scene the sheet is back, still paused');
+  await page.evaluate(() => { const t = S.towers[0]; t.rank = 1; t.level = 7; $('modal').querySelectorAll('.sparks').forEach(e => e.remove()); closeModal(); });
+
+  const calm = await page.evaluate(() => { settings.motion = 'reduce'; const t = S.towers[0], g = [t.rank, t.level, G.sigils, S.gold]; t.level = 10; G.sigils = 2; ascend(t); mergeStep(0);
+    const o = merge.hit === 0 && +$('mgFlash').style.opacity === 0 && !$('mgHero').classList.contains('hidden'); closeMerge(); settings.motion = 'auto'; [t.rank, t.level, G.sigils, S.gold] = g; return o; });
+  check(calm, 'reduced motion goes straight to a still reveal');
 
   // Save round trip
   const saved = await page.evaluate(() => { G.started = true; saveGame(); const t = S.towers[0]; return { rank: t.rank, pot: t.pot, ins: t.ins, sigils: G.sigils, level: t.level }; });

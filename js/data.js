@@ -2,6 +2,7 @@
 // ===================== DATA =====================
 // UI icons: one cartoon set (24x24, ink outline, flat fills) for menus and modal titles, instead of emoji. ic(name) returns inline SVG.
 const ICONS = {
+  check:'<path d="M4.5 12.5 9.8 18 19.5 6.5" stroke-width="7"/><path d="M4.5 12.5 9.8 18 19.5 6.5" stroke="#8fe07a" stroke-width="3.4"/>',
   play:    '<path d="M8 5l11 7-11 7z" fill="#fff3d6"/>',
   scroll:  '<path d="M7 5h11v13a2 2 0 0 1-2 2H6" fill="#f3dfae"/><rect x="4" y="3" width="15" height="3.6" rx="1.8" fill="#d9b06a"/><rect x="3" y="16.6" width="12" height="3.6" rx="1.8" fill="#d9b06a"/><path d="M9.5 9.5h6M9.5 12.5h4.5" stroke-width="1.4"/>',
   compass: '<circle cx="12" cy="12" r="9" fill="#f3dfae"/><path d="M12 4.6l2.4 7.4H9.6z" fill="#c0392b" stroke-width="1.3"/><path d="M12 19.4l2.4-7.4H9.6z" fill="#fff8ea" stroke-width="1.3"/><circle cx="12" cy="12" r="1.3" fill="#2a1608"/>',
@@ -357,6 +358,9 @@ const CODEX_REWARD = 25;
 // and lift the reveal. Tiers by class count: kicker line, number of light rays, confetti.
 const MERGE = { gather:0.45, spin:1.5, spinKnown:0.7, turns:2.25, count:0.8, tapAfter:0.6,
   tiers:{ 2:{ kicker:'Multiclass', rays:14, confetti:0 }, 3:{ kicker:'Three classes in one', rays:20, confetti:60 }, 4:{ kicker:'A legend is born', rays:28, confetti:110 } } };
+// Ascension scene (same stage as the merge scene): the hero's sigils fly in one every `per` seconds, then `charge` seconds
+// of build-up, so higher ranks take longer. rays / confetti of the reveal are indexed by the new rank.
+const ASCEND = { gather:0.4, per:0.26, fly:0.34, charge:0.75, rays:[0,12,16,22,30], confetti:[0,0,0,50,130] };
 const CODEX_LORE = {
   'cleric+fighter':'Steel and sunlight. The line holds wherever a paladin stands.',
   'druid+fighter':'Blade and bramble. Frost-tipped arrows for anything that runs.',
