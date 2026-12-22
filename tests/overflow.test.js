@@ -52,7 +52,7 @@ const install = () => {
   const mk = (x, y) => { const c = canStand; const t = { x, y, sp: G.build, target: 'first', cls: [], abil: [], level: 1, baseCost: 50, spent: 99999, cd: 0, shot: 0, look: newLook(G.build), uid: newUid(), renown: 0 }; readyHero(t); return t; };
 };
 
-const SIZES = [[390, 660, false], [375, 600, false], [430, 760, false], [360, 780, false], [320, 568, false], [390, 660, true]];
+const SIZES = [[390, 660, false], [375, 600, false], [430, 760, false], [360, 780, false], [320, 568, false], [400, 700, false], [351, 640, false], [390, 660, true]];
 
 (async () => {
   console.log('overflow');

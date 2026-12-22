@@ -142,7 +142,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - Floating words, terrain hints and multiclass labels near the edge of the map move inward instead of being cut.
   - The next-wave strip puts the main threat before the phase decree, and fades out where there is more to swipe to.
   - Buttons, the realm map title, Camp, Codex and the home screen fit on 320-360 px phones and with Large text on. "Cancel move" now reads "Cancel".
-  - New test `tests/overflow.test.js` opens the game's screens with late-game content at six phone setups and fails on any cut text.
+  - New test `tests/overflow.test.js` opens the game's screens with late-game content at eight phone setups and fails on any cut text.
 - Hero sheet: Swap buttons line up in one column, skill charge counts sit beside their bars instead of in white on yellow, and Train shows its full cost on a second line.
 - **No strangers at the tavern table**: with 1 to 3 heroes, only they sit there; the default patrons show only while you have no heroes.
 - **Tavern pets no longer hidden behind heroes**: renown pennants now stand on the hero's nameplate instead of a tall pole beside the figure, the front seats moved 6 units in, and the two cats moved outward (the tabby is also about 6% smaller). A test checks every species and class at full size.

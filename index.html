@@ -348,10 +348,11 @@
   #hDock .ib .ic{width:28px;height:28px;margin:0}
   #hDock .ib i{position:absolute}
   body.bigText .mode small{font-size:13px} body.bigText #hDock button{font-size:12.5px;letter-spacing:0}
-  body.bigText #heroRow button,body.bigText #heroMore button{font-size:13px} body.bigText #hud{font-size:14px;gap:4px} body.bigText #hud #region{font-size:11.5px} body.bigText #hud #region .bsub{font-size:11px} body.bigText #hSub{font-size:14px}
-  @media (max-width:385px){ #hud,body.bigText #hud{gap:4px;font-size:12px} #hud #bHome,#hud #bMute{padding:2px 4px} #hud #region{font-size:11.5px} #hud #region .bsub{font-size:10.5px} }
-  /* the narrowest phones (320 px): tighter type and fewer columns, so nothing is cut */
-  @media (max-width:350px){
+  body.bigText #heroRow button,body.bigText #heroMore button{font-size:13px} body.bigText #hud{font-size:13px;gap:4px} body.bigText #hud #region{font-size:11.5px} body.bigText #hud #region .bsub{font-size:11px} body.bigText #hSub{font-size:14px}
+  @media (max-width:399px){ #hud,body.bigText #hud{gap:3px;font-size:12px} #hud #bHome,#hud #bMute{padding:2px 4px} #hud #region{font-size:11.5px} #hud #region .bsub{font-size:10.5px} }
+  @media (min-width:386px) and (max-width:399px){ body.bigText #hud{font-size:13px} }
+  /* the narrowest phones (under 360 px): tighter type and fewer columns, so nothing is cut */
+  @media (max-width:359px){
     #hud,body.bigText #hud{gap:3px;font-size:11px;padding:4px} #hud #bHome,#hud #bMute{padding:2px;font-size:13px} #hud #region{font-size:10.5px} #hud #region .bsub{font-size:10px}
     #heroRow button,#heroMore button{font-size:10.5px;padding-left:1px;padding-right:1px} #heroRow #bMore,#heroRow #bDesel{width:30px}
     .camp{grid-template-columns:minmax(0,1fr)} .codex{grid-template-columns:repeat(2,minmax(0,1fr))}
