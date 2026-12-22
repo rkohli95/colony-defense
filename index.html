@@ -128,8 +128,9 @@
   .pips .pip.on{background:#ffd27a;border-color:#ffd27a;color:#2a1608}
   .pips .lv{font-size:11px;color:#c9b48a;margin-left:6px}
   .rankChip{display:inline-flex;align-items:center;gap:3px;font-size:11px;border:1.5px solid;border-radius:999px;padding:1px 8px 1px 4px;margin:3px 0 0;background:#2a2014}
-  .asc{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .asc .li{flex:1;min-width:160px}
+  .asc{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+  .asc .li{min-width:0}
+  .tabs .dotNew{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff7b54;margin-left:4px;vertical-align:top}
   .pot{display:grid;gap:4px}
   .pot .route{display:grid;grid-template-columns:86px repeat(5,1fr);gap:4px;align-items:center}
   .pot .route>b{font-size:11px;color:#f1e6cf;white-space:nowrap;overflow:hidden}
@@ -3490,9 +3491,12 @@ function chooseAbility(t, swap){
     if(swap){ t.abil[t.abil.indexOf(swap)]=b.dataset.k; saveGame(); msg(`${t.look.name} now has ${ABILITIES[b.dataset.k].name}.`); return openSheet(t); }
     t.abil.push(b.dataset.k); closeModal(); burst(t.x,t.y,'#ffffff',16); describe(t); saveGame(); pendingPick(); });
 }
-// Character sheet: a Stats tab (numbers first, as tiles and chips) and a Look tab (cosmetics). sheetTab remembers the last one.
+// Character sheet (F32): Stats (numbers first, as tiles and chips), Growth (Ascension and the Potential board) and Look
+// (cosmetics). sheetTab remembers the last one; a dot on Growth means something there can be bought now.
+const potReady = t => Object.keys(POTENTIAL).some(r=>{ const n=t.pot?.[r]||0; return n<potOpen(t) && n<POTENTIAL[r].nodes.length && (t.ins|0)>=POTENTIAL_COST[n]; });
 let sheetTab='stats';
 function openSheet(t, focus){
+  if(focus) sheetTab='growth';   // Ascend and Potential live on the Growth tab (F32)
   const st=towerStats(t), sp=SPECIES[t.sp];
   const nextTier=RENOWN.tiers[tierIdx(t)+1];
   const legends=Object.entries(P.roster).filter(([u,L])=>L.sp===t.sp && u!==t.uid && !S.towers.some(o=>o.uid===u))
@@ -3535,7 +3539,8 @@ function openSheet(t, focus){
     <div class="chips">${t.cls.length?t.cls.map(k=>`<span style="border-color:${CLASSES[k].color}"><i class="dot" style="background:${CLASSES[k].color}"></i>${CLASSES[k].name} ${ic(DTYPES[CLASSES[k].dtype].icon)}</span>`).join(''):'<span class="dim">Picks a class at Lv3</span>'}</div>
     <div class="sec">Abilities</div>${abilRows.join('')||'<div class="li dim"><span>None</span></div>'}
     ${skillRows.length?`<div class="sec">Skills</div>${skillRows.join('')}`:''}
-    <div class="sec">Trait</div><div class="li"><span>${sp.trait}</span></div>
+    <div class="sec">Trait</div><div class="li"><span>${sp.trait}</span></div>`;
+  const growthPane=`
     <div class="sec">Ascension</div>
     <div class="asc"><div class="li"><b style="color:${rk.color}">${rk.name}</b><span>Level cap ${cap}${rk.mul?` · +${Math.round((rk.mul-1)*100)}% damage`:''}${rk.form?' · '+rk.form:''}</span>
       ${nx?`<br><span>Next: <b style="color:${nx.color}">${nx.name}</b> at Lv${cap}: cap ${nx.cap}, +${Math.round((nx.mul-1)*100)}% damage, opens Potential tier ${(t.rank|0)+2}. Costs ${nx.sigils}${ic('sigil')} ${nx.gold}${ic('coin')}.</span>`:'<br><span>The road is walked to its end.</span>'}
@@ -3565,13 +3570,13 @@ function openSheet(t, focus){
       <div class="pips">${pips}<span class="lv">Lv${t.level}/${cap}</span></div>
       <span class="rankChip" style="border-color:${rk.color};color:${rk.color}">${ic('sigil')}${rk.name}</span>
       <div class="sub" style="margin:4px 0 0">${ic('medal')} <b>${renownTier(t).title}</b> · ${t.renown||0} renown${nextTier?` · ${nextTier.title} at ${nextTier.at}`:''}</div></div></div>
-    <div class="tabs"><button data-tab="stats">${ic('chart')}Stats</button><button data-tab="look">${ic('palette')}Look</button></div>
-    <div id="paneStats">${statsPane}</div><div id="paneLook">${lookPane}</div>
+    <div class="tabs"><button data-tab="stats">${ic('chart')}Stats</button><button data-tab="growth">${ic('sigil')}Growth${canAscend(t)||potReady(t)?'<i class="dotNew"></i>':''}</button><button data-tab="look">${ic('palette')}Look</button></div>
+    <div id="paneStats">${statsPane}</div><div id="paneGrowth">${growthPane}</div><div id="paneLook">${lookPane}</div>
     <div class="row" style="margin-top:12px">
       <button id="shTrain"${t.level>=cap||S.state!=='play'&&S.state!=='cleared'&&S.state!=='world'?' disabled':''}>${t.level>=cap?(nx?'Level cap':'Max level'):`Train ${upCost(t)}${ic('coin')}${UNLOCKS[t.level+1]?ic('star'):''}`}</button>
       <button id="shAim">${ic('target')}${tgt.name}</button><button id="shClose" class="pri">Done</button></div>`, 'sheet', {close:()=>{ closeModal(); describe(t); }});
   const tabs=()=>{ $('card').querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('sel',b.dataset.tab===sheetTab));
-    $('paneStats').classList.toggle('hidden',sheetTab!=='stats'); $('paneLook').classList.toggle('hidden',sheetTab!=='look'); };
+    $('paneStats').classList.toggle('hidden',sheetTab!=='stats'); $('paneGrowth').classList.toggle('hidden',sheetTab!=='growth'); $('paneLook').classList.toggle('hidden',sheetTab!=='look'); };
   $('card').querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ sheetTab=b.dataset.tab; tabs(); }); tabs();
   const redraw=()=>{ $('portrait').innerHTML=portraitSVG(t); }; redraw();
   $('nm').oninput=e=>{ t.look.name=e.target.value.trim()||t.look.name; };
