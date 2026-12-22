@@ -6,6 +6,20 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Drag heroes to move them.** Between waves, press a hero and drag it. Ground where nobody can stand turns red, a ring shows its range at the new place, and a label shows what the terrain does and how its DPS changes. A drop on bad ground slides to the nearest legal spot (`DRAG.snap`, 40 units); farther off, the hero goes back. On touch the hero floats above your finger, and holding it near the edge scrolls the map. Esc or a drop off the map cancels.
+- **Drag a hero card from the bar onto the map** to post that hero. Tapping the card, then the map, still works.
+- **Drop one hero on another to multiclass.** While you drag, every possible partner is ringed and named with what the pair would become, or the level it still needs. During a wave heroes hold their ground, but one can still be dropped on a partner in reach.
+- **Multiclass card.** Before any merge you see both heroes, the new class, DPS and range before and after, the perk, and the level and gold it needs. Tap either hero to make it the lead, which keeps its name, species and look. A pair that isn't ready says what is missing.
+- **Partner list.** The Multiclass button now lists everyone the hero could join with, ready ones first. It turns gold and counts them ("2 ready").
+- **Marks on the map**: between waves, a hero that can ascend or multiclass right now carries a glowing badge. Tap it to open that screen.
+- A one-time tip about dragging after a cleared wave.
+
+### Changed
+- **Between waves, heroes can multiclass from any distance**, since they can walk over for free anyway. During a wave they must still stand close, so the Shared Oaths research now only matters mid-wave. Balance bots with the same seeds: the typical and focused bots play out exactly as before; the skilled bot no longer loses in Phase 1 (it lost at region 8 on all three seeds).
+- **Hero bar**: Move is now on the main row, the hero's portrait opens the Sheet, and the close button sits beside the message line. At the level cap, Ascend turns gold and shows its cost, or says what is short.
+- Move snaps to legal ground too, and a tap on bad ground no longer ends the mode.
+
+### Added
 - **Foes fight back.** Heroes now have HP. From wave 5 of the second region some grunts and tanks are **Raiders** (bow icon) that shoot at heroes as they pass, and every boss strikes the two heroes in reach, from the first region on. A hero at 0 HP is **knocked down** for 10 s, then stands up with half its HP; all wounds heal once the field is clear, so nobody is ever lost. Tuned in `FOE_ATTACK` and `HERO_HP`.
   - Ways to answer: **Fighters** have 50% more HP and draw the fire, **Clerics** heal heroes in their aura (3% of max HP a second), **Mass Cure** also heals everyone by half and raises the fallen, slows slow a raider's attacks, roots stop them, and a thicket blocks the shot. New **Raiders** target priority and a new **Toughness** ability (+40% HP).
   - HP by species: Dwarf 140, Human 100, Halfling 90, Elf 80; +10% per level. It shows on the hero sheet (Crit moved to the chips below), and as a bar under a wounded hero.

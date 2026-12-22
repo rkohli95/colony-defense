@@ -23,7 +23,7 @@ function panTo(oy, ox=view.ox){
   view.top=-view.oy/view.s; view.bot=(view.h-view.oy)/view.s;
   view.left=Math.max(0,-view.ox/view.s); view.right=Math.min(W,(view.w-view.ox)/view.s);
 }
-cv.addEventListener('pointermove',ev=>{ if(S.aim) S.aimAt=toWorld(ev); if(S.placing||S.fortPlacing) S.hover=toWorld(ev); });
+cv.addEventListener('pointermove',ev=>{ if(S.aim) S.aimAt=toWorld(ev); if(S.placing||S.fortPlacing||S.moveMode) S.hover=toWorld(ev); });
 cv.addEventListener('pointerleave',()=>{ S.hover=null; });
 function toWorld(ev){ const r=cv.getBoundingClientRect(); return [(ev.clientX-r.left-view.ox)/view.s, (ev.clientY-r.top-view.oy)/view.s]; }
 function strokePath(){ ctx.beginPath(); S.path.pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.stroke(); }
@@ -521,6 +521,51 @@ function drawBanner(R){   // parchment ribbon for the region title
   ctx.globalAlpha=1;
 }
 
+// ---- moving heroes ----
+// Ground a hero can't stand on, as a red wash: painted small once per hero and layout, then stretched over the map.
+let blockedC=null, blockedKey='';
+function blockedLayer(self){
+  const others=S.towers.filter(t=>t!==self && !(self && mergeAdds(self,t))), key=[S.region.name,self?.uid,self?.cls,...S.towers.map(t=>`${t.x|0},${t.y|0}`)].join('|');
+  if(key===blockedKey && blockedC) return blockedC; blockedKey=key;
+  const q=5, c=blockedC||=document.createElement('canvas'); c.width=W/q; c.height=H/q; const g=c.getContext('2d'); g.fillStyle='rgba(190,30,20,.42)';
+  for(let y=q/2;y<H;y+=q) for(let x=q/2;x<W;x+=q)
+    if(onPath(x,y,30) || blockAt(x,y,10) || thicketAt(x,y,6) || others.some(t=>dist(x,y,t.x,t.y)<32)) g.fillRect((x/q)|0,(y/q)|0,1,1);
+  return c;
+}
+function drawTag(x,y,text,hot){   // a small name plate on the map, kept on screen
+  ctx.textAlign='center'; ctx.font='bold 12px Georgia'; const w=richW(text)+14, lx=keepX(x,w);
+  ctx.beginPath(); ctx.roundRect(lx-w/2,y-9,w,18,6); inked(hot?'#ffd27a':'rgba(12,10,7,.88)',1.5); fillRich(text,lx,y+4,hot?'#2a1608':'#ffd27a');
+}
+// Where hero t would stand: its range from there, green if it may.
+function drawStand(t,[x,y],ok){
+  const st=towerStats({...t,x,y,skip:[t]}), col=ok?'150,240,150':'240,100,80';
+  ctx.setLineDash([8,6]); ctx.lineWidth=2; circle(x,y,st.range); ctx.fillStyle=`rgba(${col},.10)`; ctx.fill(); ctx.strokeStyle=`rgba(${col},.85)`; ctx.stroke();
+  if(st.auraR){ ctx.strokeStyle='rgba(255,224,102,.8)'; ctx.setLineDash([3,6]); circle(x,y,st.auraR); ctx.stroke(); }
+  ctx.setLineDash([]); ctx.lineWidth=3; ctx.strokeStyle=`rgb(${col})`; ell(x,y+8,21,9); ctx.stroke();
+}
+function drawStandTag(t,[x,y]){   // what the place gives: terrain and the change in damage
+  const st=towerStats({...t,x,y,skip:[t]}), d=Math.round(dps(st)-dps(towerStats(t))), parts=[...st.terrain.map(k=>`${TERRAIN_KINDS[k].name} ${TERRAIN_KINDS[k].blurb}`), ...(d?[`${d>0?'+':''}${d} DPS`]:[])];
+  if(parts.length) drawTag(x,y+34,parts.join(' · '),false);
+}
+function drawDragUnder(D){   // the way from the old place, the range at the new one, and rings on every possible partner
+  const {t,spot,over}=D;
+  if(D.kind==='merge' && !over){ ctx.strokeStyle='#ffd27a'; ctx.lineWidth=2; ctx.setLineDash([5,5]); circle(t.x,t.y,fuseRange()); ctx.stroke(); ctx.setLineDash([]); }
+  if(D.kind==='move' && !over){ const p=spot||[D.x,D.y];
+    ctx.setLineDash([4,7]); ctx.lineWidth=2.5; ctx.strokeStyle='rgba(255,243,214,.8)'; ctx.beginPath(); ctx.moveTo(t.x,t.y+6); ctx.lineTo(p[0],p[1]+6); ctx.stroke(); ctx.setLineDash([]);
+    drawStand(t,p,!!spot); }
+  for(const o of S.towers){ if(!mergeAdds(t,o) || !inReach(t,o)) continue; const ok=mergeFit(t,o), pulse=reducedMotion()?0:2*Math.sin(S.time*8);
+    ctx.strokeStyle=ok?'#ffd27a':'#b8ab96'; ctx.lineWidth=o===over?5:3; if(!ok) ctx.setLineDash([4,4]); ell(o.x,o.y+8,27+pulse,13+pulse/2); ctx.stroke(); ctx.setLineDash([]); }
+}
+function drawDragOver(D){   // partner names, sparks to the one under the hero, and the held hero on top of everything
+  const {t,over}=D, held={...t,x:D.x,y:D.y};
+  if(over && mergeFit(t,over) && !reducedMotion()) for(let i=0;i<14;i++){ const q=(S.time*0.9+i/14)%1, a=i/14*Math.PI*2+S.time*2, r=46*(1-q);
+    circle(over.x+Math.cos(a)*r,over.y-14+Math.sin(a)*r*0.8,1.5+2*q); inked(CLASSES[(i%2?t:over).cls[0]].color,1); }
+  ctx.save(); ctx.globalAlpha=0.92; drawHero(held,true); ctx.restore();
+  for(const o of S.towers) if(o!==over && mergeAdds(t,o) && inReach(t,o)) drawTag(o.x,o.y-56,mergeFit(t,o)?`{rings}${className(fusedCls(t,o))}`:`{lock}Lv${mergeLevel(t,o)}`,false);
+  if(D.spot) drawStandTag(t,D.spot);
+  if(over) drawTag(over.x,Math.min(over.y,D.y)-66,mergeFit(t,over)?`{rings}Release: ${className(fusedCls(t,over))}`:`{lock}${className(fusedCls(t,over))} needs Lv${mergeLevel(t,over)}`,mergeFit(t,over));
+}
+
 function draw(){
   ctx.setTransform(1,0,0,1,0,0);
   ctx.clearRect(0,0,cv.width,cv.height);   // letterbox shows the tavern floorboards behind the canvas
@@ -533,22 +578,15 @@ function draw(){
   drawBrazierFlames();
 
   // selection / multiclass helpers
-  const sel=S.selected;
-  if(sel){
+  const sel=S.selected, D=S.drag, lifting=D&&D.kind==='move';
+  if(lifting || S.placing || (S.moveMode&&sel)) ctx.drawImage(blockedLayer(D?D.t:S.moveMode?sel:null),0,0,W,H);
+  if(D) drawDragUnder(D);
+  else if(S.moveMode && sel && S.hover){ const p=snapSpot(...S.hover,sel); drawStand(sel,p||S.hover,!!p); }
+  if(sel && !D){
     const st=towerStats(sel);
     ctx.strokeStyle='rgba(255,255,255,0.7)'; ctx.fillStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=2; ctx.setLineDash([8,6]);
     circle(sel.x,sel.y,st.range); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
     if(st.auraR){ ctx.strokeStyle='rgba(255,224,102,0.7)'; ctx.setLineDash([3,6]); circle(sel.x,sel.y,st.auraR); ctx.stroke(); ctx.setLineDash([]); }
-    if(S.fuseMode){
-      ctx.strokeStyle='#ffd27a'; ctx.setLineDash([5,5]); circle(sel.x,sel.y,fuseRange()); ctx.stroke(); ctx.setLineDash([]);
-      for(const t of S.towers){ if(!canFuse(sel,t)) continue;
-        const on=t===S.fuseTarget;
-        ctx.strokeStyle='#ffd27a'; ctx.lineWidth=on?3.5:2.5; circle(t.x,t.y,23+2*Math.sin(S.time*8)); ctx.stroke();
-        if(on){ ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(sel.x,sel.y); ctx.lineTo(t.x,t.y); ctx.stroke(); ctx.setLineDash([]);
-          if(!reducedMotion()) for(let i=0;i<12;i++){   // sparks of each class drawn toward the other hero
-            const q=(S.time*0.9+i/12)%1, [p,o]=i%2?[sel,t]:[t,sel], d=dist(p.x,p.y,o.x,o.y)||1, s=Math.sin(q*Math.PI)*12*(i%4<2?1:-1);
-            circle(p.x+(o.x-p.x)*q-(o.y-p.y)/d*s, p.y+(o.y-p.y)*q+(o.x-p.x)/d*s, 1.5+2*Math.sin(q*Math.PI)); inked(CLASSES[p.cls[i%p.cls.length]].color,1); } } }
-    }
   }
 
   if(S.placing && S.hover){   // ghost of the hero about to be posted: its range, green if the spot is legal
@@ -566,7 +604,8 @@ function draw(){
   drawHazards();
   const actors=[...S.towers.map(t=>({y:t.y+8,t})), ...S.enemies.map(e=>({y:e.y,e}))].sort((a,b)=>a.y-b.y);
   for(const a of actors){ if(a.t && a.t.downT>0){ drawFallen(a.t); continue; }
-    if(a.t){ drawHero(a.t,a.t===sel); drawHeroHp(a.t);
+    if(a.t){ if(lifting && a.t===D.t){ ctx.save(); ctx.globalAlpha=0.35; drawHero(a.t,false); ctx.restore(); continue; }   // its old place, faint
+      drawHero(a.t,a.t===sel); drawHeroHp(a.t);
       if(a.t.surgeT>0){ ctx.globalAlpha=0.5+Math.sin(S.time*14)*0.2; ctx.strokeStyle=CLASSES.fighter.color; ctx.lineWidth=3; ell(a.t.x,a.t.y+8,24,11); ctx.stroke(); ctx.globalAlpha=1; }
       if(a.t.stunT>0) drawIc('stun',a.t.x,a.t.y-46+Math.sin(S.time*6)*2,16);
       continue; }
@@ -576,15 +615,9 @@ function draw(){
 
   for(const t of S.towers) if(t.downT>0) drawDownRing(t);   // above every figure
 
-  if(sel && S.fuseMode){
-    ctx.textAlign='center'; ctx.font='bold 11px Georgia';
-    for(const t of S.towers){ if(!canFuse(sel,t)) continue;
-      const on=t===S.fuseTarget, name=className(fusedCls(sel,t)), w=ctx.measureText(name).width+10, lx=keepX(t.x,w);
-      ctx.beginPath(); ctx.roundRect(lx-w/2,t.y-56,w,16,5); inked(on?'#ffd27a':'rgba(12,10,7,0.85)',1.5);
-      ctx.fillStyle=on?'#0c0a07':'#ffd27a'; ctx.fillText(name,lx,t.y-44); }
-  }
-
-  if(!S.fuseMode && S.state==='play') drawSkillBubbles(sel);
+  if(D) drawDragOver(D);
+  else if(S.moveMode && sel && S.hover){ const p=snapSpot(...S.hover,sel); if(p) drawStandTag(sel,p); }
+  else if(S.state==='play'){ drawSkillBubbles(sel); drawHeroBadges(); }
   drawFx();
   drawPanHints(); drawPowers();
   drawTutorial();

@@ -605,17 +605,20 @@ $('hDaily').onclick=openDaily;
 $('hExp').onclick=openExpedition;
 
 // ===================== UI =====================
-const buildBtns={};
+const buildBtns={}; let cardDrag=null;
 for(const [k,s] of Object.entries(SPECIES)){
   const b=document.createElement('button');
   b.innerHTML=`<span class="dot" style="background:${s.color}"></span>${s.name}<br><span class="pc">${s.cost}</span><span class="coin">${ic('coin')}</span>`;
-  b.onclick=()=>{
-    if(S.placing && G.build===k) return cancelMode();   // tap the lit card again to put it down
+  b.onclick=()=>{ if(S.placing && G.build===k) cancelMode(); else pickCard(k); };   // tap the lit card again to put it down
+  b.addEventListener('pointerdown',ev=>{ if(ev.isPrimary && ev.button===0 && !S.paused) cardDrag={k, x:ev.clientX, y:ev.clientY, touch:ev.pointerType!=='mouse', on:false}; });
+  $('build').appendChild(b); buildBtns[k]=b;
+}
+function pickCard(k){   // hold a hero card: the next tap on the map (or the end of the drag) posts it
+    const s=SPECIES[k];
     if(S.onlySp && k!==S.onlySp) return msg(`Only ${SPECIES[S.onlySp].name}s answer the call today`);
     if(partyFull()) return msg(`Your party is full (${S.towers.length}/${partyCap()}). Multiclass two heroes to make room, or Dismiss one.`);
     cancelMode(true); S.selected=null; G.build=k; S.placing=true;
-    msg(`Tap the map to post ${/^[AEIOU]/.test(s.name)?'an':'a'} ${s.name} ({close} or Esc cancels). ${s.trait}`); };
-  $('build').appendChild(b); buildBtns[k]=b;
+    msg(`Tap the map to post ${/^[AEIOU]/.test(s.name)?'an':'a'} ${s.name} ({close} or Esc cancels). ${s.trait}`); return true;
 }
 // Fortification cards share the build row: the Forts button swaps hero cards for trap cards and back (G.fortRow).
 const fortBtns={};
@@ -633,9 +636,9 @@ function refreshBuildCosts(){ for(const [k,b] of Object.entries(buildBtns)) b.qu
 // Leave whatever mode the map is in (placing, moving, multiclass, aiming a power); with no mode, drop the selection.
 // quiet = switching straight into another mode, so no message.
 function cancelMode(quiet){
-  const was=S.placing?'Placing':S.fortPlacing?FORTS[S.fortPlacing].name:S.moveMode?'Move':S.fuseMode?'Multiclass':S.aim?POWERS[S.aim].name:null;
+  const was=S.placing?'Placing':S.fortPlacing?FORTS[S.fortPlacing].name:S.drag||S.moveMode?'Move':S.aim?POWERS[S.aim].name:null;
   if(!was && !quiet){ if(S.selected){ S.selected=null; msg('Pick a hero card to post a hero, or tap a hero to train it'); } return; }
-  S.placing=false; S.fortPlacing=null; S.hover=null; S.moveMode=false; S.fuseMode=false; S.fuseTarget=null; S.aim=null; S.aimAt=null;
+  S.placing=false; S.fortPlacing=null; S.hover=null; S.moveMode=false; S.drag=null; S.aim=null; S.aimAt=null;
   if(!quiet) msg(`${was} cancelled`);
 }
 refreshBuildCosts();
@@ -643,16 +646,12 @@ $('bUp').onclick=()=>{ if(S.selected) train(S.selected); };
 $('bMore').onclick=()=>{ S.more=true; };   // the selected hero's less-used actions (F28)
 $('bLess').onclick=()=>{ S.more=false; cancelMode(true); };
 $('bDesel').onclick=()=>{ cancelMode(true); S.selected=null; msg('Pick a hero card to post a hero, or tap a hero to train it'); };
-$('bFuse').onclick=()=>{ if(!S.selected) return;
-  if(S.fuseMode && S.fuseTarget) return tryFuse(S.selected,S.fuseTarget);
-  if(!S.fuseMode && !S.selected.cls.length) return msg('Train this hero to Lv3 and pick a class first');
-  S.fuseMode=!S.fuseMode; S.fuseTarget=null; S.placing=false;
-  msg(S.fuseMode?'Tap a highlighted hero to preview the multiclass':'Multiclass cancelled'); };
+$('bFuse').onclick=()=>{ if(S.selected) openPartners(S.selected); };
 $('bSheet').onclick=()=>{ if(S.selected) openSheet(S.selected); };
 $('bSell').onclick=()=>{ const t=S.selected; if(!t) return;
   if(S.sellArm!==t){ S.sellArm=t; return msg(`Dismiss ${t.look.name} for ${sellVal(t)}{coin}${sigilsSpent(t)&&!G.side?` and ${sigilsSpent(t)}{sigil} back`:''}? Tap Dismiss again.`); }   // two taps: a hero is never lost to a stray tap
   S.sellArm=null; S.gold+=sellVal(t); if(!G.side) G.sigils=(G.sigils|0)+sigilsSpent(t);   // sigils are never lost
-  S.towers=S.towers.filter(x=>x!==t); S.selected=null; S.fuseMode=false; S.fuseTarget=null; };
+  S.towers=S.towers.filter(x=>x!==t); S.selected=null; S.moveMode=false; };
 $('bHeroic').onclick=()=>{ if(canHeroic()) startHeroic(); };
 $('bWave').onclick=()=>{
   if(G.side && S.state==='done') G.side.mode==='expedition' && !G.side.done ? expeditionNext() : leaveSide();
@@ -664,8 +663,8 @@ $('bWave').onclick=()=>{
 };
 $('bNext').onclick=()=>{ if(S.state==='cleared'||S.state==='world') marchOn(); else if(S.state==='done') $('bWave').click(); };
 $('bMove').onclick=()=>{ if(!S.selected||S.waveActive) return;
-  S.moveMode=!S.moveMode; S.fuseMode=false; S.fuseTarget=null; S.placing=false;
-  msg(S.moveMode?`Tap where ${S.selected.look.name} should stand`:'Move cancelled'); };
+  S.moveMode=!S.moveMode; S.placing=false; S.hover=null;
+  msg(S.moveMode?`Tap where ${S.selected.look.name} should stand. You can also drag any hero.`:'Move cancelled'); };
 $('bAim').onclick=()=>{ const t=S.selected; if(!t) return;
   const ks=Object.keys(TARGETING); t.target=ks[(ks.indexOf(t.target)+1)%ks.length];
   msg(`${t.look.name} now targets ${TARGETING[t.target].name}: ${TARGETING[t.target].blurb}`); saveGame(); };
@@ -677,13 +676,71 @@ function describe(t){
   msg(`${t.look.name} · ${towerName(t)} Lv${t.level} · ${dps(st).toFixed(0)} DPS · range ${st.range|0}${fx?' · '+fx:''}${ter?' · on '+ter:''}`);
 }
 
-// A tap acts on release; a drag of more than 8 px pans a map bigger than the screen instead.
+// A tap acts on release. A press that moves more than DRAG.slop px is a drag: on a hero it picks the hero up (S.drag),
+// anywhere else it pans a map bigger than the screen.
+// S.drag = {t, kind, x, y, spot, over}: kind 'move' between waves, 'merge' during one (only a partner in reach counts);
+// (x,y) where the held hero is drawn, spot the legal ground it would land on, over the hero it would merge with.
 let drag=null;
-cv.addEventListener('pointerdown',ev=>{ if(ev.button===2) return; drag={x:ev.clientX, y:ev.clientY, ox:view.ox, oy:view.oy, moved:false, ev}; try{ cv.setPointerCapture(ev.pointerId); }catch(e){} });
-cv.addEventListener('pointermove',ev=>{ if(!drag || (view.minOy>=0 && view.minOx>=0)) return;
-  const dx=ev.clientX-drag.x, dy=ev.clientY-drag.y; if(drag.moved || Math.hypot(dx,dy)>8){ drag.moved=true; panTo(drag.oy+dy, drag.ox+dx); } });
-window.addEventListener('pointerup',ev=>{ const d=drag; drag=null; if(d && !d.moved && ev.target===cv) mapTap(d.ev); });
-cv.addEventListener('pointercancel',()=>{ drag=null; });
+const mapFree = () => !S.paused && !S.placing && !S.fortPlacing && !S.aim;
+function grabAt(x,y){   // the hero under a press, unless a button on the map is on top of it
+  if(!mapFree() || !['play','cleared','world'].includes(S.state) || Object.keys(POWERS).some((k,i)=>{ const [bx,by]=powerSlot(i); return dist(x,y,bx,by)<=POWER_BTN_R+4; })) return null;
+  if((tutStep()||tipShowing()) && y>=tutY() && y<=tutY()+TUT_BAR.h) return null;
+  return towerAt(x,y);
+}
+function startDrag(){
+  const t=drag.hero; if(!t || !S.towers.includes(t) || !mapFree()) return false;
+  if(S.waveActive && !S.towers.some(o=>mergeAdds(t,o) && inReach(t,o))){ msg(`${t.look.name} holds the line. Heroes move between waves.`); return false; }
+  cancelMode(true); S.selected=t; S.drag={t, kind:S.waveActive?'merge':'move', x:t.x, y:t.y, spot:null, over:null};
+  msg(S.waveActive?`Drop ${t.look.name} on a marked hero to multiclass. Heroes move between waves.`:`Drop ${t.look.name} where they should stand${S.towers.some(o=>mergeAdds(t,o))?', or on a marked hero to multiclass':''}`);
+  return true;
+}
+function dragTo(cx,cy){   // the pointer is at (cx,cy) on the page
+  const D=S.drag, [x,y]=toWorld({clientX:cx, clientY:cy}), r=cv.getBoundingClientRect(), off=cy<r.top-10 || cy>r.bottom+50 || cx<r.left-10 || cx>r.right+10;
+  D.x=Math.max(8,Math.min(W-8,x+drag.gx)); D.y=Math.max(16,Math.min(H-8,y+drag.gy-(drag.touch?DRAG.lift/view.s:0)));
+  let bd=DRAG.merge; D.over=null; D.spot=null; if(off) return;   // let go off the map: nothing happens
+  for(const o of S.towers){ const d=dist(D.x,D.y,o.x,o.y); if(d<bd && mergeAdds(D.t,o) && inReach(D.t,o)){ bd=d; D.over=o; } }
+  if(D.kind==='move' && !D.over) D.spot=snapSpot(D.x,D.y,D.t);
+}
+function moveHero(t,[x,y]){
+  if(dist(x,y,t.x,t.y)<2) return describe(t);
+  const was=dps(towerStats(t)); t.x=x; t.y=y; burst(x,y,'#ffd27a',8); emit('move',{t}); const d=Math.round(dps(towerStats(t))-was), ter=terrainHere(x,y).map(f=>`${TERRAIN_KINDS[f.kind].name} (${TERRAIN_KINDS[f.kind].blurb})`);
+  msg([`${t.look.name} moved`,...ter,...(d?[`${d>0?'+':''}${d} DPS`]:[])].join(' · ')); saveGame();
+}
+function endDrag(){
+  const D=S.drag; S.drag=null; if(!D || S.paused || !S.towers.includes(D.t)) return;
+  if(D.over){ describe(D.t); return openMergeCard(D.t,D.over,{spot:[D.over.x,D.over.y]}); }
+  if(D.spot) return moveHero(D.t,D.spot);
+  msg(D.kind==='merge'?'Heroes move between waves':`${D.t.look.name} can't stand there and stays put`);
+}
+const edgePan = {x:0, y:0};   // last pointer place while something is held
+function dragStep(dt){   // each frame: scroll the map while something is held near its edge
+  if(S.drag && (S.paused || (S.waveActive && S.drag.kind==='move'))) S.drag=null;   // a wave or a card came in between
+  const held=S.drag||(cardDrag?.on&&S.placing); if(!held || (S.drag && !drag) || (view.minOy>=0 && view.minOx>=0)) return;
+  const r=cv.getBoundingClientRect(), {x,y}=edgePan, push=(p,a,b)=>p<a+DRAG.edge?Math.min(1,(a+DRAG.edge-p)/DRAG.edge):p>b-DRAG.edge?-Math.min(1,(p-b+DRAG.edge)/DRAG.edge):0;
+  if(y>r.bottom+50 || !S.drag && y>r.bottom) return;
+  const px=push(x,r.left,r.right), py=push(y,r.top,r.bottom); if(!px && !py) return;
+  panTo(view.oy+py*DRAG.pan*dt, view.ox+px*DRAG.pan*dt); if(S.drag) dragTo(x,y); else cardTo(x,y);
+}
+cv.addEventListener('pointerdown',ev=>{ if(ev.button===2 || !ev.isPrimary) return; const [x,y]=toWorld(ev), hero=grabAt(x,y);
+  drag={x:ev.clientX, y:ev.clientY, ox:view.ox, oy:view.oy, moved:false, ev, hero, gx:hero?hero.x-x:0, gy:hero?hero.y-y:0, touch:ev.pointerType!=='mouse'}; try{ cv.setPointerCapture(ev.pointerId); }catch(e){} });
+cv.addEventListener('pointermove',ev=>{ if(!drag || !ev.isPrimary) return;
+  const dx=ev.clientX-drag.x, dy=ev.clientY-drag.y, first=!drag.moved && Math.hypot(dx,dy)>DRAG.slop; if(first) drag.moved=true;
+  if(first && drag.hero) drag.held=startDrag();
+  if(drag.held){ edgePan.x=ev.clientX; edgePan.y=ev.clientY; if(S.drag) dragTo(ev.clientX,ev.clientY); }
+  else if(drag.moved && (view.minOy<0 || view.minOx<0)) panTo(drag.oy+dy, drag.ox+dx); });
+window.addEventListener('pointerup',ev=>{ if(!ev.isPrimary) return; const d=drag; drag=null; if(d?.held) return endDrag(); if(d && !d.moved && ev.target===cv) mapTap(d.ev); });
+cv.addEventListener('pointercancel',()=>{ drag=null; S.drag=null; });
+// Dragging a hero card from the bar onto the map posts it there.
+function cardTo(cx,cy){ const [x,y]=toWorld({clientX:cx,clientY:cy}); const p=[x,y-(cardDrag.touch?DRAG.lift/view.s:0)]; S.hover=snapSpot(...p)||p; }
+const overMap = ev => { const r=cv.getBoundingClientRect(); return ev.clientX>=r.left && ev.clientX<=r.right && ev.clientY>=r.top && ev.clientY<=r.bottom; };
+window.addEventListener('pointermove',ev=>{ const c=cardDrag; if(!c || !ev.isPrimary) return;
+  if(!c.on){ if(Math.hypot(ev.clientX-c.x,ev.clientY-c.y)<=DRAG.slop) return; if(!(S.placing && G.build===c.k) && !pickCard(c.k)){ cardDrag=null; return; } c.on=true; }
+  if(!S.placing){ cardDrag=null; return; }
+  edgePan.x=ev.clientX; edgePan.y=ev.clientY; if(overMap(ev)) cardTo(ev.clientX,ev.clientY); else S.hover=null; });
+window.addEventListener('pointerup',ev=>{ const c=cardDrag; if(!c || !ev.isPrimary) return; cardDrag=null;
+  if(!c.on || !S.placing || S.state!=='play' || !overMap(ev) || !S.hover) return;
+  if(tryPlace(...S.hover)) S.placing=false; S.hover=null; });
+window.addEventListener('pointercancel',()=>{ if(cardDrag?.on) cancelMode(true); cardDrag=null; });
 cv.addEventListener('wheel',ev=>{ if(view.minOy<0||view.minOx<0){ ev.preventDefault(); panTo(view.oy-ev.deltaY, view.ox-ev.deltaX); } },{passive:false});
 function mapTap(ev){
   if(S.paused || ev.button===2) return;   // right-click is cancel (contextmenu below)
@@ -696,28 +753,23 @@ function mapTap(ev){
     if(S.state!=='play') return;
     if(S.noPowers) return msg('Warden powers are sealed today');
     if(S.cd[pk]>0) return msg(`${p.name} is ready in ${Math.ceil(S.cd[pk])} s`);
-    S.aim=pk; S.aimAt=null; S.moveMode=false; S.fuseMode=false; S.fuseTarget=null; S.placing=false;
+    S.aim=pk; S.aimAt=null; S.moveMode=false; S.placing=false;
     return msg(`${p.name}: ${p.blurb} Tap the map to cast, or the button again to cancel.`); }
   if(S.aim){ if(x>=0&&x<=W&&y>=0&&y<=H) castPower(S.aim,x,y); return; }
-  const bub=!S.moveMode && !S.fuseMode && S.state==='play' && bubbleAt(x,y);
+  const bub=!S.moveMode && S.state==='play' && bubbleAt(x,y);
   if(bub) return useSkill(bub.t,bub.k);
-  if(S.moveMode && S.selected){ const m=S.selected; S.moveMode=false;
-    if(S.waveActive) return msg('Heroes can only move between waves');
-    if(!canStand(x,y,m)) return msg('Can\'t stand there: road, hazard or another hero');
-    m.x=x; m.y=y; burst(x,y,'#ffd27a',8); return msg(`${m.look.name} moved`); }
-  if(S.fuseMode && S.selected){
-    if(t && t===S.fuseTarget) tryFuse(S.selected,t);
-    else if(t && t!==S.selected) previewFuse(S.selected,t);
-    else { S.fuseMode=false; S.fuseTarget=null; msg('Multiclass cancelled'); }
-    return;
-  }
+  if(S.moveMode && S.selected){ const m=S.selected, p=snapSpot(x,y,m);
+    if(!p) return msg('Can\'t stand there. Pick ground that isn\'t shaded red.');
+    S.moveMode=false; S.hover=null; return moveHero(m,p); }
+  const bdg=!S.placing && !S.fortPlacing && badgeAt(x,y);
+  if(bdg){ S.selected=bdg.t; return bdg.k==='asc' ? openSheet(bdg.t,'asc') : openPartners(bdg.t); }
   if(t){ S.placing=false; S.hover=null; if(t===S.selected) openSheet(t); else { S.selected=t; describe(t); } return; }   // tapping a hero always leaves placing
   if(S.selected){ S.selected=null; return; }
   if(S.fortPlacing && S.state==='play'){ if(tryFort(x,y)){ S.fortPlacing=null; S.hover=null; } return; }
   if(S.placing && S.state==='play'){ if(tryPlace(x,y)){ S.placing=false; S.hover=null; } return; }
   msg('Pick a hero card below to post a hero');
 }
-cv.addEventListener('contextmenu',ev=>{ ev.preventDefault(); if(!S.paused) cancelMode(); });   // right-click cancels on desktop
+cv.addEventListener('contextmenu',ev=>{ ev.preventDefault(); if(!S.paused && !drag?.touch) cancelMode(); });   // right-click cancels on desktop
 window.addEventListener('keydown',ev=>{
   if(G.home || !$('modal').classList.contains('hidden') || ev.target.tagName==='INPUT') return;   // modals keep their own buttons
   if(ev.key==='Escape') return cancelMode();
@@ -727,6 +779,46 @@ window.addEventListener('keydown',ev=>{
   if(sp && /^[1-9]$/.test(ev.key)) return buildBtns[sp].click();
   if(ev.key===' '||ev.key==='Enter'){ ev.preventDefault(); const n=$('bNext'); if(!n.classList.contains('hidden')) n.click(); else if(!regionDone() && !$('bWave').disabled) $('bWave').click(); }
 });
+
+// ---- multiclass screens ----
+// Everyone t could merge with, ready ones first; the rest say what is missing.
+function openPartners(t){
+  if(!t.cls.length) return msg(`${t.look.name} picks a class at Lv3. Two classed heroes at Lv${mergeRule(2).level} can multiclass.`);
+  const all=S.towers.filter(o=>mergeAdds(t,o)), rest=S.towers.length-1-all.length;
+  const rows=all.map(o=>{ const c=fuseCost(t,o), ok=canFuse(t,o) && S.gold>=c, d=dps(towerStats(fusedHero(t,o)));
+    const why=!inReach(t,o)&&mergeFit(t,o)?'Too far apart until the wave ends':!mergeFit(t,o)?`Needs Lv${mergeLevel(t,o)}: ${[t,o].filter(h=>h.level<mergeLevel(t,o)).map(h=>`${esc(h.look.name)} is Lv${h.level}`).join(', ')}`:`Needs ${c-Math.floor(S.gold)} more ${ic('coin')}`;
+    return {o,ok,d,why,c}; }).sort((a,b)=>b.ok-a.ok||b.d-a.d);
+  openModal(`<h2>${ic('rings')}Multiclass</h2><div class="sub">Who should ${esc(t.look.name)} the ${towerName(t)} join with? The new hero keeps the classes and abilities of both.</div>
+    ${rows.map((r,i)=>`<button class="opt mcRow${r.ok?'':' no'}" data-i="${i}"><span class="pv">${portraitSVG(r.o)}</span><b>${className(fusedCls(t,r.o))}</b>${P.codex[codexKey(fusedCls(t,r.o))]?'':' <em>New</em>'}
+      <small>with ${esc(r.o.look.name)}, ${towerName(r.o)} Lv${r.o.level}</small><small class="st">${r.ok?`${ic('check')}Ready · ${r.d.toFixed(0)} DPS · ${r.c}${ic('coin')}`:`${ic('lock')}${r.why}`}</small></button>`).join('')||`<div class="li dim"><span>Nobody here brings ${esc(t.look.name)} a new class yet. Post another hero and train it to Lv3 to pick one.</span></div>`}
+    ${rest&&rows.length?`<div class="hint">${rest} other${rest>1?'s have':' has'} no class yet, or no new class to add.</div>`:''}
+    <div class="hint">On the map, you can also drag one hero onto another.</div>`,'',{close:true});
+  $('card').querySelectorAll('.mcRow').forEach(b=>b.onclick=()=>openMergeCard(t,rows[+b.dataset.i].o,{back:()=>openPartners(t)}));
+}
+// The preview before a merge. a and b are the two heroes, lead the one whose name, species and look stay (tap to change);
+// spot = where the new hero stands (default: the lead's place); back = what the close button does.
+function openMergeCard(a,b,o={}){
+  const lead=o.lead||a, other=lead===a?b:a, cls=fusedCls(a,b), before=dps(towerStats(a))+dps(towerStats(b));
+  const make=(x,y)=>{ const h=fusedHero(x,y); if(o.spot) [h.x,h.y]=o.spot; return {h, st:towerStats(h)}; };
+  const {h,st}=make(lead,other), pk=MULTICLASS_PERKS[perkOf(h)], fx=fxText(st), cost=fuseCost(a,b), lv=mergeLevel(a,b);
+  const needs=[{icon:'star',name:'Level',have:Math.min(a.level,b.level),need:lv},{icon:'coin',name:'Gold',have:Math.floor(S.gold),need:cost}];
+  const low=[a,b].filter(t=>t.level<lv), ok=canFuse(a,b)&&S.gold>=cost;
+  const wait=!mergeAdds(a,b)?whyNoFuse(a,b):low.length>1?`Train both to Lv${lv} first`:low.length?`Train ${esc(low[0].look.name)} to Lv${lv} first`:!inReach(a,b)?'Too far apart until the wave ends':`Needs ${cost-Math.floor(S.gold)} more ${ic('coin')}`;
+  const gain=(l,x,y)=>`<div class="gain"><small>${l}</small><span>${x}</span><i></i><b${+y<+x?' class="less"':''}>${y}</b></div>`;
+  const side=(t,u)=>`<button class="mcH${t===lead?' sel':''}" aria-pressed="${t===lead}"><span class="pv">${portraitSVG(t)}</span><b>${esc(t.look.name)}</b><small>${towerName(t)} Lv${t.level}</small><small>${dps(make(t,u).st).toFixed(0)} DPS as lead</small></button>`;
+  openModal(`<h2>${ic('rings')}Multiclass</h2>
+    <div class="mcPair">${side(a,b)}<span>+</span>${side(b,a)}</div>
+    <div class="hint">Tap a hero to lead. The lead keeps name, species and look.</div>
+    <div class="ascCard mcOut" style="--rc:#ffd27a"><div class="ascT"><b>${className(cls)}</b>${P.codex[codexKey(cls)]?'':' <em>New page</em>'}</div>
+      <div class="mgCls">${cls.map(k=>`<span style="background:${CLASSES[k].color}">${CLASSES[k].name}</span>`).join('')}</div>
+      <div class="gains">${gain('DPS, both now',before.toFixed(0),dps(st).toFixed(0))}${gain('Range',towerStats(lead).range|0,st.range|0)}</div>
+      ${pk?`<div class="hint">${ic('star')}<b>${pk.name}</b>: ${pk.blurb}</div>`:''}${fx?`<div class="hint">${fx}</div>`:''}
+      <div class="needs">${needs.map(n=>`<div class="need${n.have>=n.need?' ok':''}"><span>${ic(n.icon)}${n.name}</span><div class="bar"><i style="width:${Math.min(100,n.have/n.need*100)}%"></i></div><em>${n.have>=n.need?n.need:`${n.have}/${n.need}`}</em>${n.have>=n.need?ic('check'):'<u></u>'}</div>`).join('')}</div>
+      <button id="mcGo"${ok?' class="pri"':' class="wait" disabled'}>${ok?`Multiclass for ${cost}${ic('coin')}`:wait}</button>
+      <div class="hint">${esc(other.look.name)} joins ${esc(lead.look.name)} for good. This frees a place in the party.</div></div>`,'',{close:o.back||true});
+  $('card').querySelectorAll('.mcH').forEach((x,i)=>x.onclick=()=>openMergeCard(a,b,{...o, lead:i?b:a}));
+  $('mcGo').onclick=()=>{ closeModal(); tryFuse(lead,other,o.spot); };
+}
 
 // Battle stats: one row per hero, one column per BATTLE_STATS entry in play, each bar measured against the best hero.
 // scope 'w' = this wave, 'r' = this region; top = show only the first few.
@@ -785,6 +877,10 @@ function updateNextButton(){
 }
 const LOW_LIVES = 5;   // the lives plate turns red: one more boss ends it
 const shortNum = n => n>=1e12?n.toExponential(1).replace('+',''):n>=1e9?`${Math.floor(n/1e8)/10}B`:n>=1e6?`${Math.floor(n/1e5)/10}M`:n>=1e5?`${Math.floor(n/1e3)}k`:String(Math.floor(n));   // exact up to 99,999, then 123k
+function sheetButton(t){   // the selected hero's face, with a dot when the Growth tab has something to buy
+  const b=$('bSheet'), k=JSON.stringify([t.uid,t.sp,t.cls,t.look,t.rank|0,!!(ascReady(t)||potReady(t))]); if(b._k===k) return; b._k=k;
+  b.innerHTML=`${portraitSVG(t)}<span>Sheet</span>${ascReady(t)||potReady(t)?'<i class="dotNew"></i>':''}`;
+}
 function updateUI(){
   const [n1,n2]=wmSplit(S.region.name), X=G.side;   // the region's full name on two lines; the phase is on the realm map
   setRich2($('region'),`${X?(X.mode==='daily'?'{scroll}':'{compass}'):''}${n1}`,`${n2} ${X?(X.order?`${X.leg+1}/${X.order.length}`:''):`${S.regionIdx+1}/${REGIONS.length}`}`);
@@ -801,20 +897,22 @@ function updateUI(){
   }
   const t=S.selected, bu=$('bUp'), bf=$('bFuse'), bs=$('bSell'), bw=$('bWave');
   const atCap=t&&t.level>=levelCap(t);
-  bu.disabled=!t||(atCap&&!canAscend(t));
-  const un=t&&UNLOCKS[t.level+1];
-  setRich2(bu,!t?'Train':atCap?(canAscend(t)?'{sigil}Ascend':'Max level'):'Train',t&&!atCap?`${upCost(t)}{coin}${un?'{star}':''}`:'');
-  bf.disabled=!t||(!S.fuseMode&&t.cls.length>=Object.keys(CLASSES).length);
-  setRich2(bf,S.fuseMode?(S.fuseTarget?'Confirm':'Cancel'):'Multiclass',S.fuseMode&&S.fuseTarget?`${fuseCost(t,S.fuseTarget)}{coin}`:'');
-  bf.classList.toggle('hot',!!(S.fuseMode&&S.fuseTarget));
-  $('bSheet').disabled=!t;
+  const nxt=t&&atCap&&!G.side&&nextRank(t), rdy=nxt&&ascReady(t), un=t&&UNLOCKS[t.level+1], mates=t?partnersOf(t).length:0, full5=t&&t.cls.length>=Object.keys(CLASSES).length;
+  bu.disabled=!t||(atCap&&!nxt);
+  const lack=nxt&&!rdy&&ascNeeds(t).find(n=>n.have<n.need);
+  setRich2(bu,!t?'Train':nxt?'{sigil}Ascend':atCap?'Max level':'Train',!t?'':rdy?`${nxt.sigils}{sigil} ${nxt.gold}{coin}`:nxt?`{lock}${shortNum(lack.need-lack.have)}{${lack.icon}} short`:atCap?'':`${upCost(t)}{coin}${un?'{star}':''}`);
+  bu.classList.toggle('hot',!!rdy);
+  bf.disabled=!t||full5;
+  setRich2(bf,'Multiclass',!t||full5?'':mates?`${mates} ready`:!t.cls.length?'{lock}Lv3':t.level<mergeRule(t.cls.length+1).level?`{lock}Lv${mergeRule(t.cls.length+1).level}`:'see who');
+  bf.classList.toggle('hot',mates>0);
+  $('bSheet').disabled=!t; if(t) sheetButton(t);
   if(S.waveActive) S.moveMode=false;
   $('bAim').disabled=!t; setRich($('bAim'),`{target}${t?(TARGETING[t.target]||TARGETING.first).name:'Target'}`);
-  $('bMove').disabled=!t||S.waveActive; $('bMove').textContent=S.moveMode?'Cancel':'Move';
+  $('bMove').disabled=!t||S.waveActive; setRich2($('bMove'),S.moveMode?'Cancel':'{move}Move',S.moveMode?'':S.waveActive?'after wave':'or drag'); $('bMove').classList.toggle('sel',!!S.moveMode);
   if(S.sellArm && S.sellArm!==t) S.sellArm=null;
   bs.disabled=!t; setRich2(bs,!t?'Dismiss':S.sellArm===t?'Confirm':'Dismiss',t?`+${sellVal(t)}{coin}`:'');
   bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly();
-  const h=canHeroic(); $('bHeroic').classList.toggle('hidden',!h); $('bAim').classList.toggle('hidden',h||!t); $('bMove').classList.toggle('hidden',h||!t);
+  const h=canHeroic(); $('bHeroic').classList.toggle('hidden',!h); $('bDesel').classList.toggle('hidden',!t);
   $('build').classList.toggle('hidden',!!t||!!G.fortRow); $('forts').classList.toggle('hidden',!!t||!G.fortRow); $('heroRow').classList.toggle('hidden',!t||!!S.more); $('heroMore').classList.toggle('hidden',!t||!S.more);
   if(!t) S.more=false;
   setRich($('bForts'),G.fortRow?'Heroes':'{anvil}Forts'); $('bForts').classList.toggle('hidden',!!t||S.state!=='play');
@@ -1004,6 +1102,7 @@ function frame(now){
   const dt=(now-last)/1000; last=now;
   if(G.home) drawTavern(now);
   else { if(!S.paused) simAdvance(dt); draw(); }
+  dragStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt)));
   mergeStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt)));
   updateUI();
   requestAnimationFrame(frame);

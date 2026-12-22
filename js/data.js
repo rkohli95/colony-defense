@@ -52,6 +52,7 @@ const ICONS = {
   storm:   '<path d="M6.5 13a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.5 1.5A3.3 3.3 0 0 1 17 13z" fill="#9aa6b3"/><path d="M12.5 10.5l-3.2 5.3h3l-1.4 5.2 4.6-6.6h-3l1.6-3.9z" fill="#ffd23a" stroke-width="1.3"/>',
   notes:   '<path d="M9 17.5V5.5l10-2.2v12" stroke-width="2"/><path d="M9 9l10-2.2" stroke-width="2"/><circle cx="6.5" cy="17.5" r="2.8" fill="#3f6fa8"/><circle cx="16.5" cy="15.3" r="2.8" fill="#3f6fa8"/>',
   bow:     '<path d="M6.5 3c8 3 8 15 0 18" stroke-width="4.2"/><path d="M6.5 3c8 3 8 15 0 18" stroke="#c98b4a" stroke-width="2"/><path d="M6.5 3v18" stroke-width="1"/><path d="M3 12h15" stroke-width="1.8"/><path d="M21 12l-3.5-2.2v4.4z" fill="#c9d2da"/>',
+  move:    '<path d="M12 2l3.6 4.4h-2.2v4.2h4.2V8.4L22 12l-4.4 3.6v-2.2h-4.2v4.2h2.2L12 22l-3.6-4.4h2.2v-4.2H6.4v2.2L2 12l4.4-3.6v2.2h4.2V6.4H8.4z" fill="#8fd0f0"/>',
   lock:    '<path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke-width="2.6"/><rect x="5" y="10.5" width="14" height="10.5" rx="2.2" fill="#e7c25a"/><circle cx="12" cy="15.5" r="1.7" fill="#2a1608" stroke="none"/>',
   tree:    '<path d="M12 17v4.5" stroke-width="3"/><path d="M12 2.5l6 7.5h-3l4.5 6.5h-15L9 10H6z" fill="#3f8a4a"/>',
   peak:    '<path d="M1.5 20.5L9 7l4 6 2.8-3.8 6.7 11.3z" fill="#8a96a3"/><path d="M9 7l-2.6 4.6 2.6-1.1 2 1.3z" fill="#fff" stroke-width="1.2"/>',
@@ -152,7 +153,7 @@ const RESEARCH = {
   drill:    { branch:'Training', icon:'anvil', name:'Drill Yard',        eff:'trainCost',  per:0.08, cost:[2,4,6], fmt:'pct-', blurb:'Training costs less' },
   barracks: { branch:'Training', icon:'tent', name:'Barracks',          eff:'placeCost',  per:0.05, cost:[2,4,6], fmt:'pct-', blurb:'Posting a hero costs less' },
   circle:   { branch:'Fusion',   icon:'rune', name:'Ritual Circle',     eff:'fuseCost',   per:0.08, cost:[2,4,6], fmt:'pct-', blurb:'Multiclassing costs less' },
-  bond:     { branch:'Fusion',   icon:'rings', name:'Shared Oaths',      eff:'fuseRange',  per:0.08, cost:[2,4,6], fmt:'pct+', blurb:'Heroes can multiclass from farther apart' },
+  bond:     { branch:'Fusion',   icon:'rings', name:'Shared Oaths',      eff:'fuseRange',  per:0.08, cost:[2,4,6], fmt:'pct+', blurb:'Heroes can multiclass from farther apart during a wave' },
   focus:    { branch:'Powers',   icon:'hourglass', name:'Meditation',        eff:'powerCd',    per:0.08, cost:[2,4,6], fmt:'pct-', blurb:'Warden powers recharge faster' },
   fury:     { branch:'Powers',   icon:'sparkle', name:'Wild Magic Study',  eff:'powerPow',   per:0.08, cost:[2,4,6], fmt:'pct+', blurb:'Flame Strike hits harder; Entangle holds longer' },
   purse:    { branch:'Economy',  icon:'bag', name:'War Chest',         eff:'startGold',  per:0.08, cost:[2,4,6], fmt:'pct+', blurb:'More gold when a new campaign starts' },
@@ -216,17 +217,18 @@ const TUTORIAL = [
     skip:()=>S.towers.some(t=>t.level>1) },
   { text:'At Lv3 a hero picks a class. Keep training!', point:{el:'bUp'}, done:'classPick', skip:()=>S.towers.some(t=>t.cls.length) },
   { text:'Mid-wave, tap {leaf} then tap the road.',   point:{power:0},       done:'power', ready:()=>S.waveActive && S.wave>=2 },
-  { text:`Two classed heroes at Lv${MERGE_RULES[2].level}, close by, can Multiclass.`, point:{el:'bFuse'}, done:'fuse',
+  { text:`At Lv${MERGE_RULES[2].level}, drag one class onto another to Multiclass.`, point:{el:'bFuse'}, done:'fuse',
     ready:()=>mergeReady(), skip:()=>S.wave>=7 },
 ];
 // Just-in-time tips (F33): each shows once per profile (P.tips), in the tutorial strip, the first time its event fires
 // and `when` holds. Campaign only; a tip waits while a tutorial step is showing. Tap the strip to dismiss; it fades after TIP_SECS.
 const TIPS = {
-  cap:    { on:'level',      when:d=>d.t && d.t.level>=levelCap(d.t) && levelCap(d.t)<MAX_LEVEL, text:'{sigil} Level cap. Ascend from the Sheet with sigils to go higher.' },
+  move:   { on:'clear',      when:()=>S.towers.length>0 && S.state==='play', text:'{move} Between waves, drag a hero to move it.' },
+  cap:    { on:'level',      when:d=>d.t && d.t.level>=levelCap(d.t) && levelCap(d.t)<MAX_LEVEL, text:'{sigil} Level cap. Tap Ascend to see what the next rank needs.' },
   sigil:  { on:'sigils',     text:'{sigil} Sigils! Spend them to Ascend a capped hero (Sheet).' },
   camp:   { on:'camp',       text:'{tent} Stars buy Camp research. Refunds are always free.' },
   fog:    { on:'wave',       when:()=>!!hz().fog?.length, text:'{eye} Fog hides foes. Only heroes who see invisible can hit them there.' },
-  merge:  { on:'level',      when:()=>!G.side && !Object.keys(P.codex).length && mergeReady(), text:'{rings} Two of your heroes can Multiclass. Stand them close together.' },
+  merge:  { on:'level',      when:()=>!G.side && !Object.keys(P.codex).length && mergeReady(), text:'{rings} Two heroes can Multiclass: drag one onto the other.' },
   skill:  { on:'skillReady', text:'{star} A skill is ready: tap the bubble over the hero.' },
   down:   { on:'heroDown',   text:'{heart} A hero fell! They stand up in a few seconds. Clerics heal.' },
   battle: { on:'clear',      when:()=>S.wave>=2, text:'{flag} Tap the party flag up top to see what each hero did.' },
@@ -366,6 +368,8 @@ const SKILLS = {
   sorcerer: { name:'Chain Lightning', icon:'bolt', need:16, targets:8, dmgMul:2,    blurb:'Lightning strikes up to 8 enemies in range for 2x damage.' },
   cleric:   { name:'Mass Cure',       icon:'cross', need:40, lives:2,                heal:0.5, blurb:'Restores 2 lives and heals every hero by half. Fallen heroes stand up.' },
 };
+const HERO_BADGE = { dx:-27, dy:-6, gap:23, r:10 };   // 'ready to ascend' and 'can multiclass' marks beside a hero
+const DRAG = { slop:8, lift:26, snap:40, merge:32, edge:44, pan:300 };   // dragging heroes: px before a press is a drag, px a hero floats above a finger, world units it snaps to legal ground / reaches a merge partner, px from the screen edge that scroll the map and how fast (px/s)
 const SKILL_BUBBLE = { dy:-54, gap:26, r:12 };   // where skill bubbles sit over a hero, and their tap size
 
 // Keys are class ids sorted alphabetically and joined with '+'.
