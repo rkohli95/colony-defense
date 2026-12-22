@@ -43,7 +43,7 @@ const install = () => {
     return [...new Set(bad)];
   };
   // a late-game run: phase 12, long names, five-class heroes, six-figure gold
-  T.tally = () => { S.towers.forEach((t, i) => { const v = { dmg: [987654321, 99999, 9876543, 88888888, 999999][i % 5], hold: 599 / (i + 1), aid: 99999 / (i + 1), lives: 8 - i, kills: 99999 }; t.tally = { w: v, r: v }; }); S.field.tally = { w: { dmg: 99999, hold: 599 }, r: { dmg: 99999, hold: 599 } }; };
+  T.tally = () => { S.towers.forEach((t, i) => { const v = { dmg: [987654321, 99999, 9876543, 88888888, 999999][i % 5], hold: 599 / (i + 1), aid: 99999 / (i + 1), taken: 9876543 / (i + 1), heal: 987654 / (i + 1), lives: 8 - i, kills: 99999 }; t.tally = { w: v, r: v }; }); S.field.tally = { w: { dmg: 99999, hold: 599 }, r: { dmg: 99999, hold: 599 } }; };
   T.late = i => {
     G.phase = 12; G.mutator = 'regen'; G.sigils = 88; G.faction = 'undead'; loadRegion(i); S.gold = 99999; S.banner = 0; S.tip = null;
     const spots = [[100, 40], [380, 40], [100, 690], [380, 690], [240, 340], [180, 340]];
@@ -104,6 +104,7 @@ const SIZES = [[390, 660, false], [375, 600, false], [430, 760, false], [360, 78
       await look('forts row', () => { T.late(9); G.fortRow = true; }, '#wrap', 0);
       await look('forts cancel', () => { S.fortPlacing = 'barricade'; }, '#wrap', 0);
       await look('call early', () => { G.fortRow = false; T.late(9); S.waveActive = true; S.wave = 7; S.queue = []; S.enemies = []; }, '#wrap', 0);
+      await look("many traits", () => { T.late(9); S.nextQueue = ["scout", "grunt", "tank", "swarm"].flatMap(r => Array.from({ length: 40 }, () => ({ role: r, traits: Object.keys(TRAITS).filter(k => TRAITS[k].roles.includes(r)) }))); }, "#wrap", 0);
       await look('auto start', () => { T.late(9); S.autoT = 4; }, '#wrap', 0);
       await look('placing', () => { T.late(9); S.placing = true; G.build = 'halfling'; }, '#wrap', 0);
       await look('terrain hint', () => { T.late(0); S.towers = []; S.placing = true; S.hover = [442, 180]; }, null, 0);

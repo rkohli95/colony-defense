@@ -356,6 +356,21 @@ function drawWings(e){   // flapping wings behind a flyer
   for(const s of [-1,1]){ ctx.save(); ctx.translate(e.x+s*r*0.5,e.y-r*0.3); ctx.rotate(s*(0.5+f));
     ell(s*r*0.7,-r*0.3,r*0.8,r*0.38); inked('#f4f0e6',1.2); ctx.restore(); }
 }
+// A wounded hero's HP bar, under its stars. A fallen hero lies on its side while a ring counts down to standing up.
+function drawHeroHp(t){
+  if(!(t.hurt>0)) return; const fr=Math.max(0,1-t.hurt/heroHp(t)), w=34, x=t.x-w/2, y=t.y+29;
+  ctx.fillStyle=MAP_INK; ctx.fillRect(x-1.5,y-1.5,w+3,7); ctx.fillStyle='#5a1010'; ctx.fillRect(x,y,w,4);
+  ctx.fillStyle=S.time-(t.hurtAt??-9)<0.12?'#ffffff':fr>0.5?'#5fc3f0':fr>0.25?'#f0c030':'#e8503a'; ctx.fillRect(x,y,w*fr,4);
+}
+function drawFallen(t){
+  ctx.save(); ctx.globalAlpha=0.6; ctx.translate(t.x+14*(t.face||1),t.y+6); ctx.rotate(-Math.PI/2*(t.face||1)); ctx.translate(-t.x,-t.y);
+  drawHero(t,false,{bare:true,kick:0}); ctx.restore();
+}
+function drawDownRing(t){
+  const k=1-t.downT/HERO_HP.down, y=t.y-22;
+  circle(t.x,y,11); inked('rgba(12,10,7,0.85)',1.5); ctx.strokeStyle='#bff0a0'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(t.x,y,9,-Math.PI/2,-Math.PI/2+Math.PI*2*k); ctx.stroke();
+  drawIc('stun',t.x,y,12);
+}
 function drawTraitMarks(e){
   if(e.warn){ const k=0.5+0.5*Math.sin(S.time*18), x=e.x+e.r*1.4+8, y=e.y-e.r*0.9;
     ctx.beginPath(); ctx.moveTo(x,y-14); ctx.lineTo(x+11,y+6); ctx.lineTo(x-11,y+6); ctx.closePath(); inked(k>0.5?'#ffd23a':'#ff7a2a',2);
@@ -363,7 +378,7 @@ function drawTraitMarks(e){
   if(e.dashT>0){ ctx.strokeStyle='rgba(255,255,255,.7)'; ctx.lineWidth=2; for(const o of [-6,0,6]){ ctx.beginPath(); ctx.moveTo(e.x-(e.face||1)*(e.r+4),e.y+o); ctx.lineTo(e.x-(e.face||1)*(e.r+16),e.y+o); ctx.stroke(); } }
   if(e.shield>0){ const a=0.25+0.5*e.shield/e.maxShield; circle(e.x,e.y-e.r*0.3,e.r*1.35);
     ctx.fillStyle=`rgba(120,190,255,${a*0.35})`; ctx.fill(); ctx.strokeStyle=`rgba(150,210,255,${a})`; ctx.lineWidth=2; ctx.stroke(); }
-  const icons=(e.traits||[]).filter(k=>k==='healer'||k==='split');
+  const icons=(e.traits||[]).filter(k=>k==='healer'||k==='split'||k==='raider');
   if(icons.length){ ctx.font='bold 10px sans-serif'; ctx.textAlign='center';
     icons.forEach((k,i)=>{ drawIc(TRAITS[k].icon, e.x+e.r+5, e.y-e.r*1.2+i*11-3, 10); }); }
 }
@@ -550,13 +565,16 @@ function draw(){
   drawZones();
   drawHazards();
   const actors=[...S.towers.map(t=>({y:t.y+8,t})), ...S.enemies.map(e=>({y:e.y,e}))].sort((a,b)=>a.y-b.y);
-  for(const a of actors){ if(a.t){ drawHero(a.t,a.t===sel);
+  for(const a of actors){ if(a.t && a.t.downT>0){ drawFallen(a.t); continue; }
+    if(a.t){ drawHero(a.t,a.t===sel); drawHeroHp(a.t);
       if(a.t.surgeT>0){ ctx.globalAlpha=0.5+Math.sin(S.time*14)*0.2; ctx.strokeStyle=CLASSES.fighter.color; ctx.lineWidth=3; ell(a.t.x,a.t.y+8,24,11); ctx.stroke(); ctx.globalAlpha=1; }
       if(a.t.stunT>0) drawIc('stun',a.t.x,a.t.y-46+Math.sin(S.time*6)*2,16);
       continue; }
     const e=a.e, inv=hasTrait(e,'invisible'); if(inv) ctx.globalAlpha=0.35;
     if(hasTrait(e,'flying')) drawWings(e);
     drawEnemy(e); drawTraitMarks(e); ctx.globalAlpha=1; }
+
+  for(const t of S.towers) if(t.downT>0) drawDownRing(t);   // above every figure
 
   if(sel && S.fuseMode){
     ctx.textAlign='center'; ctx.font='bold 11px Georgia';

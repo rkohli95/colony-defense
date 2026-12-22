@@ -9,7 +9,7 @@ run('abilities', async ({ page }) => {
     const offered = [...document.querySelectorAll('#card .opt')].map(b => b.dataset.k);
     return { offered, pool: abilityPool(t) };
   });
-  check(r.offered.length === r.pool.length && r.offered.length === 4, `all ${r.pool.length} eligible abilities are offered (${r.offered.join(', ')})`);
+  check(r.offered.length === r.pool.length && r.offered.length === 5, `all ${r.pool.length} eligible abilities are offered (${r.offered.join(', ')})`);
   await page.click('#card .opt[data-k="fireball"]');
   const s = await page.evaluate(() => { const t = S.towers[0]; openSheet(t); return { abil: [...t.abil], swaps: document.querySelectorAll('#card button.swap').length }; });
   check(s.abil[0] === 'fireball' && s.swaps === 1, 'the sheet offers a Swap button between waves');

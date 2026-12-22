@@ -4,7 +4,7 @@ const { run, newRun, check, tapWorld } = require('./lib');
 
 const setup = page => page.evaluate(() => {
   S.banner = 0; S.gold = 99999; S.towers = []; S.selected = null; G.build = 'human'; tryPlace(200, 180); tryPlace(240, 180);
-  const [a, b] = S.towers; a.cls = ['cleric']; b.cls = ['fighter']; a.level = b.level = 3; a.look.name = 'A<b>x'; S.selected = a;
+  const [a, b] = S.towers; a.cls = ['cleric']; b.cls = ['fighter']; a.level = b.level = 14; a.look.name = 'A<b>x'; S.selected = a;
 });
 const mergeState = page => page.evaluate(() => ({ open: !$('merge').classList.contains('hidden'), paused: S.paused, T: merge?.T, hit: merge?.hit }));
 

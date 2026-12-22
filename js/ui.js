@@ -88,7 +88,7 @@ $('hNewGame').onclick=confirmNewGame;
 $('hHow').onclick=()=>openModal(`<h2>${ic('mug')}Barkeep's Advice</h2><div class="rumor">${home.rumor||pick(TAVERN_RUMORS)}</div>
   <p>Pick a species below the map and tap anywhere off the road to post a hero. Start the wave when ready.</p>
   <p>Select a hero and <b>Train</b> it. At Lv3 it takes a class; at Lv5 and Lv6 it learns an ability (${ic('star')} on the button).</p>
-  <p>Two classed heroes standing close can <b>Multiclass</b> into one hero who keeps both trades, and then some. Each new combination fills a page of the <b>${ic('book')} Codex</b> and pays a reward.</p>
+  <p>Two classed heroes of Lv${MERGE_RULES[2].level} standing close can <b>Multiclass</b> into one hero who keeps both trades, and then some. Each new combination fills a page of the <b>${ic('book')} Codex</b> and pays a reward. A third class needs both heroes at Lv${MERGE_RULES[3].level}, a fourth Lv${MERGE_RULES[4].level}, a fifth Lv${MERGE_RULES[5].level}, and each costs more gold.</p>
   <p>Mind the foe: each faction is weak to some damage and shrugs off other kinds.</p>
   <p>Your own spells sit bottom-left: tap ${ic('leaf')} <b>Entangle</b> or ${ic('fire')} <b>Flame Strike</b>, then tap the road to cast.</p>
   <p>Tap a selected hero, or <b>Sheet</b>, to see their character sheet and change their look.</p>
@@ -465,6 +465,9 @@ function openSheet(t, focus){
   const pips=Array.from({length:cap-lo+1},(_,i)=>{ const l=lo+i, u=UNLOCKS[l];
     return `<span class="pip${l<=t.level?' on':''}" title="Lv${l}${u?': '+u+' pick':''}">${u==='class'?ic('fleur'):u==='ability'?ic('star'):l}</span>`; }).join('');
   const chips=[];
+  if(st.crit) chips.push(['dice',`Crit ${Math.round(st.crit*100)}%`]);
+  if(t.cls.some(k=>CLASSES[k].guard)) chips.push(['shield','Draws fire']);
+  if(st.auraR) chips.push(['cross',`Heals ${Math.round(HERO_HP.aura*100)}%/s nearby`]);
   if(st.slow) chips.push(['snow',`Slows ${Math.round((1-st.slow)*100)}%`]);
   if(st.splash) chips.push(['boom',`Splash ${st.splash|0}`]);
   if(st.chain) chips.push(['bolt',`Chains to ${st.chain}`]);
@@ -488,7 +491,7 @@ function openSheet(t, focus){
       ${tile('DPS',dps(st).toFixed(0),up?`Lv${t.level+1}: ${dps(up).toFixed(0)}`:nx?'at level cap':'max level')}
       ${tile('Per hit',st.dmg.toFixed(0),`${(1/st.rate).toFixed(1)} hits/s`)}
       ${tile('Range',st.range|0,up?`Lv${t.level+1}: ${up.range|0}`:'')}
-      ${tile('Crit',`${Math.round((st.crit||0)*100)}%`,'double damage')}
+      ${tile('Health',Math.round(st.hp),up?`Lv${t.level+1}: ${Math.round(up.hp)}`:'')}
       ${tile('Damage',dts.map(d=>ic(DTYPES[d].icon)).join(''),dts.join(', '))}
       ${tile('Targets',tgt.name,tgt.blurb)}
     </div>
@@ -734,10 +737,12 @@ function battleTable(scope, top){
   if(!b.cols.length) return `<div class="li dim">${scope==='w'?'No hero landed a blow this wave':'No battles in this region yet'}</div>`;
   const cell=(k,n,max)=>`<div class="bsC${n>0&&n===max?' best':''}${n>0?'':' nil'}"><b>${n>0?statText(k,n):'0'}</b><div class="bar"><i style="width:${n>0?Math.max(4,Math.min(100,n/max*100)):0}%;background:${BATTLE_STATS[k].color}"></i></div></div>`;
   const f=Object.keys(BATTLE_STATS).filter(k=>b.field[k]>0);
-  return `<div class="bs" style="--n:${b.cols.length}">
-    <div class="bsR bsH"><span></span>${b.cols.map(k=>`<span title="${BATTLE_STATS[k].blurb}">${ic(BATTLE_STATS[k].icon)}<small>${BATTLE_STATS[k].name}</small></span>`).join('')}</div>
+  const table=cols=>`<div class="bs" style="--n:${cols.length}">
+    <div class="bsR bsH"><span></span>${cols.map(k=>`<span title="${BATTLE_STATS[k].blurb}">${ic(BATTLE_STATS[k].icon)}<small>${BATTLE_STATS[k].name}</small></span>`).join('')}</div>
     ${rows.map(({t,v})=>`<div class="bsR"><div class="bsP">${portraitSVG(t)}<i>${t.level}</i></div>
-      <div class="bsN"><b>${esc(t.look.name)}</b> ${towerName(t)}${v.kills?` · ${shortNum(v.kills)} kill${v.kills>1?'s':''}`:''}</div>${b.cols.map(k=>cell(k,v[k]||0,b.max[k])).join('')}</div>`).join('')}</div>
+      <div class="bsN"><b>${esc(t.look.name)}</b> ${towerName(t)}${v.kills?` · ${shortNum(v.kills)} kill${v.kills>1?'s':''}`:''}</div>${cols.map(k=>cell(k,v[k]||0,b.max[k])).join('')}</div>`).join('')}</div>`;
+  const off=b.cols.filter(k=>!BATTLE_STATS[k].grp), def=b.cols.filter(k=>BATTLE_STATS[k].grp), split=b.cols.length>4;
+  return `${split&&!top?`<div class="sec">Offence</div>${table(off)}<div class="sec">Defence</div>${table(def)}`:table(split?off:b.cols)}
     ${f.length&&!top?`<div class="hint">Your spells and traps: ${f.map(k=>`${statText(k,b.field[k])} ${BATTLE_STATS[k].name.toLowerCase()}`).join(', ')}</div>`:''}`;
 }
 function openBattle(scope='r', back){
@@ -800,7 +805,7 @@ function updateUI(){
   const un=t&&UNLOCKS[t.level+1];
   setRich2(bu,!t?'Train':atCap?(canAscend(t)?'{sigil}Ascend':'Max level'):'Train',t&&!atCap?`${upCost(t)}{coin}${un?'{star}':''}`:'');
   bf.disabled=!t||(!S.fuseMode&&t.cls.length>=Object.keys(CLASSES).length);
-  setRich2(bf,S.fuseMode?(S.fuseTarget?'Confirm':'Cancel'):'Multiclass',S.fuseMode&&S.fuseTarget?`${fuseCost()}{coin}`:'');
+  setRich2(bf,S.fuseMode?(S.fuseTarget?'Confirm':'Cancel'):'Multiclass',S.fuseMode&&S.fuseTarget?`${fuseCost(t,S.fuseTarget)}{coin}`:'');
   bf.classList.toggle('hot',!!(S.fuseMode&&S.fuseTarget));
   $('bSheet').disabled=!t;
   if(S.waveActive) S.moveMode=false;
@@ -841,7 +846,7 @@ on('fuse', d=>{ if(d.from) openMerge(d); });
 on('ascend', d=>openAscend(d));
 // Ascending uses the same stage with one hero: its sigils fly in and lock around it, then it is revealed at its new rank.
 function openAscend(d){
-  const {t,rank}=d, r=t.rank|0, calm=reducedMotion(), hit=calm?0:ASCEND.gather+rank.sigils*ASCEND.per+ASCEND.charge, up=Math.round((d.after/d.before-1)*100);
+  const {t,rank}=d, r=t.rank|0, calm=reducedMotion(), hit=calm?0:ASCEND.gather+rank.sigils*ascPer(rank)+ASCEND.charge, up=Math.round((d.after/d.before-1)*100);
   merge={ ...d, asc:rank, calm, cols:[rank.color,'#fff3c8',...t.cls.slice(0,1).map(k=>CLASSES[k].color)], hit, tier:{ rays:ASCEND.rays[r], confetti:ASCEND.confetti[r] }, T:0, done:{}, S, snd:[], shown:-1 };
   icImg('sigil'); $('mgA').innerHTML=portraitSVG({...t,rank:r-1}); $('mgB').innerHTML=''; $('mgHero').innerHTML=portraitSVG(t);
   $('mgText').innerHTML=`<div class="mgKick">Ascended</div><div class="mgName" style="color:${rank.color}">${rank.name}</div>
@@ -884,7 +889,7 @@ function mergeStep(dt){
   const m=merge; if(!m) return; m.T+=dt;
   const once=(k,at,fn)=>{ if(!m.done[k] && m.T>=at){ m.done[k]=true; fn(); } };
   if(!m.calm && m.T<m.hit) once('rise',MERGE.gather*0.6,()=>{ const d=m.hit-m.T; m.snd=[...sfx('fuseRise',d),...sfx('fuseWind',d)]; });
-  if(m.asc && !m.calm) for(let i=0;i<m.asc.sigils;i++) if(m.T<m.hit) once('sig'+i,ASCEND.gather+i*ASCEND.per+ASCEND.fly,()=>sfx('sigil',0,upPitch(i*2)));
+  if(m.asc && !m.calm) for(let i=0;i<m.asc.sigils;i++) if(m.T<m.hit) once('sig'+i,ASCEND.gather+i*ascPer(m.asc)+ASCEND.fly,()=>sfx('sigil',0,upPitch(i*2)));
   once('hit',m.hit,()=>{ m.snd=[]; sfx('fuseHit'); sfx('fuseBoom'); sfx('fuseChord');
     if(!m.calm && navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate([25,40,70]); });
   once('name',m.hit+0.3,()=>sfx('fuse'));
@@ -899,7 +904,7 @@ function mergePos(m,i,T,R){   // where hero i (0 left, 1 right) stands at time T
 // ring, then spin inward. One frame at time m.T.
 function ascendRite(m,g,dot,w,h,cx,cy,hs){
   const T=m.T, n=m.asc.sigils, col=m.asc.color, R=hs*0.72, u=clamp01((T-m.hit)/ASCEND.charge+1), on=clamp01(T/ASCEND.gather);
-  const landed=i=>clamp01((T-ASCEND.gather-i*ASCEND.per)/ASCEND.fly), full=Array.from({length:n},(_,i)=>landed(i)).reduce((a,b)=>a+b,0)/n;
+  const landed=i=>clamp01((T-ASCEND.gather-i*ascPer(m.asc))/ASCEND.fly), full=Array.from({length:n},(_,i)=>landed(i)).reduce((a,b)=>a+b,0)/n;
   g.save(); g.translate(cx,cy); g.globalCompositeOperation='lighter';
   const bw=hs*(0.25+0.5*full+0.5*u*u), beam=g.createLinearGradient(-bw,0,bw,0); beam.addColorStop(0,col+'00'); beam.addColorStop(0.5,u>0.5?'#fff3c8':col); beam.addColorStop(1,col+'00');
   g.globalAlpha=on*(0.12+0.3*full+0.45*u*u); g.fillStyle=beam; g.fillRect(-bw,-cy,bw*2,h);
@@ -910,7 +915,7 @@ function ascendRite(m,g,dot,w,h,cx,cy,hs){
   g.globalAlpha=0.9; g.lineWidth=4; g.beginPath(); g.arc(0,0,r,-Math.PI/2+spin,-Math.PI/2+spin+Math.PI*2*full); if(full>0) g.stroke();   // the ring closes as sigils land
   for(let i=0;i<60;i++){ const f=(hash(i)+T*(0.5+hash(i+9)*0.8))%1; dot((hash(i+200)-0.5)*hs*1.7*(1-0.5*u),(0.5-f)*h*0.8,1+2*hash(i+3),i%3?col:'#fff3c8',on*Math.sin(f*Math.PI)*(0.35+0.6*u)); }
   for(let i=0;i<n;i++){ const p=landed(i); if(p<=0) continue; const a=-Math.PI/2+i/n*Math.PI*2+spin, k=easeOut(p), sx=(hash(i+17)-0.5)*w*0.9, sy=h*0.72;
-    const x=sx+(Math.cos(a)*r-sx)*k, y=sy+(Math.sin(a)*r-sy)*k, s=hs*0.26*(1+0.9*(1-k)), ring=clamp01((T-ASCEND.gather-i*ASCEND.per-ASCEND.fly)/0.3);
+    const x=sx+(Math.cos(a)*r-sx)*k, y=sy+(Math.sin(a)*r-sy)*k, s=hs*0.26*(1+0.9*(1-k)), ring=clamp01((T-ASCEND.gather-i*ascPer(m.asc)-ASCEND.fly)/0.3);
     for(let t=1;t<7;t++){ const kk=easeOut(Math.max(0,p-t*0.05)); if(p<1) dot(sx+(Math.cos(a)*r-sx)*kk,sy+(Math.sin(a)*r-sy)*kk,s*0.3*(1-t/8),col,0.35); }
     if(p>=1 && ring<1){ g.globalAlpha=1-ring; g.lineWidth=5*(1-ring)+1; g.beginPath(); g.arc(x,y,s*(0.4+ring),0,7); g.stroke(); }
     g.globalCompositeOperation='source-over'; g.globalAlpha=1; const im=icImg('sigil'); if(im.complete && im.naturalWidth) g.drawImage(im,x-s/2,y-s/2,s,s); g.globalCompositeOperation='lighter'; }
