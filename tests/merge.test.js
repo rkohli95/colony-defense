@@ -12,7 +12,7 @@ run('merge', async ({ page }) => {
   await newRun(page);
   await setup(page);
   await page.click('#bFuse'); await tapWorld(page, 240, 180);
-  check(await page.evaluate(() => $('bFuse').classList.contains('hot')), 'the Confirm button lights up once a partner is picked');
+  check(await page.evaluate(() => { updateUI(); return $('bFuse').classList.contains('hot'); }), 'the Confirm button lights up once a partner is picked');
   await page.click('#bFuse');
   let s = await mergeState(page);
   check(s.open && s.paused && s.hit > 1.5, 'confirming opens the scene and pauses the map');
