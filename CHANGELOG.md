@@ -133,6 +133,14 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - The **Retry region** snapshot (heroes and gold on entering the region) is saved too, so a retry after a reload still brings your heroes back.
 
 ### Fixed
+- **Text no longer runs out of its box or off the screen on phones.**
+  - The cleared card shows the region's full name with "Region cleared!" above it; long names such as Emberforge Undercity used to run past both edges. Longer lines on the card shrink to fit.
+  - The region intro wraps its rule text and centres on the part of the map you can see (Drowned Temple, Stormspire Heights and Sunscorch Dunes were cut at both sides).
+  - The top bar shows the full region name on two lines instead of "Emberforge Un...". The phase, which was already cut off there on phones, is on the realm map and the region intro. Gold from 100,000 up reads as 123k or 1.2M.
+  - Floating words, terrain hints and multiclass labels near the edge of the map move inward instead of being cut.
+  - The next-wave strip puts the main threat before the phase decree, and fades out where there is more to swipe to.
+  - Buttons, the realm map title, Camp, Codex and the home screen fit on 320-360 px phones and with Large text on. "Cancel move" now reads "Cancel".
+  - New test `tests/overflow.test.js` opens the game's screens (except the character sheet) with late-game content at six phone setups and fails on any cut text.
 - **No strangers at the tavern table**: with 1 to 3 heroes, only they sit there; the default patrons show only while you have no heroes.
 - **Tavern pets no longer hidden behind heroes**: renown pennants now stand on the hero's nameplate instead of a tall pole beside the figure, the front seats moved 6 units in, and the two cats moved outward (the tabby is also about 6% smaller). A test checks every species and class at full size.
 - **Flat purple map after marching to a new region.** Heroes kept the time of their last attack from the old region, whose clock restarts at 0, so their attack pose blew up: a sorcerer's orb grew until it covered the map, and other heroes were drawn far off screen until the new clock caught up. Heroes now start each region, retry and Expedition leg with their combat state cleared (including any leftover stun), and the attack pose is capped.

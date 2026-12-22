@@ -82,9 +82,18 @@ function icImg(k){   // the icon as an image for canvas drawing (decoded once, a
 }
 function drawIc(k, x, y, size){ const im=icImg(k); if(im.complete && im.naturalWidth) ctx.drawImage(im, x-size/2, y-size/2, size, size); }
 // Draw a rich string centred (or per ctx.textAlign) at x,y with the current font; stroke = outline width (0 for none).
+const richIc = () => parseFloat(/(\d+(\.\d+)?)px/.exec(ctx.font)?.[1]||12)*1.25, RICH_GAP = 2;
+const richW = t => String(t).split(ICON_TOKEN).reduce((a,p,i)=>a+(i%2?(ICONS[p]?richIc()+RICH_GAP*2:0):ctx.measureText(p).width),0);   // width of a rich string in the current font
+function fitFont(t, font, maxW){   // set `font` (written with {n} for the px size, e.g. ['900 {n}px Georgia',22]) as large as fits maxW
+  let n=font[1]; do { ctx.font=font[0].replace('{n}',n); } while(n>9 && richW(t)>maxW && (n-=0.5));
+}
+function richLines(t, maxW){   // break a rich string into lines no wider than maxW
+  const out=[]; let cur='';
+  for(const w of String(t).split(' ')){ const next=cur?cur+' '+w:w; if(cur && richW(next)>maxW){ out.push(cur); cur=w; } else cur=next; }
+  return [...out,cur];
+}
 function fillRich(t, x, y, fill, stroke=0, strokeStyle=MAP_INK){
-  const parts=String(t).split(ICON_TOKEN), sz=parseFloat(/(\d+(\.\d+)?)px/.exec(ctx.font)?.[1]||12)*1.25, gap=2;
-  const w=parts.reduce((a,p,i)=>a+(i%2?(ICONS[p]?sz+gap*2:0):ctx.measureText(p).width),0);
+  const parts=String(t).split(ICON_TOKEN), sz=richIc(), gap=RICH_GAP, w=richW(t);
   const align=ctx.textAlign; let cx=align==='center'?x-w/2:align==='right'||align==='end'?x-w:x;
   ctx.textAlign='left';
   parts.forEach((p,i)=>{ if(i%2){ if(ICONS[p]){ drawIc(p,cx+gap+sz/2,ctx.textBaseline==='middle'?y:y-sz*0.32,sz); cx+=sz+gap*2; } return; }

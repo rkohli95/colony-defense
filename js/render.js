@@ -364,6 +364,8 @@ function comicWord(x,y,word,col){   // throttled so the screen never floods
   if(S.time-(S.lastComic??-9)<0.35) return; S.lastComic=S.time;
   S.fx.push({k:'comic',x:x+(Math.random()-0.5)*10,y:y-10,s:word,c:col,rot:(Math.random()-0.5)*0.4,t:0.75,m:0.75});
 }
+// Centre x for a label of width w, moved in from the edge so none of it is cut off. A label whose owner is panned out of view stays with it.
+const keepX = (x,w) => x<view.left-10||x>view.right+10 ? x : Math.max(view.left+w/2+6,Math.min(view.right-w/2-6,x));
 function drawFx(){
   for(const f of S.fx){
     const a=Math.max(0,f.t/f.m), p=1-a;
@@ -403,8 +405,9 @@ function drawFx(){
   for(const f of S.fx){
     if(f.k!=='comic' && f.k!=='txt') continue;
     const a=Math.max(0,f.t/f.m), pop=f.k==='comic'&&!reducedMotion()?1+0.5*Math.max(0,(a-0.8)/0.2):1;
-    ctx.save(); ctx.globalAlpha=Math.min(1,a*2); ctx.translate(f.x,f.y); ctx.rotate(f.rot||0); ctx.scale(pop,pop);
+    ctx.save(); ctx.globalAlpha=Math.min(1,a*2);
     ctx.font=f.k==='comic'?'900 15px "Arial Black",Impact,sans-serif':'900 12px "Arial Black",Impact,sans-serif';
+    ctx.translate(f.k==='comic'?f.x:keepX(f.x,richW(f.s)),f.y); ctx.rotate(f.rot||0); ctx.scale(pop,pop);
     if(f.k==='comic'){ const w=ctx.measureText(plain(f.s)).width/2+8; ctx.beginPath();
       for(let i=0;i<16;i++){ const an=i/16*Math.PI*2, rr=i%2?0.72:1; ctx.lineTo(Math.cos(an)*w*rr,Math.sin(an)*13*rr); } ctx.closePath(); inked(f.c,1.6); }
     fillRich(f.s,0,1,f.k==='comic'?'#fff':f.c,4);
@@ -443,13 +446,16 @@ function drawPowers(){
   ctx.textBaseline='alphabetic';
 }
 const RESULT_Y = H*0.36, resultBottom = Rs => RESULT_Y-58+(Rs?.seal?172:150);   // the cleared card, in world units
+const RESULT_TEXT = 276;   // widest a line on the 300-wide card may be
 const NEXT_DELAY = 1.2;   // real seconds (the card's clock runs at game speed) the big button waits after a clear, so a tap meant for the map can't march you on
 function drawResult(Rs){   // star rating card after a region clear
   const y=RESULT_Y, a=Math.min(1,Rs.t*3);
   ctx.globalAlpha=a; ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.fillRect(0,0,W,H);
-  ctx.beginPath(); ctx.roundRect(W/2-150,y-58,300,Rs.seal?172:150,14); inked('#f0dcae',3);
+  ctx.beginPath(); ctx.roundRect(W/2-150,y-68,300,Rs.seal?182:160,14); inked('#f0dcae',3);
   ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
-  ctx.font='900 22px Georgia'; ctx.fillStyle='#5a2e12'; ctx.fillText(Rs.heroic?'Heroic victory!':Rs.daily?'Daily quest cleared!':Rs.expedition?(Rs.last?'Expedition complete!':`Leg ${G.side.leg+1} cleared!`):`${S.region.name} cleared!`,W/2,y-32);
+  const side=Rs.heroic?'Heroic victory!':Rs.daily?'Daily quest cleared!':Rs.expedition?(Rs.last?'Expedition complete!':`Leg ${G.side.leg+1} cleared!`):'', title=side||S.region.name;
+  if(!side){ ctx.font='bold 12px Georgia'; ctx.fillStyle='#8a3a12'; ctx.fillText('Region cleared!',W/2,y-52); }   // on its own line, so long region names fit
+  fitFont(title,['900 {n}px Georgia',22],RESULT_TEXT); ctx.fillStyle='#5a2e12'; ctx.fillText(title,W/2,y-32);
   if(Rs.expedition){ drawIc('compass',W/2,y+12,44); ctx.font='bold 13px Georgia'; ctx.fillStyle='#6b4a2e';
     ctx.fillText(`${G.side.waves} waves · ${Object.values(G.side.boons).reduce((a,b)=>a+b,0)} boons · ${Math.max(0,S.lives)} lives`,W/2,y+52);
     fillRich(Rs.last?`Best ever: ${P.expedition.best} waves`:`Next: ${REGIONS[G.side.order[G.side.leg+1]].name} (+${EXPEDITION.legGold}{coin})`,W/2,y+74,'#6b4a2e'); }
@@ -460,9 +466,9 @@ function drawResult(Rs){   // star rating card after a region clear
       star5(sx,sy,r,on?'#ffd27a':'rgba(90,60,30,.25)'); }
     ctx.font='bold 13px Georgia'; ctx.fillStyle='#6b4a2e';
     fillRich(`${Math.max(0,S.lives)} lives left · best ${starText(Rs.best||0)}`,W/2,y+52,'#6b4a2e');
-    if(Rs.daily){ ctx.font='bold 12px Georgia'; ctx.fillStyle='#8a3a12'; fillRich(`{scroll} Streak: ${Rs.streak} day${Rs.streak===1?'':'s'} · come back tomorrow`,W/2,y+74,'#8a3a12'); ctx.fillStyle='#6b4a2e'; }
-    if(Rs.seal){ ctx.font='bold 12px Georgia'; ctx.fillStyle='#8a3a12'; ctx.fillText(`Phase ${G.phase} sealed! +${PHASE_SEAL} research points at Camp`,W/2,y+96); ctx.fillStyle='#6b4a2e'; }
-    if(canHeroic()){ ctx.font='italic 12px Georgia'; fillRich(`{swords} Heroic: ${HEROIC.lives} lives, enemies +${Math.round((HEROIC.hpMult-1)*100)}% HP, for a laurel`,W/2,y+74,'#6b4a2e'); }
+    if(Rs.daily){ const t=`{scroll} Streak: ${Rs.streak} day${Rs.streak===1?'':'s'} · come back tomorrow`; fitFont(t,['bold {n}px Georgia',12],RESULT_TEXT); fillRich(t,W/2,y+74,'#8a3a12'); ctx.fillStyle='#6b4a2e'; }
+    if(Rs.seal){ const t=`Phase ${G.phase} sealed! +${PHASE_SEAL} research points at Camp`; fitFont(t,['bold {n}px Georgia',12],RESULT_TEXT); ctx.fillStyle='#8a3a12'; ctx.fillText(t,W/2,y+96); ctx.fillStyle='#6b4a2e'; }
+    if(canHeroic()){ const t=`{swords} Heroic: ${HEROIC.lives} lives, enemies +${Math.round((HEROIC.hpMult-1)*100)}% HP, for a laurel`; fitFont(t,['italic {n}px Georgia',12],RESULT_TEXT); fillRich(t,W/2,y+74,'#6b4a2e'); }
   }
   ctx.textBaseline='alphabetic'; ctx.globalAlpha=1;
 }
@@ -475,21 +481,19 @@ function drawD20(f){   // a natural 20 tumbles up and lands on a crit
   ctx.restore();
 }
 function drawBanner(R){   // parchment ribbon for the region title
-  const a=Math.min(1,S.banner), y=H/2-10;
+  const a=Math.min(1,S.banner), y=H/2-10, cx=(view.left+view.right)/2, maxW=view.right-view.left-24;   // centred on what the phone shows, not on the whole map
   ctx.globalAlpha=a; ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.fillRect(0,0,W,H);
-  for(const s of [-1,1]){ ctx.beginPath(); ctx.moveTo(W/2+s*150,y-18); ctx.lineTo(W/2+s*200,y-14); ctx.lineTo(W/2+s*186,y+6); ctx.lineTo(W/2+s*200,y+26); ctx.lineTo(W/2+s*150,y+22); ctx.closePath(); inked('#b8925a',2.5); }
-  ctx.beginPath(); ctx.moveTo(W/2-165,y-26); ctx.quadraticCurveTo(W/2,y-36,W/2+165,y-26); ctx.lineTo(W/2+165,y+18); ctx.quadraticCurveTo(W/2,y+8,W/2-165,y+18); ctx.closePath(); inked('#f0dcae',2.5);
-  ctx.textAlign='center'; ctx.lineJoin='round'; ctx.font='900 24px Georgia';
-  ctx.strokeStyle='#fff3d0'; ctx.lineWidth=4; ctx.strokeText(R.name,W/2,y+2); ctx.fillStyle='#5a2e12'; ctx.fillText(R.name,W/2,y+2);
-  ctx.font='bold 14px Georgia'; ctx.strokeStyle=MAP_INK; ctx.lineWidth=4;
-  ctx.strokeText(R.desc,W/2,y+52); ctx.fillStyle='#fff3d0'; ctx.fillText(R.desc,W/2,y+52);
-  const hy=R.hazard?22:0;
-  if(R.hazard) fillRich('{warn} '+R.hazard,W/2,y+74,'#ffb08a',4);
-  const who=`${G.side?(G.side.mode==='daily'?'{scroll} Daily quest':'{compass} Expedition'):'Phase '+G.phase} · vs. ${faction().name}`;
-  fillRich(who,W/2,y+74+hy,'#ffd27a',4);
+  for(const s of [-1,1]){ ctx.beginPath(); ctx.moveTo(cx+s*150,y-18); ctx.lineTo(cx+s*200,y-14); ctx.lineTo(cx+s*186,y+6); ctx.lineTo(cx+s*200,y+26); ctx.lineTo(cx+s*150,y+22); ctx.closePath(); inked('#b8925a',2.5); }
+  ctx.beginPath(); ctx.moveTo(cx-165,y-26); ctx.quadraticCurveTo(cx,y-36,cx+165,y-26); ctx.lineTo(cx+165,y+18); ctx.quadraticCurveTo(cx,y+8,cx-165,y+18); ctx.closePath(); inked('#f0dcae',2.5);
+  ctx.textAlign='center'; ctx.lineJoin='round'; fitFont(R.name,['900 {n}px Georgia',24],300);
+  ctx.strokeStyle='#fff3d0'; ctx.lineWidth=4; ctx.strokeText(R.name,cx,y+2); ctx.fillStyle='#5a2e12'; ctx.fillText(R.name,cx,y+2);
+  ctx.font='bold 14px Georgia';
+  let ly=y+52; const line=(t,col)=>{ for(const l of richLines(t,maxW)){ fillRich(l,cx,ly,col,4); ly+=20; } ly+=2; };
+  line(R.desc,'#fff3d0');
+  if(R.hazard) line('{warn} '+R.hazard,'#ffb08a');
+  line(`${G.side?(G.side.mode==='daily'?'{scroll} Daily quest':'{compass} Expedition'):'Phase '+G.phase} · vs. ${faction().name}`,'#ffd27a');
   const best=!G.side&&P.stars[regionKey()], lau=!G.side&&P.laurels[regionKey()];
-  if(S.heroic||best){ const t=S.heroic?'{swords} Heroic challenge':`Best ${starText(best)}${lau?' {medal}':''}`;
-    fillRich(t,W/2,y+96+hy,'#ffd27a',4); }
+  if(S.heroic||best) line(S.heroic?'{swords} Heroic challenge':`Best ${starText(best)}${lau?' {medal}':''}`,'#ffd27a');
   ctx.globalAlpha=1;
 }
 
@@ -527,7 +531,7 @@ function draw(){
     const [hx,hy]=S.hover, ok=canStand(hx,hy), sp=SPECIES[G.build], here=terrainHere(hx,hy);
     const rr=sp.range*(S.region.rangeMult||1)*here.reduce((a,f)=>a*(TERRAIN_KINDS[f.kind].mul?.range||1),1);
     if(ok && here.length){ ctx.font='bold 11px Georgia'; ctx.textAlign='center';
-      fillRich(here.map(f=>`${TERRAIN_KINDS[f.kind].name}: ${TERRAIN_KINDS[f.kind].blurb}`).join(' · '),hx,hy-26,'#ffd27a',3); }
+      const t=here.map(f=>`${TERRAIN_KINDS[f.kind].name}: ${TERRAIN_KINDS[f.kind].blurb}`).join(' · '); fillRich(t,keepX(hx,richW(t)),hy-26,'#ffd27a',3); }
     ctx.setLineDash([8,6]); circle(hx,hy,rr); ctx.fillStyle=ok?'rgba(120,220,120,.10)':'rgba(230,80,60,.10)'; ctx.fill();
     ctx.strokeStyle=ok?'rgba(150,240,150,.8)':'rgba(240,100,80,.8)'; ctx.lineWidth=2; ctx.stroke(); ctx.setLineDash([]);
     ctx.globalAlpha=0.6; circle(hx,hy,14); inked(sp.color,2); ctx.globalAlpha=1; }
@@ -548,9 +552,9 @@ function draw(){
   if(sel && S.fuseMode){
     ctx.textAlign='center'; ctx.font='bold 11px Georgia';
     for(const t of S.towers){ if(!canFuse(sel,t)) continue;
-      const on=t===S.fuseTarget, name=className(fusedCls(sel,t)), w=ctx.measureText(name).width+10;
-      ctx.beginPath(); ctx.roundRect(t.x-w/2,t.y-56,w,16,5); inked(on?'#ffd27a':'rgba(12,10,7,0.85)',1.5);
-      ctx.fillStyle=on?'#0c0a07':'#ffd27a'; ctx.fillText(name,t.x,t.y-44); }
+      const on=t===S.fuseTarget, name=className(fusedCls(sel,t)), w=ctx.measureText(name).width+10, lx=keepX(t.x,w);
+      ctx.beginPath(); ctx.roundRect(lx-w/2,t.y-56,w,16,5); inked(on?'#ffd27a':'rgba(12,10,7,0.85)',1.5);
+      ctx.fillStyle=on?'#0c0a07':'#ffd27a'; ctx.fillText(name,lx,t.y-44); }
   }
 
   if(!S.fuseMode && S.state==='play') drawSkillBubbles(sel);

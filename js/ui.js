@@ -39,7 +39,7 @@ function openWorldMap(){
       ${Array.from({length:st},(_,j)=>icAt('star',x+(j-(st-1)/2)*16,ly+29,16)).join('')}${P.laurels[k]?icAt('medal',x+(st?st*8+11:0),ly+29,18):''}</g>`; });
   const pts=researchLeft(), seal=P.seals[G.phase];
   const go=done?`<div class="row"><button id="wmGo" class="pri">${ic('play')}${S.state==='world'?`Begin Phase ${G.phase+1}`:`March to ${REGIONS[next].name}`}</button></div>`:'';
-  openModal(`<h2>${ic('map')}The Realm · Phase ${G.phase}</h2>
+  openModal(`<h2>${ic('map')}Realm · Phase ${G.phase}</h2>
     <div class="sub">${seal?`Phase seal earned (+${PHASE_SEAL} research).`:`Clear all ${REGIONS.length} regions for a seal worth ${PHASE_SEAL} research points.`}</div>
     <div class="wmBox"><svg viewBox="0 0 ${WM_W} ${WM_H}" class="wm"><filter id="wmSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="13"/></filter>
       <g filter="url(#wmSoft)">${land}</g><g opacity=".3">${doodles}</g><g fill="none" stroke-linecap="round">${road}</g>${stops}</svg></div>
@@ -702,11 +702,13 @@ function updateNextButton(){
   const y=Math.max(8,Math.min(view.h-h-12,view.oy+(resultBottom(S.result)+12)*view.s));   // stays on screen when the map is panned
   b.style.width=w+'px'; b.style.left=cv.offsetLeft+x+'px'; b.style.top=cv.offsetTop+y+'px';
 }
+const shortNum = n => n>=1e6?`${Math.floor(n/1e5)/10}M`:n>=1e5?`${Math.floor(n/1e3)}k`:String(Math.floor(n));   // exact up to 99,999, then 123k
 function updateUI(){
-  setRich($('region'),G.side?(G.side.mode==='daily'?`{scroll} Daily · ${S.region.name}`:`{compass} Leg ${G.side.leg+1}/${G.side.order.length} · ${S.region.name.split(' ')[0]}`):`${S.region.name} ${S.regionIdx+1}/${REGIONS.length}${G.phase>1?' · P'+G.phase:''}`);
+  const [n1,n2]=wmSplit(S.region.name), X=G.side;   // the region's full name on two lines; the phase is on the realm map
+  setRich2($('region'),`${X?(X.mode==='daily'?'{scroll}':'{compass}'):''}${n1}`,`${n2} ${X?(X.order?`${X.leg+1}/${X.order.length}`:''):`${S.regionIdx+1}/${REGIONS.length}`}`);
   setRich($('wave'),`{wave} ${S.wave}/${WAVES_PER_REGION}`);
   $('lives').textContent=Math.max(0,S.lives);
-  $('gold').textContent=Math.floor(S.gold);
+  $('gold').textContent=shortNum(S.gold);
   const full=partyFull(); $('party').textContent=`${S.towers.length}/${partyCap()}`; $('partyW').classList.toggle('full',full);
   for(const [k,b] of Object.entries(buildBtns)){
     const on=S.placing && G.build===k;
@@ -727,7 +729,7 @@ function updateUI(){
   $('bSheet').disabled=!t;
   if(S.waveActive) S.moveMode=false;
   $('bAim').disabled=!t; setRich($('bAim'),`{target}${t?(TARGETING[t.target]||TARGETING.first).name:'Target'}`);
-  $('bMove').disabled=!t||S.waveActive; $('bMove').textContent=S.moveMode?'Cancel move':'Move';
+  $('bMove').disabled=!t||S.waveActive; $('bMove').textContent=S.moveMode?'Cancel':'Move';
   if(S.sellArm && S.sellArm!==t) S.sellArm=null;
   bs.disabled=!t; setRich2(bs,!t?'Dismiss':S.sellArm===t?'Confirm':'Dismiss',t?`+${sellVal(t)}{coin}`:'');
   bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly();

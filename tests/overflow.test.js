@@ -1,0 +1,127 @@
+// Text must stay inside its box on phones, with late-game content: long region and hero names, big numbers, large text.
+// Every screen is opened at several phone sizes; text() below reports anything clipped, spilling out or off screen.
+// SHOTS=<dir> also saves a picture of each screen. The character sheet has its own thread of work and is not covered here.
+const { open, newRun, check } = require('./lib');
+const fs = require('fs'), path = require('path');
+const SHOTS = process.env.SHOTS;
+// The game is set in Georgia, which phones have and CI does not. Gelasio (OFL) has the same letter widths, so it stands in.
+const FONTS = [['400', 'normal'], ['700', 'normal'], ['400', 'italic'], ['700', 'italic']].map(([weight, style]) =>
+  ({ weight, style, data: fs.readFileSync(path.join(__dirname, 'fonts', `gelasio-latin-${weight}-${style}.woff2`)).toString('base64') }));
+const loadFonts = fonts => Promise.all(fonts.map(f => { const face = new FontFace('Georgia', `url(data:font/woff2;base64,${f.data})`, { weight: f.weight, style: f.style }); document.fonts.add(face); return face.load(); }));
+
+const install = () => {
+  window.T = { rec: null };
+  for (const k of ['fillText', 'strokeText']) {   // log where canvas text lands, in CSS px of the canvas
+    const orig = CanvasRenderingContext2D.prototype[k];
+    CanvasRenderingContext2D.prototype[k] = function (s, x, y, max) {
+      if (T.rec && this.canvas === cv && this.globalAlpha > 0) {
+        const w = Math.min(this.measureText(s).width, max || 1e9), m = this.getTransform(), al = this.textAlign;
+        const x0 = al === 'center' ? x - w / 2 : al === 'right' || al === 'end' ? x - w : x, px = v => (m.a * v + m.e) / view.dpr;
+        T.rec.push({ s: String(s), l: px(x0), r: px(x0 + w), wl: x0, wr: x0 + w, y });
+      }
+      return orig.apply(this, arguments);
+    };
+  }
+  T.canvas = () => { T.rec = []; draw(); const r = T.rec; T.rec = null; return r; };
+  T.canvasBad = box => T.canvas().filter(t => t.l < 1 || t.r > view.w - 1 || (box && (t.wl < box[0] || t.wr > box[1]))).map(t => `canvas "${t.s}" ${Math.round(t.l)}..${Math.round(t.r)} of ${Math.round(view.w)}`);
+  const vis = e => { const s = getComputedStyle(e); return e.getClientRects().length && s.visibility !== 'hidden' && +s.opacity > 0; };
+  T.dom = root => {
+    const bad = [], W0 = innerWidth;
+    for (const e of document.querySelectorAll(root + ',' + root + ' *')) {
+      if (e.closest('svg') || !vis(e) || !e.textContent.trim()) continue;
+      const cs = getComputedStyle(e), name = `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}.${e.className} "${e.textContent.trim().replace(/\s+/g, ' ').slice(0, 50)}"`;
+      if (cs.overflowX === 'hidden' && e.scrollWidth > e.clientWidth + 1) bad.push(`cut ${name} ${e.scrollWidth}>${e.clientWidth}`);
+      if (cs.overflowX === 'auto' && e.id !== 'next' && e.scrollWidth > e.clientWidth + 1) bad.push(`scrolls sideways ${name}`);
+      if (cs.overflowY === 'hidden' && e.tagName === 'BUTTON' && e.scrollHeight > e.clientHeight + 1) bad.push(`cut below ${name} ${e.scrollHeight}>${e.clientHeight}`);
+      const own = [...e.childNodes].filter(n => n.nodeType === 3 && n.data.trim()); if (!own.length || e.closest('#next')) continue;
+      let box = e; while (box.parentElement && getComputedStyle(box).display === 'inline') box = box.parentElement;
+      const b = box.getBoundingClientRect();
+      for (const n of own) { const r = document.createRange(); r.selectNodeContents(n);
+        for (const q of r.getClientRects()) if (q.left < Math.max(0, b.left) - 1.5 || q.right > Math.min(W0, b.right) + 1.5) { bad.push(`spills ${name} ${Math.round(q.left)}..${Math.round(q.right)} box ${Math.round(b.left)}..${Math.round(b.right)}`); break; } }
+    }
+    return [...new Set(bad)];
+  };
+  // a late-game run: phase 12, long names, five-class heroes, six-figure gold
+  T.late = i => {
+    G.phase = 12; G.mutator = 'regen'; G.sigils = 88; G.faction = 'undead'; loadRegion(i); S.gold = 99999; S.banner = 0; S.tip = null;
+    const spots = [[100, 40], [380, 40], [100, 690], [380, 690], [240, 340], [180, 340]];
+    S.towers = spots.map(([x, y], n) => { G.build = ['halfling', 'dwarf', 'elf', 'human'][n % 4]; S.towers = []; const t = mk(x, y); t.cls = n < 2 ? ['druid', 'sorcerer'] : n === 4 ? ['druid'] : n === 5 ? ['sorcerer'] : Object.keys(CLASSES);
+      t.level = 21; t.rank = 4; t.renown = 123456; t.look.name = 'Wilhelmina Thorn'; return t; });
+    for (const t of S.towers) P.roster[t.uid] = { name: t.look.name, sp: t.sp, cls: t.cls, look: t.look, renown: t.renown };
+    S.selected = null; S.state = 'play'; updateUI(); };
+  const mk = (x, y) => { const c = canStand; const t = { x, y, sp: G.build, target: 'first', cls: [], abil: [], level: 1, baseCost: 50, spent: 99999, cd: 0, shot: 0, look: newLook(G.build), uid: newUid(), renown: 0 }; readyHero(t); return t; };
+};
+
+const SIZES = [[390, 660, false], [375, 600, false], [430, 760, false], [360, 780, false], [320, 568, false], [390, 660, true]];
+
+(async () => {
+  console.log('overflow');
+  const found = {};
+  for (const [width, height, big] of SIZES) {
+    const { browser, page, errors } = await open({ width, height });
+    const tag = `${width}x${height}${big ? ' large text' : ''}`;
+    try {
+      await page.evaluate(install); await page.evaluate(loadFonts, FONTS);
+      await page.evaluate(b => { settings.bigText = b; settings.motion = 'reduce'; saveSettings(); }, big);
+      await newRun(page);
+      const look = async (name, setup, root, box) => {
+        const bad = await page.evaluate(async ([src, root, box]) => {
+          const b2 = (0, eval)('(' + src + ')')(); updateUI(); resize(); updateUI();
+          return [...(root ? T.dom(root) : []), ...(box !== null ? T.canvasBad(b2 || box) : [])];
+        }, [setup.toString(), root, box === undefined ? null : box]);
+        for (const b of bad) (found[`${name}: ${b.replace(/ -?\d+(\.\.|>).*$/, '')}`] ||= []).push(tag + b.slice(b.search(/ -?\d+(\.\.|>)/)));
+        if (SHOTS && !big && (width === 390 || width === 360)) { await page.waitForTimeout(60); await page.screenshot({ path: `${SHOTS}/${width}-${name.replace(/\W+/g, '_')}.png` }); }
+      };
+      const CTRL = '#hud,#panel,#bNext,#next';
+      const n = await page.evaluate(() => REGIONS.length);
+      for (let i = 0; i < n; i++) {
+        await look(`region ${i} play`, `()=>{ T.late(${i}); }`, '#wrap', 0);
+        await look(`region ${i} banner`, `()=>{ S.banner=3; P.stars[regionKey()]=3; P.laurels[regionKey()]=1; }`, '#hud', 0);
+        await look(`region ${i} cleared`, `()=>{ S.banner=0; S.towers=[]; delete P.laurels[regionKey()]; S.state=${i === n - 1 ? "'world'" : "'cleared'"}; S.result={stars:3,shown:3,t:99,best:3,seal:${i === n - 1}}; return [W/2-142,W/2+142]; }`, '#wrap', 0);
+        await look(`region ${i} map`, `()=>{ openWorldMap(); }`, '#modal');
+        await page.evaluate(() => closeModal());
+      }
+      await look('heroic cleared', () => { T.late(3); S.towers = []; S.heroic = true; S.state = 'cleared'; S.result = { stars: 3, shown: 3, t: 99, heroic: true }; return [98, 382]; }, '#wrap', 0);
+      await look('cleared with heroic on offer', () => { T.late(3); S.towers = []; P.stars[regionKey()] = 3; delete P.laurels[regionKey()]; S.state = 'cleared'; S.afterClear = {}; S.result = { stars: 3, shown: 3, t: 99, best: 3 }; if (!canHeroic()) throw new Error('heroic should be on offer'); return [98, 382]; }, '#wrap', 0);
+      await look('region lost', () => { T.late(3); S.state = 'lost'; }, '#wrap', 0);
+      for (const [nm, set] of [['main', ''], ['more', 'S.more=true;'], ['dismiss', 'S.more=true;S.sellArm=S.selected;$("bSell").onclick&&msg("x");S.sellArm=S.selected;'], ['move', 'S.more=true;S.moveMode=true;'], ['fuse', 'S.fuseMode=true;'], ['fuse confirm', 'S.fuseMode=true;previewFuse(S.towers[4],S.towers[5]);']])
+        await look(`hero bar ${nm}`, `()=>{ T.late(3); S.selected=S.towers[4]; describe(S.selected); ${set} }`, '#wrap', 0);
+      await look('hero bar ascend', () => { T.late(3); S.selected = S.towers[4]; S.selected.level = 18; S.selected.rank = 3; }, '#wrap', 0);
+      await look('hero bar train', () => { T.late(3); S.selected = S.towers[4]; S.selected.level = 11; S.selected.rank = 3; }, '#wrap', 0);
+      await look('hero bar heroic', () => { T.late(3); S.selected = S.towers[4]; S.state = 'cleared'; P.stars[regionKey()] = 3; }, '#wrap', 0);
+      await look('fuse labels at the edges', () => { T.late(3); S.towers.forEach((t, i) => { t.x = 40 + i % 2 * 40; t.y = 100 + i * 20; t.cls = [i % 2 ? 'druid' : 'sorcerer']; }); S.selected = S.towers[0]; S.fuseMode = true; view.ox = 0; panTo(view.oy, 0); }, null, 0);
+      await look('forts row', () => { T.late(9); G.fortRow = true; }, '#wrap', 0);
+      await look('forts cancel', () => { S.fortPlacing = 'barricade'; }, '#wrap', 0);
+      await look('call early', () => { G.fortRow = false; T.late(9); S.waveActive = true; S.wave = 7; S.queue = []; S.enemies = []; }, '#wrap', 0);
+      await look('auto start', () => { T.late(9); S.autoT = 4; }, '#wrap', 0);
+      await look('placing', () => { T.late(9); S.placing = true; G.build = 'halfling'; }, '#wrap', 0);
+      await look('terrain hint', () => { T.late(0); S.towers = []; S.placing = true; S.hover = [442, 180]; }, null, 0);
+      await look('floating words', () => { T.late(9); S.towers = []; for (const [k, sk] of Object.entries(SKILLS)) emit('skillReady', { t: { x: 24, y: 120 + 20 * Object.keys(SKILLS).indexOf(k), cls: [k] }, k });
+        S.fx.push({ k: 'txt', x: 440, y: 300, s: `{book} New codex page! +${CODEX_REWARD}{coin}`, c: '#fff', t: 2, m: 2 }, { k: 'txt', x: 10, y: 330, s: '"The dragon takes wing!"', c: '#fff', t: 2, m: 2 }); }, null, 0);
+      const tut = await page.evaluate(() => TUTORIAL.length), tips = await page.evaluate(() => Object.keys(TIPS));
+      for (let i = 0; i < tut; i++) await look(`tutorial ${i}`, `()=>{ T.late(0); G.phase=1; S.towers=[]; P.tutorial=${i}; S.tip={k:'x',text:TUTORIAL[${i}].text,t:9}; P.tutorial=999; }`, null, 0);
+      for (const k of tips) await look(`tip ${k}`, `()=>{ T.late(0); S.towers=[]; S.tip={k:'${k}',text:TIPS['${k}'].text,t:9}; }`, null, 0);
+      const M = { camp: 'openCamp()', hall: 'openHall()', codex: '(Object.keys(CODEX_LORE).forEach(k=>P.codex[k]=1),openCodex())', settings: 'openSettings()', 'save code': 'openSaveCode()', stats: 'exportStats()',
+        expedition: '(P.expedition.best=12345,P.expedition.runs=12345,P.expedition.wins=12345,openExpedition())', faction: '(G.needFaction=true,chooseFaction())', decree: 'chooseMutator()', class: 'chooseClass(S.towers[4])', ability: '(S.towers[3].abil=[],chooseAbility(S.towers[3]))',
+        'new game': 'confirmNewGame()', advice: '$("hHow").onclick()',
+        report: '(S.towers.forEach(t=>t.look.name="Wilhelmina Thorn"),S.aar={leaks:Array.from({length:40},(_,i)=>({role:["grunt","tank","boss","scout"][i%4],traits:Object.keys(TRAITS).slice(0,3),fogged:i%2>0,lives:1})),dmg:Object.fromEntries(S.towers.map(t=>[t.uid,9]))},openReport())' };
+      for (const [k, code] of Object.entries(M)) { await look(`modal ${k}`, `()=>{ T.late(3); S.towers.forEach(t=>t.look.name='Wilhelmina Thorn'); ${code}; }`, '#modal'); await page.evaluate(() => closeModal()); }
+      for (let i = 0; i < n; i++) { await look(`daily ${i}`, `()=>{ window._ds||=dailySpec; dailySpec=()=>({date:'2026-12-22',region:${i},faction:'dragonkin' in FACTIONS?'dragonkin':Object.keys(FACTIONS)[2],twist:Object.keys(DAILY.twists)[${i}%Object.keys(DAILY.twists).length],sp:'halfling',seed:1}); openDaily(); }`, '#modal'); await page.evaluate(() => closeModal()); }
+      await page.evaluate(() => { closeModal(); });
+      await look('merge scene', () => { T.late(3); const [a, b] = [S.towers[4], S.towers[5]]; const m = { ...a, cls: ['druid', 'sorcerer'] }; openMerge({ t: m, from: [a, b], before: 99999, after: 1234567, fresh: true }); merge.T = merge.hit + 5; mergeStep(0); }, '#merge');
+      await look('merge scene five', () => { closeMerge(); const [a, b] = [S.towers[4], S.towers[5]]; const m = { ...a, cls: Object.keys(CLASSES) }; openMerge({ t: m, from: [S.towers[0], b], before: 99999, after: 1234567, fresh: true }); merge.T = merge.hit + 5; mergeStep(0); }, '#merge');
+      await page.evaluate(() => closeMerge());
+      for (const mode of ['daily', 'expedition']) {
+        await look(`${mode} play`, `()=>{ start${mode === 'daily' ? 'Daily' : 'Expedition'}(); if(G.side.order){ G.side.leg=1; G.side.order=[0,3,8,9]; G.side.waves=1234; loadRegion(3); } S.banner=3; }`, '#wrap', 0);
+        await look(`${mode} cleared`, `()=>{ S.banner=0; S.state='done'; S.result=${mode === 'daily' ? '{stars:3,shown:3,t:99,best:3,daily:true,streak:1234}' : '{stars:0,shown:0,t:99,expedition:true,last:false}'}; return [98,382]; }`, '#wrap', 0);
+        if (mode === 'expedition') { await look('boon', () => { G.side.picks = 3; offerBoon(); }, '#modal'); await page.evaluate(() => closeModal()); }
+        await page.evaluate(() => { G.side = null; T.late(3); hideHomeForTest = 0; }).catch(() => {});
+      }
+      await look('home', () => { G.started = true; T.late(3); S.wave = 8; P.daily.best[today()] = 3; P.expedition.best = 12345; showHome(); }, '#home');
+      if (errors.length) throw new Error(errors.join(' | '));
+    } finally { await browser.close(); }
+  }
+  const list = Object.entries(found);
+  if (list.length) console.log(list.map(([k, v]) => `  ${k}\n      ${v.join('; ')}`).join('\n'));
+  check(!list.length, `no text is cut off or leaves its box (${list.length} problems)`);
+})().catch(e => { console.error(e.message || e); process.exit(1); });
