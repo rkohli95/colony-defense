@@ -61,6 +61,7 @@
   .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
   #next{display:flex;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;align-items:center;gap:4px 10px;padding:3px 8px;font-size:11px;background:#1f140b;border-bottom:2px solid #1a0f07;color:#c9b48a;min-height:18px}
   #next b{color:#f1e6cf}
+  #next .threat{color:#ffd27a}
   .bsub{display:block;font-size:10.5px;font-weight:normal;color:#e8d3a0;line-height:1.1;margin-top:1px}
   .bsub .ic{width:1.15em!important;height:1.15em!important;margin:-2px 0!important}
   /* iOS 26 Safari blurs the strip just under the status bar: keep the HUD's text below it */
@@ -516,6 +517,30 @@ const AAR_TIPS = {
   tank:      'Tanks wear armour. Dwarves ignore some of it; Flame Strike and Spike Pits ignore all of it.',
   rush:      'Too many slipped past. Caltrops and Druid frost slow the road, a Barricade holds it, and Entangle roots a pack.',
 };
+// Threat preview (F30): the next-wave strip names the wave's main threat and a short counter, in plain words. Causes as
+// in AAR_TIPS; threatOf(queue) picks one (boss, then the most common trait, then a heavy tank or swarm share).
+const THREAT_COUNTER = {
+  boss:      'save Flame Strike and skills for it',
+  flying:    'Elves on the flight line',
+  invisible: 'Elves, Clerics or Keen Eye see them',
+  shield:    'Sorcerers and Dwarves break shields',
+  healer:    'target Strong or splash the pack',
+  split:     'Wizard splash and Spike Pits',
+  tank:      'Dwarves pierce armour',
+  rush:      'Caltrops, frost and splash',
+};
+const THREAT_NAME = { boss:'the boss', flying:'flyers', invisible:'invisible foes', shield:'shields', healer:'healers', split:'splitters', tank:'armoured tanks', rush:'a swarm' };
+function threatOf(q){
+  if(!q || !q.length) return null;
+  if(q.some(x=>x.role==='boss')) return {k:'boss', n:1};
+  const tc={}; for(const {traits} of q) for(const k of traits||[]) if(THREAT_COUNTER[k]) tc[k]=(tc[k]||0)+1;
+  const top=Object.entries(tc).sort((a,b)=>b[1]-a[1])[0];
+  if(top && top[1]>=2) return {k:top[0], n:top[1]};
+  const tanks=q.filter(x=>x.role==='tank').length, swarm=q.filter(x=>x.role==='swarm').length;
+  if(tanks>=q.length/3) return {k:'tank', n:tanks};
+  if(swarm>=q.length/3) return {k:'rush', n:swarm};
+  return top ? {k:top[0], n:top[1]} : null;
+}
 const STAR_RULES = [ {lives:18, stars:3}, {lives:10, stars:2}, {lives:1, stars:1} ];
 const HEROIC = { lives:5, hpMult:1.3 };
 const POWER_BTN_R = 22, powerSlot = i => [(view.left||0)+34+i*56, Math.min(H,view.bot||H)-34];   // stays on screen when the map is panned
@@ -1310,10 +1335,13 @@ function renderNext(){
       :S.state==='world'?`Phase ${G.phase} complete · onward when ready`:S.state==='lost'?'The line broke · try again':S.state==='done'?'Quest complete':''; return; }
   const f=faction(), counts={}, tcount={}; for(const {role,traits} of q){ counts[role]=(counts[role]||0)+1; for(const k of traits) tcount[k]=(tcount[k]||0)+1; }
   let h=`<span>Next · wave ${S.wave+1}</span>`;
+  const th=threatOf(q), cause={boss:'swords',rush:'burst',tank:'anvil'}[th?.k];
+  if(th) h+=`<span class="threat">${ic(TRAITS[th.k]?.icon||cause||'warn')}<b>${th.k==='boss'?'Boss':`${th.n} ${THREAT_NAME[th.k]}`}</b> · ${THREAT_COUNTER[th.k]}</span>`;
   for(const k of Object.keys(f.units)) if(counts[k])
     h+=`<span><span class="dot" style="background:${f.units[k].color}"></span><b>${counts[k]}</b> ${f.units[k].name}</span>`;
   for(const [k,c] of Object.entries(tcount)) h+=`<span title="${TRAITS[k].blurb}">${ic(TRAITS[k].icon)}<b>${c}</b> ${TRAITS[k].name}</span>`;
-  h+=`<span>HP ×${hpScale(S.wave+1).toFixed(2)}</span>`;
+  const up=S.wave>0?Math.round((hpScale(S.wave+1)/hpScale(S.wave)-1)*100):0;
+  if(up>0) h+=`<span>${up}% tougher</span>`;
   if(f.weak.length) h+=`<span>Weak: ${f.weak.map(dtText).join(', ')}</span>`;
   if(f.resist.length) h+=`<span>Resists: ${f.resist.map(dtText).join(', ')}</span>`;
   if(S.wave+1===WAVES_PER_REGION) h+='<span class="boss">BOSS WAVE</span>';

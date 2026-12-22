@@ -68,7 +68,7 @@ A scripted bot that never casts powers, fires skills, multiclasses or changes ta
 ## M6: Clarity and feel
 - [x] F28 Phone layout pass: map fills the dead bands, hero bar with an overflow, no truncated Train
 - [x] F29 After-action report: what leaked, where, top heroes, one suggested counter
-- [ ] F30 Threat preview in plain words
+- [x] F30 Threat preview in plain words
 - [x] F31 Fewer meters: Ravi chose to keep renown and Insight separate (2026-12-21); the map HUD already shows only party, lives and gold, so nothing changed
 - [ ] F32 Character sheet in three tabs (Stats, Growth, Look)
 - [ ] F33 Just-in-time tips for late systems
