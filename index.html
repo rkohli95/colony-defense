@@ -128,8 +128,9 @@
   .pips .pip.on{background:#ffd27a;border-color:#ffd27a;color:#2a1608}
   .pips .lv{font-size:11px;color:#c9b48a;margin-left:6px}
   .rankChip{display:inline-flex;align-items:center;gap:3px;font-size:11px;border:1.5px solid;border-radius:999px;padding:1px 8px 1px 4px;margin:3px 0 0;background:#2a2014}
-  .asc{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .asc .li{flex:1;min-width:160px}
+  .asc{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+  .asc .li{min-width:0}
+  .tabs .dotNew{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff7b54;margin-left:4px;vertical-align:top}
   .pot{display:grid;gap:4px}
   .pot .route{display:grid;grid-template-columns:86px repeat(5,1fr);gap:4px;align-items:center}
   .pot .route>b{font-size:11px;color:#f1e6cf;white-space:nowrap;overflow:hidden}
@@ -501,6 +502,17 @@ const TUTORIAL = [
   { text:'Two classed heroes close by can Multiclass.', point:{el:'bFuse'}, done:'fuse',
     ready:()=>S.towers.filter(t=>t.cls.length).length>=2, skip:()=>S.wave>=7 },
 ];
+// Just-in-time tips (F33): each shows once per profile (P.tips), in the tutorial strip, the first time its event fires
+// and `when` holds. Campaign only; a tip waits while a tutorial step is showing. Tap the strip to dismiss; it fades after TIP_SECS.
+const TIPS = {
+  cap:    { on:'level',      when:d=>d.t && d.t.level>=levelCap(d.t) && levelCap(d.t)<MAX_LEVEL, text:'{sigil} Level cap. Ascend from the Sheet with sigils to go higher.' },
+  sigil:  { on:'sigils',     text:'{sigil} Sigils! Spend them to Ascend a capped hero (Sheet).' },
+  camp:   { on:'camp',       text:'{tent} Stars buy Camp research. Refunds are always free.' },
+  fog:    { on:'wave',       when:()=>!!hz().fog?.length, text:'{eye} Fog hides foes. Only heroes who see invisible can hit them there.' },
+  skill:  { on:'skillReady', text:'{star} A skill is ready: tap the bubble over the hero.' },
+  heroic: { on:'regionClear',when:()=>!S.heroic && !G.side, text:'{swords} Cleared! Try Heroic: 5 lives, tougher foes, a laurel.' },
+};
+const TIP_SECS = 9;
 const TUT_BAR = { y0:6, h:30 };   // prompt strip at the top of the visible map; its ✕ skips the tutorial
 const tutY = () => Math.max(0,view.top||0)+TUT_BAR.y0;
 
@@ -1496,13 +1508,13 @@ function loadSave(){   // true if a saved run was restored
 // ===================== PROFILE (forever) =====================
 // Kept apart from the run save: survives New campaign. Stars and laurels by "phase:region".
 const PROFILE_KEY = 'wardens-watch:profile';
-const P = (()=>{ const d={v:1, realm:REALM_V3, stars:{}, laurels:{}, seen:{}, codex:{}, tutorial:0, roster:{}, research:{}, seals:{}, daily:{best:{}, streak:0, bestStreak:0, last:null}, expedition:{best:0, runs:0, wins:0}, stats:{since:null, regions:{}}};
+const P = (()=>{ const d={v:1, realm:REALM_V3, stars:{}, laurels:{}, seen:{}, codex:{}, tutorial:0, tips:{}, roster:{}, research:{}, seals:{}, daily:{best:{}, streak:0, bestStreak:0, last:null}, expedition:{best:0, runs:0, wins:0}, stats:{since:null, regions:{}}};
   try{ const o=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');
     if(o && o.v===1 && o.realm!==REALM_V3){   // profile from the 4-region realm: move "phase:region" keys to the new realm
       const move=m=>Object.fromEntries(Object.entries(m||{}).map(([k,v])=>{ const q=/^(H?)(\d+):(\d+)$/.exec(k); return [q?q[1]+grownRealm(+q[2],+q[3]).join(':'):k, v]; }));
       o.stars=move(o.stars); o.laurels=move(o.laurels); if(o.stats?.regions) o.stats.regions=move(o.stats.regions);
       o.seals=Object.fromEntries(Object.keys(o.seals||{}).map(k=>['old'+k,2])); }   // still worth the 2 points they paid; the longer phases can be sealed anew
-    if(o && o.v===1) return {...d, stars:{...(o.stars||{})}, laurels:{...(o.laurels||{})}, seen:{...(o.seen||{})}, codex:{...(o.codex||{})},
+    if(o && o.v===1) return {...d, stars:{...(o.stars||{})}, laurels:{...(o.laurels||{})}, seen:{...(o.seen||{})}, codex:{...(o.codex||{})}, tips:o.tips&&typeof o.tips==='object'?{...o.tips}:{},
       roster:o.roster&&typeof o.roster==='object'?{...o.roster}:{},
       research:Object.fromEntries(Object.entries(o.research||{}).filter(([k,v])=>RESEARCH[k]&&Number.isInteger(v)&&v>0)
         .map(([k,v])=>[k,Math.min(v,RESEARCH[k].cost.length)])), seals:{...(o.seals||{})},
@@ -1722,8 +1734,13 @@ function tutAdvance(ev){
 }
 for(const ev of new Set(TUTORIAL.map(s=>s.done))) on(ev, ()=>tutAdvance(ev));
 function tutSkip(){ P.tutorial=999; saveProfile(); msg('Tutorial skipped. Barkeep\'s advice in the tavern has the basics.'); }
+function showTip(k,d){
+  const tp=TIPS[k]; if(P.tips[k] || G.side || G.home || S.tip || tutStep() || (tp.when && !tp.when(d||{}))) return;
+  P.tips[k]=1; saveProfile(); S.tip={k, text:tp.text, t:TIP_SECS}; emit('tip',{k});
+}
+for(const [k,tp] of Object.entries(TIPS)) on(tp.on, d=>showTip(k,d));
 function drawTutorial(){
-  const st=tutStep(); if(!st) return;
+  const st=tutStep()||(S.tip&&S.tip.t>0?{text:S.tip.text, point:{}, tip:true}:null); if(!st) return;
   const pulse=0.5+0.5*Math.sin(S.time*5);
   let px=null, py=null;
   if(st.point.map) [px,py]=st.point.map;
@@ -1731,11 +1748,14 @@ function drawTutorial(){
   if(px!==null){ ctx.strokeStyle='#ffd27a'; ctx.lineWidth=3; circle(px,py,24+pulse*6); ctx.stroke();
     const ay=py-40-pulse*8; ctx.beginPath(); ctx.moveTo(px,ay+14); ctx.lineTo(px-9,ay); ctx.lineTo(px-3,ay); ctx.lineTo(px-3,ay-12); ctx.lineTo(px+3,ay-12); ctx.lineTo(px+3,ay); ctx.lineTo(px+9,ay); ctx.closePath(); inked('#ffd27a',2); }
   const y0=tutY(), h=TUT_BAR.h, L=(view.left||0)+12, Rr=(view.right||W)-12; ctx.beginPath(); ctx.roundRect(L,y0,Rr-L,h,8); inked('#f0dcae',2.5);
-  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='bold 14px Georgia'; ctx.fillStyle='#5a2e12';
+  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#5a2e12';
+  let fs=14; const plain=st.text.replace(/\{\w+\}/g,'');   // shrink long lines to fit the strip (icons ~1.2em each)
+  do { ctx.font=`bold ${fs}px Georgia`; } while(fs>9 && ctx.measureText(plain).width+(st.text.match(/\{\w+\}/g)||[]).length*fs*1.2>Rr-L-44 && fs--);
   fillRich(st.text,(L+Rr)/2-8,y0+h/2+1,'#5a2e12');
   drawIc('close',Rr-18,y0+h/2,16);
   ctx.textBaseline='alphabetic';
 }
+const tipShowing = () => !tutStep() && S.tip && S.tip.t>0;
 
 // ===================== SOUND & FEEDBACK =====================
 // Every sound is synthesized with Web Audio, so there are no asset files. An entry is either one tone that
@@ -2009,6 +2029,7 @@ function update(dt){
   if(S.shake>0) S.shake-=dt;
   if(S.waveActive) for(const k in S.cd) S.cd[k]=Math.max(0,S.cd[k]-dt);   // powers recharge only while a wave is on the field
   if(S.banner>0) S.banner-=dt;
+  if(S.tip && (S.tip.t-=dt)<=0) S.tip=null;
   for(const f of S.fx){ f.t-=dt; if(f.k==='p'){ f.x+=f.vx*dt; f.y+=f.vy*dt; f.vx*=0.94; f.vy*=0.94; } if(f.k==='txt') f.y-=20*dt; }
   S.fx=S.fx.filter(f=>f.t>0);
   const R=S.result; if(R){ R.t+=dt; while(R.shown<R.stars && R.t>0.35*(R.shown+1)+0.3){ R.shown++; emit('star',{i:R.shown}); } }
@@ -3103,6 +3124,7 @@ function openWorldMap(){
   $('card').querySelectorAll('.stop').forEach(g=>g.addEventListener('click',()=>{ $('wmInfo').innerHTML=wmInfo(+g.dataset.i); }));
 }
 function openCamp(){
+  emit('camp');
   const left=researchLeft(), busy=S.waveActive;
   let h=`<h2>${ic('tent')}Camp Research</h2><div class="sub">Research points: <b>${left}</b> of ${researchPoints()} (1 per star and laurel, ${PHASE_SEAL} per phase seal).
     No bonus goes past +${RESEARCH_CAP*100}%. Refunds are free${busy?', but only between waves':''}.</div><div class="camp">`;
@@ -3469,9 +3491,12 @@ function chooseAbility(t, swap){
     if(swap){ t.abil[t.abil.indexOf(swap)]=b.dataset.k; saveGame(); msg(`${t.look.name} now has ${ABILITIES[b.dataset.k].name}.`); return openSheet(t); }
     t.abil.push(b.dataset.k); closeModal(); burst(t.x,t.y,'#ffffff',16); describe(t); saveGame(); pendingPick(); });
 }
-// Character sheet: a Stats tab (numbers first, as tiles and chips) and a Look tab (cosmetics). sheetTab remembers the last one.
+// Character sheet (F32): Stats (numbers first, as tiles and chips), Growth (Ascension and the Potential board) and Look
+// (cosmetics). sheetTab remembers the last one; a dot on Growth means something there can be bought now.
+const potReady = t => Object.keys(POTENTIAL).some(r=>{ const n=t.pot?.[r]||0; return n<potOpen(t) && n<POTENTIAL[r].nodes.length && (t.ins|0)>=POTENTIAL_COST[n]; });
 let sheetTab='stats';
 function openSheet(t, focus){
+  if(focus) sheetTab='growth';   // Ascend and Potential live on the Growth tab (F32)
   const st=towerStats(t), sp=SPECIES[t.sp];
   const nextTier=RENOWN.tiers[tierIdx(t)+1];
   const legends=Object.entries(P.roster).filter(([u,L])=>L.sp===t.sp && u!==t.uid && !S.towers.some(o=>o.uid===u))
@@ -3514,7 +3539,8 @@ function openSheet(t, focus){
     <div class="chips">${t.cls.length?t.cls.map(k=>`<span style="border-color:${CLASSES[k].color}"><i class="dot" style="background:${CLASSES[k].color}"></i>${CLASSES[k].name} ${ic(DTYPES[CLASSES[k].dtype].icon)}</span>`).join(''):'<span class="dim">Picks a class at Lv3</span>'}</div>
     <div class="sec">Abilities</div>${abilRows.join('')||'<div class="li dim"><span>None</span></div>'}
     ${skillRows.length?`<div class="sec">Skills</div>${skillRows.join('')}`:''}
-    <div class="sec">Trait</div><div class="li"><span>${sp.trait}</span></div>
+    <div class="sec">Trait</div><div class="li"><span>${sp.trait}</span></div>`;
+  const growthPane=`
     <div class="sec">Ascension</div>
     <div class="asc"><div class="li"><b style="color:${rk.color}">${rk.name}</b><span>Level cap ${cap}${rk.mul?` · +${Math.round((rk.mul-1)*100)}% damage`:''}${rk.form?' · '+rk.form:''}</span>
       ${nx?`<br><span>Next: <b style="color:${nx.color}">${nx.name}</b> at Lv${cap}: cap ${nx.cap}, +${Math.round((nx.mul-1)*100)}% damage, opens Potential tier ${(t.rank|0)+2}. Costs ${nx.sigils}${ic('sigil')} ${nx.gold}${ic('coin')}.</span>`:'<br><span>The road is walked to its end.</span>'}
@@ -3544,13 +3570,13 @@ function openSheet(t, focus){
       <div class="pips">${pips}<span class="lv">Lv${t.level}/${cap}</span></div>
       <span class="rankChip" style="border-color:${rk.color};color:${rk.color}">${ic('sigil')}${rk.name}</span>
       <div class="sub" style="margin:4px 0 0">${ic('medal')} <b>${renownTier(t).title}</b> · ${t.renown||0} renown${nextTier?` · ${nextTier.title} at ${nextTier.at}`:''}</div></div></div>
-    <div class="tabs"><button data-tab="stats">${ic('chart')}Stats</button><button data-tab="look">${ic('palette')}Look</button></div>
-    <div id="paneStats">${statsPane}</div><div id="paneLook">${lookPane}</div>
+    <div class="tabs"><button data-tab="stats">${ic('chart')}Stats</button><button data-tab="growth">${ic('sigil')}Growth${canAscend(t)||potReady(t)?'<i class="dotNew"></i>':''}</button><button data-tab="look">${ic('palette')}Look</button></div>
+    <div id="paneStats">${statsPane}</div><div id="paneGrowth">${growthPane}</div><div id="paneLook">${lookPane}</div>
     <div class="row" style="margin-top:12px">
       <button id="shTrain"${t.level>=cap||S.state!=='play'&&S.state!=='cleared'&&S.state!=='world'?' disabled':''}>${t.level>=cap?(nx?'Level cap':'Max level'):`Train ${upCost(t)}${ic('coin')}${UNLOCKS[t.level+1]?ic('star'):''}`}</button>
       <button id="shAim">${ic('target')}${tgt.name}</button><button id="shClose" class="pri">Done</button></div>`, 'sheet', {close:()=>{ closeModal(); describe(t); }});
   const tabs=()=>{ $('card').querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('sel',b.dataset.tab===sheetTab));
-    $('paneStats').classList.toggle('hidden',sheetTab!=='stats'); $('paneLook').classList.toggle('hidden',sheetTab!=='look'); };
+    $('paneStats').classList.toggle('hidden',sheetTab!=='stats'); $('paneGrowth').classList.toggle('hidden',sheetTab!=='growth'); $('paneLook').classList.toggle('hidden',sheetTab!=='look'); };
   $('card').querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ sheetTab=b.dataset.tab; tabs(); }); tabs();
   const redraw=()=>{ $('portrait').innerHTML=portraitSVG(t); }; redraw();
   $('nm').oninput=e=>{ t.look.name=e.target.value.trim()||t.look.name; };
@@ -3690,6 +3716,7 @@ function mapTap(ev){
   if(S.paused || ev.button===2) return;   // right-click is cancel (contextmenu below)
   const [x,y]=toWorld(ev), t=towerAt(x,y);
   if(tutStep() && y>=tutY() && y<=tutY()+TUT_BAR.h){ if(x>=W-56) tutSkip(); return; }
+  if(tipShowing() && y>=tutY() && y<=tutY()+TUT_BAR.h){ S.tip=null; return; }   // tap a tip to dismiss it
   const pk=Object.keys(POWERS).find((k,i)=>{ const [bx,by]=powerSlot(i); return dist(x,y,bx,by)<=POWER_BTN_R+4; });
   if(pk){ const p=POWERS[pk];
     if(S.aim===pk){ S.aim=null; S.aimAt=null; return msg(`${p.name} cancelled`); }

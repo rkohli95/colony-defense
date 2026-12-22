@@ -26,7 +26,7 @@ run('ascension', async ({ page }) => {
   check(await page.evaluate(() => { const s = G.sigils; regionCleared(); return G.sigils === s + SIGIL_GAIN.region; }), 'clearing a region gives sigils');
 
   // Sheet: rank chip, ascension block, two-tap node purchase
-  await page.evaluate(() => { S.state = 'play'; S.result = null; openSheet(S.towers[0]); });
+  await page.evaluate(() => { S.state = 'play'; S.result = null; openSheet(S.towers[0], 'pot'); });
   check(await page.evaluate(() => /Adept/.test($('card').textContent) && /Lv7\/10/.test($('card').textContent) && document.querySelectorAll('.pot .route').length === 4), 'sheet shows rank, cap and the board');
   await page.click('.pot .node[data-r="swift"][data-i="0"]');
   check(await page.evaluate(() => !S.towers[0].pot.swift && /tap again/.test($('potTip').textContent)), 'first tap on a node explains it');
