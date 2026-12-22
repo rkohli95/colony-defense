@@ -63,6 +63,7 @@ async function play(name, regions, seed) {
       for (let g = 0; g < 6 && modalOpen(); g++) {
         const want = $('card').querySelector(`.opt[data-k="${CL[ci % CL.length]}"]`);
         if (want) { ci++; want.click(); continue; }
+        // Ability picks offer every option in table order (F25); the bots take the first, which is the class's own ability.
         const o = $('card').querySelector('.opt'); if (o) o.click(); else closeModal();
       }
     }

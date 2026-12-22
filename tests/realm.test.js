@@ -26,10 +26,10 @@ const v2 = (phase, S) => JSON.stringify({ v: 2, G: { phase, faction: 'undead', s
   // strongholds: more sigils, tougher foes after, and a new faction pick
   const st = await page.evaluate(() => { G.phase = 1; loadRegion(3); const a = hpScale(1) / S.region.hpMult; S.state = 'cleared'; G.sigils = 0; regionCleared(); const sig = G.sigils;
     marchOn(); const picking = G.needFaction && /Quest Board/.test($('card').textContent), i = S.regionIdx, b = hpScale(1) / S.region.hpMult;
-    const base = (1 + HP_PER_WAVE * 32) * HP_GROWTH ** 32; return { sig, picking, i, a: a / ((1 + HP_PER_WAVE * 24) * HP_GROWTH ** 24), b: b / base }; });
+    const base = (1 + HP_PER_WAVE * 32) * HP_GROWTH ** 32; return { sh: STRONGHOLD_HP, sig, picking, i, a: a / ((1 + HP_PER_WAVE * 24) * HP_GROWTH ** 24), b: b / base }; });
   check(st.sig === 5, 'a stronghold pays 2 + 3 sigils');
   check(st.i === 4 && st.picking, 'past a stronghold the player picks the next faction');
-  check(Math.abs(st.a - 1) < 1e-9 && Math.abs(st.b - 1.25) < 1e-9, 'foes past a stronghold get x1.25 HP');
+  check(Math.abs(st.a - 1) < 1e-9 && Math.abs(st.b - st.sh) < 1e-9, `foes past a stronghold get x${st.sh} HP`);
   await page.click('#card .opt[data-k="undead"]');
   check(await page.evaluate(() => !G.needFaction && G.faction === 'undead' && S.regionIdx === 4), 'the pick is kept');
   check(await page.evaluate(() => { S.state = 'cleared'; marchOn(); return S.regionIdx === 5 && !G.needFaction && $('modal').classList.contains('hidden'); }), 'an ordinary region marches straight on');

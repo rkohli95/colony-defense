@@ -149,6 +149,7 @@
   .chips .dot{margin-right:4px}
   .sec{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#a8946c;margin:10px 0 3px;border-bottom:1px solid #3a2e1e;padding-bottom:2px}
   .li{font-size:12px;margin:3px 0;line-height:1.35}
+  .li button.swap{float:right;font-size:11px;padding:2px 8px;margin-left:6px}
   .li b{color:#f1e6cf;margin-right:6px}
   .li span{color:#c9b48a}
   .dim{opacity:.55}
@@ -403,7 +404,7 @@ const FUSE_COST = 60, FUSE_RANGE = 90, WAVES_PER_REGION = 8;   // MAX_LEVEL come
 // since they run short flat curves tuned on their own. Tune with `node tests/balance.js`.
 const HP_PER_WAVE = 0.2;
 const HP_GROWTH = 1.015;              // campaign only: x1.6 after 4 regions, x3.2 by the end of Phase 1 (10 regions)
-const STRONGHOLD_HP = 1.25;           // extra HP multiplier per stronghold taken, campaign only (3 strongholds per phase, so Phase 2 opens at x1.95)
+const STRONGHOLD_HP = 1.3;            // extra HP multiplier per stronghold taken, campaign only (3 strongholds per phase, so Phase 2 opens at x2.20)
 const WAVE_SIZE_CAP = 24;             // wave size stops growing at this global wave; HP keeps climbing
 const START_GOLD = 200, REGION_GOLD = 100;   // gold at a new game; bonus gold when entering each new region
 const WEAK_MULT = 1.5, RESIST_MULT = 0.5;
@@ -1799,13 +1800,15 @@ window.addEventListener('keydown', audioUnlock, true);
 $('bMute').onclick=()=>openSettings();
 
 // Picks that were open when the game was closed: class at Lv3, abilities at their unlock levels.
+// Every ability a hero could take now, in table order (F25: picks are never random).
+const abilityPool = t => Object.keys(ABILITIES).filter(k=>!t.abil.includes(k) && (!ABILITIES[k].cls || t.cls.includes(ABILITIES[k].cls)));
+const canRespec = t => !S.waveActive && abilityPool(t).length>0;   // free swaps between waves
 const abilityUnlocks = lv => Object.entries(UNLOCKS).filter(([l,u])=>u==='ability' && +l<=lv).length;
 function pendingPick(){
   if(S.state!=='play' && S.state!=='cleared' && S.state!=='world') return;
   for(const t of S.towers){
     if(t.level>=3 && !t.cls.length) return chooseClass(t);
-    const pool=Object.keys(ABILITIES).filter(k=>!t.abil.includes(k) && (!ABILITIES[k].cls || t.cls.includes(ABILITIES[k].cls)));
-    if(t.abil.length<abilityUnlocks(t.level) && pool.length) return chooseAbility(t);
+    if(t.abil.length<abilityUnlocks(t.level) && abilityPool(t).length) return chooseAbility(t);
   }
 }
 function resumePending(){
@@ -3405,15 +3408,19 @@ function chooseClass(t){
   openModal(h);
   $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ t.cls=[b.dataset.k]; closeModal(); burst(t.x,t.y,CLASSES[t.cls[0]].color,16); describe(t); emit('classPick',{t}); saveGame(); pendingPick(); });
 }
-function chooseAbility(t){
-  const pool=Object.keys(ABILITIES).filter(k=>!t.abil.includes(k) && (!ABILITIES[k].cls || t.cls.includes(ABILITIES[k].cls)));
-  if(!pool.length) return describe(t);
-  const opts=shuffle(pool).slice(0,3);
-  let h=`<h2>${ic('star')}${t.look.name} reached Lv${t.level}</h2><div class="sub">Choose an ability.</div>`;
-  for(const k of opts){ const a=ABILITIES[k];
+// Ability pick (F25): every eligible ability is offered, never a random three. With swap (an owned ability's key) it is a
+// free respec from the sheet between waves: the chosen ability takes that one's place.
+function chooseAbility(t, swap){
+  const pool=abilityPool(t);
+  if(!pool.length) return swap?openSheet(t):describe(t);
+  let h=swap?`<h2>${ic('star')}Swap ${ABILITIES[swap].name}</h2><div class="sub">Free between waves. Pick the ability that takes its place.</div>`
+    :`<h2>${ic('star')}${t.look.name} reached Lv${t.level}</h2><div class="sub">Choose an ability. You can swap it for free between waves from the Sheet.</div>`;
+  for(const k of pool){ const a=ABILITIES[k];
     h+=`<button class="opt" data-k="${k}"><b>${a.name}</b><small>${a.blurb}${a.cls?' ('+CLASSES[a.cls].name+')':''}</small></button>`; }
-  openModal(h);
-  $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ t.abil.push(b.dataset.k); closeModal(); burst(t.x,t.y,'#ffffff',16); describe(t); saveGame(); pendingPick(); });
+  openModal(h, '', swap?{close:()=>openSheet(t)}:{});
+  $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    if(swap){ t.abil[t.abil.indexOf(swap)]=b.dataset.k; saveGame(); msg(`${t.look.name} now has ${ABILITIES[b.dataset.k].name}.`); return openSheet(t); }
+    t.abil.push(b.dataset.k); closeModal(); burst(t.x,t.y,'#ffffff',16); describe(t); saveGame(); pendingPick(); });
 }
 // Character sheet: a Stats tab (numbers first, as tiles and chips) and a Look tab (cosmetics). sheetTab remembers the last one.
 let sheetTab='stats';
@@ -3439,7 +3446,8 @@ function openSheet(t, focus){
   if(st.sees) chips.push(['eye','Sees invisible']);
   for(const k of st.terrain||[]) chips.push([k==='hill'?'peak':'sun',`${TERRAIN_KINDS[k].name}: ${TERRAIN_KINDS[k].blurb}`]);
   for(const [k,m] of Object.entries(st.traitMul||{})) chips.push([TRAITS[k]?.icon||'star',`x${m} vs ${(TRAITS[k]?.name||k).toLowerCase()}`]);
-  const abilRows=[...t.abil.map(k=>`<div class="li"><b>${ABILITIES[k].name}</b><span>${ABILITIES[k].blurb}</span></div>`),
+  const respec=canRespec(t);
+  const abilRows=[...t.abil.map(k=>`<div class="li"><b>${ABILITIES[k].name}</b><span>${ABILITIES[k].blurb}</span>${respec?`<button class="swap" data-ab="${k}">Swap</button>`:''}</div>`),
     ...Object.entries(UNLOCKS).filter(([l,u])=>u==='ability' && +l>t.level).map(([l])=>`<div class="li dim"><b>Lv${l}</b><span>Ability pick</span></div>`)];
   const skillRows=t.cls.filter(k=>SKILLS[k]).map(k=>{ const sk=SKILLS[k], c=t.charge?.[k]||0;
     return `<div class="li"><b>${ic(sk.icon)} ${sk.name}</b><span>${sk.blurb}</span><div class="bar"><i style="width:${Math.min(100,c/sk.need*100)}%;background:${CLASSES[k].color}"></i><em>${c}/${sk.need}</em></div></div>`; });
@@ -3509,6 +3517,7 @@ function openSheet(t, focus){
     $('styles').querySelectorAll('button').forEach(o=>o.classList.toggle('sel',o===b)); redraw(); });
   $('shTrain').onclick=()=>{ const lv=t.level; train(t); if(t.level>lv && $('shClose')) openSheet(t); };   // a class or ability pick replaces the sheet
   $('shAim').onclick=()=>{ $('bAim').onclick(); openSheet(t); };
+  $('card').querySelectorAll('button.swap').forEach(b=>b.onclick=()=>chooseAbility(t,b.dataset.ab));
   if($('shAscend')) $('shAscend').onclick=()=>{ if(ascend(t)) openSheet(t,'asc'); };
   if(focus) $('card').querySelector(focus==='pot'?'.pot':'.asc')?.scrollIntoView({block:'center'});
   $('card').querySelectorAll('.pot .node').forEach(b=>b.onclick=()=>{   // first tap explains, second tap on an open node buys
