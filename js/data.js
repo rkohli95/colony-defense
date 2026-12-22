@@ -62,6 +62,7 @@ const ICONS = {
   castle:  '<path d="M3.5 21V6h3v2.5H9V4h6v4.5h2.5V6h3v15z" fill="#5a4a78"/><path d="M10 21v-4.5a2 2 0 0 1 4 0V21z" fill="#ff8a2a"/><path d="M12 4V1.5M6.8 12v2M17.2 12v2" stroke-width="1.6"/>',
   chart:   '<rect x="3.5" y="3.5" width="17" height="17" rx="2.5" fill="#fff8ea"/><path d="M7.5 17v-4M12 17V8M16.5 17v-6" stroke-width="2.8"/>',
   palette: '<path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 1.5-2-.6-1.2 0-2.5 1.5-2.5H18a3 3 0 0 0 3-3C21 8 17 3 12 3z" fill="#f3dfae"/><circle cx="7.5" cy="11" r="1.7" fill="#c0392b"/><circle cx="10.5" cy="7" r="1.7" fill="#3f6fa8"/><circle cx="15" cy="7.5" r="1.7" fill="#5fbf4a"/>',
+  skull:   '<path d="M12 2.5c-5.2 0-8.5 3.4-8.5 8 0 3 1.4 4.9 3.5 6v4h10v-4c2.1-1.1 3.5-3 3.5-6 0-4.6-3.3-8-8.5-8z" fill="#f1e6cf"/><circle cx="8.6" cy="11" r="2.1" fill="#2a1608"/><circle cx="15.4" cy="11" r="2.1" fill="#2a1608"/><path d="M12 13.8v1.6M10.3 17.8v2.6M13.7 17.8v2.6"/>',
   warn:    '<path d="M12 3L22 20.5H2z" fill="#ffd23a"/><path d="M12 9.5v5" stroke-width="2.4"/><circle cx="12" cy="17.4" r="1.3" fill="#2a1608" stroke="none"/>',
   stun:    '<path d="M3.5 14.5c0-3 3.8-5.5 8.5-5.5s8.5 2.5 8.5 5.5-3.8 5.5-8.5 5.5" stroke="#ffd23a" stroke-width="2.2"/><path d="M12 2l1.4 3 3.1.4-2.3 2.1.6 3.1L12 9.1l-2.8 1.5.6-3.1-2.3-2.1 3.1-.4z" fill="#ffd23a" stroke-width="1.2"/>',
   fleur:   '<path d="M12 3c2.5 2.5 2.5 6 0 9-2.5-3-2.5-6.5 0-9z" fill="#e7c25a"/><path d="M12 12c-1-3.5-6-4.5-7.5-1.5 2-.5 3.5.5 4 3.5h7c.5-3 2-4 4-3.5C18 7.5 13 8.5 12 12z" fill="#e7c25a"/><path d="M8 15.5h8M12 15.5V21" stroke-width="2.2"/>',
@@ -257,6 +258,7 @@ const THREAT_COUNTER = {
   rush:      'Caltrops, frost and splash',
 };
 const THREAT_NAME = { boss:'the boss', flying:'flyers', invisible:'invisible foes', shield:'shields', healer:'healers', split:'splitters', tank:'armoured tanks', rush:'a swarm' };
+const THREAT_ICON = { boss:'skull', rush:'burst', tank:'anvil' };   // the trait's own icon otherwise
 function threatOf(q){
   if(!q || !q.length) return null;
   if(q.some(x=>x.role==='boss')) return {k:'boss', n:1};

@@ -431,6 +431,7 @@ function startWave(){
   else { S.checkpoint=JSON.stringify(serialize()); S.spawnT=0; S.clearedThrough=S.wave; S.aar={leaks:[], dmg:{}}; }   // resume restarts from here
   S.wave++;
   S.queue=S.queue.concat(S.nextQueue.map(q=>({...q, n:S.wave})));
+  (S.sizes||={})[S.wave]=S.nextQueue.length;   // for the wave track
   S.nextQueue=rollNext(); S.waveActive=true;
   msg(bonus?`Wave ${S.wave} called early! +${bonus}{coin}`:`Wave ${S.wave}: the ${faction().name} advances`);
   if(bonus) S.fx.push({k:'txt',x:W/2,y:H*0.78,s:`+${bonus} gold, called early!`,c:'#ffd27a',t:1.2,m:1.2});
@@ -448,26 +449,43 @@ function castPower(k, x, y){
   emit('power',{k});
   msg(`${p.name}! Ready again in ${powerCd(k)} s.`);
 }
+// The strip under the HUD: the next wave, or what is left of the final one. Same height in every state, so the map never jumps.
+// waveInfo() groups a queue by role, boss first; `main` marks the roles that carry the main threat.
+const fieldLeft = n => [...S.queue, ...S.enemies].filter(e=>!e.dead && (n===undefined || e.n===n));
+const waveShown = () => S.state!=='play' ? null : S.nextQueue ? {q:S.nextQueue, n:S.wave+1} : S.waveActive ? {q:fieldLeft(), n:S.wave, now:true} : null;
+function waveInfo(q){
+  const f=faction(), th=threatOf(q), by={};
+  for(const {role,traits} of q){ const u=by[role]||={role, unit:f.units[role], n:0, traits:{}}; u.n++; for(const k of traits||[]) if(TRAITS[k]) u.traits[k]=(u.traits[k]||0)+1; }
+  const units=['boss',...Object.keys(f.units).filter(k=>k!=='boss')].filter(k=>by[k]).map(k=>by[k]);
+  for(const u of units) u.main=!!th && (th.k==='boss'?u.role==='boss':th.k==='tank'?u.role==='tank':th.k==='rush'?u.role==='swarm':!!u.traits[th.k]);
+  const boss=units[0]?.role==='boss'?units[0]:null;
+  const name=!th?'':th.k==='boss'?(boss.n>1?`${boss.n} ${boss.unit.name}s`:boss.unit.name):`${th.n} ${THREAT_NAME[th.k]}`;
+  return {f, th, units, boss, name, icon:th&&(TRAITS[th.k]?.icon||THREAT_ICON[th.k]||'warn')};
+}
 function renderNext(){
-  const q=S.nextQueue, el=$('next'), key=S.state+G.faction;
-  if(el._q===q && el._s===key) return; el._q=q; el._s=key;
-  if(S.state!=='play'||!q){   // never leave the strip blank: say what the region is waiting on
+  const w=waveShown(), el=$('next'), key=S.state+G.faction+G.mutator+(w?.now?w.q.map(e=>e.role+(e.traits||[])).sort().join():'');
+  if(el._q===S.nextQueue && el._s===key) return; el._q=S.nextQueue; el._s=key;
+  const on=!!(w&&w.q.length); el.classList.toggle('idle',!on); el.classList.toggle('tap',on);
+  if(!on){   // never leave the strip blank: say what the region is waiting on
+    el.classList.remove('boss');
     el.textContent=S.state==='play'?'Final wave in progress':S.state==='cleared'?`${S.region.name} cleared · march on when ready`
       :S.state==='world'?`Phase ${G.phase} complete · onward when ready`:S.state==='lost'?'The line broke · try again':S.state==='done'?'Quest complete':''; return; }
-  const f=faction(), counts={}, tcount={}; for(const {role,traits} of q){ counts[role]=(counts[role]||0)+1; for(const k of traits) tcount[k]=(tcount[k]||0)+1; }
-  let h=`<span>Next · wave ${S.wave+1}</span>`;
-  const th=threatOf(q), cause={boss:'swords',rush:'burst',tank:'anvil'}[th?.k];
-  if(th) h+=`<span class="threat">${ic(TRAITS[th.k]?.icon||cause||'warn')}<b>${th.k==='boss'?'Boss':`${th.n} ${THREAT_NAME[th.k]}`}</b> · ${THREAT_COUNTER[th.k]}</span>`;
-  const mu=mut(); if(mu.name) h+=`<span class="threat" title="${esc(mu.blurb)}">${ic(mu.icon)}${mu.name}</span>`;
-  for(const k of Object.keys(f.units)) if(counts[k])
-    h+=`<span><span class="dot" style="background:${f.units[k].color}"></span><b>${counts[k]}</b> ${f.units[k].name}</span>`;
-  for(const [k,c] of Object.entries(tcount)) h+=`<span title="${TRAITS[k].blurb}">${ic(TRAITS[k].icon)}<b>${c}</b> ${TRAITS[k].name}</span>`;
-  const up=S.wave>0?Math.round((hpScale(S.wave+1)/hpScale(S.wave)-1)*100):0;
-  if(up>0) h+=`<span>${up}% tougher</span>`;
-  if(f.weak.length) h+=`<span>Weak: ${f.weak.map(dtText).join(', ')}</span>`;
-  if(f.resist.length) h+=`<span>Resists: ${f.resist.map(dtText).join(', ')}</span>`;
-  if(S.wave+1===WAVES_PER_REGION) h+='<span class="boss">BOSS WAVE</span>';
-  el.innerHTML=h;
+  const {f,th,units,boss,name,icon}=waveInfo(w.q), mu=mut();
+  el.classList.toggle('boss',!!boss);
+  el.innerHTML=`<div class="tag">${w.now?'On the road':`Next · ${w.n}/${WAVES_PER_REGION}`}<b>${boss?'BOSS':w.now?'Final wave':`Wave ${w.n}`}</b></div>
+    <div class="foes">${units.map(u=>`<span class="foe${u.main?' main':''}" title="${u.unit.name}"><img src="${unitImg(u.role)}" alt="${u.unit.name}"><b>${u.role==='boss'&&u.n===1?'':u.n}</b>${
+      Object.keys(u.traits).length?`<span class="tr">${Object.keys(u.traits).map(k=>ic(TRAITS[k].icon)).join('')}</span>`:''}</span>`).join('')}</div>
+    <div class="side">${mu.name?`<span title="${esc(mu.name)}: ${esc(mu.blurb)}">${ic(mu.icon)}<span class="sr">${mu.name}</span></span>`:''}<span title="Scout the wave">${ic('spyglass')}</span></div>
+    <div class="threat">${th?`${ic(icon)}<b>${name}</b> · ${THREAT_COUNTER[th.k]}`:`<b>${f.name}</b> · ${f.weak.length?`weak to ${f.weak.map(dtText).join(', ')}`:f.blurb}`}</div>`;
+}
+// One segment per wave, filled by the share of its foes already gone.
+function renderTrack(){
+  const el=$('track'); if(!el.firstChild) el.innerHTML='<i><u></u></i>'.repeat(WAVES_PER_REGION)+ic('skull');
+  const left={}; if(S.waveActive) for(const e of fieldLeft()) left[e.n]=(left[e.n]||0)+1;
+  const fill=n=>n>S.wave?0:Math.round(100*(1-Math.min(1,(left[n]||0)/(S.sizes?.[n]||1))));
+  const fills=Array.from({length:WAVES_PER_REGION},(_,i)=>fill(i+1)), key=fills+'|'+S.wave; if(el._k===key) return; el._k=key;
+  fills.forEach((p,i)=>{ el.children[i].firstChild.style.width=p+'%'; el.children[i].classList.toggle('nx',i===S.wave); });
+  el.title=`${S.wave} of ${WAVES_PER_REGION} waves`;
 }
 
 // ===================== STATE =====================

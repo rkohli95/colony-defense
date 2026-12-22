@@ -721,6 +721,21 @@ window.addEventListener('keydown',ev=>{
   if(ev.key===' '||ev.key==='Enter'){ ev.preventDefault(); const n=$('bNext'); if(!n.classList.contains('hidden')) n.click(); else if(!regionDone() && !$('bWave').disabled) $('bWave').click(); }
 });
 
+// Tap the wave strip: every foe in the wave with its strength and traits, and how to answer the main threat.
+$('next').onclick=()=>{ if(!G.home && !S.aim && waveShown()?.q.length) openScout(); };
+function openScout(){
+  const w=waveShown(), {f,th,units,boss,name,icon}=waveInfo(w.q), mu=mut(), pace=v=>v>=60?'fast':v>=35?'steady':'slow';
+  const up=w.n>1?Math.round((hpScale(w.n)/hpScale(w.n-1)-1)*100):0, dts=(l,a)=>a.length?`${l} ${a.map(dtText).join(', ')}. `:'';
+  openModal(`<h2>${ic(boss?'skull':'spyglass')}${boss?'Boss wave':`Wave ${w.n}`}</h2>
+    <div class="sub">${f.name} · ${w.q.length} foes${w.now?' left':''}${up>0?` · each ${up}% tougher than wave ${w.n-1}`:''}</div>
+    ${th?`<div class="wthreat${boss?' boss':''}">${ic(icon)} <b>${name}</b><br>${AAR_TIPS[th.k]}</div>`:''}
+    ${units.map(u=>`<div class="wfoe"><img src="${unitImg(u.role)}" alt=""><div><b>${u.n} × ${u.unit.name}</b>
+      <small>${shortNum(u.unit.hp*hpScale(w.n))} HP, ${pace(u.unit.speed)}${u.unit.armor?', armoured':''}. ${u.unit.weak?dts('Weak to',u.unit.weak):''}</small>
+      ${Object.entries(u.traits).map(([k,c])=>`<small>${ic(TRAITS[k].icon)} <b style="font-size:inherit">${c} ${TRAITS[k].name.toLowerCase()}</b>: ${TRAITS[k].blurb}</small>`).join('')}</div></div>`).join('')}
+    ${f.weak.length||f.resist.length?`<div class="wfoe"><div>All: ${dts('Weak to',f.weak)}${dts('Resists',f.resist)}</div></div>`:''}
+    ${mu.name?`<div class="wfoe"><div>${ic(mu.icon)} <b>${mu.name}</b><small>${mu.blurb}</small></div></div>`:''}`,'',{close:true});
+}
+
 // The big button under the cleared card: straight on to the next region, phase or Expedition leg.
 const regionDone = () => ['cleared','world','done'].includes(S.state);
 function updateNextButton(){
@@ -733,12 +748,12 @@ function updateNextButton(){
   const y=Math.max(8,Math.min(view.h-h-12,view.oy+(resultBottom(S.result)+12)*view.s));   // stays on screen when the map is panned
   b.style.width=w+'px'; b.style.left=cv.offsetLeft+x+'px'; b.style.top=cv.offsetTop+y+'px';
 }
-const shortNum = n => n>=1e6?`${Math.floor(n/1e5)/10}M`:n>=1e5?`${Math.floor(n/1e3)}k`:String(Math.floor(n));   // exact up to 99,999, then 123k
+const LOW_LIVES = 5;   // the lives plate turns red: one more boss ends it
+const shortNum = n => n>=1e12?n.toExponential(1).replace('+',''):n>=1e9?`${Math.floor(n/1e8)/10}B`:n>=1e6?`${Math.floor(n/1e5)/10}M`:n>=1e5?`${Math.floor(n/1e3)}k`:String(Math.floor(n));   // exact up to 99,999, then 123k
 function updateUI(){
   const [n1,n2]=wmSplit(S.region.name), X=G.side;   // the region's full name on two lines; the phase is on the realm map
   setRich2($('region'),`${X?(X.mode==='daily'?'{scroll}':'{compass}'):''}${n1}`,`${n2} ${X?(X.order?`${X.leg+1}/${X.order.length}`:''):`${S.regionIdx+1}/${REGIONS.length}`}`);
-  setRich($('wave'),`{wave} ${S.wave}/${WAVES_PER_REGION}`);
-  $('lives').textContent=Math.max(0,S.lives);
+  $('lives').textContent=Math.max(0,S.lives); $('livesW').classList.toggle('low',S.lives<=LOW_LIVES);
   $('gold').textContent=shortNum(S.gold);
   const full=partyFull(); $('party').textContent=`${S.towers.length}/${partyCap()}`; $('partyW').classList.toggle('full',full);
   for(const [k,b] of Object.entries(buildBtns)){
@@ -771,7 +786,7 @@ function updateUI(){
   if(G.fortRow) for(const [k,b] of Object.entries(fortBtns)){ const on=S.fortPlacing===k, c=fortCost(k);
     b.classList.toggle('sel',on); b.classList.toggle('poor',!on && (S.gold<c || S.forts.length>=FORT_MAX));
     const pc=b.querySelector('.pc'), lbl=on?'{close}Cancel':String(c); if(pc._rich!==lbl){ setRich(pc,lbl); b.querySelector('.coin').classList.toggle('hidden',on); } }   // one row: hero cards, or the selected hero's actions
-  setRich(bw, S.state==='done'?(G.side?.mode==='expedition'&&!G.side.done?'{compass}March on':'{mug}Back to the tavern') : S.state==='lost'?(G.side?'Try again':S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'||S.state==='world'?'{map}Realm map' : S.waveActive?(canCallEarly()?`{play}Call early +${earlyBonus()}{coin}`:'Wave in progress') : S.autoT>0?`{play}Wave ${S.wave+1} in ${Math.ceil(S.autoT)}`:`{play}Start wave ${S.wave+1}`);
+  setRich(bw, S.state==='done'?(G.side?.mode==='expedition'&&!G.side.done?'{compass}March on':'{mug}Back to the tavern') : S.state==='lost'?(G.side?'Try again':S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'||S.state==='world'?'{map}Realm map' : S.waveActive?(canCallEarly()?`{play}Call early +${earlyBonus()}{coin}`:`Wave ${S.wave} · ${fieldLeft().length} left`) : S.autoT>0?`{play}Wave ${S.wave+1} in ${Math.ceil(S.autoT)}`:`{play}Start wave ${S.wave+1}`);
   bw.classList.toggle('quiet', S.state==='cleared'||S.state==='world');   // the big map button is the primary then
   updateNextButton();
   bw.classList.toggle('go', S.state==='play' && !S.waveActive && !S.paused);
@@ -780,7 +795,7 @@ function updateUI(){
   const ts=tutStep(), tel=ts&&ts.point.el;
   for(const id of ['bWave','bUp','bFuse']) $(id).classList.toggle('tut',id===tel);
   for(const b of Object.values(buildBtns)) b.classList.toggle('tut',tel==='build' && !S.placing);
-  renderNext();
+  renderNext(); renderTrack();
 }
 
 // ===================== MERGE SCENE =====================
