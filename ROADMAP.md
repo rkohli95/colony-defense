@@ -60,7 +60,7 @@ A scripted bot that never casts powers, fires skills, multiclasses or changes ta
 - [x] F21 Fortifications: traps and barricades on the road as a gold sink
 - [x] F22 Terrain that matters: high ground, shrines, sight-blocking thickets
 - [x] F23 Party cap (Leadership) so multiclassing is how a full party grows *(needs Ravi's call)*
-- [ ] F24 Multiclass perks: one unique passive per pair
+- [x] F24 Multiclass perks: one unique passive per pair
 - [x] F25 Deterministic ability picks and free respec
 - [ ] F26 Phase mutators: each new phase adds a rule
 - [x] F27 Wave pacing: faster spawns when the field clears, optional auto-start
@@ -69,7 +69,7 @@ A scripted bot that never casts powers, fires skills, multiclasses or changes ta
 - [x] F28 Phone layout pass: map fills the dead bands, hero bar with an overflow, no truncated Train
 - [x] F29 After-action report: what leaked, where, top heroes, one suggested counter
 - [ ] F30 Threat preview in plain words
-- [ ] F31 Fewer meters: renown and Insight merge into one earn *(needs Ravi's call)*
+- [x] F31 Fewer meters: Ravi chose to keep renown and Insight separate (2026-12-21); the map HUD already shows only party, lives and gold, so nothing changed
 - [ ] F32 Character sheet in three tabs (Stats, Growth, Look)
 - [ ] F33 Just-in-time tips for late systems
 - [x] F34 Local play stats (export as JSON) and a playtest kit
