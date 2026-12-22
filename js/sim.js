@@ -65,22 +65,30 @@ function applyMods(st, m){
   for(const [s,v] of Object.entries(m.add||{})) st[s]=(st[s]||0)+v;
   for(const [s,v] of Object.entries(m.mul||{})) if(st[s]) st[s]*=v;
 }
+// A class ability's damage and speed bonus counts for that class's share of the hero, so a hero with n classes gets 1/n of it.
+// Without this every merge multiplied the whole hero by the newcomer's abilities (x3.7 damage with four classes).
+function abilityFor(t, a){
+  const n=t.cls.length; if(n<2 || !a.cls || !a.mul) return a;
+  const mul={...a.mul}; for(const k of ['dmg','rate']) if(mul[k]) mul[k]=1+(mul[k]-1)/n;
+  return {...a, mul};
+}
 function towerStats(t, noAura){
   const sp=SPECIES[t.sp], cls=t.cls.map(k=>CLASSES[k]), list=cls.length?cls:[{}];
   const multi=cls.length>1, lvl=1+0.3*(t.level-1);
   const rate=sp.rate*list.reduce((a,c)=>a+(c.rateMul||1),0)/list.length;
   let dps=0; for(const c of list) dps+=sp.dmg*(c.dmgMul||1)/(sp.rate*(c.rateMul||1));
-  const synergy=multi?1+0.15*cls.length:1;
+  const synergy=SYNERGY[cls.length]||1;
   const st={ rate, dmg:dps*rate*synergy*lvl,
-    range:sp.range*(1+0.05*(t.level-1))*(multi?1.1:1)*S.region.rangeMult*(mut().rangeMul||1),
-    crit:sp.crit||0, pierce:sp.pierce||0 };
+    range:sp.range*(1+RANGE_PER_LEVEL*(t.level-1))*(multi?1.1:1)*S.region.rangeMult*(mut().rangeMul||1),
+    crit:sp.crit||0, pierce:sp.pierce||0,
+    hp:sp.hp*list.reduce((a,c)=>a+(c.hpMul||1),0)/list.length*(1+HERO_HP.perClass*(list.length-1))*(1+HERO_HP.perLevel*(t.level-1)) };
   for(const c of cls){
     if(c.slow)   st.slow=multi?0.45:c.slow;
     if(c.splash) st.splash=c.splash*(multi?1.2:1);
     if(c.chain)  st.chain=c.chain+(multi?1:0);
     if(c.aura){  st.auraR=c.aura.r; st.auraDmg=c.aura.dmg; }
   }
-  for(const k of t.abil) applyMods(st,ABILITIES[k]);
+  for(const k of t.abil) applyMods(st,abilityFor(t,ABILITIES[k]));
   const pk=MULTICLASS_PERKS[perkOf(t)]; if(pk) applyMods(st,pk);
   let potSees=false;
   for(const nd of potNodes(t)){ applyMods(st,nd); if(nd.sees) potSees=true; }
@@ -90,10 +98,10 @@ function towerStats(t, noAura){
     if((b.cls && !t.cls.includes(b.cls)) || (b.sp && b.sp!==t.sp)) continue;
     for(let i=0;i<n;i++) applyMods(st,b); }
   if(S.region.mods) applyMods(st,S.region.mods);
-  if(st.splash) st.splash*=S.region.splashMult;
+  if(st.splash) st.splash=Math.min(SPLASH_MAX,st.splash)*S.region.splashMult;
   if(!noAura){
     let best=0, by=null;
-    for(const o of S.towers){ if(o===t || t.skip?.includes(o) || !o.cls.includes('cleric')) continue;
+    for(const o of S.towers){ if(o===t || t.skip?.includes(o) || o.downT>0 || !o.cls.includes('cleric')) continue;
       const os=towerStats(o,true); if(dist(o.x,o.y,t.x,t.y)<=os.auraR) if(os.auraDmg>best){ best=os.auraDmg; by=o; } }
     if(best){ st.dmg*=1+best; st.blessed=best; st.blessedBy=by; }
   }
@@ -107,7 +115,8 @@ const rankOf = t => ASCENSION[Math.min(ASCENSION.length-1, t.rank|0)];
 const levelCap = t => rankOf(t).cap;
 const nextRank = t => ASCENSION[(t.rank|0)+1]||null;
 const canAscend = t => t.level>=levelCap(t) && !!nextRank(t);
-const sigilsSpent = t => ASCENSION.slice(1,(t.rank|0)+1).reduce((a,r)=>a+r.sigils,0);
+// Sigils a hero has cost: the sum it paid (t.sig), or today's prices for a hero that never recorded one.
+const sigilsSpent = t => Number.isFinite(t.sig) ? t.sig : ASCENSION.slice(1,(t.rank|0)+1).reduce((a,r)=>a+r.sigils,0);
 const potNodes = t => Object.entries(t.pot||{}).flatMap(([r,n])=>POTENTIAL[r]?POTENTIAL[r].nodes.slice(0,n):[]);
 const potOpen = t => (t.rank|0)+1;   // nodes per route the hero's rank allows
 function gainInsight(t,n){ if(t && n) t.ins=(t.ins||0)+n; }
@@ -131,7 +140,7 @@ function ascend(t){
   if((G.sigils|0)<nx.sigils){ msg(`Needs ${nx.sigils}{sigil} (you have ${G.sigils|0}). Clear regions to earn sigils.`); return false; }
   if(S.gold<nx.gold){ msg(`Needs ${nx.gold}{coin}`); return false; }
   const before=dps(towerStats(t));
-  G.sigils-=nx.sigils; S.gold-=nx.gold; t.spent+=nx.gold; t.rank=(t.rank|0)+1;
+  t.sig=sigilsSpent(t)+nx.sigils; G.sigils-=nx.sigils; S.gold-=nx.gold; t.spent+=nx.gold; t.rank=(t.rank|0)+1;
   burst(t.x,t.y,nx.color,22); S.fx.push({k:'ring',x:t.x,y:t.y,r:56,c:nx.color,t:0.6,m:0.6});
   emit('ascend',{t, rank:nx, before, after:dps(towerStats(t))});   // the ascension scene plays from this (ui.js)
   msg(`${t.look.name} ascends to ${nx.name}! Level cap ${nx.cap}, +${Math.round((nx.mul-1)*100)}% damage, new Potential nodes open.${nx.form?' '+nx.form:''}`);
@@ -142,7 +151,9 @@ const fortScale = () => 1 + (globalWave(Math.max(1,S.wave+(S.waveActive?0:1)))-1
 const fortCost = k => Math.round(FORTS[k].cost*fortScale());
 const partyFull = () => S.towers.length >= partyCap();
 const placeCost = sp => Math.round(SPECIES[sp].cost*(1-R('placeCost')));
-const fuseCost  = () => Math.round(FUSE_COST*(1-R('fuseCost')));
+const mergeRule = n => G.side ? SIDE_MERGE : MERGE_RULES[Math.max(2,Math.min(5,n))];   // n = classes after the merge
+const mergeLevel = (a,b) => mergeRule(fusedCls(a,b).length).level;   // both heroes need it
+const fuseCost  = (a,b) => Math.round(mergeRule(fusedCls(a,b).length).gold*(1-R('fuseCost')));
 const fuseRange = () => FUSE_RANGE*(1+R('fuseRange'));
 const powerCd   = k => +(POWERS[k].cd*(1-R('powerCd'))).toFixed(1);
 const sellVal = t => Math.round(t.spent*0.7);
@@ -219,7 +230,15 @@ function train(t){
 // Multiclass: both heroes need a class and together they must add a new one.
 const fusedCls = (a,b) => [...new Set([...a.cls,...b.cls])].sort();
 const canFuse  = (a,b) => a!==b && a.cls.length>0 && b.cls.length>0 && dist(a.x,a.y,b.x,b.y)<=fuseRange()
-                          && fusedCls(a,b).length>Math.max(a.cls.length,b.cls.length);
+                          && fusedCls(a,b).length>Math.max(a.cls.length,b.cls.length) && Math.min(a.level,b.level)>=mergeLevel(a,b);
+const mergeReady = () => S.towers.some(a=>S.towers.some(b=>canFuse(a,{...b, x:a.x, y:a.y}) && a!==b));   // some pair could merge if it stood close
+function whyNoFuse(a,b){   // what stops these two from merging, as a sentence
+  if(!a.cls.length||!b.cls.length) return `Both heroes need a class (Lv3) and Lv${mergeRule(2).level} to multiclass`;
+  if(fusedCls(a,b).length<=Math.max(a.cls.length,b.cls.length)) return 'Multiclassing needs a new class';
+  const lv=mergeLevel(a,b), low=[a,b].filter(t=>t.level<lv);
+  if(low.length) return `${className(fusedCls(a,b))} needs both heroes at Lv${lv}: ${low.map(t=>`${t.look.name} is Lv${t.level}`).join(', ')}`;
+  return 'Too far apart. Heroes must be close to multiclass.';
+}
 // The merged hero keeps the higher rank and the better of each Potential route; Insight spent on the nodes that
 // don't carry over comes back, on top of both heroes' unspent Insight.
 const potSpent = pot => Object.values(pot||{}).reduce((a,n)=>a+POTENTIAL_COST.slice(0,n).reduce((x,y)=>x+y,0),0);
@@ -231,24 +250,23 @@ function fusedHero(a,b){
 }
 
 function previewFuse(a,b){
-  if(!a.cls.length||!b.cls.length) return msg('Both heroes need a class (Lv3) to multiclass');
-  if(dist(a.x,a.y,b.x,b.y)>fuseRange()) return msg('Too far apart. Heroes must be close to multiclass.');
-  if(!canFuse(a,b)) return msg('Multiclassing needs a new class');
+  if(!canFuse(a,b)) return msg(whyNoFuse(a,b));
   S.fuseTarget=b;
   const h=fusedHero(a,b), st=towerStats(h);
   const before=dps(towerStats(a))+dps(towerStats(b)), fx=fxText(st);
   const fresh=!P.codex[codexKey(h.cls)];
   const pk=MULTICLASS_PERKS[perkOf(h)];
   msg(`${fresh?'{book} NEW! ':''}${towerName(h)} Lv${h.level} · ${dps(st).toFixed(0)} DPS (now ${before.toFixed(0)}) · range ${st.range|0}${pk?` · ${pk.name}: ${pk.blurb}`:''}`
-    +`${fx?' · '+fx:''} · tap again to multiclass for ${fuseCost()}{coin}`);
+    +`${fx?' · '+fx:''} · tap again to multiclass for ${fuseCost(a,b)}{coin}`);
 }
 function tryFuse(a,b){
-  if(!canFuse(a,b)) return msg('Multiclassing needs a new class');
-  const fc=fuseCost();
+  if(!canFuse(a,b)) return msg(whyNoFuse(a,b));
+  const fc=fuseCost(a,b);
   if(S.gold<fc) return msg(`Multiclassing costs ${fc}{coin}`);
   S.gold-=fc;
   const h=fusedHero(a,b), from=[{...a},{...b}], before=dps(towerStats(a))+dps(towerStats(b)), fresh=!P.codex[codexKey(h.cls)];   // for the merge scene
-  if(!G.side) G.sigils=(G.sigils|0)+Math.min(sigilsSpent(a),sigilsSpent(b));   // the lower rank's sigils come back
+  const sigs=[sigilsSpent(a),sigilsSpent(b)]; a.sig=(b.rank|0)>(a.rank|0)?sigs[1]:(a.rank|0)>(b.rank|0)?sigs[0]:Math.max(...sigs);
+  if(!G.side) G.sigils=(G.sigils|0)+sigs[0]+sigs[1]-a.sig;   // the lower rank's sigils come back
   a.cls=h.cls; a.perk=h.perk; a.abil=h.abil; a.level=h.level; a.rank=h.rank; a.pot=h.pot; a.ins=h.ins; a.spent+=b.spent+fc; a.baseCost+=b.baseCost;
   mergeTally(a,b);
   a.charge={...(b.charge||{}), ...(a.charge||{})};   // the new class keeps the charge it brought
@@ -301,15 +319,15 @@ function fire(t,st,target){
   t.fireAt=S.time; t.face=target.x<t.x?-1:1; emit('shot',{dtype});
   let dmg=st.dmg;
   if(st.crit && S.crand()<st.crit){ dmg*=2; S.fx.push({k:'d20',x:target.x,y:target.y-16,t:0.8,m:0.8}); emit('crit'); }
-  const tx=target.x, ty=target.y;
+  const tx=target.x, ty=target.y, side=SPREAD[t.cls.length]||1;
   st.src=t;   // kill credit for renown
-  chargeSkills(t);
+  chargeSkills(t,ck);
   hit(target,dmg,st,dtype);
   if(target.dead && Math.random()<0.5) comicWord(tx,ty,pick(COMIC[dtype]||COMIC.physical),col);
   if(st.splash){
     S.fx.push({k:'ring',x:tx,y:ty,r:st.splash,c:col,t:0.3,m:0.3});
     if(Math.random()<0.4) comicWord(tx,ty,'BOOM!',col);
-    for(const o of S.enemies) if(o!==target && dist(o.x,o.y,tx,ty)<st.splash) hit(o,dmg*0.5,st,dtype);
+    for(const o of S.enemies) if(o!==target && dist(o.x,o.y,tx,ty)<st.splash) hit(o,dmg*0.5*side,st,dtype);
   }
   if(st.chain){
     const seen=new Set([target]); let cx=tx, cy=ty;
@@ -320,15 +338,45 @@ function fire(t,st,target){
       seen.add(best);
       S.fx.push({k:'shot',x1:cx,y1:cy,x2:best.x,y2:best.y,c:CLASSES.sorcerer.color,d:'lightning',t:0.15,m:0.15,w:1.5});
       cx=best.x; cy=best.y;
-      hit(best,dmg*0.6,st,dtype);
+      hit(best,dmg*0.6*side,st,dtype);
     }
   }
 }
+// ===================== FOES FIGHT BACK =====================
+// t.hurt = HP missing, t.downT = seconds until a fallen hero stands up. Neither is saved: a wave always starts with everyone fit.
+const heroHp = t => towerStats(t,true).hp;
+const foeStrikes = e => e.role==='boss' || hasTrait(e,'raider');
+const foeDmg = e => FOE_ATTACK.dmg[e.role]*(1+FOE_ATTACK.perWave*(globalWave(e.n)-1));
+const canStrike = (e,t) => !(t.downT>0) && dist(e.x,e.y,t.x,t.y)<=FOE_ATTACK.range[e.role] && !sightBlocked(t,e);
+function healHero(t,n,by){ const got=Math.min(n,t.hurt||0); if(!(got>0)) return; t.hurt-=got; credit(by,'heal',got); }
+function hurtHero(t,n){
+  if(t.downT>0) return; const max=heroHp(t), got=Math.min(n,max-(t.hurt||0));
+  t.hurt=(t.hurt||0)+got; t.hurtAt=S.time; if(got>0){ (t.tally||=newTally()); credit(t,'taken',got); }
+  if(t.hurt<max-1e-9) return;
+  t.downT=HERO_HP.down; t.surgeT=0; if(S.aar) S.aar.downs=(S.aar.downs||0)+1; emit('heroDown',{t});
+}
+function foeAttack(e,dt){
+  if(e.rootT>0 || (e.atkT-=dt*(e.slowT>0?e.slowF:1))>0) return;
+  const guard=t=>t.cls.some(k=>CLASSES[k].guard)?0:1;
+  const foes=S.towers.filter(t=>canStrike(e,t)).sort((a,b)=>guard(a)-guard(b)||dist(e.x,e.y,a.x,a.y)-dist(e.x,e.y,b.x,b.y)).slice(0,FOE_ATTACK.targets[e.role]||1);
+  if(!foes.length){ e.atkT=0.2; return; }   // nobody in reach: look again soon
+  e.atkT=FOE_ATTACK.every[e.role]; const n=foeDmg(e);
+  for(const t of foes){ S.fx.push({k:'shot',x1:e.x,y1:e.y-e.r,x2:t.x,y2:t.y-16,c:'#e8402a',d:'physical',t:0.22,m:0.22,w:2.5}); hurtHero(t,n); }
+  emit('foeShot',{e});
+}
+function updateHeroHealth(t,dt){   // false while the hero is down
+  if(t.downT>0){ if((t.downT-=dt)>0) return false; t.downT=0; t.hurt=heroHp(t)*(1-HERO_HP.back); S.fx.push({k:'txt',x:t.x,y:t.y-46,s:'Back up!',c:'#bff0a0',t:1,m:1}); }
+  if(t.cls.includes('cleric') && (t.healT=(t.healT??1)-dt)<=0){ t.healT=1; let r=0;   // once a second, everyone in the aura
+    for(const o of S.towers) if(o.hurt>0 && !(o.downT>0)){ r||=towerStats(t,true).auraR; if(dist(o.x,o.y,t.x,t.y)<=r) healHero(o,heroHp(o)*HERO_HP.aura,t); } }
+  return true;
+}
+const mendAll = () => { for(const t of S.towers){ t.hurt=0; t.downT=0; } };
+
 // ===================== CLASS SKILLS =====================
 const skillsReady = t => t.cls.filter(k=>SKILLS[k] && (t.charge?.[k]||0)>=SKILLS[k].need);
-function chargeSkills(t){
+function chargeSkills(t,ck){   // a multiclass hero's trades take turns: each attack charges the skill of the class that made it
   t.charge||={};
-  for(const k of t.cls){ const sk=SKILLS[k]; if(!sk) continue; const was=t.charge[k]||0;
+  for(const k of [ck]){ const sk=SKILLS[k]; if(!sk) continue; const was=t.charge[k]||0;
     t.charge[k]=Math.min(sk.need, was+1); if(was<sk.need && t.charge[k]>=sk.need) emit('skillReady',{t,k}); }
 }
 function skillBubbles(t){   // [{k, x, y, ready}] for every skill a hero has
@@ -342,6 +390,7 @@ function skillTargets(t,st){   // visible enemies in range, best first by the he
 }
 function useSkill(t,k){
   const sk=SKILLS[k], st=towerStats(t); if(!sk || S.state!=='play') return;
+  if(t.downT>0) return msg(`${t.look.name} is down and can't use ${sk.name}`);
   if((t.charge?.[k]||0)<sk.need) return msg(`${sk.name} is charging (${t.charge?.[k]||0}/${sk.need} attacks)`);
   const foes=skillTargets(t,st); st.src=t;
   const col=CLASSES[k].color;
@@ -360,10 +409,12 @@ function useSkill(t,k){
       px=e.x; py=e.y; hit(e,st.dmg*sk.dmgMul,st,'lightning'); }
     comicWord(t.x,t.y-34,'ZZZAP!',col); }
   else if(k==='cleric'){ const cap=S.heroic?HEROIC.lives:20;
-    if(S.lives>=cap) return msg(`Lives are full; ${sk.name} stays ready`);
+    const hurt=S.towers.filter(o=>o.hurt>0);
+    if(S.lives>=cap && !hurt.length) return msg(`Nobody is hurt and lives are full; ${sk.name} stays ready`);
+    for(const o of hurt){ if(o.downT>0){ o.downT=0; o.hurt=heroHp(o)*(1-HERO_HP.back); } healHero(o,heroHp(o)*sk.heal,t); }
     const got=Math.min(sk.lives, cap-S.lives); S.lives+=got; credit(t,'lives',got);
     S.fx.push({k:'ring',x:t.x,y:t.y,r:90,c:col,t:0.6,m:0.6}); burst(t.x,t.y,col,20);
-    S.fx.push({k:'txt',x:t.x,y:t.y-46,s:`+${got}{heart}`,c:'#ffe066',t:1.4,m:1.4}); }
+    if(got>0) S.fx.push({k:'txt',x:t.x,y:t.y-46,s:`+${got}{heart}`,c:'#ffe066',t:1.4,m:1.4}); }
   t.charge[k]=0; emit('skill',{t,k});
   msg(`${t.look.name}: ${sk.name}!`);
 }
@@ -386,6 +437,7 @@ function drawZones(){
 function drawSkillBubbles(sel){
   ctx.textAlign='center'; ctx.textBaseline='middle';
   for(const t of S.towers){ if(!t.cls.length) continue;
+    if(t.downT>0) continue;
     for(const b of skillBubbles(t)){ if(!b.ready && t!==sel) continue;
       const sk=SKILLS[b.k], c=CLASSES[b.k].color, pulse=b.ready?1+Math.sin(S.time*6)*0.08:1, r=SKILL_BUBBLE.r*pulse, f=(t.charge?.[b.k]||0)/sk.need;
       ctx.globalAlpha=b.ready?1:0.75;
@@ -395,7 +447,7 @@ function drawSkillBubbles(sel){
       ctx.globalAlpha=1; } }
   ctx.textBaseline='alphabetic';
 }
-const bubbleAt = (x,y) => { for(const t of S.towers) for(const b of skillBubbles(t)) if(b.ready && dist(x,y,b.x,b.y)<=SKILL_BUBBLE.r+6) return {t,k:b.k}; return null; };
+const bubbleAt = (x,y) => { for(const t of S.towers) if(!(t.downT>0)) for(const b of skillBubbles(t)) if(b.ready && dist(x,y,b.x,b.y)<=SKILL_BUBBLE.r+6) return {t,k:b.k}; return null; };
 
 function burst(x,y,c,n){
   for(let i=0;i<n;i++){ const a=Math.random()*6.28, v=40+Math.random()*90;
@@ -420,15 +472,16 @@ function makeWave(n){
 }
 // Side modes run their own flat curve (wave + offset) so the region they borrow doesn't change difficulty.
 const globalWave = n => G.side ? n+(S.waveOffset||0) : ((G.phase-1)*REGIONS.length + S.regionIdx)*WAVES_PER_REGION + n;
-const hpScale = n => (1+HP_PER_WAVE*(globalWave(n)-1))*(G.side?1:Math.pow(HP_GROWTH,globalWave(n)-1))*S.region.hpMult*(G.side?1:Math.pow(STRONGHOLD_HP,strongholdsBefore(G.phase,S.regionIdx)))*(S.heroic?HEROIC.hpMult:1)*(S.hpMul||1)*(mut().hpMul||1);
+const hpScale = n => (1+(G.side?SIDE_HP_PER_WAVE:HP_PER_WAVE)*(globalWave(n)-1))*(G.side?1:Math.pow(HP_GROWTH,globalWave(n)-1))*S.region.hpMult*(G.side?1:Math.pow(STRONGHOLD_HP,strongholdsBefore(G.phase,S.regionIdx)))*(S.heroic?HEROIC.hpMult:1)*(S.hpMul||1)*(mut().hpMul||1);
 function spawn({role, n, traits=[], j=S.crand()}){   // j = speed jitter, rolled with the wave so seeded waves match   // n = the wave this enemy belongs to, so overlapping waves keep their own HP
   const f=faction(), b=f.units[role], hp=b.hp*hpScale(n);
   const [x,y]=posAt(0);
-  const e={role,n,hp,maxHp:hp,speed:b.speed*(0.9+j*0.2)*(mut().speedMul||1),reward:b.reward*(1+(mut().gold||0)),traits:[...traits],
+  const e={role,n,hp,maxHp:hp,speed:b.speed*(0.9+j*0.2)*(mut().speedMul||1),reward:b.reward*(G.side?1:KILL_GOLD)*(1+(mut().gold||0)),traits:[...traits],
     r:b.r,armor:b.armor||0,color:b.color,weak:b.weak||f.weak,resist:b.resist||f.resist,d:0,x,y,slowT:0,slowF:1,len:S.path.total};
   if(traits.includes('shield')) e.shield=e.maxShield=hp*TRAITS.shield.shield;
   if(traits.includes('flying')){ e.from=[x,y]; e.to=posAt(S.path.total); e.len=dist(x,y,...e.to); e.speed*=TRAITS.flying.speedMul; }
   if(traits.includes('healer')) e.healT=TRAITS.healer.healEvery;
+  if(foeStrikes(e)) e.atkT=0.8+j;   // so a pack doesn't fire as one
   if(b.phases) e.phases=b.phases.map(p=>({...p, done:false}));
   S.enemies.push(e);
   for(const k of traits) if(!P.seen[k]){ P.seen[k]=true; saveProfile(); emit('newTrait',{k}); }
@@ -529,7 +582,7 @@ function loadRegion(i, carry){
   saveGame();
 }
 // Clear a hero's per-region combat state. fireAt is a time on the old region's clock (S.time restarts at 0), so it must not carry over.
-function readyHero(t){ t.cd=0; t.shot=0; t.surgeT=0; t.stunT=0; delete t.fireAt; delete t.tally; }
+function readyHero(t){ t.cd=0; t.shot=0; t.surgeT=0; t.stunT=0; t.hurt=0; t.downT=0; delete t.hurtAt; delete t.fireAt; delete t.tally; }
 const canStand = (x,y,self) => x>=16 && x<=W-16 && y>=16 && y<=H-16 && !onPath(x,y,30) && !blockAt(x,y,10) && !thicketAt(x,y,6)
   && !S.towers.some(t=>t!==self && dist(x,y,t.x,t.y)<32);
 function freeSpot(x,y,self){
@@ -586,7 +639,7 @@ function serialize(){
 }
 const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, target:t.target, cls:[...t.cls], abil:[...t.abil], level:t.level,
   baseCost:t.baseCost, spent:t.spent, look:{...t.look}, uid:t.uid, renown:t.renown||0, charge:{...(t.charge||{})},
-  rank:t.rank|0, pot:{...(t.pot||{})}, ins:t.ins|0, perk:t.perk||null, tally:cleanTally(t.tally?.r) });   // tally: this region so far
+  rank:t.rank|0, sig:sigilsSpent(t), pot:{...(t.pot||{})}, ins:t.ins|0, perk:t.perk||null, tally:cleanTally(t.tally?.r) });   // tally: this region so far
 function saveGame(){
   if(!G.started || G.side) return;   // side modes (daily quest, expedition) are never saved over the campaign
   try{ const next=S.waveActive && S.checkpoint ? S.checkpoint : JSON.stringify(serialize()), prev=localStorage.getItem(SAVE_KEY);
@@ -617,7 +670,7 @@ function hydrate(d){
     x:num(t.x,16,W-16,W/2), y:num(t.y,16,H-16,H/2), sp:t.sp, target:TARGETING[t.target]?t.target:'first',
     cls:(Array.isArray(t.cls)?t.cls:[]).filter(k=>CLASSES[k]),
     abil:(Array.isArray(t.abil)?t.abil:[]).filter(k=>ABILITIES[k]), perk:MULTICLASS_PERKS[t.perk]?t.perk:null,
-    rank:num(t.rank,0,ASCENSION.length-1,0)|0,
+    rank:num(t.rank,0,ASCENSION.length-1,0)|0, sig:num(t.sig,0,1e6,OLD_SIGILS[num(t.rank,0,ASCENSION.length-1,0)|0])|0,
     level:num(t.level,1,ASCENSION[num(t.rank,0,ASCENSION.length-1,0)|0].cap,1)|0, baseCost:num(t.baseCost,1,1e6,SPECIES[t.sp].cost),
     spent:num(t.spent,0,1e9,SPECIES[t.sp].cost), cd:0, shot:0, tally:{w:{}, r:cleanTally(t.tally)},
     charge:Object.fromEntries(Object.entries(t.charge&&typeof t.charge==='object'?t.charge:{}).filter(([k])=>SKILLS[k])
@@ -953,6 +1006,7 @@ const SFX = {
   cold:      { wave:'sine',     f:[1500,950], dur:0.12, vol:0.07 },
   lightning: { wave:'sawtooth', f:[1800,300], dur:0.08, vol:0.05 },
   radiant:   { wave:'sine',     f:[880,1320], dur:0.15, vol:0.06 },
+  foeShot:   { wave:'triangle', f:[150,80],   dur:0.09, vol:0.09 },
   kill:      { wave:'square',   f:[330,700],  dur:0.06, vol:0.04 },
   crit:      { wave:'triangle', f:[700,1400], dur:0.12, vol:0.10 },
   leak:      { wave:'sawtooth', f:[220,70],   dur:0.35, vol:0.14 },
@@ -1056,6 +1110,9 @@ on('bossPhase', d=>{ sfx('boss'); shake('boss');
   S.fx.push({k:'txt',x:d.e.x,y:d.e.y-d.e.r*2.6,s:`"${d.ph.say}"`,c:'#ff9a6a',t:BOSS_WARN+0.6,m:BOSS_WARN+0.6});
   msg(`${faction().units.boss.name}: "${d.ph.say}"`); });
 on('bossAct', ()=>sfx('flameStrike'));
+on('foeShot', ()=>sfx('foeShot'));
+on('heroDown', d=>{ sfx('leak'); shake('leak'); burst(d.t.x,d.t.y-10,'#e8402a',14); comicWord(d.t.x,d.t.y-30,'DOWN!','#ff7a5a');
+  msg(`${d.t.look.name} is knocked down and stands up in ${HERO_HP.down} s`); });
 on('boon', ()=>sfx('laurel'));
 on('rockslide', d=>{ sfx('flameStrike'); shake('power'); if(d.hit.length) msg(`${slideKind(hz().slides).say} ${d.hit.map(t=>t.look.name).join(', ')} stunned.`); });
 on('power', d=>{ sfx(d.k); if(d.k==='flameStrike') shake('power'); });
@@ -1108,6 +1165,7 @@ function openReport(){
   const rows=r.groups.slice(0,5).map(g=>`<div class="li"><b>${g.n} ${unitName(g.role,g.n)}</b><span>${g.traits.map(k=>`${ic(TRAITS[k].icon)} ${TRAITS[k].name}`).join(' · ')||'&nbsp;'}</span></div>`).join('');
   openModal(`<h2>${ic('scroll')}After-action report</h2><div class="sub">Wave ${S.wave} of ${S.region.name}. The line fell.</div>
     <div class="sec">Got through</div>${rows||'<div class="li dim">Nothing recorded</div>'}
+    ${S.aar?.downs?`<div class="li"><b>${ic('stun')} ${S.aar.downs} knockdown${S.aar.downs>1?'s':''}</b><span>${AAR_TIPS.raider}</span></div>`:''}
     ${r.fogged?`<div class="li"><b>${ic('eye')} ${r.fogged} slipped through the fog</b><span>unseen by heroes without true sight</span></div>`:''}
     <div class="sec">Carried the wave</div>${battleTable('w',3)}
     ${r.cause?`<div class="sec">Try this</div><div class="li"><span>${rich(AAR_TIPS[r.cause])}</span></div>`:''}
@@ -1256,6 +1314,7 @@ function update(dt){
     if(e.d>=e.len){ e.dead=true; S.lives-=e.role==='boss'?5:1; emit('leak',{e}); continue; }
     if(e.from){ const k=e.d/e.len; e.x=e.from[0]+(e.to[0]-e.from[0])*k; e.y=e.from[1]+(e.to[1]-e.from[1])*k; }
     else [e.x,e.y]=posAt(e.d);
+    if(e.atkT!==undefined && FOE_ATTACK.dmg[e.role]) foeAttack(e,dt);
     if(mut().regen && e.hp<e.maxHp) e.hp=Math.min(e.maxHp,e.hp+e.maxHp*mut().regen*dt);
     if(e.healT!==undefined && (e.healT-=dt)<=0){ const tr=TRAITS.healer; e.healT=tr.healEvery;
       for(const o of S.enemies) if(!o.dead && dist(o.x,o.y,e.x,e.y)<=tr.healR) o.hp=Math.min(o.maxHp,o.hp+o.maxHp*tr.heal);
@@ -1265,6 +1324,7 @@ function update(dt){
   updateZones(dt);
   updateHazards(dt);
   for(const t of S.towers){
+    if(!updateHeroHealth(t,dt)) continue;
     t.cd-=dt; if(t.surgeT>0) t.surgeT-=dt;
     if(t.stunT>0){ t.stunT-=dt; continue; }
     if(t.cd>0) continue;
@@ -1283,6 +1343,7 @@ function update(dt){
   else if(S.waveActive && !S.queue.length && !S.enemies.length){
     S.waveActive=false;
     let bonus=0; for(let n=(S.clearedThrough||0)+1;n<=S.wave;n++) bonus+=Math.round((20+5*n)*(1+(mut().gold||0)));   // one clear bonus per wave, called early or not
+    mendAll();
     const nCleared=S.wave-(S.clearedThrough||0);
     S.clearedThrough=S.wave; S.gold+=bonus; emit(S.wave>=WAVES_PER_REGION?'regionClear':'clear');
     if(settings.autoWave && S.wave<WAVES_PER_REGION) S.autoT=PACING.autoDelay;

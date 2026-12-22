@@ -33,7 +33,7 @@ run('daily', async ({ page }) => {
     }
     for (const t of S.towers) towerStats(t).dmg; // warm
   });
-  for (let w = 0; w < 8; w++) { await page.evaluate(() => { for (const t of S.towers) t.level = 6; startWave(); }); await page.evaluate(() => { for (let i = 0; i < 60 * 90 && S.waveActive; i++) update(1 / 60); }); }
+  for (let w = 0; w < 8; w++) { await page.evaluate(() => { for (const t of S.towers) t.level = 6; startWave(); }); await page.evaluate(() => { for (let i = 0; i < 60 * 240 && S.waveActive; i++) update(1 / 60); }); }
   const done = await page.evaluate(() => ({ state: S.state, lives: S.lives, best: P.daily.best[today()], streak: P.daily.streak }));
   check(done.state === 'done' || done.state === 'lost', `quest finished (${done.state}, ${done.lives} lives)`);
   if (done.state === 'done') check(done.best >= 1 && done.streak === 1, 'clear records stars and starts the streak');

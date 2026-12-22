@@ -6,6 +6,27 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Foes fight back.** Heroes now have HP. From wave 5 of the second region some grunts and tanks are **Raiders** (bow icon) that shoot at heroes as they pass, and every boss strikes the two heroes in reach, from the first region on. A hero at 0 HP is **knocked down** for 10 s, then stands up with half its HP; all wounds heal once the field is clear, so nobody is ever lost. Tuned in `FOE_ATTACK` and `HERO_HP`.
+  - Ways to answer: **Fighters** have 50% more HP and draw the fire, **Clerics** heal heroes in their aura (3% of max HP a second), **Mass Cure** also heals everyone by half and raises the fallen, slows slow a raider's attacks, roots stop them, and a thicket blocks the shot. New **Raiders** target priority and a new **Toughness** ability (+40% HP).
+  - HP by species: Dwarf 140, Human 100, Halfling 90, Elf 80; +10% per level. It shows on the hero sheet (Crit moved to the chips below), and as a bar under a wounded hero.
+  - Battle stats gain **Taken** and **Healing**. With more than four stats in play the table splits into Offence and Defence. The after-action report counts knockdowns.
+- Balance harness: a fourth bot, `focused`, plays the way Ravi does (a few heroes, everything merged into one). Bots now reposition heroes on each new map, and the report counts knockdowns.
+
+### Changed
+- **The campaign is harder.** Why: the focused bot cleared 20 regions in a row without losing a life, the same as Ravi's own run. Now it clears Phase 1 but loses battles along the way, with its heroes knocked down 60 or more times in 12 regions. A player who never multiclasses gets stuck from region 4 (was region 9). Side modes (Daily quest, Expedition) keep their prices, gold and HP curve.
+  - **Multiclassing needs investment** (`MERGE_RULES`). Both heroes must reach Lv5 for two classes, Lv8 for three, Lv12 for four, Lv14 for five (was Lv3 for all). Gold: 60 for any merge -> 120 / 350 / 800 / 1,500. A merge that isn't allowed yet says which hero is short.
+  - **A class ability now boosts only its class's share of a multiclass hero.** Before, every merge multiplied the whole hero by the newcomer's abilities (x3.7 damage with four classes). This was the main reason one hero could win alone.
+  - Multiclass damage bonus x1.30 / 1.45 / 1.60 / 1.75 -> **x1.30 / 1.13 / 1.05 / 1.00** for 2 / 3 / 4 / 5 classes (`SYNERGY`), so each new class still adds damage, but less. Splash and chain hits of a multiclass hero do 80 / 60 / 45 / 35% of their usual damage (`SPREAD`), and no hero's splash is wider than 90 (`SPLASH_MAX`; it could reach 240).
+  - A multiclass hero's attack charges only the skill of the class that made it (was all of its skills at once).
+  - **Ascending** costs 1 / 2 / 3 / 4 sigils -> **2 / 4 / 7 / 10**, and 150 / 300 / 500 / 800 gold -> **250 / 600 / 1,200 / 2,400**.
+  - **Training** past Lv6 costs +10% more per level -> **+20%** (`TRAIN_LATE`).
+  - **Gold** from kills x0.7 (`KILL_GOLD`).
+  - Range per level +5% -> **+3.5%** (`RANGE_PER_LEVEL`): a Lv14 hero could cover most of the map, out of every foe's reach.
+  - Enemy HP per wave +20% -> **+30%** (`HP_PER_WAVE`), compounding 1.5% -> **0.9%** (`HP_GROWTH`), `STRONGHOLD_HP` 1.3 -> **1.27**. Regions 2 to 7 get tougher; the end of Phase 1 has about 12% less HP than before, because heroes are weaker there.
+  - Runs in progress carry on: heroes keep their level, rank, classes and abilities. Dismissing one from an older save refunds the sigils it actually cost.
+- The ascension scene lands its sigils faster when a rank costs more, so it is no longer than before.
+
+### Added
 - **Battle stats: see what every hero contributes.** One row per hero with its portrait, level and kills, and a bar per stat measured against the best in the party. **Damage** is HP and shields taken off foes (overkill not counted), **Control** is the time foes lost to a hero's slows, **Support** is the damage a Cleric aura added to allies, and **Lives** is what Mass Cure restored. A stat nobody has stays hidden. Switch between the current wave and the whole region; damage and holds from your spells and traps are listed apart.
   - Open it any time from the party flag in the top bar, or from the new **Stats** button once a region is won or lost (it takes the place of Speed there). The after-action report now shows the top three heroes this way and links to the full table. The hero sheet has a "This region" section with the hero's share of the party.
   - Stats start over in each region and on a retry, are kept in the save, and add up when two heroes multiclass. A one-time tip points to the flag. No balance change.

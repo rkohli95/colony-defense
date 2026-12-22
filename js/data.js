@@ -103,17 +103,29 @@ function fillRich(t, x, y, fill, stroke=0, strokeStyle=MAP_INK){
   ctx.textAlign=align;
 }
 const W = 480, H = 720;
-const FUSE_COST = 60, FUSE_RANGE = 90, WAVES_PER_REGION = 8;   // MAX_LEVEL comes from ASCENSION
+const FUSE_RANGE = 90, WAVES_PER_REGION = 8;   // MAX_LEVEL comes from ASCENSION
+// What a multiclass asks for, by how many classes the merged hero will have: the level BOTH heroes need, and the gold.
+// A merge adds a whole class of damage at the lead's level, so a cheap recruit must not be enough to buy one. Side modes
+// (heroes capped at Lv6, short runs) use the flat SIDE_MERGE. Read with mergeRule(n) / mergeLevel(a,b) / fuseCost(a,b).
+const MERGE_RULES = { 2:{level:5, gold:120}, 3:{level:8, gold:350}, 4:{level:12, gold:800}, 5:{level:14, gold:1500} };
+// Damage multiplier on the summed DPS of a hero's classes, by class count: a pair is worth 2.6 single heroes, then 3.4, 4.2 and 5.
+const SYNERGY = [1, 1, 1.3, 1.13, 1.05, 1];
+// Splash and chain hits do this share of their usual damage, by class count: one hero with every trade should not clear a pack alone.
+const SPREAD = [1, 1, 0.8, 0.6, 0.45, 0.35];
+const SPLASH_MAX = 90;                 // widest splash radius a hero's own kit can reach (a Wizard with Fireball has 82)
+const RANGE_PER_LEVEL = 0.035;         // range gained per level
+const SIDE_MERGE = { level:3, gold:60 };
 // Heroes and gold carry over between regions and phases, so difficulty runs on one continuous curve:
 // global wave = (phase-1)*regions*waves + region*waves + wave. Enemy HP = (1 + HP_PER_WAVE*(gw-1)) x HP_GROWTH^(gw-1)
 // x STRONGHOLD_HP^(strongholds taken).
 // The compounding term keeps pace with Ascension (heroes multiply level x rank x Potential); side modes skip it,
 // since they run short flat curves tuned on their own. Tune with `node tests/balance.js`.
-const HP_PER_WAVE = 0.2;
-const HP_GROWTH = 1.015;              // campaign only: x1.6 after 4 regions, x3.2 by the end of Phase 1 (10 regions)
-const STRONGHOLD_HP = 1.3;            // extra HP multiplier per stronghold taken, campaign only (3 strongholds per phase, so Phase 2 opens at x2.20)
+const HP_PER_WAVE = 0.3, SIDE_HP_PER_WAVE = 0.2;   // side modes keep their own, gentler slope
+const HP_GROWTH = 1.009;              // campaign only: x1.3 after 4 regions, x2 by the end of Phase 1 (10 regions)
+const STRONGHOLD_HP = 1.27;           // extra HP multiplier per stronghold taken, campaign only (3 strongholds per phase, so Phase 2 opens at x2.05)
 const WAVE_SIZE_CAP = 24;             // wave size stops growing at this global wave; HP keeps climbing
 const START_GOLD = 200, REGION_GOLD = 100;   // gold at a new game; bonus gold when entering each new region
+const KILL_GOLD = 0.7;                // campaign only: share of a foe's `reward` a kill pays
 const WEAK_MULT = 1.5, RESIST_MULT = 0.5;
 // Calling the next wave while one is still on the field pays base + per enemy of the latest wave still queued or alive.
 // The boss wave can't be called early. Each wave still pays its own clear bonus (20 + 5 x wave) when the field clears.
@@ -204,8 +216,8 @@ const TUTORIAL = [
     skip:()=>S.towers.some(t=>t.level>1) },
   { text:'At Lv3 a hero picks a class. Keep training!', point:{el:'bUp'}, done:'classPick', skip:()=>S.towers.some(t=>t.cls.length) },
   { text:'Mid-wave, tap {leaf} then tap the road.',   point:{power:0},       done:'power', ready:()=>S.waveActive && S.wave>=2 },
-  { text:'Two classed heroes close by can Multiclass.', point:{el:'bFuse'}, done:'fuse',
-    ready:()=>S.towers.filter(t=>t.cls.length).length>=2, skip:()=>S.wave>=7 },
+  { text:`Two classed heroes at Lv${MERGE_RULES[2].level}, close by, can Multiclass.`, point:{el:'bFuse'}, done:'fuse',
+    ready:()=>mergeReady(), skip:()=>S.wave>=7 },
 ];
 // Just-in-time tips (F33): each shows once per profile (P.tips), in the tutorial strip, the first time its event fires
 // and `when` holds. Campaign only; a tip waits while a tutorial step is showing. Tap the strip to dismiss; it fades after TIP_SECS.
@@ -214,7 +226,9 @@ const TIPS = {
   sigil:  { on:'sigils',     text:'{sigil} Sigils! Spend them to Ascend a capped hero (Sheet).' },
   camp:   { on:'camp',       text:'{tent} Stars buy Camp research. Refunds are always free.' },
   fog:    { on:'wave',       when:()=>!!hz().fog?.length, text:'{eye} Fog hides foes. Only heroes who see invisible can hit them there.' },
+  merge:  { on:'level',      when:()=>!G.side && !Object.keys(P.codex).length && mergeReady(), text:'{rings} Two of your heroes can Multiclass. Stand them close together.' },
   skill:  { on:'skillReady', text:'{star} A skill is ready: tap the bubble over the hero.' },
+  down:   { on:'heroDown',   text:'{heart} A hero fell! They stand up in a few seconds. Clerics heal.' },
   battle: { on:'clear',      when:()=>S.wave>=2, text:'{flag} Tap the party flag up top to see what each hero did.' },
   heroic: { on:'regionClear',when:()=>!S.heroic && !G.side, text:'{swords} Cleared! Try Heroic: 5 lives, tougher foes, a laurel.' },
 };
@@ -235,12 +249,15 @@ const tutY = () => Math.max(0,view.top||0)+TUT_BAR.y0;
 
 // Battle stats: what each hero contributed, one column per entry. credit(hero, key, n) in sim.js does the counting, and a
 // column shows only once somebody has a number in it, so a new stat (healing, damage taken) is one entry here plus its
-// credit() calls. fmt: 'secs' for seconds, else a plain number.
+// credit() calls. fmt: 'secs' for seconds, else a plain number. grp:1 =
+// defence: with more than four columns in play (all a phone fits) the table splits into offence and defence.
 const BATTLE_STATS = {
   dmg:   { name:'Damage',  icon:'swords', color:'#e8603c', blurb:'HP and shields taken off foes' },
+  taken: { name:'Taken',   icon:'shield', color:'#8fa3c8', blurb:'damage taken from foes', grp:1 },
+  heal:  { name:'Healing', icon:'cross',  color:'#7cc968', blurb:'HP given back to heroes', grp:1 },
   hold:  { name:'Control', icon:'snow',   color:'#5ab8e8', blurb:'time foes lost to slows', fmt:'secs' },
   aid:   { name:'Support', icon:'sun',    color:'#f0c040', blurb:'damage a Cleric aura added to allies' },
-  lives: { name:'Lives',   icon:'heart',  color:'#7cc968', blurb:'lives restored' },
+  lives: { name:'Lives',   icon:'heart',  color:'#e0607a', blurb:'lives restored', grp:1 },
 };
 // After-action report (F29): what got through, the heroes who carried the wave, and one counter for the biggest cause
 // (weighted by lives lost). Causes: an enemy trait, 'fog' (slipped through fog unseen), 'boss', 'tank' or 'rush'.
@@ -249,6 +266,7 @@ const AAR_TIPS = {
   flying:    'Flyers ignore the road and fly straight to the exit. Post heroes along that line; Elves hit flyers 50% harder.',
   invisible: 'Invisible foes can only be targeted by Elves, Clerics, heroes in a Cleric aura and Keen Eye.',
   shield:    'Shields soak damage first. Sorcerer lightning and Dwarves break them twice as fast.',
+  raider:    'Raiders shoot heroes. Post a Fighter in front, a Cleric beside the party, or set a hero to target Raiders.',
   healer:    'Healers keep the pack alive. Set a hero to target Strong, or splash the pack with a Wizard.',
   split:     'Splitters burst into swarms when they fall. Wizard splash and a Spike Pit clean up the pieces.',
   boss:      'The boss costs 5 lives. Save Flame Strike and skills for it; a Barricade holds it in range.',
@@ -262,12 +280,13 @@ const THREAT_COUNTER = {
   flying:    'Elves on the flight line',
   invisible: 'Elves, Clerics or Keen Eye see them',
   shield:    'Sorcerers and Dwarves break shields',
+  raider:    'Fighters up front, a Cleric to heal',
   healer:    'target Strong or splash the pack',
   split:     'Wizard splash and Spike Pits',
   tank:      'Dwarves pierce armour',
   rush:      'Caltrops, frost and splash',
 };
-const THREAT_NAME = { boss:'the boss', flying:'flyers', invisible:'invisible foes', shield:'shields', healer:'healers', split:'splitters', tank:'armoured tanks', rush:'a swarm' };
+const THREAT_NAME = { boss:'the boss', flying:'flyers', invisible:'invisible foes', shield:'shields', raider:'raiders', healer:'healers', split:'splitters', tank:'armoured tanks', rush:'a swarm' };
 const THREAT_ICON = { boss:'skull', rush:'burst', tank:'anvil' };   // the trait's own icon otherwise
 function threatOf(q){
   if(!q || !q.length) return null;
@@ -289,6 +308,7 @@ const TARGETING = {
   first:  { name:'First',  blurb:'closest to the exit', score:(e)=>e.d/e.len },
   last:   { name:'Last',   blurb:'furthest back',       score:(e)=>-e.d/e.len },
   strong: { name:'Strong', blurb:'most HP left',        score:(e)=>(e.hp+(e.shield||0))*1e4+e.d/e.len },
+  raider: { name:'Raiders',blurb:'foes that attack heroes', score:(e)=>(hasTrait(e,'raider')||e.role==='boss'?10:0)+e.d/e.len },
   close:  { name:'Close',  blurb:'nearest to the hero',     score:(e,t)=>-dist(e.x,e.y,t.x,t.y) },
 };
 // Party size (F23): heroes on the field at once. The campaign starts at `base` and adds 1 every `every` regions cleared
@@ -312,19 +332,19 @@ const UNLOCKS = { 3:'class', 5:'ability', 6:'ability', 12:'ability' };   // leve
 
 // Towers are species. Base stats + one passive trait.
 const SPECIES = {
-  human:    { name:'Human',    cost:50, range:105, rate:0.5,  dmg:11, color:'#d9c7a3', upDiscount:0.2, trait:'Versatile: training costs 20% less.' },
-  elf:      { name:'Elf',      cost:60, range:135, rate:0.35, dmg:8,  color:'#8fd18a', sees:true, traitMul:{flying:1.5}, trait:'Keen sight: longest range, sees invisible foes, +50% vs. flyers.' },
-  dwarf:    { name:'Dwarf',    cost:70, range:85,  rate:0.9,  dmg:20, color:'#c48b5a', pierce:4, traitMul:{shield:2}, trait:'Stout: ignores 4 armor and smashes shields (x2).' },
-  halfling: { name:'Halfling', cost:45, range:95,  rate:0.3,  dmg:6,  color:'#e8b86b', crit:0.2, trait:'Lucky: 20% chance to crit for double damage.' },
+  human:    { name:'Human',    cost:50, hp:100, range:105, rate:0.5,  dmg:11, color:'#d9c7a3', upDiscount:0.2, trait:'Versatile: training costs 20% less.' },
+  elf:      { name:'Elf',      cost:60, hp:80, range:135, rate:0.35, dmg:8,  color:'#8fd18a', sees:true, traitMul:{flying:1.5}, trait:'Keen sight: longest range, sees invisible foes, +50% vs. flyers.' },
+  dwarf:    { name:'Dwarf',    cost:70, hp:140, range:85,  rate:0.9,  dmg:20, color:'#c48b5a', pierce:4, traitMul:{shield:2}, trait:'Stout: ignores 4 armor and smashes shields (x2).' },
+  halfling: { name:'Halfling', cost:45, hp:90, range:95,  rate:0.3,  dmg:6,  color:'#e8b86b', crit:0.2, trait:'Lucky: 20% chance to crit for double damage.' },
 };
 
 // Picked at Lv3. Each class brings a damage type and an effect.
 const CLASSES = {
-  fighter:  { name:'Fighter',  dtype:'physical',  color:'#e05a5a', rateMul:0.7,               blurb:'Strikes 30% faster.' },
-  wizard:   { name:'Wizard',   dtype:'fire',      color:'#ff9f40', rateMul:1.6, dmgMul:1.9, splash:55, blurb:'Slow fire bolts that splash.' },
-  druid:    { name:'Druid',    dtype:'cold',      color:'#5ad1ff', slow:0.5,                  blurb:'Frost slows enemies by 50%.' },
-  sorcerer: { name:'Sorcerer', dtype:'lightning', color:'#c77dff', rateMul:1.4, dmgMul:1.2, chain:3, blurb:'Lightning jumps to 3 more enemies.' },
-  cleric:   { name:'Cleric',   dtype:'radiant',   color:'#ffe066', aura:{r:80, dmg:0.15},     blurb:'Radiant. Heroes within 80 deal +15% damage.' },
+  fighter:  { name:'Fighter',  dtype:'physical',  hpMul:1.5, color:'#e05a5a', rateMul:0.7,               guard:true, blurb:'Strikes 30% faster. 50% more HP; foes attack Fighters first.' },
+  wizard:   { name:'Wizard',   dtype:'fire',      hpMul:0.9, color:'#ff9f40', rateMul:1.6, dmgMul:1.9, splash:55, blurb:'Slow fire bolts that splash.' },
+  druid:    { name:'Druid',    dtype:'cold',      hpMul:1.1, color:'#5ad1ff', slow:0.5,                  blurb:'Frost slows enemies by 50%.' },
+  sorcerer: { name:'Sorcerer', dtype:'lightning', hpMul:0.9, color:'#c77dff', rateMul:1.4, dmgMul:1.2, chain:3, blurb:'Lightning jumps to 3 more enemies.' },
+  cleric:   { name:'Cleric',   dtype:'radiant',   hpMul:1.1, color:'#ffe066', aura:{r:80, dmg:0.15},     blurb:'Radiant. Heroes within 80 deal +15% damage and heal.' },
 };
 
 // Damage types: an icon beside every colour so nothing depends on colour alone (sheet, class pick, wave preview, map badges).
@@ -344,7 +364,7 @@ const SKILLS = {
   wizard:   { name:'Fireball',        icon:'comet', need:12, r:70, dmgMul:4,         blurb:'A fireball for 4x damage around its best target in range.' },
   druid:    { name:'Ice Storm',       icon:'snow', need:18, r:55, dur:5, slow:0.3, tick:0.5, dmgMul:0.6, blurb:'A storm on the road slows enemies by 70% and chills them for 5 s.' },
   sorcerer: { name:'Chain Lightning', icon:'bolt', need:16, targets:8, dmgMul:2,    blurb:'Lightning strikes up to 8 enemies in range for 2x damage.' },
-  cleric:   { name:'Mass Cure',       icon:'cross', need:40, lives:2,                blurb:'Restores 2 lives (never above 20, or 5 in a Heroic).' },
+  cleric:   { name:'Mass Cure',       icon:'cross', need:40, lives:2,                heal:0.5, blurb:'Restores 2 lives and heals every hero by half. Fallen heroes stand up.' },
 };
 const SKILL_BUBBLE = { dy:-54, gap:26, r:12 };   // where skill bubbles sit over a hero, and their tap size
 
@@ -382,6 +402,7 @@ const MERGE = { gather:0.45, spin:1.5, spinKnown:0.7, turns:2.25, count:0.8, tap
 // Ascension scene (same stage as the merge scene): the hero's sigils fly in one every `per` seconds, then `charge` seconds
 // of build-up, so higher ranks take longer. rays / confetti of the reveal are indexed by the new rank.
 const ASCEND = { gather:0.4, per:0.26, fly:0.34, charge:0.75, rays:[0,12,16,22,30], confetti:[0,0,0,50,130] };
+const ascPer = rank => Math.min(ASCEND.per, 1.04/rank.sigils);   // seconds between sigils: a big price flies in faster, not longer
 const CODEX_LORE = {
   'cleric+fighter':'Steel and sunlight. The line holds wherever a paladin stands.',
   'druid+fighter':'Blade and bramble. Frost-tipped arrows for anything that runs.',
@@ -411,6 +432,7 @@ const ABILITIES = {
   bless:       { name:'Bless',             cls:'cleric',   blurb:'Aura +10% damage, +30% radius.',add:{auraDmg:0.1}, mul:{auraR:1.3} },
   guidingBolt: { name:'Guiding Bolt',      cls:'cleric',   blurb:'+50% damage.',                  mul:{dmg:1.5} },
   sharpshooter:{ name:'Sharpshooter',      cls:null,       blurb:'Range +25%.',                   mul:{range:1.25} },
+  toughness:   { name:'Toughness',         cls:null,       blurb:'+40% HP.',                      mul:{hp:1.4} },
   keenEye:     { name:'Keen Eye',          cls:null,       blurb:'+10% crit chance; sees invisible foes.', add:{crit:0.1}, sees:true },
 };
 
@@ -465,18 +487,26 @@ const BOSS_ACTS = {
   summon: (e,p) => { for(let i=0;i<p.n;i++){ const c=spawn({role:p.role, n:e.n}); c.d=Math.max(0,e.d-10-i*9); [c.x,c.y]=posAt(c.d); } },
   shield: (e,p) => { e.shield=e.maxShield=e.maxHp*p.amt; },
   dash:   (e,p) => { e.dashT=p.dur; e.dashMul=p.mul; },
-  breath: (e,p) => { for(const t of S.towers) if(dist(t.x,t.y,e.x,e.y)<=p.r) t.stunT=p.dur;
+  breath: (e,p) => { for(const t of S.towers) if(dist(t.x,t.y,e.x,e.y)<=p.r){ t.stunT=p.dur; hurtHero(t,foeDmg(e)); }
                      S.fx.push({k:'ring',x:e.x,y:e.y,r:p.r,c:'#ff7a2a',t:0.6,m:0.6}); },
 };
 
 // Enemy traits. A unit of one of these roles rolls the trait with this chance once the campaign reaches global wave
 // `from` (8 waves per region, so Phase 1 meets one new trait per region). Bosses never roll traits.
 // Counters live on species/abilities: traitMul (damage x vs. that trait) and sees (can target invisible foes).
+// Foes that fight back: raiders (a trait) and every boss strike heroes as they pass. dmg by role grows by perWave for each
+// global wave; a hero has HP (species hp x class hpMul x level, see towerStats) and is knocked down for `down` seconds at 0, then
+// stands up with `back` of its HP. All wounds heal when the field is clear. Slows slow their attacks and roots stop them; a thicket
+// blocks the shot. They pick Fighters (guard) first, then the nearest hero. Clerics heal heroes in their aura by `aura` of max HP per s.
+const FOE_ATTACK = { range:{grunt:105, tank:85, boss:130}, every:{grunt:2, tank:2.6, boss:2.4}, dmg:{grunt:13, tank:22, boss:34}, targets:{boss:2}, perWave:0.07 };
+const HERO_HP = { perLevel:0.1, perClass:0.1, down:10, back:0.5, aura:0.03 };
 const TRAITS = {
   shield:    { name:'Shielded',  icon:'shield', from:5,  roles:['grunt','tank'],  chance:0.3,  shield:0.6, breakBy:{lightning:2},
                blurb:'A shield soaks 60% of its HP first. Lightning and Dwarves break it twice as fast.' },
   flying:    { name:'Flying',    icon:'wing', from:9,  roles:['scout'],         chance:0.6,  speedMul:0.75,
                blurb:'Flies straight to the exit at 75% speed, ignoring the road. Elves hit flyers 50% harder.' },
+  raider:    { name:'Raider',    icon:'bow', from:13, roles:['grunt','tank'],  chance:0.3,
+               blurb:'Shoots at heroes as it passes. Fighters draw its fire, Clerics heal, a thicket blocks the shot.' },
   healer:    { name:'Healer',    icon:'cross',  from:17, roles:['grunt'],         chance:0.12, heal:0.08, healR:60, healEvery:2,
                blurb:'Heals nearby allies 8% every 2 s. Kill it first.' },
   split:     { name:'Splitter',  icon:'burst',  from:21, roles:['tank'],          chance:0.5,  splitInto:2,
@@ -601,14 +631,15 @@ const RENOWN = {
 // look; the last rank is a transformation (`form`). Dismissing a hero refunds the sigils spent on it.
 const ASCENSION = [
   { name:'Novice',    cap:6,  color:'#b9ad98' },
-  { name:'Adept',     cap:10, sigils:1, gold:150, mul:1.05, color:'#6fb3e0' },
-  { name:'Exalted',   cap:14, sigils:2, gold:300, mul:1.10, color:'#6fcf7a' },
-  { name:'Mythic',    cap:18, sigils:3, gold:500, mul:1.15, color:'#b98ae8' },
-  { name:'Ascendant', cap:22, sigils:4, gold:800, mul:1.25, color:'#ffd84a', form:'Transformed: a golden aura and a crown of light.' },
+  { name:'Adept',     cap:10, sigils:2,  gold:250, mul:1.05, color:'#6fb3e0' },
+  { name:'Exalted',   cap:14, sigils:4,  gold:600, mul:1.10, color:'#6fcf7a' },
+  { name:'Mythic',    cap:18, sigils:7,  gold:1200, mul:1.15, color:'#b98ae8' },
+  { name:'Ascendant', cap:22, sigils:10, gold:2400, mul:1.25, color:'#ffd84a', form:'Transformed: a golden aura and a crown of light.' },
 ];
 const MAX_LEVEL = ASCENSION[ASCENSION.length-1].cap;
 const SIGIL_GAIN = { region:2, laurel:2, stronghold:3 };   // per region cleared, per Heroic laurel, extra for a stronghold
-const TRAIN_LATE = 0.1;   // training past Lv6 costs +10% more per level above 6 (Lv10 -> 11 costs x1.4)
+const OLD_SIGILS = [0,1,3,6,10];   // what a hero of each rank had paid before 2026-12-22; saves from then refund this, not today's price
+const TRAIN_LATE = 0.2;   // training past Lv6 costs +20% more per level above 6 (Lv10 -> 11 costs x1.8)
 // Potential board (hidden potential): four routes of five nodes, bought with the hero's own Insight, which it earns by
 // fighting. Node i of a route needs rank >= i (a Novice opens node 1 of each route; an Ascendant opens all five).
 // Nodes use the ability vocabulary (mul / add on towerStats fields); `sees` grants true sight; `bounty` = gold per kill.

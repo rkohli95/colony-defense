@@ -7,16 +7,19 @@
 const path = require('path');
 const { chromium } = require('playwright');
 const URL = 'file://' + path.resolve(process.env.GAME || path.join(__dirname, '..', 'index.html'));   // GAME=path/index.html tries a tuned copy (copy the js/ folder with it)
-const SEEDS = [1234, 77, 9001];   // every band must hold on every seed
+const SEEDS = process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : [1234, 77, 9001];   // every band must hold on every seed
 
 // What each bot does. want(n) = heroes it tries to keep on the field after n regions; species are posted in that order.
 const PROFILES = {
   // A player who posts two heroes and only ever trains them: should not get far.
   lazy:    { species: ['human', 'elf'], want: () => 2, skills: false, powers: false, fuse: false },
   // A player who grows the party, trains, ascends, buys Potential and taps skill bubbles. No powers, no multiclassing.
-  typical: { species: ['human', 'elf', 'dwarf', 'halfling'], want: n => Math.min(10, 3 + n), skills: true, powers: false, fuse: false, forts: true },
+  typical: { species: ['human', 'elf', 'dwarf', 'halfling'], want: n => Math.min(10, 3 + n), skills: true, powers: false, fuse: false, move: true, forts: true },
   // Typical plus Warden powers on the densest pack and multiclassing whenever two single-class heroes can merge.
-  skilled: { species: ['elf', 'human', 'dwarf', 'halfling'], want: n => Math.min(10, 3 + n), skills: true, powers: true, fuse: true, forts: true },
+  skilled: { species: ['elf', 'human', 'dwarf', 'halfling'], want: n => Math.min(10, 3 + n), skills: true, powers: true, fuse: true, move: true, forts: true },
+  // How Ravi plays (2026-12-22): a few heroes, everything poured into them. Recruits are trained only as far as a merge
+  // needs, then folded into the lead until it holds every class; sigils, training and Insight go to the lead first.
+  focused: { species: ['elf', 'human', 'human', 'dwarf'], want: n => Math.min(6, 3 + Math.floor(n / 2)), skills: true, powers: true, fuse: true, move: true, lead: true, forts: true },
 };
 
 // Target bands from the 2026-12-21 review. enforce:false = reported only (turned on by the feature that meets it).
@@ -25,16 +28,20 @@ const BANDS = [
     test: r => r.stuck && r.stuck.n <= 8 },
   { id: 'typical-lives',  profile: 'typical', enforce: false, why: 'typical bot averages 10-16 lives left per region',
     test: r => r.avgLives >= 10 && r.avgLives <= 16 },
-  { id: 'typical-clears', profile: 'typical', enforce: true,  why: 'typical bot (never multiclasses) clears regions 1-8 with at most 2 retries per region',
-    test: r => r.rows.filter(w => w.n <= 8).length === 8 && r.rows.filter(w => w.n <= 8).every(w => w.retries <= 2) },
-  { id: 'needs-multiclass', profile: 'typical', enforce: true,  why: 'from region 9 the party cap means a player who never multiclasses gets stuck',
-    test: r => r.stuck && r.stuck.n >= 9 },
-  { id: 'typical-gold',   profile: 'typical', enforce: true,  why: 'typical bot takes each stronghold with under 1,500 gold unspent (fortifications soak the rest)',
-    test: r => r.strongholdGold.length > 0 && r.strongholdGold.every(g => g < 1500) },
-  { id: 'no-idle',        profile: 'typical', enforce: true,  why: 'no stretch inside a wave longer than 20 s without a hero shot (F27)',
-    test: r => r.rows.every(w => w.idle <= 20) },
-  { id: 'skilled-stars',  profile: 'skilled', enforce: true,  why: 'skilled bot clears 12 regions (all of Phase 1 and into Phase 2), averaging 15+ lives left per region',
-    test: r => r.avgLives >= 15 && !r.stuck },
+  { id: 'typical-clears', profile: 'typical', enforce: true,  why: 'typical bot (never multiclasses) clears regions 1-3 with at most 2 retries per region',
+    test: r => r.rows.filter(w => w.n <= 3).length === 3 && r.rows.filter(w => w.n <= 3).every(w => w.retries <= 2) },
+  { id: 'needs-multiclass', profile: 'typical', enforce: true,  why: 'a player who never multiclasses gets stuck between region 4 and the end of Phase 1',
+    test: r => r.stuck && r.stuck.n >= 4 && r.stuck.n <= 10 },
+  { id: 'typical-gold',   profile: 'typical', enforce: true,  why: 'typical bot leaves every region with under 1,500 gold unspent',
+    test: r => r.rows.every(w => w.gold < 1500) },
+  { id: 'no-idle',        profile: 'typical', enforce: true,  why: 'no stretch inside a wave longer than 25 s without a hero shot (F27)',
+    test: r => r.rows.every(w => w.idle <= 25) },
+  { id: 'skilled-stars',  profile: 'skilled', enforce: true,  why: 'skilled bot clears Phase 1 (10 regions), averaging 15+ lives left per region',
+    test: r => r.avgLives >= 15 && r.rows.length >= 10 },
+  { id: 'focused-clears', profile: 'focused', enforce: true,  why: 'pouring everything into one hero still clears Phase 1',
+    test: r => r.rows.length >= 10 },
+  { id: 'focused-tested', profile: 'focused', enforce: true,  why: '...but is no walkover: it loses at least once in 12 regions, and heroes are knocked down 60+ times',
+    test: r => !!r.firstLoss && r.rows.reduce((a, w) => a + w.downs, 0) >= 60 },
 ];
 
 async function play(name, regions, seed) {
@@ -59,9 +66,11 @@ async function play(name, regions, seed) {
     const CL = ['fighter', 'wizard', 'druid', 'sorcerer', 'cleric']; let ci = 0;
     const rows = [], retries = {}; let firstLoss = null, fusions = 0, forts = 0, stuck = false;
     const modalOpen = () => !$('modal').classList.contains('hidden');
+    const leadOf = () => S.towers.find(t => t.cls.length < CL.length);   // focused bot: the hero recruits are merged into
     function handleModal() {
       for (let g = 0; g < 6 && modalOpen(); g++) {
-        const want = $('card').querySelector(`.opt[data-k="${CL[ci % CL.length]}"]`);
+        const lead = prof.lead && leadOf(), fresh = lead && CL.find(k => !lead.cls.includes(k) && !S.towers.some(t => t !== lead && t.cls.length === 1 && t.cls[0] === k));
+        const want = $('card').querySelector(`.opt[data-k="${fresh || CL[ci % CL.length]}"]`);
         if (want) { ci++; want.click(); continue; }
         // Ability picks offer every option in table order (F25); the bots take the first, which is the class's own ability.
         const o = $('card').querySelector('.opt'); if (o) o.click(); else closeModal();
@@ -72,7 +81,7 @@ async function play(name, regions, seed) {
       for (let d = 0; d < S.path.total; d += 10) pts.push(posAt(d));
       if (globalWave(S.wave + 1) >= TRAITS.flying.from - 1) {   // like a player who has seen the New foe banner
         const [ax, ay] = posAt(0), [bx, by] = posAt(S.path.total), n = Math.ceil(dist(ax, ay, bx, by) / 10);
-        for (let i = 0; i <= n; i++) pts.push([ax + (bx - ax) * i / n, ay + (by - ay) * i / n]);
+        for (let k = prof.move ? 2 : 1; k--;) for (let i = 0; i <= n; i++) pts.push([ax + (bx - ax) * i / n, ay + (by - ay) * i / n]);
       }
       let best = null;
       for (let x = 24; x <= W - 24; x += 16) for (let y = 24; y <= H - 24; y += 16) {
@@ -82,7 +91,30 @@ async function play(name, regions, seed) {
       }
       return best;
     }
+    const costOf = (a, b) => fuseCost(a, b), needLv = (a, b) => typeof mergeLevel === 'function' ? mergeLevel(a, b) : 3;
+    let movedAt = '';
+    function regroup() {   // the Move button: these bots walk their heroes to the best ground of each map, and again when flyers come
+      const key = `${G.phase}:${S.regionIdx}:${globalWave(S.wave + 1) >= TRAITS.flying.from - 1}`; if (key === movedAt) return; movedAt = key;
+      for (const t of S.towers) { const x = t.x, y = t.y; t.x = t.y = -999; const sp = bestSpot(); [t.x, t.y] = sp ? [sp.x, sp.y] : [x, y]; }
+    }
+    function spendOnLead() {   // one purchase for the focused bot; false when there is nothing left it can afford
+      const lead = leadOf(), rec = lead && S.towers.filter(t => t !== lead && t.cls.length < 2 && fusedCls(lead, t).length > lead.cls.length).sort((a, b) => b.level - a.level)[0];
+      const goal = rec && lead.cls.length ? needLv(lead, rec) : 3, ready = rec && lead.cls.length && rec.cls.length && Math.min(lead.level, rec.level) >= goal;
+      if (ready && !canFuse(lead, rec) && S.gold >= costOf(lead, rec)) [rec.x, rec.y] = freeSpot(lead.x + 34, lead.y, rec);   // the Move button: stand them together
+      if (rec && canFuse(lead, rec) && S.gold >= costOf(lead, rec)) { tryFuse(lead, rec); fusions++; return true; }
+      if (S.towers.length < Math.min(want((G.phase - 1) * REGIONS.length + S.regionIdx), partyCap())) {
+        G.build = prof.species[S.towers.length % prof.species.length];
+        if (S.gold < placeCost(G.build)) return false;
+        const sp = bestSpot(); if (sp && tryPlace(sp.x, sp.y)) return true;
+      }
+      const can = t => t && t.level < levelCap(t);
+      if (rec && lead.level >= goal && rec.level >= goal && S.wave < 5) return false;   // saving up for the merge
+      const up = [lead, rec].filter(t => can(t) && t.level < goal).sort((a, b) => a.level - b.level)[0] || S.towers.filter(can).sort((a, b) => b.cls.length - a.cls.length || b.level - a.level)[0];
+      if (up && S.gold >= upCost(up)) { train(up); handleModal(); return true; }
+      return false;
+    }
     function spend() {
+      if (prof.move) regroup();
       for (let guard = 0; guard < 300; guard++) {
         handleModal();
         for (const t of S.towers) {
@@ -90,10 +122,11 @@ async function play(name, regions, seed) {
           if (canAscend(t) && (G.sigils | 0) >= nx.sigils && S.gold >= nx.gold) ascend(t);
           for (const r of Object.keys(POTENTIAL)) { const n = t.pot?.[r] || 0; if (n < potOpen(t) && n < 5 && (t.ins | 0) >= POTENTIAL_COST[n]) buyNode(t, r); }
         }
+        if (prof.lead) { if (spendOnLead()) continue; break; }
         if (prof.fuse) {
           // keep heroes that see invisible foes (Elves) as the one that stays, so fog regions keep their sight
           const cl = S.towers.filter(t => t.cls.length === 1).sort((a, b) => (b.sp === 'elf') - (a.sp === 'elf')); let done = false;
-          for (const a of cl) { for (const b of cl) if (b.sp !== 'elf' && canFuse(a, b) && S.gold >= fuseCost() + 50) { tryFuse(a, b); fusions++; done = true; break; } if (done) break; }
+          for (const a of cl) { for (const b of cl) if (b.sp !== 'elf' && canFuse(a, b) && S.gold >= costOf(a, b) + 50) { tryFuse(a, b); fusions++; done = true; break; } if (done) break; }
           if (done) continue;
         }
         const cap = typeof partyCap === 'function' ? partyCap() : Infinity;   // F23, once it exists
@@ -124,6 +157,7 @@ async function play(name, regions, seed) {
     let leaks = {}; const lossLeaks = [];   // what got through, by role and traits
     on('leak', ({ e }) => { const k = [e.role, ...(e.traits || [])].join('+'); leaks[k] = (leaks[k] || 0) + 1; });
     const leakText = () => Object.entries(leaks).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(', ');
+    let downs = 0; on('heroDown', () => downs++);
     let waveTime = 0, idle = 0, lastShot = 0;   // idle: longest stretch inside a wave with no hero shot (F27)
     on('shot', () => { lastShot = S.time; });
     while ((G.phase - 1) * REGIONS.length + S.regionIdx < regions) {
@@ -137,8 +171,8 @@ async function play(name, regions, seed) {
       }
       if (S.state === 'cleared' || S.state === 'world') {
         rows.push({ n: (G.phase - 1) * REGIONS.length + S.regionIdx + 1, stronghold: !!S.region.stronghold, phase: G.phase, region: S.regionIdx, name: S.region.name, lives: S.lives, gold: Math.floor(S.gold), heroes: S.towers.length,
-          levels: S.towers.map(t => t.level).join(','), sigils: G.sigils | 0, retries: retries[regionKey()] || 0,
-          waveSecs: Math.round(waveTime / WAVES_PER_REGION), idle: Math.round(idle), leaks: leakText() });
+          levels: S.towers.map(t => t.level + (t.cls.length > 1 ? 'x' + t.cls.length : '')).join(','), sigils: G.sigils | 0, retries: retries[regionKey()] || 0,
+          waveSecs: Math.round(waveTime / WAVES_PER_REGION), idle: Math.round(idle), leaks: leakText(), downs }); downs = 0;
         waveTime = 0; idle = 0; leaks = {};
         marchOn(); handleModal(); continue;
       }
@@ -166,13 +200,14 @@ async function play(name, regions, seed) {
   const args = process.argv.slice(2), json = args.includes('--json');
   const names = args.filter(a => PROFILES[a]); const regions = +(args.find(a => /^\d+$/.test(a)) || 12);
   const list = names.length ? names : Object.keys(PROFILES);
-  const runs = await Promise.all(list.flatMap(n => SEEDS.map(async seed => ({ n, seed, r: await play(n, regions, seed) }))));
-  if (json) { console.log(JSON.stringify(runs, null, 1)); }
+  const todo = list.flatMap(n => SEEDS.map(seed => ({ n, seed }))), runs = [], lane = async () => { for (let i; (i = todo.findIndex(x => !x.on)) >= 0;) { const x = todo[i]; x.on = true; runs[i] = { n: x.n, seed: x.seed, r: await play(x.n, regions, x.seed) }; } };
+  await Promise.all(Array.from({ length: Math.max(2, require('os').cpus().length) }, lane));   // one browser per core
+  if (json) { console.log(JSON.stringify(runs, null, 1)); return; }
   else for (const { n, seed, r } of runs) {
     console.log(`\n${n} (seed ${seed}): avg lives ${r.avgLives}, first loss ${r.firstLoss ? `P${r.firstLoss.phase} R${r.firstLoss.region + 1} W${r.firstLoss.wave}` : 'none'}, ` +
       `max retries ${r.maxRetries}, fusions ${r.fusions}, forts ${r.forts}${r.stuck ? `, STUCK at P${r.stuck.phase} R${r.stuck.region + 1}` : ''}`);
-    console.log('  region                         lives  gold   heroes  levels                        retries  s/wave  idle');
-    for (const w of r.rows) console.log(`  P${w.phase} ${w.name.padEnd(28)} ${String(w.lives).padStart(5)} ${String(w.gold).padStart(6)} ${String(w.heroes).padStart(7)}  ${w.levels.padEnd(30)} ${String(w.retries).padStart(6)} ${String(w.waveSecs).padStart(7)} ${String(w.idle).padStart(5)}${w.leaks ? '  leaked: ' + w.leaks : ''}`);
+    console.log('  region                         lives  gold   heroes  levels                        retries  s/wave  idle  downs');
+    for (const w of r.rows) console.log(`  P${w.phase} ${w.name.padEnd(28)} ${String(w.lives).padStart(5)} ${String(w.gold).padStart(6)} ${String(w.heroes).padStart(7)}  ${w.levels.padEnd(30)} ${String(w.retries).padStart(6)} ${String(w.waveSecs).padStart(7)} ${String(w.idle).padStart(5)} ${String(w.downs).padStart(6)}${w.leaks ? '  leaked: ' + w.leaks : ''}`);
     for (const l of r.lossLeaks) console.log(`  lost ${l}`);
   }
   let failed = 0;

@@ -10,7 +10,7 @@ run('ascension', async ({ page }) => {
   check(await page.evaluate(() => { updateUI(); return /Ascend/.test($('bUp').textContent) && $('bUp').disabled === false; }), 'at the cap the Train button becomes Ascend');
   check(await page.evaluate(() => { G.sigils = 0; return ascend(S.towers[0]) === false && S.towers[0].rank === 0; }), 'no sigils, no ascension');
   const before = await page.evaluate(() => towerStats(S.towers[0]).dmg);
-  check(await page.evaluate(() => { G.sigils = 3; const g = S.gold; return ascend(S.towers[0]) && S.towers[0].rank === 1 && G.sigils === 2 && S.gold === g - ASCENSION[1].gold; }), 'ascending spends sigils and gold');
+  check(await page.evaluate(() => { G.sigils = 3; const g = S.gold; return ascend(S.towers[0]) && S.towers[0].rank === 1 && G.sigils === 3 - ASCENSION[1].sigils && S.gold === g - ASCENSION[1].gold; }), 'ascending spends sigils and gold');
   check(await page.evaluate(b => Math.abs(towerStats(S.towers[0]).dmg / b - ASCENSION[1].mul) < 1e-9, before), 'rank adds its damage multiplier');
   check(await page.evaluate(() => { const t = S.towers[0]; train(t); return t.level === 7 && levelCap(t) === 10; }), 'training continues past Lv6 up to the new cap');
   check(await page.evaluate(() => upCost({ ...S.towers[0], level: 10 }) > upCost({ ...S.towers[0], level: 6 }) * 10 / 6), 'late levels cost more than the linear curve');
@@ -41,14 +41,14 @@ run('ascension', async ({ page }) => {
 
   // Ascend card: names what is missing, then lights up and returns to the sheet after the scene
   const need = await page.evaluate(() => { const t = S.towers[0], out = []; const see = () => { openSheet(t, 'asc'); out.push([$('shAscend').disabled, $('shAscend').textContent, !!document.querySelector('.tabs .dotNew')]); };
-    t.ins = 0; G.sigils = 0; S.gold = 0; see(); t.level = 10; see(); G.sigils = 2; see(); S.gold = 99999; see(); return out; });
-  check(need[0][0] && /3 more levels/.test(need[0][1]) && /2 more/.test(need[1][1]) && /300 more/.test(need[2][1]), 'the button says what is missing: levels, then sigils, then gold');
+    t.ins = 0; G.sigils = 0; S.gold = 0; see(); t.level = 10; see(); G.sigils = ASCENSION[2].sigils; see(); S.gold = 99999; see(); return out; });
+  check(need[0][0] && /3 more levels/.test(need[0][1]) && /4 more/.test(need[1][1]) && /600 more/.test(need[2][1]), 'the button says what is missing: levels, then sigils, then gold');
   check(!need[2][2] && need[3][2] && !need[3][0] && /Ascend to Exalted/.test(need[3][1]), 'with all three it lights up, and so does the tab dot');
   await page.click('#shAscend');
   check(await page.evaluate(() => { const on = !!merge; closeMerge(); return on && S.paused && !$('modal').classList.contains('hidden') && /Exalted/.test($('card').textContent); }), 'after the scene the sheet is back, still paused');
   await page.evaluate(() => { const t = S.towers[0]; t.rank = 1; t.level = 7; $('modal').querySelectorAll('.sparks').forEach(e => e.remove()); closeModal(); });
 
-  const calm = await page.evaluate(() => { settings.motion = 'reduce'; const t = S.towers[0], g = [t.rank, t.level, G.sigils, S.gold]; t.level = 10; G.sigils = 2; ascend(t); mergeStep(0);
+  const calm = await page.evaluate(() => { settings.motion = 'reduce'; const t = S.towers[0], g = [t.rank, t.level, G.sigils, S.gold]; t.level = 10; G.sigils = 99; ascend(t); mergeStep(0);
     const o = merge.hit === 0 && +$('mgFlash').style.opacity === 0 && !$('mgHero').classList.contains('hidden'); closeMerge(); settings.motion = 'auto'; [t.rank, t.level, G.sigils, S.gold] = g; return o; });
   check(calm, 'reduced motion goes straight to a still reveal');
 
@@ -62,12 +62,12 @@ run('ascension', async ({ page }) => {
 
   // Fusion: higher rank, best routes, refunds
   check(await page.evaluate(() => {
-    S.towers = []; G.build = 'elf'; tryPlace(200, 180); tryPlace(260, 180);
+    S.gold = 9999; S.towers = []; G.build = 'elf'; tryPlace(200, 180); tryPlace(260, 180);
     const [a, b] = S.towers; a.cls = ['wizard']; b.cls = ['cleric']; a.level = b.level = 10; a.rank = 1; b.rank = 1;
     a.pot = { might: 2 }; b.pot = { might: 1, reach: 1 }; a.ins = 5; b.ins = 7; G.sigils = 0;
     tryFuse(a, b); const h = S.towers[0];
-    return S.towers.length === 1 && h.rank === 1 && h.pot.might === 2 && h.pot.reach === 1 && h.ins === 5 + 7 + 20 && G.sigils === 1; }), 'fusion keeps the best of both and refunds the rest');
-  check(await page.evaluate(() => { const t = S.towers[0]; S.selected = t; G.sigils = 0; updateUI(); $('bSell').click(); $('bSell').click(); return S.towers.length === 0 && G.sigils === 1; }), 'Dismiss refunds sigils');
+    return S.towers.length === 1 && h.rank === 1 && h.pot.might === 2 && h.pot.reach === 1 && h.ins === 5 + 7 + 20 && G.sigils === ASCENSION[1].sigils; }), 'fusion keeps the best of both and refunds the rest');
+  check(await page.evaluate(() => { const t = S.towers[0]; S.selected = t; G.sigils = 0; updateUI(); $('bSell').click(); $('bSell').click(); return S.towers.length === 0 && G.sigils === ASCENSION[1].sigils; }), 'Dismiss refunds sigils');
 
   // v1 save migrates with the sigils already earned
   const mig = await page.evaluate(() => {

@@ -36,7 +36,7 @@ run('battle', async ({ page }) => {
   const s = await page.evaluate(() => {
     const [f, d, c] = S.towers, before = JSON.stringify(cleanTally(f.tally.r)), total = f.tally.r.dmg + d.tally.r.dmg;
     hydrate(JSON.parse(JSON.stringify(serialize()))); const saved = JSON.stringify(cleanTally(S.towers[0].tally.r));
-    const [a, b] = S.towers; b.x = a.x + 34; b.y = a.y; S.gold = 9999; tryFuse(a, b); closeMerge();
+    const [a, b] = S.towers; b.x = a.x + 34; b.y = a.y; S.gold = 9999; a.level = b.level = 5; tryFuse(a, b); closeMerge();
     const merged = Math.abs(a.tally.r.dmg - total) < 1e-6 * total;
     startWave(); const wave = Object.keys(a.tally.w).length, region = a.tally.r.dmg > 0; S.queue = []; S.enemies = []; S.waveActive = false;
     S.towers = S.towers.slice(0, 1); a.tally = { w: {}, r: { dmg: 5 } }; const cols = battleSummary('r').cols.join();

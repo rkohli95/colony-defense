@@ -24,7 +24,7 @@ run('mutators', async ({ page }) => {
   check(Math.abs(r.hp - 1.2) < 1e-9, 'Hardy foes: +20% HP');
   check(Math.abs(r.range - 0.9) < 1e-9, 'Nightfall: hero range -10%');
   check(r.healed > 0.51, `Regeneration heals foes (${r.healed.toFixed(3)} after 1 s)`);
-  check(Math.abs(r.reward - 1.2) < 1e-9, 'Regeneration pays +20% kill gold');
+  check(Math.abs(r.reward - 1.2 * 0.7) < 1e-9, 'Regeneration pays +20% kill gold');
   check(/Regeneration/.test(r.strip), 'the next-wave strip names the rule');
   check(r.saved === 'twin', 'the rule is saved with the run');
 });

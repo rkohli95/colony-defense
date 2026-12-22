@@ -7,7 +7,7 @@ run('perks', async ({ page }) => {
   check(await page.evaluate(() => Object.keys(MULTICLASS_NAMES).every(k => MULTICLASS_PERKS[k])), 'all 10 pairs have a perk');
   const r = await page.evaluate(() => {
     S.banner = 0; S.gold = 99999; S.towers = []; G.build = 'human'; tryPlace(200, 180); tryPlace(240, 180); tryPlace(280, 180);
-    const [a, b, c] = S.towers; a.cls = ['sorcerer']; b.cls = ['wizard']; c.cls = ['fighter']; a.level = b.level = c.level = 3;
+    const [a, b, c] = S.towers; a.cls = ['sorcerer']; b.cls = ['wizard']; c.cls = ['fighter']; a.level = b.level = c.level = 8;
     const plain = towerStats(fusedHero(a, b)).dmg / 1.2;
     previewFuse(a, b); const preview = $('msg').textContent;
     tryFuse(a, b); const h = S.towers.find(t => t.cls.length === 2);
