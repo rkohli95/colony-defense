@@ -513,6 +513,17 @@ const TIPS = {
   heroic: { on:'regionClear',when:()=>!S.heroic && !G.side, text:'{swords} Cleared! Try Heroic: 5 lives, tougher foes, a laurel.' },
 };
 const TIP_SECS = 9;
+// Phase mutators (F26): from Phase 2 on, the player picks one extra rule for the whole phase right after the faction.
+// Each pays more gold (kills and wave clears, x(1+gold)). Effects: hpMul, speedMul, rangeMul (heroes), regen (share of
+// max HP healed per second), twinBoss (boss waves bring a second boss). Campaign only. Read with mut().
+const MUTATORS = {
+  hardy:     { name:'Hardy foes',     icon:'shield',  blurb:'Foes have 20% more HP.',                  hpMul:1.2,     gold:0.15 },
+  march:     { name:'Forced march',   icon:'compass', blurb:'Foes move 12% faster.',                   speedMul:1.12, gold:0.15 },
+  nightfall: { name:'Nightfall',      icon:'eye',     blurb:'Heroes see 10% less far.',                rangeMul:0.9,  gold:0.15 },
+  regen:     { name:'Regeneration',   icon:'leaf',    blurb:'Foes heal 1.5% of their HP each second.', regen:0.015,   gold:0.2 },
+  twin:      { name:'Twin warlords',  icon:'swords',  blurb:'Boss waves bring a second boss.',         twinBoss:true, gold:0.2 },
+};
+const mut = () => (!G.side && G.phase>=2 && MUTATORS[G.mutator]) || {};
 const TUT_BAR = { y0:6, h:30 };   // prompt strip at the top of the visible map; its ✕ skips the tutorial
 const tutY = () => Math.max(0,view.top||0)+TUT_BAR.y0;
 
@@ -970,7 +981,7 @@ function towerStats(t, noAura){
   let dps=0; for(const c of list) dps+=sp.dmg*(c.dmgMul||1)/(sp.rate*(c.rateMul||1));
   const synergy=multi?1+0.15*cls.length:1;
   const st={ rate, dmg:dps*rate*synergy*lvl,
-    range:sp.range*(1+0.05*(t.level-1))*(multi?1.1:1)*S.region.rangeMult,
+    range:sp.range*(1+0.05*(t.level-1))*(multi?1.1:1)*S.region.rangeMult*(mut().rangeMul||1),
     crit:sp.crit||0, pierce:sp.pierce||0 };
   for(const c of cls){
     if(c.slow)   st.slow=multi?0.45:c.slow;
@@ -1287,18 +1298,18 @@ function makeWave(n){
     q.push(role);
   }
   if(g>=4) for(let i=0;i<g*2;i++) q.push('swarm');
-  if(n===WAVES_PER_REGION) q.push('boss');
+  if(n===WAVES_PER_REGION){ q.push('boss'); if(mut().twinBoss) q.push('boss'); }
   const gw=globalWave(n);   // uncapped, for trait unlocks
   return q.map(role=>({ role, j:S.rand(), traits:Object.entries(TRAITS)
     .filter(([k,tr])=>gw>=tr.from && tr.roles.includes(role) && S.rand()<tr.chance).map(([k])=>k) }));
 }
 // Side modes run their own flat curve (wave + offset) so the region they borrow doesn't change difficulty.
 const globalWave = n => G.side ? n+(S.waveOffset||0) : ((G.phase-1)*REGIONS.length + S.regionIdx)*WAVES_PER_REGION + n;
-const hpScale = n => (1+HP_PER_WAVE*(globalWave(n)-1))*(G.side?1:Math.pow(HP_GROWTH,globalWave(n)-1))*S.region.hpMult*(G.side?1:Math.pow(STRONGHOLD_HP,strongholdsBefore(G.phase,S.regionIdx)))*(S.heroic?HEROIC.hpMult:1)*(S.hpMul||1);
+const hpScale = n => (1+HP_PER_WAVE*(globalWave(n)-1))*(G.side?1:Math.pow(HP_GROWTH,globalWave(n)-1))*S.region.hpMult*(G.side?1:Math.pow(STRONGHOLD_HP,strongholdsBefore(G.phase,S.regionIdx)))*(S.heroic?HEROIC.hpMult:1)*(S.hpMul||1)*(mut().hpMul||1);
 function spawn({role, n, traits=[], j=Math.random()}){   // j = speed jitter, rolled with the wave so seeded waves match   // n = the wave this enemy belongs to, so overlapping waves keep their own HP
   const f=faction(), b=f.units[role], hp=b.hp*hpScale(n);
   const [x,y]=posAt(0);
-  const e={role,n,hp,maxHp:hp,speed:b.speed*(0.9+j*0.2),reward:b.reward,traits:[...traits],
+  const e={role,n,hp,maxHp:hp,speed:b.speed*(0.9+j*0.2)*(mut().speedMul||1),reward:b.reward*(1+(mut().gold||0)),traits:[...traits],
     r:b.r,armor:b.armor||0,color:b.color,weak:b.weak||f.weak,resist:b.resist||f.resist,d:0,x,y,slowT:0,slowF:1,len:S.path.total};
   if(traits.includes('shield')) e.shield=e.maxShield=hp*TRAITS.shield.shield;
   if(traits.includes('flying')){ e.from=[x,y]; e.to=posAt(S.path.total); e.len=dist(x,y,...e.to); e.speed*=TRAITS.flying.speedMul; }
@@ -1347,6 +1358,7 @@ function renderNext(){
       :S.state==='world'?`Phase ${G.phase} complete · onward when ready`:S.state==='lost'?'The line broke · try again':S.state==='done'?'Quest complete':''; return; }
   const f=faction(), counts={}, tcount={}; for(const {role,traits} of q){ counts[role]=(counts[role]||0)+1; for(const k of traits) tcount[k]=(tcount[k]||0)+1; }
   let h=`<span>Next · wave ${S.wave+1}</span>`;
+  const mu=mut(); if(mu.name) h+=`<span class="threat" title="${esc(mu.blurb)}">${ic(mu.icon)}${mu.name}</span>`;
   const th=threatOf(q), cause={boss:'swords',rush:'burst',tank:'anvil'}[th?.k];
   if(th) h+=`<span class="threat">${ic(TRAITS[th.k]?.icon||cause||'warn')}<b>${th.k==='boss'?'Boss':`${th.n} ${THREAT_NAME[th.k]}`}</b> · ${THREAT_COUNTER[th.k]}</span>`;
   for(const k of Object.keys(f.units)) if(counts[k])
@@ -1361,7 +1373,7 @@ function renderNext(){
 }
 
 // ===================== STATE =====================
-const G = { sigils:0, phase:1, faction:'goblins', speed:1, build:'human', started:false, home:false, needFaction:false, saveNote:'' };   // persists across regions
+const G = { mutator:null, needMutator:false, sigils:0, phase:1, faction:'goblins', speed:1, build:'human', started:false, home:false, needFaction:false, saveNote:'' };   // persists across regions
 let S = {};
 // carry = {gold, towers} from the previous region (or the retry snapshot). Heroes keep their spot
 // if it's legal on the new map, otherwise they're nudged to the nearest legal spot; Move repositions them.
@@ -1411,7 +1423,7 @@ function msg(t){ const el=$('msg'); if(!el.firstElementChild) el.innerHTML='<spa
 // One run is kept in localStorage. Between waves the live state is saved; during a wave the snapshot taken
 // when it started is saved instead, so resuming restarts that wave. Enemies and effects are never saved.
 // To change the format: bump SAVE_VERSION and add MIGRATIONS[old] = data => data in the new shape.
-const SAVE_KEY = 'wardens-watch:save:v1', SAVE_VERSION = 3;
+const SAVE_KEY = 'wardens-watch:save:v1', SAVE_VERSION = 3, BACKUP_KEY = SAVE_KEY+':backup';
 // The realm had 4 regions before save v3 / profile realm 10. Old progress is counted in regions cleared, so a run in
 // old Phase 2, region 1 (its 5th region) continues at Phase 1, region 5 with the same difficulty and party cap.
 const OLD_REALM = 4, REALM_V3 = 10;
@@ -1432,7 +1444,7 @@ const MIGRATIONS = {
 const STATES = ['play','lost','cleared','world'];
 function serialize(){
   return { v:SAVE_VERSION, savedAt:Date.now(),
-    G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction, sigils:G.sigils|0 },
+    G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction, sigils:G.sigils|0, mutator:G.mutator||null, needMutator:!!G.needMutator },
     S:{ regionIdx:S.regionIdx, wave:S.wave, lives:S.lives, gold:Math.floor(S.gold), state:S.state,
         towers:S.towers.map(saveTower),
         forts:S.forts.map(f=>({k:f.k, x:f.x, y:f.y, d:f.d, cost:f.cost, uses:f.uses, hp:f.hp, maxHp:f.maxHp})),
@@ -1444,7 +1456,9 @@ const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, target:t.target, cls:[...t.cls]
   rank:t.rank|0, pot:{...(t.pot||{})}, ins:t.ins|0, perk:t.perk||null });
 function saveGame(){
   if(!G.started || G.side) return;   // side modes (daily quest, expedition) are never saved over the campaign
-  try{ localStorage.setItem(SAVE_KEY, S.waveActive && S.checkpoint ? S.checkpoint : JSON.stringify(serialize())); }
+  try{ const next=S.waveActive && S.checkpoint ? S.checkpoint : JSON.stringify(serialize()), prev=localStorage.getItem(SAVE_KEY);
+    if(prev && prev!==next) localStorage.setItem(BACKUP_KEY, prev);   // the last good save, in case this one is ever unreadable (F38)
+    localStorage.setItem(SAVE_KEY, next); }
   catch(e){ /* storage full or blocked (private mode): play on without saving */ }
 }
 function clearSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
@@ -1459,6 +1473,7 @@ function hydrate(d){
   G.speed=[1,2,3].includes(g.speed)?g.speed:1;
   G.build=SPECIES[g.build]?g.build:'human';
   G.needFaction=!!g.needFaction;
+  G.mutator=MUTATORS[g.mutator]?g.mutator:null; G.needMutator=!!g.needMutator || (G.phase>=2 && !G.mutator);
   G.sigils=num(g.sigils,0,1e6,0)|0;
   loadRegion(num(s.regionIdx,0,REGIONS.length-1,0)|0);   // G.started is still false here, so this doesn't save
   S.wave=num(s.wave,0,WAVES_PER_REGION,0)|0;
@@ -1500,6 +1515,8 @@ function loadSave(){   // true if a saved run was restored
   try{ hydrate(JSON.parse(raw)); return true; }
   catch(e){
     console.warn('Save ignored:', e);
+    try{ const b=localStorage.getItem(BACKUP_KEY); if(b){ hydrate(JSON.parse(b)); G.saveNote='Your latest save couldn\'t be read, so the one before it was restored.'; return true; } }
+    catch(e2){ console.warn('Backup ignored:', e2); }
     G.started=false; G.phase=1; G.faction='goblins'; G.needFaction=false;
     G.saveNote="Your saved run couldn't be read, so a new one will start.";
     loadRegion(0); return false;
@@ -1537,6 +1554,43 @@ function playStat(won){
 }
 on('regionClear',()=>playStat(true));
 on('lost',()=>playStat(false));
+// Save code (F38): profile, run and settings in one copyable string ('WW1.' + base64 JSON). Restoring one keeps the
+// replaced data under ':before-restore' keys, then reloads.
+const SAVE_CODE_KEYS = () => ({ profile:PROFILE_KEY, save:SAVE_KEY, settings:SETTINGS_KEY });
+function saveCode(){
+  const d={game:'wardens-watch', v:1, at:new Date().toISOString()};
+  for(const [k,key] of Object.entries(SAVE_CODE_KEYS())){ try{ const v=localStorage.getItem(key); if(v) d[k]=JSON.parse(v); }catch(e){} }
+  return 'WW1.'+btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+}
+function readSaveCode(code){   // the decoded data, or an error string
+  try{ const t=String(code||'').trim(); if(!t.startsWith('WW1.')) return 'That is not a Warden\'s Watch save code.';
+    const d=JSON.parse(decodeURIComponent(escape(atob(t.slice(4)))));
+    if(d.game!=='wardens-watch' || !d.profile || d.profile.v!==1) return 'That code is damaged or from another game.';
+    return d; }catch(e){ return 'That code is damaged or incomplete.'; }
+}
+function restoreSaveCode(d){
+  for(const [k,key] of Object.entries(SAVE_CODE_KEYS())){ try{ const old=localStorage.getItem(key);
+    if(old) localStorage.setItem(key+':before-restore', old); if(d[k]) localStorage.setItem(key, JSON.stringify(d[k])); else localStorage.removeItem(key); }catch(e){} }
+  location.reload();
+}
+function openSaveCode(){
+  const code=saveCode();
+  openModal(`<h2>${ic('scroll')}Save code</h2><div class="sub">Your profile, run and settings in one code. Keep it somewhere safe, or paste it on another device.</div>
+    <textarea id="codeOut" readonly style="width:100%;height:90px;font:10px monospace;background:#1a120a;color:#e8dcc0;border:1px solid #5a4028;border-radius:6px;word-break:break-all">${esc(code)}</textarea>
+    <div class="row"><button id="codeCopy">Copy code</button></div>
+    <div class="sub" style="margin-top:10px">Restore: paste a code. It replaces everything on this device (the old data is kept as a backup).</div>
+    <textarea id="codeIn" placeholder="WW1...." style="width:100%;height:60px;font:10px monospace;background:#1a120a;color:#e8dcc0;border:1px solid #5a4028;border-radius:6px"></textarea>
+    <div class="sub" id="codeTip" style="margin:4px 0 0"></div>
+    <div class="row"><button id="codeRestore">Restore</button><button id="codeDone" class="pri">Done</button></div>`,'parch',{close:openSettings});
+  $('codeCopy').onclick=()=>{ const t=$('codeOut'); t.select();
+    (navigator.clipboard?.writeText(code)||Promise.reject()).then(()=>{ $('codeCopy').textContent='Copied'; },()=>{ try{ document.execCommand('copy'); $('codeCopy').textContent='Copied'; }catch(e){ $('codeCopy').textContent='Select and copy'; } }); };
+  $('codeRestore').onclick=()=>{ const d=readSaveCode($('codeIn').value);
+    if(typeof d==='string') return setRich($('codeTip'),d);
+    const b=$('codeRestore'); if(!b.dataset.armed){ b.dataset.armed='1'; b.textContent='Tap again to replace';
+      return setRich($('codeTip'),`Code from ${d.at?.slice(0,10)||'an unknown date'}: ${Object.keys(d.profile.stars||{}).length} regions starred${d.save?', with a run in progress':''}.`); }
+    restoreSaveCode(d); };
+  $('codeDone').onclick=openSettings;
+}
 function exportStats(){
   const data={game:"Warden's Watch", exported:new Date().toISOString(), since:P.stats.since, regions:P.stats.regions,
     profile:{stars:totalStars(), seals:Object.keys(P.seals).length, codex:Object.keys(P.codex).length, research:P.research, expedition:P.expedition,
@@ -1879,7 +1933,8 @@ function pendingPick(){
   }
 }
 function resumePending(){
-  if(G.needFaction) chooseFaction(()=>{ G.needFaction=false; S.banner=3; saveGame(); pendingPick(); }, ()=>{ closeModal(); showHome(); });   // back: wait in the tavern, Continue asks again
+  if(G.needFaction) chooseFaction(()=>{ G.needFaction=false; S.banner=3; saveGame(); resumePending(); }, ()=>{ closeModal(); showHome(); });   // back: wait in the tavern, Continue asks again
+  else if(G.needMutator && !G.side && G.phase>=2) chooseMutator(()=>{ G.needMutator=false; saveGame(); pendingPick(); });
   else pendingPick();
 }
 
@@ -2056,6 +2111,7 @@ function update(dt){
     if(e.d>=e.len){ e.dead=true; S.lives-=e.role==='boss'?5:1; emit('leak',{e}); continue; }
     if(e.from){ const k=e.d/e.len; e.x=e.from[0]+(e.to[0]-e.from[0])*k; e.y=e.from[1]+(e.to[1]-e.from[1])*k; }
     else [e.x,e.y]=posAt(e.d);
+    if(mut().regen && e.hp<e.maxHp) e.hp=Math.min(e.maxHp,e.hp+e.maxHp*mut().regen*dt);
     if(e.healT!==undefined && (e.healT-=dt)<=0){ const tr=TRAITS.healer; e.healT=tr.healEvery;
       for(const o of S.enemies) if(!o.dead && dist(o.x,o.y,e.x,e.y)<=tr.healR) o.hp=Math.min(o.maxHp,o.hp+o.maxHp*tr.heal);
       S.fx.push({k:'ring',x:e.x,y:e.y,r:tr.healR,c:'#6fe07a',t:0.4,m:0.4}); }
@@ -2081,7 +2137,7 @@ function update(dt){
     if(G.side && SIDE[G.side.mode].lost) SIDE[G.side.mode].lost(); }
   else if(S.waveActive && !S.queue.length && !S.enemies.length){
     S.waveActive=false;
-    let bonus=0; for(let n=(S.clearedThrough||0)+1;n<=S.wave;n++) bonus+=20+5*n;   // one clear bonus per wave, called early or not
+    let bonus=0; for(let n=(S.clearedThrough||0)+1;n<=S.wave;n++) bonus+=Math.round((20+5*n)*(1+(mut().gold||0)));   // one clear bonus per wave, called early or not
     const nCleared=S.wave-(S.clearedThrough||0);
     S.clearedThrough=S.wave; S.gold+=bonus; emit(S.wave>=WAVES_PER_REGION?'regionClear':'clear');
     if(settings.autoWave && S.wave<WAVES_PER_REGION) S.autoT=PACING.autoDelay;
@@ -3054,7 +3110,7 @@ function newCampaign(){   // nothing is reset until a foe is picked, so backing 
   chooseFaction(()=>{ const f=G.faction;
     if(G.started) syncRoster();   // the heroes of an abandoned run go to the Hall
     clearSave(); G.saveNote='';
-    G.phase=1; G.sigils=0; G.started=false; G.needFaction=false; G.faction=f; loadRegion(0); leaveHome();
+    G.phase=1; G.sigils=0; G.started=false; G.needFaction=false; G.mutator=null; G.needMutator=false; G.faction=f; loadRegion(0); leaveHome();
     G.started=true; S.banner=3; msg(`${S.region.name}: ${S.region.desc}`); saveGame(); }, closeModal);
 }
 $('hPlay').onclick=()=>{ if(G.started){ leaveHome(); resumePending(); } else newCampaign(); };
@@ -3080,8 +3136,8 @@ function marchOn(){
   closeModal();
   if(S.state==='cleared'){ if(S.region.stronghold) G.needFaction=true;   // past a stronghold the player picks the next foe
     loadRegion(S.regionIdx+1,carryOver()); }
-  else if(S.state==='world'){ G.phase++; G.needFaction=true; loadRegion(0,carryOver()); }
-  if(G.needFaction) resumePending();
+  else if(S.state==='world'){ G.phase++; G.needFaction=true; G.needMutator=true; G.mutator=null; loadRegion(0,carryOver()); }
+  if(G.needFaction||G.needMutator) resumePending();
 }
 // The road between two stops: a gentle bend along a row; between rows it swings outside the stops, clear of their names.
 function wmLeg([x1,y1],[x2,y2],i){
@@ -3458,6 +3514,13 @@ $('modal').addEventListener('click',e=>{ if(e.target===$('modal') && modalClose)
 window.addEventListener('keydown',e=>{ if(e.key==='Escape' && modalClose && !$('modal').classList.contains('hidden') && e.target.tagName!=='INPUT') modalClose(); });
 
 // back: what the ✕ / backdrop / Esc does (leave it out only when there is nowhere to go back to)
+function chooseMutator(after){
+  let h=`<h2>${ic('scroll')}Phase ${G.phase} decree</h2><div class="sub">The realm grows bolder. Pick one rule for the whole phase; each pays extra gold.</div>`;
+  for(const [k,m] of Object.entries(MUTATORS))
+    h+=`<button class="opt" data-k="${k}"><b>${ic(m.icon)} ${m.name}</b><small>${m.blurb} +${Math.round(m.gold*100)}% gold.</small></button>`;
+  openModal(h,'parch');
+  $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ G.mutator=b.dataset.k; closeModal(); msg(`${MUTATORS[G.mutator].name} for Phase ${G.phase}: ${MUTATORS[G.mutator].blurb}`); after&&after(); });
+}
 function chooseFaction(after, back){
   let h=`<h2>${ic('shield')}The Quest Board</h2><div class="sub">Phase ${G.phase}${G.needFaction&&S.regionIdx?`, ${S.region.name}`:''}. Pick a bounty: who marches on the realm?</div>`;
   for(const [k,f] of Object.entries(FACTIONS)){
@@ -3614,6 +3677,7 @@ function openSettings(){
     <div class="set"><span>Auto-start waves<small>The next wave starts ${PACING.autoDelay} s after one is cleared. Tap the wave button to go sooner.</small></span>${chips('autoWave',[[false,'Off'],[true,'On']])}</div>
     <div class="set"><span>Speed<small>Also on the Speed button.</small></span>${chips('speed',[[1,'1x'],[2,'2x'],[3,'3x']])}</div>
     <div class="set"><span>Play stats<small>${(()=>{ const v=Object.values(P.stats.regions); return v.length?`${v.reduce((a,r)=>a+r.tries,0)} region attempts, ${v.reduce((a,r)=>a+r.clears,0)} cleared. Kept on this device only.`:'Nothing recorded yet. Kept on this device only.'; })()}</small></span><button id="setStats">${ic('chart')}Export</button></div>
+    <div class="set"><span>Save code<small>Back up your progress or move it to another device.</small></span><button id="setCode">${ic('scroll')}Open</button></div>
     <div class="sub" style="margin-top:10px">Keys: 1-4 pick a hero card · F forts · Space starts or calls the wave · Esc cancels · M mutes</div>
     <div class="row"><button id="setClose" class="pri">Done</button></div>`,'parch',{close:true});
   $('card').querySelector('[data-set="speed"]').querySelectorAll('button').forEach(b=>b.classList.toggle('sel',+b.dataset.v===G.speed));
@@ -3626,6 +3690,7 @@ function openSettings(){
   $('setVol').onchange=()=>{ audio.last.coin=-1; sfx('coin'); };
   $('setClose').onclick=closeModal;
   $('setStats').onclick=exportStats;
+  $('setCode').onclick=openSaveCode;
 }
 $('hSet').onclick=openSettings;
 $('hDaily').onclick=openDaily;
