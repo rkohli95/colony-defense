@@ -61,6 +61,7 @@
   .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
   #next{display:flex;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none;align-items:center;gap:4px 10px;padding:3px 8px;font-size:11px;background:#1f140b;border-bottom:2px solid #1a0f07;color:#c9b48a;min-height:18px}
   #next b{color:#f1e6cf}
+  #next .threat{color:#ffd27a}
   .bsub{display:block;font-size:10.5px;font-weight:normal;color:#e8d3a0;line-height:1.1;margin-top:1px}
   .bsub .ic{width:1.15em!important;height:1.15em!important;margin:-2px 0!important}
   /* iOS 26 Safari blurs the strip just under the status bar: keep the HUD's text below it */
@@ -516,6 +517,30 @@ const AAR_TIPS = {
   tank:      'Tanks wear armour. Dwarves ignore some of it; Flame Strike and Spike Pits ignore all of it.',
   rush:      'Too many slipped past. Caltrops and Druid frost slow the road, a Barricade holds it, and Entangle roots a pack.',
 };
+// Threat preview (F30): the next-wave strip names the wave's main threat and a short counter, in plain words. Causes as
+// in AAR_TIPS; threatOf(queue) picks one (boss, then the most common trait, then a heavy tank or swarm share).
+const THREAT_COUNTER = {
+  boss:      'save Flame Strike and skills for it',
+  flying:    'Elves on the flight line',
+  invisible: 'Elves, Clerics or Keen Eye see them',
+  shield:    'Sorcerers and Dwarves break shields',
+  healer:    'target Strong or splash the pack',
+  split:     'Wizard splash and Spike Pits',
+  tank:      'Dwarves pierce armour',
+  rush:      'Caltrops, frost and splash',
+};
+const THREAT_NAME = { boss:'the boss', flying:'flyers', invisible:'invisible foes', shield:'shields', healer:'healers', split:'splitters', tank:'armoured tanks', rush:'a swarm' };
+function threatOf(q){
+  if(!q || !q.length) return null;
+  if(q.some(x=>x.role==='boss')) return {k:'boss', n:1};
+  const tc={}; for(const {traits} of q) for(const k of traits||[]) if(THREAT_COUNTER[k]) tc[k]=(tc[k]||0)+1;
+  const top=Object.entries(tc).sort((a,b)=>b[1]-a[1])[0];
+  if(top && top[1]>=2) return {k:top[0], n:top[1]};
+  const tanks=q.filter(x=>x.role==='tank').length, swarm=q.filter(x=>x.role==='swarm').length;
+  if(tanks>=q.length/3) return {k:'tank', n:tanks};
+  if(swarm>=q.length/3) return {k:'rush', n:swarm};
+  return top ? {k:top[0], n:top[1]} : null;
+}
 const STAR_RULES = [ {lives:18, stars:3}, {lives:10, stars:2}, {lives:1, stars:1} ];
 const HEROIC = { lives:5, hpMult:1.3 };
 const POWER_BTN_R = 22, powerSlot = i => [(view.left||0)+34+i*56, Math.min(H,view.bot||H)-34];   // stays on screen when the map is panned
@@ -591,6 +616,22 @@ const MULTICLASS_NAMES = {
   'druid+sorcerer':'Stormcaller', 'druid+wizard':'Hexwarden', 'sorcerer+wizard':'Arcanist',
 };
 const MULTI_3 = 'Champion', MULTI_4 = 'Legend';
+// Multiclass perks (F24): each pair has one passive on top of the synergy bonus, in the ability vocabulary (mul / add on
+// towerStats fields, plus traitMul and sees). A hero keeps the perk of the first pair it formed (t.perk, see perkOf);
+// Champions and Legends keep that one, so growing further never trades it away.
+const MULTICLASS_PERKS = {
+  'cleric+fighter':   { name:'Sacred Oath',   blurb:'Aura radius +50%.',                         mul:{auraR:1.5} },
+  'druid+fighter':    { name:'Hunter\'s Mark', blurb:'x1.5 damage vs. flyers; +10% range.',       traitMul:{flying:1.5}, mul:{range:1.1} },
+  'fighter+sorcerer': { name:'Arc Strike',    blurb:'Chains to 1 more enemy; +10% crit.',        add:{chain:1, crit:0.1} },
+  'fighter+wizard':   { name:'Arcane Blade',  blurb:'Splash +30%; attacks 10% faster.',          mul:{splash:1.3, rate:0.9} },
+  'cleric+druid':     { name:'Second Sight',  blurb:'Sees invisible foes; slows 10% harder.',    sees:true, mul:{slow:0.9} },
+  'cleric+sorcerer':  { name:'Smite',         blurb:'x1.6 damage vs. healers; chains to 1 more.', traitMul:{healer:1.6}, add:{chain:1} },
+  'cleric+wizard':    { name:'Holy Fire',     blurb:'Aura +5% damage; splash +20%.',             add:{auraDmg:0.05}, mul:{splash:1.2} },
+  'druid+sorcerer':   { name:'Thunderhead',   blurb:'Chains to 2 more enemies.',                 add:{chain:2} },
+  'druid+wizard':     { name:'Sundering Hex', blurb:'x1.5 damage vs. shields; slows 10% harder.', traitMul:{shield:1.5}, mul:{slow:0.9} },
+  'sorcerer+wizard':  { name:'Overload',      blurb:'+20% damage.',                              mul:{dmg:1.2} },
+};
+const perkOf = t => t.cls.length<2 ? null : MULTICLASS_PERKS[t.perk] ? t.perk : t.cls.slice(0,2).join('+');   // old saves: first two classes
 
 // The tavern codex: one page per multiclass name. Discovering one (first multiclass of that kind, ever) pays
 // CODEX_REWARD gold and reveals its page. Keys: the MULTICLASS_NAMES key, or 'champion' (3 classes) / 'legend' (4+).
@@ -926,6 +967,7 @@ function towerStats(t, noAura){
     if(c.aura){  st.auraR=c.aura.r; st.auraDmg=c.aura.dmg; }
   }
   for(const k of t.abil) applyMods(st,ABILITIES[k]);
+  const pk=MULTICLASS_PERKS[perkOf(t)]; if(pk) applyMods(st,pk);
   let potSees=false;
   for(const nd of potNodes(t)){ applyMods(st,nd); if(nd.sees) potSees=true; }
   const asc=ASCENSION[t.rank|0]; if(asc?.mul) st.dmg*=asc.mul;
@@ -941,8 +983,8 @@ function towerStats(t, noAura){
       const os=towerStats(o,true); if(dist(o.x,o.y,t.x,t.y)<=os.auraR) best=Math.max(best,os.auraDmg); }
     if(best){ st.dmg*=1+best; st.blessed=best; }
   }
-  st.traitMul=sp.traitMul||{};
-  st.sees=!!(sp.sees || potSees || st.blessed || t.cls.includes('cleric') || t.abil.some(k=>ABILITIES[k].sees));
+  st.traitMul={...(sp.traitMul||{})}; for(const [k,m] of Object.entries(pk?.traitMul||{})) st.traitMul[k]=(st.traitMul[k]||1)*m;
+  st.sees=!!(sp.sees || potSees || pk?.sees || st.blessed || t.cls.includes('cleric') || t.abil.some(k=>ABILITIES[k].sees));
   return st;
 }
 const upCost  = t => Math.round(t.baseCost*0.5*t.level*(1+TRAIN_LATE*Math.max(0,t.level-6))*(1-(SPECIES[t.sp].upDiscount||0))*(1-R('trainCost')));
@@ -1062,7 +1104,8 @@ const canFuse  = (a,b) => a!==b && a.cls.length>0 && b.cls.length>0 && dist(a.x,
 const potSpent = pot => Object.values(pot||{}).reduce((a,n)=>a+POTENTIAL_COST.slice(0,n).reduce((x,y)=>x+y,0),0);
 function fusedHero(a,b){
   const pot=Object.fromEntries(Object.keys(POTENTIAL).map(r=>[r,Math.max(a.pot?.[r]|0,b.pot?.[r]|0)]).filter(([,n])=>n));
-  return {...a, skip:[a,b], cls:fusedCls(a,b), abil:[...new Set([...a.abil,...b.abil])], level:Math.max(a.level,b.level),
+  const cls=fusedCls(a,b), perk=perkOf(a)||perkOf(b)||(cls.length===2?cls.join('+'):null);
+  return {...a, skip:[a,b], cls, perk, abil:[...new Set([...a.abil,...b.abil])], level:Math.max(a.level,b.level),
     rank:Math.max(a.rank|0,b.rank|0), pot, ins:(a.ins|0)+(b.ins|0)+potSpent(a.pot)+potSpent(b.pot)-potSpent(pot)};
 }
 
@@ -1074,7 +1117,8 @@ function previewFuse(a,b){
   const h=fusedHero(a,b), st=towerStats(h);
   const before=dps(towerStats(a))+dps(towerStats(b)), fx=fxText(st);
   const fresh=!P.codex[codexKey(h.cls)];
-  msg(`${fresh?'{book} NEW! ':''}${towerName(h)} Lv${h.level} · ${dps(st).toFixed(0)} DPS (now ${before.toFixed(0)}) · range ${st.range|0}`
+  const pk=MULTICLASS_PERKS[perkOf(h)];
+  msg(`${fresh?'{book} NEW! ':''}${towerName(h)} Lv${h.level} · ${dps(st).toFixed(0)} DPS (now ${before.toFixed(0)}) · range ${st.range|0}${pk?` · ${pk.name}: ${pk.blurb}`:''}`
     +`${fx?' · '+fx:''} · tap again to multiclass for ${fuseCost()}{coin}`);
 }
 function tryFuse(a,b){
@@ -1084,7 +1128,7 @@ function tryFuse(a,b){
   S.gold-=fc;
   const h=fusedHero(a,b);
   if(!G.side) G.sigils=(G.sigils|0)+Math.min(sigilsSpent(a),sigilsSpent(b));   // the lower rank's sigils come back
-  a.cls=h.cls; a.abil=h.abil; a.level=h.level; a.rank=h.rank; a.pot=h.pot; a.ins=h.ins; a.spent+=b.spent+fc; a.baseCost+=b.baseCost;
+  a.cls=h.cls; a.perk=h.perk; a.abil=h.abil; a.level=h.level; a.rank=h.rank; a.pot=h.pot; a.ins=h.ins; a.spent+=b.spent+fc; a.baseCost+=b.baseCost;
   a.charge={...(b.charge||{}), ...(a.charge||{})};   // the new class keeps the charge it brought
   addRenown(a, b.renown||0); if(b.uid) delete P.roster[b.uid];   // b's deeds join a's legend
   S.towers=S.towers.filter(t=>t!==b);
@@ -1291,10 +1335,13 @@ function renderNext(){
       :S.state==='world'?`Phase ${G.phase} complete · onward when ready`:S.state==='lost'?'The line broke · try again':S.state==='done'?'Quest complete':''; return; }
   const f=faction(), counts={}, tcount={}; for(const {role,traits} of q){ counts[role]=(counts[role]||0)+1; for(const k of traits) tcount[k]=(tcount[k]||0)+1; }
   let h=`<span>Next · wave ${S.wave+1}</span>`;
+  const th=threatOf(q), cause={boss:'swords',rush:'burst',tank:'anvil'}[th?.k];
+  if(th) h+=`<span class="threat">${ic(TRAITS[th.k]?.icon||cause||'warn')}<b>${th.k==='boss'?'Boss':`${th.n} ${THREAT_NAME[th.k]}`}</b> · ${THREAT_COUNTER[th.k]}</span>`;
   for(const k of Object.keys(f.units)) if(counts[k])
     h+=`<span><span class="dot" style="background:${f.units[k].color}"></span><b>${counts[k]}</b> ${f.units[k].name}</span>`;
   for(const [k,c] of Object.entries(tcount)) h+=`<span title="${TRAITS[k].blurb}">${ic(TRAITS[k].icon)}<b>${c}</b> ${TRAITS[k].name}</span>`;
-  h+=`<span>HP ×${hpScale(S.wave+1).toFixed(2)}</span>`;
+  const up=S.wave>0?Math.round((hpScale(S.wave+1)/hpScale(S.wave)-1)*100):0;
+  if(up>0) h+=`<span>${up}% tougher</span>`;
   if(f.weak.length) h+=`<span>Weak: ${f.weak.map(dtText).join(', ')}</span>`;
   if(f.resist.length) h+=`<span>Resists: ${f.resist.map(dtText).join(', ')}</span>`;
   if(S.wave+1===WAVES_PER_REGION) h+='<span class="boss">BOSS WAVE</span>';
@@ -1382,7 +1429,7 @@ function serialize(){
 }
 const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, target:t.target, cls:[...t.cls], abil:[...t.abil], level:t.level,
   baseCost:t.baseCost, spent:t.spent, look:{...t.look}, uid:t.uid, renown:t.renown||0, charge:{...(t.charge||{})},
-  rank:t.rank|0, pot:{...(t.pot||{})}, ins:t.ins|0 });
+  rank:t.rank|0, pot:{...(t.pot||{})}, ins:t.ins|0, perk:t.perk||null });
 function saveGame(){
   if(!G.started || G.side) return;   // side modes (daily quest, expedition) are never saved over the campaign
   try{ localStorage.setItem(SAVE_KEY, S.waveActive && S.checkpoint ? S.checkpoint : JSON.stringify(serialize())); }
@@ -1409,7 +1456,7 @@ function hydrate(d){
   const heroes = a => (Array.isArray(a)?a:[]).filter(t=>t && SPECIES[t.sp]).map(t=>({
     x:num(t.x,16,W-16,W/2), y:num(t.y,16,H-16,H/2), sp:t.sp, target:TARGETING[t.target]?t.target:'first',
     cls:(Array.isArray(t.cls)?t.cls:[]).filter(k=>CLASSES[k]),
-    abil:(Array.isArray(t.abil)?t.abil:[]).filter(k=>ABILITIES[k]),
+    abil:(Array.isArray(t.abil)?t.abil:[]).filter(k=>ABILITIES[k]), perk:MULTICLASS_PERKS[t.perk]?t.perk:null,
     rank:num(t.rank,0,ASCENSION.length-1,0)|0,
     level:num(t.level,1,ASCENSION[num(t.rank,0,ASCENSION.length-1,0)|0].cap,1)|0, baseCost:num(t.baseCost,1,1e6,SPECIES[t.sp].cost),
     spent:num(t.spent,0,1e9,SPECIES[t.sp].cost), cd:0, shot:0,
@@ -3000,7 +3047,7 @@ function openCodex(){
     const name=got?className(cls):'???';
     const recipe=k==='champion'?'Any 3 classes':k==='legend'?'4 or more classes':cls.map(c=>CLASSES[c].name).join(' + ');
     h+=`<div class="page${got?'':' locked'}"><div class="pv">${portraitSVG({sp:'human',cls,look,level:3})}</div>
-      <b>${name}</b><small>${recipe}</small>${got?`<i>${CODEX_LORE[k]}</i>`:''}</div>`;
+      <b>${name}</b><small>${recipe}</small>${MULTICLASS_PERKS[k]?`<small>${ic('star')}${MULTICLASS_PERKS[k].name}: ${MULTICLASS_PERKS[k].blurb}</small>`:''}${got?`<i>${CODEX_LORE[k]}</i>`:''}</div>`;
   }
   openModal(h+`</div>`,'parch',{close:true});
 }
@@ -3447,7 +3494,8 @@ function openSheet(t, focus){
   for(const k of st.terrain||[]) chips.push([k==='hill'?'peak':'sun',`${TERRAIN_KINDS[k].name}: ${TERRAIN_KINDS[k].blurb}`]);
   for(const [k,m] of Object.entries(st.traitMul||{})) chips.push([TRAITS[k]?.icon||'star',`x${m} vs ${(TRAITS[k]?.name||k).toLowerCase()}`]);
   const respec=canRespec(t);
-  const abilRows=[...t.abil.map(k=>`<div class="li"><b>${ABILITIES[k].name}</b><span>${ABILITIES[k].blurb}</span>${respec?`<button class="swap" data-ab="${k}">Swap</button>`:''}</div>`),
+  const perk=MULTICLASS_PERKS[perkOf(t)];
+  const abilRows=[...(perk?[`<div class="li"><b>${ic('star')} ${perk.name}</b><span>${perk.blurb} Multiclass perk.</span></div>`]:[]), ...t.abil.map(k=>`<div class="li"><b>${ABILITIES[k].name}</b><span>${ABILITIES[k].blurb}</span>${respec?`<button class="swap" data-ab="${k}">Swap</button>`:''}</div>`),
     ...Object.entries(UNLOCKS).filter(([l,u])=>u==='ability' && +l>t.level).map(([l])=>`<div class="li dim"><b>Lv${l}</b><span>Ability pick</span></div>`)];
   const skillRows=t.cls.filter(k=>SKILLS[k]).map(k=>{ const sk=SKILLS[k], c=t.charge?.[k]||0;
     return `<div class="li"><b>${ic(sk.icon)} ${sk.name}</b><span>${sk.blurb}</span><div class="bar"><i style="width:${Math.min(100,c/sk.need*100)}%;background:${CLASSES[k].color}"></i><em>${c}/${sk.need}</em></div></div>`; });
