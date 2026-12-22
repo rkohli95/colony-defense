@@ -92,10 +92,10 @@ function towerStats(t, noAura){
   if(S.region.mods) applyMods(st,S.region.mods);
   if(st.splash) st.splash*=S.region.splashMult;
   if(!noAura){
-    let best=0;
+    let best=0, by=null;
     for(const o of S.towers){ if(o===t || t.skip?.includes(o) || !o.cls.includes('cleric')) continue;
-      const os=towerStats(o,true); if(dist(o.x,o.y,t.x,t.y)<=os.auraR) best=Math.max(best,os.auraDmg); }
-    if(best){ st.dmg*=1+best; st.blessed=best; }
+      const os=towerStats(o,true); if(dist(o.x,o.y,t.x,t.y)<=os.auraR) if(os.auraDmg>best){ best=os.auraDmg; by=o; } }
+    if(best){ st.dmg*=1+best; st.blessed=best; st.blessedBy=by; }
   }
   st.traitMul={...(sp.traitMul||{})}; for(const [k,m] of Object.entries(pk?.traitMul||{})) st.traitMul[k]=(st.traitMul[k]||1)*m;
   st.sees=!!(sp.sees || potSees || pk?.sees || st.blessed || t.cls.includes('cleric') || t.abil.some(k=>ABILITIES[k].sees));
@@ -250,6 +250,7 @@ function tryFuse(a,b){
   const h=fusedHero(a,b), from=[{...a},{...b}], before=dps(towerStats(a))+dps(towerStats(b)), fresh=!P.codex[codexKey(h.cls)];   // for the merge scene
   if(!G.side) G.sigils=(G.sigils|0)+Math.min(sigilsSpent(a),sigilsSpent(b));   // the lower rank's sigils come back
   a.cls=h.cls; a.perk=h.perk; a.abil=h.abil; a.level=h.level; a.rank=h.rank; a.pot=h.pot; a.ins=h.ins; a.spent+=b.spent+fc; a.baseCost+=b.baseCost;
+  mergeTally(a,b);
   a.charge={...(b.charge||{}), ...(a.charge||{})};   // the new class keeps the charge it brought
   addRenown(a, b.renown||0); if(b.uid) delete P.roster[b.uid];   // b's deeds join a's legend
   S.towers=S.towers.filter(t=>t!==b);
@@ -260,21 +261,36 @@ function tryFuse(a,b){
   emit('fuse',{t:a, from, before, after:dps(towerStats(a)), fresh});
 }
 
+// ===================== BATTLE STATS =====================
+// Every hero keeps a tally of what it did (keys of BATTLE_STATS, plus kills): t.tally.w for the current wave, .r for the
+// region. S.field is the same for spells and traps, which belong to no hero. Bookkeeping only: nothing in combat reads it.
+const newTally = () => ({w:{}, r:{}});
+function credit(h,k,n){ if(!(n>0)) return; const T=(h||S.field).tally||=newTally(); T.w[k]=(T.w[k]||0)+n; T.r[k]=(T.r[k]||0)+n; }
+function mergeTally(a,b){ for(const s of ['w','r']) for(const [k,n] of Object.entries(b.tally?.[s]||{})) ((a.tally||=newTally())[s])[k]=(a.tally[s][k]||0)+n; }
+const cleanTally = d => Object.fromEntries([...Object.keys(BATTLE_STATS),'kills'].map(k=>[k,num(d?.[k],0,1e300,0)]).filter(([,n])=>n));
+function battleSummary(scope){   // scope 'w' (wave) or 'r' (region): the columns in play, their best and total, heroes by damage
+  const rows=S.towers.map(t=>({t, v:t.tally?.[scope]||{}})).sort((a,b)=>(b.v.dmg||0)-(a.v.dmg||0)), field=S.field.tally?.[scope]||{};
+  const cols=Object.keys(BATTLE_STATS).filter(k=>rows.some(r=>r.v[k]>0)), of=k=>rows.map(r=>r.v[k]||0);
+  return { rows, field, cols, max:Object.fromEntries(cols.map(k=>[k,Math.max(...of(k))])), total:Object.fromEntries(cols.map(k=>[k,of(k).reduce((a,n)=>a+n,0)])) };
+}
 // ===================== COMBAT =====================
+// The hero whose slow is on a foe gets the credit for the time it costs (see update()).
+function slowBy(e,st){ e.slowF=st.slow; e.slowT=1.5; e.slowBy=st.src; }
+function creditDamage(st,n){ credit(st.src,'dmg',n); if(st.blessedBy) credit(st.blessedBy,'aid',n*st.blessed/(1+st.blessed)); }
 function hit(e,dmg,st,dtype){
   if(e.dead) return;
   if(e.weak.includes(dtype)) dmg*=WEAK_MULT; else if(e.resist.includes(dtype)) dmg*=RESIST_MULT;
   for(const k of e.traits||[]) if(k!=='shield') dmg*=(st.traitMul&&st.traitMul[k])||1;
   if(e.shield>0){   // shields soak damage first; some damage breaks them faster
     const brk=(TRAITS.shield.breakBy[dtype]||1)*((st.traitMul&&st.traitMul.shield)||1), soak=Math.min(e.shield,dmg*brk);
-    e.shield-=soak; dmg-=soak/brk; if(e.shield<=0) emit('shieldBreak',{e});
-    if(dmg<=0){ if(st.slow){ e.slowF=st.slow; e.slowT=1.5; } return; }
+    creditDamage(st,soak); e.shield-=soak; dmg-=soak/brk; if(e.shield<=0) emit('shieldBreak',{e});
+    if(dmg<=0){ if(st.slow) slowBy(e,st); return; }
   }
   const armor=Math.max(0,e.armor-(st.pierce||0)), dealt=Math.max(dmg*0.25, dmg-armor);
-  if(st.src && S.aar) S.aar.dmg[st.src.uid]=(S.aar.dmg[st.src.uid]||0)+Math.min(dealt,Math.max(0,e.hp));   // for the after-action report
+  creditDamage(st,Math.min(dealt,Math.max(0,e.hp)));   // overkill doesn't count
   e.hp-=dealt;
-  if(st.slow){ e.slowF=st.slow; e.slowT=1.5; }
-  if(e.hp<=0){ e.dead=true; S.gold+=e.reward; burst(e.x,e.y,e.color,10); emit('kill',{e, t:st.src});
+  if(st.slow) slowBy(e,st);
+  if(e.hp<=0){ e.dead=true; credit(st.src,'kills',1); S.gold+=e.reward; burst(e.x,e.y,e.color,10); emit('kill',{e, t:st.src});
     if(hasTrait(e,'split')) for(let i=0;i<TRAITS.split.splitInto;i++){   // children appear where it fell
       const c=spawn({role:'swarm', n:e.n}); c.d=Math.max(0,e.d-6-i*8); [c.x,c.y]=posAt(c.d); } }
 }
@@ -345,7 +361,7 @@ function useSkill(t,k){
     comicWord(t.x,t.y-34,'ZZZAP!',col); }
   else if(k==='cleric'){ const cap=S.heroic?HEROIC.lives:20;
     if(S.lives>=cap) return msg(`Lives are full; ${sk.name} stays ready`);
-    const got=Math.min(sk.lives, cap-S.lives); S.lives+=got;
+    const got=Math.min(sk.lives, cap-S.lives); S.lives+=got; credit(t,'lives',got);
     S.fx.push({k:'ring',x:t.x,y:t.y,r:90,c:col,t:0.6,m:0.6}); burst(t.x,t.y,col,20);
     S.fx.push({k:'txt',x:t.x,y:t.y-46,s:`+${got}{heart}`,c:'#ffe066',t:1.4,m:1.4}); }
   t.charge[k]=0; emit('skill',{t,k});
@@ -354,6 +370,7 @@ function useSkill(t,k){
 function updateZones(dt){
   for(const z of S.zones){ z.t-=dt; z.tick-=dt; const tick=z.tick<=0; if(tick) z.tick=z.every;
     for(const e of S.enemies){ if(e.dead || dist(e.x,e.y,z.x,z.y)>z.r+e.r*0.5) continue;
+      if(!(e.slowT>0 && e.slowF<z.slow)) e.slowBy=z.st.src;
       e.slowF=Math.min(e.slowT>0?e.slowF:1, z.slow); e.slowT=Math.max(e.slowT,0.3);
       if(tick) hit(e,z.dmg,z.st,'cold'); } }
   S.zones=S.zones.filter(z=>z.t>0);
@@ -428,7 +445,7 @@ function startWave(){
   if(S.waveActive && !canCallEarly()) return;
   let bonus=0;
   if(S.waveActive){ bonus=earlyBonus(); S.gold+=bonus; for(const k in S.cd) S.cd[k]=Math.max(0,S.cd[k]-POWER_EARLY_CUT); }
-  else { S.checkpoint=JSON.stringify(serialize()); S.spawnT=0; S.clearedThrough=S.wave; S.aar={leaks:[], dmg:{}}; }   // resume restarts from here
+  else { S.checkpoint=JSON.stringify(serialize()); S.spawnT=0; S.clearedThrough=S.wave; S.aar={leaks:[]}; for(const h of [...S.towers,S.field]) if(h.tally) h.tally.w={}; }   // resume restarts from here
   S.wave++;
   S.queue=S.queue.concat(S.nextQueue.map(q=>({...q, n:S.wave})));
   (S.sizes||={})[S.wave]=S.nextQueue.length;   // for the wave track
@@ -498,7 +515,7 @@ function loadRegion(i, carry){
   S={ regionIdx:i, region:r, path:buildPath(r.path), wave:0, lives:20, gold:carry?carry.gold:Math.round(START_GOLD*(1+R('startGold'))),
       towers:[], enemies:[], fx:[], queue:[], spawnT:0, autoT:0, waveActive:false,
       selected:null, fuseMode:false, fuseTarget:null, moveMode:false, placing:false, hover:null, state:'play', banner:3, time:0, paused:false,
-      cd:Object.fromEntries(Object.keys(POWERS).map(k=>[k,0])), aim:null, aimAt:null, zones:[], forts:[], fortPlacing:null, rand:Math.random, crand:rng((Math.random()*2147483647)|0) };   // rand rolls waves; crand is combat luck (crits, rockslides)
+      cd:Object.fromEntries(Object.keys(POWERS).map(k=>[k,0])), aim:null, aimAt:null, zones:[], field:{}, forts:[], fortPlacing:null, rand:Math.random, crand:rng((Math.random()*2147483647)|0) };   // rand rolls waves; crand is combat luck (crits, rockslides)
   S.props=makeProps(i);
   if(Number.isFinite(carry?.sigils)) G.sigils=carry.sigils;   // Retry and Heroic restore the sigils of their snapshot
   for(const t of carry?carry.towers:[]){
@@ -512,7 +529,7 @@ function loadRegion(i, carry){
   saveGame();
 }
 // Clear a hero's per-region combat state. fireAt is a time on the old region's clock (S.time restarts at 0), so it must not carry over.
-function readyHero(t){ t.cd=0; t.shot=0; t.surgeT=0; t.stunT=0; delete t.fireAt; }
+function readyHero(t){ t.cd=0; t.shot=0; t.surgeT=0; t.stunT=0; delete t.fireAt; delete t.tally; }
 const canStand = (x,y,self) => x>=16 && x<=W-16 && y>=16 && y<=H-16 && !onPath(x,y,30) && !blockAt(x,y,10) && !thicketAt(x,y,6)
   && !S.towers.some(t=>t!==self && dist(x,y,t.x,t.y)<32);
 function freeSpot(x,y,self){
@@ -562,14 +579,14 @@ function serialize(){
   return { v:SAVE_VERSION, savedAt:Date.now(),
     G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction, sigils:G.sigils|0, mutator:G.mutator||null, needMutator:!!G.needMutator },
     S:{ regionIdx:S.regionIdx, wave:S.wave, lives:S.lives, gold:Math.floor(S.gold), state:S.state,
-        towers:S.towers.map(saveTower),
+        towers:S.towers.map(saveTower), field:cleanTally(S.field.tally?.r),
         forts:S.forts.map(f=>({k:f.k, x:f.x, y:f.y, d:f.d, cost:f.cost, uses:f.uses, hp:f.hp, maxHp:f.maxHp})),
         start:{ gold:Math.floor(S.start.gold), sigils:S.start.sigils|0, towers:S.start.towers.map(saveTower) },   // what Retry restores
         heroic:!!S.heroic, afterClear:S.afterClear?{ gold:Math.floor(S.afterClear.gold), sigils:S.afterClear.sigils|0, towers:S.afterClear.towers.map(saveTower) }:null } };
 }
 const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, target:t.target, cls:[...t.cls], abil:[...t.abil], level:t.level,
   baseCost:t.baseCost, spent:t.spent, look:{...t.look}, uid:t.uid, renown:t.renown||0, charge:{...(t.charge||{})},
-  rank:t.rank|0, pot:{...(t.pot||{})}, ins:t.ins|0, perk:t.perk||null });
+  rank:t.rank|0, pot:{...(t.pot||{})}, ins:t.ins|0, perk:t.perk||null, tally:cleanTally(t.tally?.r) });   // tally: this region so far
 function saveGame(){
   if(!G.started || G.side) return;   // side modes (daily quest, expedition) are never saved over the campaign
   try{ const next=S.waveActive && S.checkpoint ? S.checkpoint : JSON.stringify(serialize()), prev=localStorage.getItem(SAVE_KEY);
@@ -602,14 +619,14 @@ function hydrate(d){
     abil:(Array.isArray(t.abil)?t.abil:[]).filter(k=>ABILITIES[k]), perk:MULTICLASS_PERKS[t.perk]?t.perk:null,
     rank:num(t.rank,0,ASCENSION.length-1,0)|0,
     level:num(t.level,1,ASCENSION[num(t.rank,0,ASCENSION.length-1,0)|0].cap,1)|0, baseCost:num(t.baseCost,1,1e6,SPECIES[t.sp].cost),
-    spent:num(t.spent,0,1e9,SPECIES[t.sp].cost), cd:0, shot:0,
+    spent:num(t.spent,0,1e9,SPECIES[t.sp].cost), cd:0, shot:0, tally:{w:{}, r:cleanTally(t.tally)},
     charge:Object.fromEntries(Object.entries(t.charge&&typeof t.charge==='object'?t.charge:{}).filter(([k])=>SKILLS[k])
       .map(([k,v])=>[k,num(v,0,SKILLS[k].need,0)|0])),
     uid:typeof t.uid==='string'&&t.uid?t.uid.slice(0,24):newUid(), renown:num(t.renown,0,1e9,0)|0, ins:num(t.ins,0,1e9,0)|0,
     pot:Object.fromEntries(Object.entries(t.pot&&typeof t.pot==='object'?t.pot:{}).filter(([r])=>POTENTIAL[r])
       .map(([r,n])=>[r,num(n,0,POTENTIAL[r].nodes.length,0)|0]).filter(([,n])=>n)),
     look:{...newLook(t.sp), ...(t.look&&typeof t.look==='object'?t.look:{})} }));
-  S.towers=heroes(s.towers);
+  S.towers=heroes(s.towers); S.field={tally:{w:{}, r:cleanTally(s.field)}};
   S.forts=(Array.isArray(s.forts)?s.forts:[]).filter(f=>f && FORTS[f.k] && Number.isFinite(f.d)).slice(0,FORT_MAX).map(f=>({k:f.k,
     d:num(f.d,0,S.path.total,0), x:num(f.x,0,W,0), y:num(f.y,0,H,0), cost:num(f.cost,0,1e9,0),
     ...(FORTS[f.k].uses?{uses:num(f.uses,0,FORTS[f.k].uses,0)|0}:{}), ...(FORTS[f.k].hp?{hp:num(f.hp,0,1e12,0), maxHp:num(f.maxHp,1,1e12,1)}:{})}));
@@ -1067,19 +1084,17 @@ function resumePending(){
 }
 
 // ===================== AFTER-ACTION REPORT =====================
-// Leaks are recorded from the 'leak' event; damage per hero in hit(); S.aar resets when a wave starts from a quiet field.
-on('leak',({e})=>{ if(!S.aar) S.aar={leaks:[], dmg:{}};
+// Leaks are recorded from the 'leak' event; damage per hero is in the battle stats; S.aar resets when a wave starts from a quiet field.
+on('leak',({e})=>{ if(!S.aar) S.aar={leaks:[]};
   S.aar.leaks.push({role:e.role, traits:[...(e.traits||[])], fogged:!!e.fogged && !hasTrait(e,'invisible'), lives:e.role==='boss'?5:1}); });
 const aarCause = l => l.fogged ? 'fog' : ['invisible','flying','healer','split','shield'].find(k=>l.traits.includes(k)) || (l.role==='boss'?'boss':l.role==='tank'?'tank':'rush');
 function aarSummary(){
-  const a=S.aar||{leaks:[],dmg:{}}, groups={}, causes={};
+  const a=S.aar||{leaks:[]}, groups={}, causes={};
   for(const l of a.leaks){ const k=[l.role,...l.traits].join('+'); (groups[k]||={role:l.role, traits:l.traits, n:0}).n++;
     const c=aarCause(l); causes[c]=(causes[c]||0)+l.lives; }
   const top=Object.entries(causes).sort((x,y)=>y[1]-x[1])[0];
-  const total=Object.values(a.dmg).reduce((x,y)=>x+y,0)||1;
-  const heroes=Object.entries(a.dmg).map(([u,d])=>({t:S.towers.find(t=>t.uid===u), share:d/total})).filter(h=>h.t).sort((x,y)=>y.share-x.share).slice(0,3);
   return { groups:Object.values(groups).sort((x,y)=>y.n-x.n), cause:top?.[0]||null, lives:a.leaks.reduce((x,l)=>x+l.lives,0),
-    fogged:a.leaks.filter(l=>l.fogged).length, heroes };
+    fogged:a.leaks.filter(l=>l.fogged).length };
 }
 const unitName = (role,n) => { const u=faction().units[role]; return n>1 && !/s$/.test(u.name) ? u.name+'s' : u.name; };
 function aarLine(){   // one line for the message bar after a wave that cost lives
@@ -1091,13 +1106,13 @@ const aarTip = () => { const r=aarSummary(); return r.cause?AAR_TIPS[r.cause]:''
 function openReport(){
   const r=aarSummary();
   const rows=r.groups.slice(0,5).map(g=>`<div class="li"><b>${g.n} ${unitName(g.role,g.n)}</b><span>${g.traits.map(k=>`${ic(TRAITS[k].icon)} ${TRAITS[k].name}`).join(' · ')||'&nbsp;'}</span></div>`).join('');
-  const heroes=r.heroes.map(h=>`<div class="li"><b>${esc(h.t.look.name)}</b><span>${esc(towerName(h.t))} · ${Math.round(h.share*100)}% of the damage</span></div>`).join('');
   openModal(`<h2>${ic('scroll')}After-action report</h2><div class="sub">Wave ${S.wave} of ${S.region.name}. The line fell.</div>
     <div class="sec">Got through</div>${rows||'<div class="li dim">Nothing recorded</div>'}
     ${r.fogged?`<div class="li"><b>${ic('eye')} ${r.fogged} slipped through the fog</b><span>unseen by heroes without true sight</span></div>`:''}
-    <div class="sec">Carried the wave</div>${heroes||'<div class="li dim">No hero landed a blow</div>'}
+    <div class="sec">Carried the wave</div>${battleTable('w',3)}
     ${r.cause?`<div class="sec">Try this</div><div class="li"><span>${rich(AAR_TIPS[r.cause])}</span></div>`:''}
-    <div class="row"><button id="aarRetry" class="pri">${ic('play')}${S.heroic?'Leave Heroic':'Retry region'}</button></div>`, '', {close:true});
+    <div class="row"><button id="aarStats">${ic('chart')}Battle stats</button><button id="aarRetry" class="pri">${ic('play')}${S.heroic?'Leave Heroic':'Retry region'}</button></div>`, '', {close:true});
+  $('aarStats').onclick=()=>openBattle('w',openReport);
   $('aarRetry').onclick=()=>{ closeModal(); $('bWave').click(); };
 }
 
@@ -1226,15 +1241,17 @@ function update(dt){
   if(S.autoT>0 && !S.waveActive){ if(!settings.autoWave || S.moveMode) S.autoT=0; else if((S.autoT-=dt)<=0){ S.autoT=0; startWave(); } }
   for(const e of S.enemies){
     let sp=e.speed*S.region.speedMult*(S.speedMul||1);
-    if(e.slowT>0){ sp*=e.slowF; e.slowT-=dt; }
+    const free=sp; let slowed=0;   // for the Control stat: the pace this foe would walk at, and the share a hero's slow takes
+    if(e.slowT>0){ sp*=e.slowF; slowed=1-e.slowF; e.slowT-=dt; }
     if(e.dashT>0){ sp*=e.dashMul; e.dashT-=dt; }
-    if(e.rootT>0){ sp=0; e.rootT-=dt; }
+    if(e.rootT>0){ sp=0; e.rootT-=dt; credit(null,'hold',dt); }
     if(e.phases){
       for(const ph of e.phases) if(!ph.done && e.hp<=e.maxHp*ph.at){ ph.done=true; e.warn={ph, t:BOSS_WARN}; emit('bossPhase',{e, ph}); }
       if(e.warn && (e.warn.t-=dt)<=0){ BOSS_ACTS[e.warn.ph.act](e,e.warn.ph); e.warn=null; emit('bossAct',{e}); }
     }
     if(!e.fogged && hz().fog && inFog(e)) e.fogged=true;   // for the after-action report
-    if(!e.from && S.forts.length) sp=fortEffects(e,sp,dt);
+    if(!e.from && S.forts.length) { const was=sp; sp=fortEffects(e,sp,dt); if(sp<was) credit(null,'hold',dt*(was-sp)/free); }
+    if(sp>0 && slowed>0) credit(e.slowBy,'hold',dt*slowed);   // nobody slows a foe that already stands still
     e.d+=sp*dt;
     if(e.d>=e.len){ e.dead=true; S.lives-=e.role==='boss'?5:1; emit('leak',{e}); continue; }
     if(e.from){ const k=e.d/e.len; e.x=e.from[0]+(e.to[0]-e.from[0])*k; e.y=e.from[1]+(e.to[1]-e.from[1])*k; }

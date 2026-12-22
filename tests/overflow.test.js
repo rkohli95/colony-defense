@@ -43,6 +43,7 @@ const install = () => {
     return [...new Set(bad)];
   };
   // a late-game run: phase 12, long names, five-class heroes, six-figure gold
+  T.tally = () => { S.towers.forEach((t, i) => { const v = { dmg: [987654321, 99999, 9876543, 88888888, 999999][i % 5], hold: 599 / (i + 1), aid: 99999 / (i + 1), lives: 8 - i, kills: 99999 }; t.tally = { w: v, r: v }; }); S.field.tally = { w: { dmg: 99999, hold: 599 }, r: { dmg: 99999, hold: 599 } }; };
   T.late = i => {
     G.phase = 12; G.mutator = 'regen'; G.sigils = 88; G.faction = 'undead'; loadRegion(i); S.gold = 99999; S.banner = 0; S.tip = null;
     const spots = [[100, 40], [380, 40], [100, 690], [380, 690], [240, 340], [180, 340]];
@@ -114,10 +115,10 @@ const SIZES = [[390, 660, false], [375, 600, false], [430, 760, false], [360, 78
       const M = { camp: 'openCamp()', hall: 'openHall()', codex: '(Object.keys(CODEX_LORE).forEach(k=>P.codex[k]=1),openCodex())', settings: 'openSettings()', 'save code': 'openSaveCode()', stats: 'exportStats()',
         expedition: '(P.expedition.best=12345,P.expedition.runs=12345,P.expedition.wins=12345,openExpedition())', faction: '(G.needFaction=true,chooseFaction())', decree: 'chooseMutator()', class: 'chooseClass(S.towers[4])', ability: '(S.towers[3].abil=[],chooseAbility(S.towers[3]))',
         'new game': 'confirmNewGame()', advice: '$("hHow").onclick()',
-        report: '(S.towers.forEach(t=>t.look.name="Wilhelmina Thorn"),S.aar={leaks:Array.from({length:40},(_,i)=>({role:["grunt","tank","boss","scout"][i%4],traits:Object.keys(TRAITS).slice(0,3),fogged:i%2>0,lives:1})),dmg:Object.fromEntries(S.towers.map(t=>[t.uid,9]))},openReport())' };
+        report: '(S.towers.forEach(t=>t.look.name="Wilhelmina Thorn"),S.aar={leaks:Array.from({length:40},(_,i)=>({role:["grunt","tank","boss","scout"][i%4],traits:Object.keys(TRAITS).slice(0,3),fogged:i%2>0,lives:1}))},T.tally(),openReport())', 'battle stats': '(T.tally(),openBattle())' };
       for (const [k, code] of Object.entries(M)) { await look(`modal ${k}`, `()=>{ T.late(3); S.towers.forEach(t=>t.look.name='Wilhelmina Thorn'); ${code}; }`, '#modal'); await page.evaluate(() => closeModal()); }
       for (let i = 0; i < n; i++) { await look(`daily ${i}`, `()=>{ window._ds||=dailySpec; dailySpec=()=>({date:'2026-12-22',region:${i},faction:'dragonkin' in FACTIONS?'dragonkin':Object.keys(FACTIONS)[2],twist:Object.keys(DAILY.twists)[${i}%Object.keys(DAILY.twists).length],sp:'halfling',seed:1}); openDaily(); }`, '#modal'); await page.evaluate(() => closeModal()); }
-      for (const [k, h] of [['stats', 3], ['growth', 3], ['growth', 4], ['look', 3]]) { await look(`sheet ${k} ${h}`, `()=>{ T.late(3); const t=S.towers[${h}]; t.look.name='Wilhelmina Thorn'; t.ins=99999; if(${h}===4){ t.level=18; t.rank=3; } t.abil=abilityPool(t).slice(0,4); sheetTab='${k}'; openSheet(t); }`, '#modal'); await page.evaluate(() => closeModal()); }
+      for (const [k, h] of [['stats', 3], ['growth', 3], ['growth', 4], ['look', 3]]) { await look(`sheet ${k} ${h}`, `()=>{ T.late(3); T.tally(); const t=S.towers[${h}]; t.look.name='Wilhelmina Thorn'; t.ins=99999; if(${h}===4){ t.level=18; t.rank=3; } t.abil=abilityPool(t).slice(0,4); sheetTab='${k}'; openSheet(t); }`, '#modal'); await page.evaluate(() => closeModal()); }
       await page.evaluate(() => { closeModal(); });
       await look('merge scene', () => { T.late(3); const [a, b] = [S.towers[4], S.towers[5]]; const m = { ...a, cls: ['druid', 'sorcerer'] }; openMerge({ t: m, from: [a, b], before: 99999, after: 1234567, fresh: true }); merge.T = merge.hit + 5; mergeStep(0); }, '#merge');
       await look('merge scene five', () => { closeMerge(); const [a, b] = [S.towers[4], S.towers[5]]; const m = { ...a, cls: Object.keys(CLASSES) }; openMerge({ t: m, from: [S.towers[0], b], before: 99999, after: 1234567, fresh: true }); merge.T = merge.hit + 5; mergeStep(0); }, '#merge');

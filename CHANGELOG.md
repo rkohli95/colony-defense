@@ -6,6 +6,9 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Battle stats: see what every hero contributes.** One row per hero with its portrait, level and kills, and a bar per stat measured against the best in the party. **Damage** is HP and shields taken off foes (overkill not counted), **Control** is the time foes lost to a hero's slows, **Support** is the damage a Cleric aura added to allies, and **Lives** is what Mass Cure restored. A stat nobody has stays hidden. Switch between the current wave and the whole region; damage and holds from your spells and traps are listed apart.
+  - Open it any time from the party flag in the top bar, or from the new **Stats** button once a region is won or lost (it takes the place of Speed there). The after-action report now shows the top three heroes this way and links to the full table. The hero sheet has a "This region" section with the hero's share of the party.
+  - Stats start over in each region and on a retry, are kept in the save, and add up when two heroes multiclass. A one-time tip points to the flag. No balance change.
 - **The top bar shows what is coming at you.** The next wave is now drawn as portraits of its foes with counts and trait icons (it was coloured dots in a list that ran off the screen). The main threat is ringed and named on its own line with its counter. A boss wave turns the strip red and leads with the boss. During the final wave it shows what is still on the road.
 - **Scout report**: tap the strip for every foe in the wave with its HP, pace, traits, weaknesses and how to answer the main threat. The game pauses while it is open.
 - **Wave track**: eight segments under the HUD that fill as foes fall, ending at a skull for the boss. It replaces the "7/8" counter; the wave button now says how many foes are left ("Wave 7 · 12 left").

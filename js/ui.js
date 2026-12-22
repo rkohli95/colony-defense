@@ -478,6 +478,8 @@ function openSheet(t, focus){
   const perk=MULTICLASS_PERKS[perkOf(t)];
   const abilRows=[...(perk?[`<div class="li"><b>${ic('star')} ${perk.name}</b><span>${perk.blurb} Multiclass perk.</span></div>`]:[]), ...t.abil.map(k=>`<div class="li ab"><div><b>${ABILITIES[k].name}</b><span>${ABILITIES[k].blurb}</span></div>${respec?`<button class="swap" data-ab="${k}">Swap</button>`:''}</div>`),
     ...Object.entries(UNLOCKS).filter(([l,u])=>u==='ability' && +l>t.level).map(([l])=>`<div class="li dim"><b>Lv${l}</b><span>Ability pick</span></div>`)];
+  const rec=battleSummary('r'), mine=rec.cols.filter(k=>t.tally?.r[k]>0);   // what this hero did in the region so far
+  const recTiles=mine.map(k=>tile(BATTLE_STATS[k].name,statText(k,t.tally.r[k]),`${Math.round(t.tally.r[k]/rec.total[k]*100)}% of the party`));
   const skillRows=t.cls.filter(k=>SKILLS[k]).map(k=>{ const sk=SKILLS[k], c=t.charge?.[k]||0;
     return `<div class="li"><b>${ic(sk.icon)} ${sk.name}</b><span>${sk.blurb}</span><div class="charge"><div class="bar"><i style="width:${Math.min(100,c/sk.need*100)}%;background:${CLASSES[k].color}"></i></div><em>${c>=sk.need?'Ready':`${c}/${sk.need}`}</em></div></div>`; });
   const tgt=TARGETING[t.target]||TARGETING.first;
@@ -491,6 +493,7 @@ function openSheet(t, focus){
       ${tile('Targets',tgt.name,tgt.blurb)}
     </div>
     ${chips.length?`<div class="chips">${chips.map(([i,l])=>`<span>${ic(i)} ${l}</span>`).join('')}</div>`:''}
+    ${mine.length?`<div class="sec">This region</div><div class="tiles">${recTiles.join('')}</div><button id="shBattle">${ic('chart')}Compare the party</button>`:''}
     <div class="sec">Class</div>
     <div class="chips">${t.cls.length?t.cls.map(k=>`<span style="border-color:${CLASSES[k].color}"><i class="dot" style="background:${CLASSES[k].color}"></i>${CLASSES[k].name} ${ic(DTYPES[CLASSES[k].dtype].icon)}</span>`).join(''):'<span class="dim">Picks a class at Lv3</span>'}</div>
     <div class="sec">Abilities</div>${abilRows.join('')||'<div class="li dim"><span>None</span></div>'}
@@ -554,6 +557,7 @@ function openSheet(t, focus){
     $('styles').querySelectorAll('button').forEach(o=>o.classList.toggle('sel',o===b)); redraw(); });
   $('shTrain').onclick=()=>{ const lv=t.level, was=dps(towerStats(t)); train(t); if(t.level===lv || !$('shClose')) return;
     openSheet(t); sheetGain(t,was); sheetSparks($('ptWrap'),'#ffd27a',t.level>=cap?30:14); $('card').querySelectorAll('.pip')[t.level-lo]?.classList.add('pop'); };   // a class or ability pick replaces the sheet
+  if($('shBattle')) $('shBattle').onclick=()=>openBattle('r',()=>openSheet(t));
   $('shAim').onclick=()=>{ $('bAim').onclick(); openSheet(t); };
   $('card').querySelectorAll('button.swap').forEach(b=>b.onclick=()=>chooseAbility(t,b.dataset.ab));
   if($('shAscend')) $('shAscend').onclick=()=>{ if(ascend(t)) openSheet(t,'asc'); };   // the scene plays over the redrawn sheet
@@ -721,6 +725,32 @@ window.addEventListener('keydown',ev=>{
   if(ev.key===' '||ev.key==='Enter'){ ev.preventDefault(); const n=$('bNext'); if(!n.classList.contains('hidden')) n.click(); else if(!regionDone() && !$('bWave').disabled) $('bWave').click(); }
 });
 
+// Battle stats: one row per hero, one column per BATTLE_STATS entry in play, each bar measured against the best hero.
+// scope 'w' = this wave, 'r' = this region; top = show only the first few.
+const bigNum = n => { const [d,u]=n>=1e12?[1e12,'T']:n>=1e9?[1e9,'B']:[1e6,'M'], v=n/d; return (v<10?Math.floor(v*10)/10:Math.floor(v))+u; };   // 9.8M, 98M, 987M: narrow enough for four columns
+const statText = (k,n) => BATTLE_STATS[k].fmt==='secs' ? (n>=600?`${Math.round(n/60)}m`:n>=10?`${Math.round(n)}s`:`${n.toFixed(1)}s`) : n>=1e6&&n<1e15?bigNum(n):n>=1e4&&n<1e5?`${Math.floor(n/100)/10}k`:shortNum(Math.round(n));
+function battleTable(scope, top){
+  const b=battleSummary(scope), rows=top?b.rows.filter(r=>b.cols.some(k=>r.v[k]>0)).slice(0,top):b.rows;
+  if(!b.cols.length) return `<div class="li dim">${scope==='w'?'No hero landed a blow this wave':'No battles in this region yet'}</div>`;
+  const cell=(k,n,max)=>`<div class="bsC${n>0&&n===max?' best':''}${n>0?'':' nil'}"><b>${n>0?statText(k,n):'0'}</b><div class="bar"><i style="width:${n>0?Math.max(4,Math.min(100,n/max*100)):0}%;background:${BATTLE_STATS[k].color}"></i></div></div>`;
+  const f=Object.keys(BATTLE_STATS).filter(k=>b.field[k]>0);
+  return `<div class="bs" style="--n:${b.cols.length}">
+    <div class="bsR bsH"><span></span>${b.cols.map(k=>`<span title="${BATTLE_STATS[k].blurb}">${ic(BATTLE_STATS[k].icon)}<small>${BATTLE_STATS[k].name}</small></span>`).join('')}</div>
+    ${rows.map(({t,v})=>`<div class="bsR"><div class="bsP">${portraitSVG(t)}<i>${t.level}</i></div>
+      <div class="bsN"><b>${esc(t.look.name)}</b> ${towerName(t)}${v.kills?` · ${shortNum(v.kills)} kill${v.kills>1?'s':''}`:''}</div>${b.cols.map(k=>cell(k,v[k]||0,b.max[k])).join('')}</div>`).join('')}</div>
+    ${f.length&&!top?`<div class="hint">Your spells and traps: ${f.map(k=>`${statText(k,b.field[k])} ${BATTLE_STATS[k].name.toLowerCase()}`).join(', ')}</div>`:''}`;
+}
+function openBattle(scope='r', back){
+  const b=battleSummary(scope), done=back||closeModal;
+  openModal(`<h2>${ic('chart')}Battle stats</h2><div class="sub">${S.region.name}${b.total.dmg?` · party damage ${statText('dmg',b.total.dmg)}`:''}</div>
+    <div class="tabs"><button data-s="w" class="${scope==='w'?'sel':''}">${S.waveActive||S.state==='lost'?'This wave':'Last wave'}</button><button data-s="r" class="${scope==='r'?'sel':''}">Whole region</button></div>
+    ${battleTable(scope)}
+    ${b.cols.length?`<div class="bsKey">${b.cols.map(k=>`<div>${ic(BATTLE_STATS[k].icon)}<span><b>${BATTLE_STATS[k].name}</b>: ${BATTLE_STATS[k].blurb}</span></div>`).join('')}</div>`:''}`,'',{close:done});
+  $('card').querySelectorAll('.tabs button').forEach(x=>x.onclick=()=>openBattle(x.dataset.s,back));
+}
+$('partyW').onclick=()=>{ if(!G.home) openBattle(); };
+$('bStats').onclick=()=>openBattle(S.state==='lost'?'w':'r');
+
 // Tap the wave strip: every foe in the wave with its strength and traits, and how to answer the main threat.
 $('next').onclick=()=>{ if(!G.home && !S.aim && waveShown()?.q.length) openScout(); };
 function openScout(){
@@ -788,6 +818,7 @@ function updateUI(){
     const pc=b.querySelector('.pc'), lbl=on?'{close}Cancel':String(c); if(pc._rich!==lbl){ setRich(pc,lbl); b.querySelector('.coin').classList.toggle('hidden',on); } }   // one row: hero cards, or the selected hero's actions
   setRich(bw, S.state==='done'?(G.side?.mode==='expedition'&&!G.side.done?'{compass}March on':'{mug}Back to the tavern') : S.state==='lost'?(G.side?'Try again':S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'||S.state==='world'?'{map}Realm map' : S.waveActive?(canCallEarly()?`{play}Call early +${earlyBonus()}{coin}`:`Wave ${S.wave} · ${fieldLeft().length} left`) : S.autoT>0?`{play}Wave ${S.wave+1} in ${Math.ceil(S.autoT)}`:`{play}Start wave ${S.wave+1}`);
   bw.classList.toggle('quiet', S.state==='cleared'||S.state==='world');   // the big map button is the primary then
+  $('bStats').classList.toggle('hidden',!!t||S.state==='play'); $('bSpeed').classList.toggle('hidden',!t&&S.state!=='play');   // the fight is over: stats, not speed
   updateNextButton();
   bw.classList.toggle('go', S.state==='play' && !S.waveActive && !S.paused);
   $('bSpeed').textContent=`Speed ${G.speed}x`;
