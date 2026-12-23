@@ -83,7 +83,7 @@ A scripted bot that never casts powers, fires skills, multiclasses or changes ta
 - [ ] F40 Installable web app (PWA) (replaces "Deploy as a web app / PWA" above)
 
 ## M8: Content (after M5 targets are met)
-- [ ] F41 Remixed maps for Phase 2+
+- [x] F41 Remixed maps for Phase 2+: ten new roads with their own hazards and colours; Phases 3 and 4 mirror the first two sets
 - [ ] F42 A faction that fights back (attacks or disables heroes; absorbs "Necromancers" and "More factions")
 - [ ] F43 New classes and species (absorbs the Phase 4 items above), each pair with a perk
 - [ ] F44 The Long Watch: endless mode with a local best

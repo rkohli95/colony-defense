@@ -16,15 +16,17 @@ function wmLeg([x1,y1],[x2,y2],i){
   return `M${x1} ${y1}C${k(x1)} ${y1-12} ${x2===x1?k(x2):x1+out*20} ${y2+(x2===x1?12:0)} ${x2} ${y2}`;
 }
 function wmSplit(name){ const w=name.split(' '); return [w[0], w.slice(1).join(' ')]; }   // names sit on two lines so they fit a phone
+// A stop as it is this phase. The region under way may be on an older map (see hydrate()).
+const wmRegion = i => i===S.regionIdx ? S.region : regionMap(i, mapFor(G.phase));
 function wmInfo(i){
-  const r=REGIONS[i], bits=[r.desc, r.hazard].filter(Boolean).join(' ');
-  return `<b>${i+1}. ${r.name}</b>${r.stronghold?` ${ic('flag')}Stronghold: +${SIGIL_GAIN.stronghold}${ic('sigil')}, then a new foe.`:''}<br>${bits}`;
+  const r=wmRegion(i), bits=[r.desc, r.hazard].filter(Boolean).join(' ');
+  return `<b>${i+1}. ${r.name}${r.place?`: ${r.place}`:''}</b>${r.stronghold?` ${ic('flag')}Stronghold: +${SIGIL_GAIN.stronghold}${ic('sigil')}, then a new foe.`:''}<br>${bits}`;
 }
 function openWorldMap(){
   const done=S.state==='cleared'||S.state==='world', cur=S.regionIdx, next=S.state==='world'?0:cur+1, focus=S.state==='cleared'?next:cur;
   const reached=done?cur+1:cur;   // legs of road already travelled or open
   let land='', doodles='', road='', stops='';
-  REGIONS.forEach((r,i)=>{ const [x,y]=r.pos, A=REGION_ART[r.name], k=`${G.phase}:${i}`, st=P.stars[k]||0, here=i===cur, locked=i>cur && !(done && i===next), R=rng(i*131+5);
+  REGIONS.forEach((r,i)=>{ const [x,y]=r.pos, A=regionArt(wmRegion(i)), k=`${G.phase}:${i}`, st=P.stars[k]||0, here=i===cur, locked=i>cur && !(done && i===next), R=rng(i*131+5);
     land+=`<ellipse cx="${x}" cy="${y+12}" rx="84" ry="66" fill="${A.grass}" opacity=".75"/><ellipse cx="${x+(R()-.5)*50}" cy="${y+(R()-.5)*40}" rx="52" ry="38" fill="${A.light}" opacity=".5"/>`;
     for(const [dx,dy] of [[-52,-26],[50,-32],[-58,34],[60,28]]) doodles+=icAt(r.icon,x+dx+(R()-.5)*14,y+dy+(R()-.5)*12,17+R()*7);
     if(i<REGIONS.length-1){ const d=wmLeg(r.pos,REGIONS[i+1].pos,i), open=i<reached;
@@ -657,7 +659,7 @@ $('bWave').onclick=()=>{
   if(G.side && S.state==='done') G.side.mode==='expedition' && !G.side.done ? expeditionNext() : leaveSide();
   else if(G.side && S.state==='lost') SIDE[G.side.mode].retry();
   else if(S.state==='lost' && S.heroic) endHeroic();
-  else if(S.state==='lost') loadRegion(S.regionIdx,S.start);
+  else if(S.state==='lost') loadRegion(S.regionIdx,S.start,S.map);
   else if(S.state==='cleared'||S.state==='world') openWorldMap();
   else startWave();
 };
@@ -868,7 +870,7 @@ const regionDone = () => ['cleared','world','done'].includes(S.state);
 function updateNextButton(){
   const b=$('bNext'), show=regionDone() && !(S.result && S.result.t<NEXT_DELAY*G.speed);
   b.classList.toggle('hidden',!show); if(!show) return;
-  const [lbl,sub]=S.state==='cleared'?['{play}March on',`to ${REGIONS[S.regionIdx+1].name}`]:S.state==='world'?[`{play}Begin Phase ${G.phase+1}`,'the realm resets, harder']
+  const [lbl,sub]=S.state==='cleared'?['{play}March on',`to ${REGIONS[S.regionIdx+1].name}`]:S.state==='world'?[`{play}Begin Phase ${G.phase+1}`,'new roads, harder foes']
     :G.side?.mode==='expedition'&&!G.side.done?['{play}March on',`to ${REGIONS[G.side.order[G.side.leg+1]].name}`]:['{mug}Back to the tavern',''];
   setRich2(b,lbl,sub);
   const w=Math.min(300*view.s,view.w-24), h=b.offsetHeight, x=Math.max(12,Math.min(view.w-w-12,view.ox+W/2*view.s-w/2));

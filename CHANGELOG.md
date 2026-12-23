@@ -6,6 +6,16 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **New maps for Phase 2 and beyond.** Each of the ten regions has a second, hand-drawn road with its own name, colours, hazards and terrain: Wildwood in autumn, Frostpeak in the thaw, the Moor under a blood moon, a burned-out Emberforge, and so on. Phase 2 plays the new roads, Phase 3 the first ones mirrored left to right, Phase 4 the new ones mirrored, and Phase 5 starts over.
+  - Four roads cross themselves (Moor, Drowned Temple, Crystal Hollow, Citadel), so a hero at the crossing meets every foe twice. New hazards: bogs, meltwater and falling slag.
+  - The region banner and the realm map show the new road's name.
+  - A run in progress is safe: the region you are in keeps its road, heroes and forts until you finish it, and the next region is a new one. Daily quest and Expedition keep the first maps.
+
+### Changed
+- No balance numbers changed: every region keeps its speed, HP, range and splash rules. The new roads do shift where Phase 2 bites. Balance bots, before -> after: the bot that pours everything into one hero got stuck at Phase 2 region 2 (Frostpeak) -> region 3 (the Moor; it gets stuck there on the old Moor map too). The skilled bot got stuck at Phase 2 regions 2, 9 and 8 on its three seeds -> 6, 6 and 8.
+- Balance harness: runs 13 regions (was 12), so the "one super-hero is no walkover" check still reaches that wall.
+
+### Added
 - **Drag heroes to move them.** Between waves, press a hero and drag it. Ground where nobody can stand turns red, a ring shows its range at the new place, and a label shows what the terrain does and how its DPS changes. A drop on bad ground slides to the nearest legal spot (`DRAG.snap`, 40 units); farther off, the hero goes back. On touch the hero floats above your finger, and holding it near the edge scrolls the map. Esc or a drop off the map cancels.
 - **Drag a hero card from the bar onto the map** to post that hero. Tapping the card, then the map, still works.
 - **Drop one hero on another to multiclass.** While you drag, every possible partner is ringed and named with what the pair would become, or the level it still needs. During a wave heroes hold their ground, but one can still be dropped on a partner in reach.

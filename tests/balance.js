@@ -1,5 +1,5 @@
 // Balance harness (F19). Scripted bots play the campaign headless and the result is checked against target bands.
-//   node tests/balance.js                 all profiles x SEEDS, 12 regions (Phase 1 and into Phase 2), report + check enforced bands (exit 1 on a miss)
+//   node tests/balance.js                 all profiles x SEEDS, 13 regions (Phase 1 and into Phase 2), report + check enforced bands (exit 1 on a miss)
 //   node tests/balance.js typical 2       one profile, 2 regions
 //   node tests/balance.js --json          machine-readable output
 // Math.random is seeded (SEEDS), so a run is repeatable. It is not a *.test.js file, so tests/run.js doesn't pick it
@@ -40,7 +40,7 @@ const BANDS = [
     test: r => r.avgLives >= 15 && r.rows.length >= 10 },
   { id: 'focused-clears', profile: 'focused', enforce: true,  why: 'pouring everything into one hero still clears Phase 1',
     test: r => r.rows.length >= 10 },
-  { id: 'focused-tested', profile: 'focused', enforce: true,  why: '...but is no walkover: it loses at least once in 12 regions, and heroes are knocked down 60+ times',
+  { id: 'focused-tested', profile: 'focused', enforce: true,  why: '...but is no walkover: it loses at least once in 13 regions, and heroes are knocked down 60+ times',
     test: r => !!r.firstLoss && r.rows.reduce((a, w) => a + w.downs, 0) >= 60 },
 ];
 
@@ -198,7 +198,7 @@ async function play(name, regions, seed) {
 
 (async () => {
   const args = process.argv.slice(2), json = args.includes('--json');
-  const names = args.filter(a => PROFILES[a]); const regions = +(args.find(a => /^\d+$/.test(a)) || 12);
+  const names = args.filter(a => PROFILES[a]); const regions = +(args.find(a => /^\d+$/.test(a)) || 13);   // 13: up to Phase 2 region 3, where pouring everything into one hero stops working
   const list = names.length ? names : Object.keys(PROFILES);
   const todo = list.flatMap(n => SEEDS.map(seed => ({ n, seed }))), runs = [], lane = async () => { for (let i; (i = todo.findIndex(x => !x.on)) >= 0;) { const x = todo[i]; x.on = true; runs[i] = { n: x.n, seed: x.seed, r: await play(x.n, regions, x.seed) }; } };
   await Promise.all(Array.from({ length: Math.max(2, require('os').cpus().length) }, lane));   // one browser per core
