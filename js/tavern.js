@@ -198,6 +198,22 @@ function paintBarrel(x,y,s){ ctx.save(); ctx.translate(x,y); ctx.scale(s,s);
 function drawPets(t,front){   // front: the ones nearer than the table, drawn over the party
   HOME_PETS.slice(0,PET_SPOTS.length).forEach((p,i)=>{ const q=PET_SPOTS[i]; if((q.y>560)!==front) return;
     const k=q.s*(p.size||1); ctx.save(); ctx.translate(q.x,q.y); ctx.scale(k*q.face,k); drawPet(p,reducedMotion()?0:t+i*1.9); ctx.restore(); });
+  if(!front && P.tales.hatchling) drawHatchling(reducedMotion()?0:t);   // it came home with you
+}
+function drawHatchling(t){   // the little dragon of The Hatchling, asleep by the hearth with its tail round its feet
+  const b=Math.sin(t*1.4)*0.7, red='#c8452e', dark='#8f2a1e', belly='#f0b46a'; ctx.save(); ctx.translate(146,474); ctx.scale(0.72,0.72);
+  ctx.fillStyle='rgba(0,0,0,0.3)'; ell(2,10,33,6); ctx.fill();
+  const tail=()=>{ ctx.beginPath(); ctx.moveTo(22,2); ctx.quadraticCurveTo(38,10,20,12); ctx.quadraticCurveTo(4,14,-4,10); }; ctx.lineCap='round';
+  tail(); ctx.strokeStyle=MAP_INK; ctx.lineWidth=9; ctx.stroke(); tail(); ctx.strokeStyle=red; ctx.lineWidth=5.5; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-3,6); ctx.lineTo(-11,10); ctx.lineTo(-4,14); ctx.closePath(); inked(dark,1.6);
+  ctx.beginPath(); ctx.ellipse(4,-2-b/2,22,12+b/2,0,0,Math.PI*2); inked(red,2.2); ctx.beginPath(); ctx.ellipse(-4,4,12,5,0.1,0,Math.PI*2); ctx.fillStyle=belly; ctx.fill();
+  for(const [x,y] of [[-4,-13],[4,-15],[12,-13.5],[19,-9.5]]){ ctx.beginPath(); ctx.moveTo(x-3.5,y+1-b); ctx.lineTo(x+1,y-6-b); ctx.lineTo(x+4,y+2-b); ctx.closePath(); inked(belly,1.4); }
+  ctx.beginPath(); ctx.moveTo(4,-6-b); ctx.lineTo(12,-20-b*2); ctx.lineTo(17,-11-b); ctx.lineTo(25,-13-b*2); ctx.lineTo(22,-1); ctx.quadraticCurveTo(13,4,4,-6-b); ctx.closePath(); inked(dark,2);   // folded wing
+  ctx.translate(-20,1+b*0.4); for(const s of [-1,1]){ ctx.beginPath(); ctx.moveTo(2+s*4,-7); ctx.quadraticCurveTo(5+s*8,-15,11+s*5,-15); ctx.lineTo(5+s*6,-5); ctx.closePath(); inked(belly,1.4); }
+  ctx.beginPath(); ctx.ellipse(0,0,11.5,9,0,0,Math.PI*2); inked(red,2.2); ctx.beginPath(); ctx.ellipse(-8,3.5,7.5,5,0,0,Math.PI*2); inked(red,1.8);
+  ctx.fillStyle=MAP_INK; ell(-12.5,2,1,0.8); ctx.fill(); ell(-9,1.6,1,0.8); ctx.fill(); ctx.strokeStyle=MAP_INK; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(-1,-2,2.6,0.2,Math.PI-0.2); ctx.stroke(); ctx.beginPath(); ctx.arc(6,-2.4,2.2,0.2,Math.PI-0.2); ctx.stroke();
+  if(t){ const p=(t*0.35)%1; ctx.globalAlpha=(1-p)*0.6; ctx.fillStyle='#d8cfc4'; ell(-14-p*5,-2-p*17,1.6+p*3,1.4+p*2.6); ctx.fill(); }   // a thread of smoke with every breath
+  ctx.restore();
 }
 function drawPet(p,t){   // lying down, head to the left, resting on y=10
   const curl=p.pose==='curl', b=Math.sin(t*1.6)*0.6, twitch=Math.max(0,Math.sin(t*0.9)-0.96)*25*Math.sin(t*22);   // breathing, and now and then an ear flicks
@@ -386,7 +402,7 @@ function showHome(){
   setRich($('hDailySub'),best?`Cleared ${starText(best)}`:streak?`Streak ${streak} · new today`:'New today');
   $('hExpSub').textContent=P.expedition.best?`Best ${P.expedition.best} waves`:'Roguelite run';
   $('hNewGame').classList.toggle('hidden',!G.started);
-  saveGame(); home.rumor=pick(TAVERN_RUMORS);
+  saveGame(); home.rumor=pick([...TAVERN_RUMORS,...taleRumors(),...taleRumors()]);
 }
 function confirmNewGame(){   // New game from the tavern dock: a confirm card, since it ends the run in progress
   openModal(`<h2>${ic('flag')}New campaign?</h2><div class="sub">Your current run ends here.</div>
@@ -402,7 +418,7 @@ function newCampaign(){   // nothing is reset until a foe is picked, so backing 
   chooseFaction(()=>{ const f=G.faction;
     if(G.started) syncRoster();   // the heroes of an abandoned run go to the Hall
     clearSave(); G.saveNote='';
-    G.phase=1; G.sigils=0; G.started=false; G.needFaction=false; G.mutator=null; G.needMutator=false; G.faction=f; loadRegion(0); leaveHome();
+    G.phase=1; G.sigils=0; G.started=false; G.needFaction=false; G.mutator=null; G.needMutator=false; G.story=null; G.told=''; G.faction=f; loadRegion(0); leaveHome();
     G.started=true; S.banner=3; msg(`${S.region.name}: ${S.region.desc}`); saveGame(); arrive(); }, closeModal);
 }
 $('hPlay').onclick=()=>{ if(G.started){ leaveHome(); resumePending(); } else newCampaign(); };

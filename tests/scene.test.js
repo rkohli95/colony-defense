@@ -10,34 +10,34 @@ const { open, newRun, check } = require('./lib');
   try {
     await newRun(page);
     check(await on() && await page.evaluate(() => S.paused), 'a new campaign opens with the scene, map paused');
-    check(/Wildwood Grove/.test(await text('scTitle')) && /Hobgoblin Warlord/.test(await text('scBoss')) && /Goblin Rabble.*Wolf Rider.*Bugbear/.test(await text('scFoes')), 'it names the place, the boss and the foes');
+    check(/Wildwood Grove/.test(await text('scTitle')) && /Baroness of Shouting/.test(await text('scBoss')) && /King Nib/.test(await text('scSay')) && /Goblin Rabble.*Wolf Rider.*Bugbear/.test(await text('scFoes')), 'it names the place, the story\'s boss and the foes, and the villain speaks');
     await page.evaluate(() => { scene.T = 0.1; sceneTap(); });
     check(await page.evaluate(() => scene && scene.T < scene.end), 'a double tap on the last button does not skip it');
     await page.evaluate(() => { scene.T = 0.6; }); await page.click('#scene');
     check(await page.evaluate(() => scene && scene.T >= scene.end), 'a tap jumps to the end');
-    await page.click('#scene');
-    check(!(await on()) && await page.evaluate(() => !S.paused), 'the next tap starts the map');
+    for (let n = await page.evaluate(() => scene.lines.length); n > 0; n--) await page.click('#scene');
+    check(!(await on()) && await page.evaluate(() => !S.paused), 'the next taps read the lines and start the map');
 
     // marching on, with heroes and a waiting class pick
-    await page.evaluate(() => { S.gold = 9999; G.build = 'elf'; tryPlace(200, 180); const t = S.towers[0]; t.look.name = 'A<b>x'; t.level = 3; S.state = 'cleared'; marchOn(); });
+    await page.evaluate(() => { S.gold = 9999; G.build = 'elf'; tryPlace(200, 180); const t = S.towers[0]; t.look.name = 'A<b>x'; t.level = 3; S.state = 'cleared'; G.told = talkKey(); marchOn(); });
     check(await on() && /Frostpeak Pass/.test(await text('scTitle')), 'marching on plays it for the next region');
     check(/Flying/.test(await text('scNew')), 'it warns of the traits that first appear here');
     check(/A<b>x holds the road/.test(await text('scParty')) && await page.evaluate(() => $('scParty').querySelectorAll('svg[role=img]').length === 1), 'your heroes are shown by name, escaped');
     check(await page.evaluate(() => scene.end < SCENE.place + SCENE.march + SCENE.boss + SCENE.stand), 'the foe you just fought gets a shorter scene');
-    await page.evaluate(() => { scene.T = scene.end; }); await page.keyboard.press('Enter');
+    await page.evaluate(() => { scene.T = scene.end; }); for (let n = await page.evaluate(() => scene.lines.length); n > 0; n--) await page.keyboard.press('Enter');
     check(!(await on()) && await page.evaluate(() => !S.waveActive && !$('modal').classList.contains('hidden') && S.paused), 'a key closes it, starts no wave, and the waiting class pick opens');
     await page.click('#card .opt');
 
     // a stronghold: the scene waits for the pick, and shows the foe that was picked
-    await page.evaluate(() => { loadRegion(3); S.state = 'cleared'; marchOn(); });
+    await page.evaluate(() => { loadRegion(3); S.state = 'cleared'; G.told = talkKey(); marchOn(); });
     check(!(await on()), 'past a stronghold the Quest Board comes first');
     await page.click('#card .opt[data-k="undead"]');
     check(await on() && /Wight/.test(await text('scBoss')), 'then the scene shows the foe you picked');
-    await page.evaluate(() => { closeScene(); loadRegion(9); S.state = 'world'; marchOn(); });
+    await page.evaluate(() => { closeScene(); loadRegion(9); S.state = 'world'; G.told = talkKey(); marchOn(); });
     await page.click('#card .opt[data-k="dragonkin"]');
     check(!(await on()), 'a new phase still asks for the decree');
     await page.click('#card .opt[data-k="twin"]');
-    check(await on() && /Two Young Red Dragons/.test(await text('scBoss')) && /Phase 2/.test(await text('scTitle')), 'and the decree shows: twin warlords bring two bosses');
+    check(await on() && /and a second Young Red Dragon/.test(await text('scBoss')) && /Phase 2/.test(await text('scTitle')), 'and the decree shows: twin warlords bring two bosses');
     await page.evaluate(() => closeScene());
 
     // no replay on retry
@@ -45,7 +45,7 @@ const { open, newRun, check } = require('./lib');
     check(!(await on()) && await page.evaluate(() => S.state === 'play'), 'a retry goes straight back to the map');
 
     // story lines, one per tap; a hero line needs a hero
-    await page.evaluate(() => { G.phase = 1; G.mutator = null; G.faction = 'undead'; loadRegion(0); S.towers = [];
+    await page.evaluate(() => { G.phase = 1; G.mutator = null; G.faction = 'undead'; G.story = null; loadRegion(0); S.towers = [];
       STORY['undead:0'] = [{ who: 'boss', text: 'One' }, { who: 'hero', text: 'Two' }, { who: 'narrator', text: 'Three [region]' }]; openScene(); });
     check(await page.evaluate(() => scene.lines.length === 2), 'a hero line is dropped when there is no hero');
     await page.evaluate(() => { closeScene(); loadRegion(0); G.build = 'dwarf'; S.gold = 999; tryPlace(200, 180); S.towers[0].look.name = 'Bram'; openScene(); scene.T = scene.end; });

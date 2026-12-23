@@ -33,6 +33,7 @@ Current plan: **M5 to M8** at the bottom, from the critical review of 2026-12-21
 - [~] Unlockable cosmetics (hats, cloaks, armor tints) earned by play, never sold as power (renown cloaks and badges done; hats and tints to come)
 
 ## Phase 4: Content depth
+- [x] Campaign stories: nine stories cast with the player's own heroes, campfire talks and choices (`js/stories.js`, `js/story.js`)
 - [x] Hero class skills: charge from attacks, tap to fire (Action Surge, Fireball, Ice Storm, Chain Lightning, Mass Cure)
 - [x] Ascension: ranks raise the level cap to 22 (sigils from play), per-hero Potential board bought with Insight, Ascendant transformation look
 - [ ] More species (Dragonborn, Gnome, Tiefling, Half-Orc) and classes (Rogue, Ranger, Bard, Warlock, Paladin as base classes)

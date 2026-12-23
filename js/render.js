@@ -319,7 +319,7 @@ function drawHat(h){
 
 // ---- enemies: chibi walkers, facing their direction of travel ----
 function drawEnemy(e){
-  const U=UNIT_ART[G.faction]||UNIT_ART.goblins, r=e.r, boss=e.role==='boss', tiny=e.role==='swarm';
+  const U=UNIT_ART[e.role==='boss'?bossFoe():G.faction]||UNIT_ART.goblins, r=e.r, boss=e.role==='boss', tiny=e.role==='swarm';
   if(e.lx!==undefined && Math.abs(e.x-e.lx)>0.05) e.face=e.x<e.lx?-1:1; e.lx=e.x;
   const bob=Math.abs(Math.sin(e.d*0.22))*r*0.18, step=Math.sin(e.d*0.22), lw=tiny?1.2:1.4+r*0.04;
   ctx.fillStyle='rgba(0,0,0,0.3)'; ell(e.x,e.y+r*0.55,r*0.9,r*0.32); ctx.fill();
@@ -360,8 +360,8 @@ function drawEnemy(e){
 // A foe as a small picture (data URL) for the DOM: the wave strip and the scout report. Bigger foes look bigger.
 const UNIT_PX = { swarm:8.4, scout:10, grunt:10.6, tank:11.4, boss:11.1 }, unitImgs = {};
 function unitImg(role){
-  const key=G.faction+role; if(unitImgs[key]) return unitImgs[key];
-  const u=faction().units[role], c=document.createElement('canvas'), N=40, k=(UNIT_PX[role]||9)/u.r, keep=ctx; c.width=c.height=N*4;
+  const key=(role==='boss'?bossFoe():G.faction)+role; if(unitImgs[key]) return unitImgs[key];
+  const u=unitDef(role), c=document.createElement('canvas'), N=40, k=(UNIT_PX[role]||9)/u.r, keep=ctx; c.width=c.height=N*4;
   ctx=c.getContext('2d'); ctx.scale(4*k,4*k);
   try{ drawEnemy({role, r:u.r, color:u.color, armor:u.armor||0, d:0, x:N/2/k-(role==='tank'||role==='boss'?u.r*0.25:0), y:(N-5)/k-u.r*0.45, face:1}); } finally { ctx=keep; }
   return unitImgs[key]=c.toDataURL();

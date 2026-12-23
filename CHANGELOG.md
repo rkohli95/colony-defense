@@ -6,6 +6,14 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Nine campaign stories, three per foe**, each running from region 1 to region 10 with its own villain, ten named bosses, three choices and an ending. Goblins: King Nib the First, The Wildwood Treaty, The Foundling. Restless Dead: The Last Roll Call, Ten Nights, The Long Welcome. Dragon Cult: The Hatchling, The Ash Tithe, The Chosen. They get darker in that order. No story takes a hero from you.
+  - You pick the foe and the game deals that foe's next unread story, lightest first. The Quest Board shows its name. The villain stays for the whole phase: a stronghold pick decides whose army joins them, and region 10 is always the villain's own last stand.
+  - **Your heroes are the cast.** The most renowned is the Captain, the most knocked down is the Shield, the newest is the Recruit, a multiclass hero is the Sworn. A merged hero keeps the part and both names.
+- **Campfire after every region.** The party sits down and talks: the story goes on, and a hero says something about the fight you just had (knocked down, merged, felled the boss, a close call). Your answer gives Insight: +8 to that hero, or +3 to everyone. Tap to go on; Skip jumps to the next choice.
+- **Choices at regions 4 and 7 and at the end.** Each button says what it changes: gold now, or for the next one to three regions foes' HP (5% to 8%), lives, fort prices, range, or a burst of dragonfire that saves the line once.
+- **Heroes remember.** The hero sheet has "Their story": where a hero joined, bosses felled, classes, merges, ascensions, knockdowns. Stories can leave a mark: grey hair, one gold eye, scales, a memory struck out.
+- The realm map has a Story button with the story so far, the cast and what you chose. Finished stories live on in tavern rumors, the Hall of Legends and, for one of them, asleep by the hearth.
+- A run in progress gets a story at its next new region, with a short recap. Daily quest and Expedition have none.
 - **Arrival scenes.** Each new map opens with a short scene: the place, the foes marching in with their names, their boss rising over the ridge with a war cry, and your heroes by name. Traits that first appear in that region are listed as "New here". It plays on every campaign region, Expedition leg and daily quest, after the foe and decree are picked, and not on a retry.
   - 7.4 s for a new foe, about 5 s for the one you just fought. A tap jumps to the end and the next tap starts the map. Reduced motion shows a still picture. Settings > Arrival scenes turns it off.
   - New art: a portrait for each faction's boss and a backdrop for each of the ten regions.
@@ -16,6 +24,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - A run in progress is safe: the region you are in keeps its road, heroes and forts until you finish it, and the next region is a new one. Daily quest and Expedition keep the first maps.
 
 ### Changed
+- Settings > Arrival scenes is now **Story scenes**. Off plays without story, campfires or choices, so also without their Insight and effects.
 - **New Quest Board.** Picking a foe is now three big posters, each with the faction's boss over its own land. The unit lists, descriptions and intro line are gone. What stays is the name, one to three skulls for difficulty, and icons for damage types it is weak to or resists. One tap still picks. All three fit on a small phone without scrolling, and stand side by side when the phone is on its side.
 - No balance numbers changed: every region keeps its speed, HP, range and splash rules. The new roads do shift where Phase 2 bites. Balance bots, before -> after: the bot that pours everything into one hero got stuck at Phase 2 region 2 (Frostpeak) -> region 3 (the Moor; it gets stuck there on the old Moor map too). The skilled bot got stuck at Phase 2 regions 2, 9 and 8 on its three seeds -> 6, 6 and 8.
 - Balance harness: runs 13 regions (was 12), so the "one super-hero is no walkover" check still reaches that wall. Its bots are now fully repeatable: combat luck in the first region was not seeded, so the same seed could pass once and fail the next time. Each band now runs on 5 seeds and must hold on 4 (was 3 of 3), because about 1 run in 24 the bot that never multiclasses loses Phase 1 region 3 to bad luck, before and after these maps.

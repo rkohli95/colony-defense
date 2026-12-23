@@ -752,7 +752,7 @@ const POTENTIAL = {
     {add:{crit:0.05, bounty:1}, blurb:'Capstone: +5% crit, +1 gold per kill'}] },
 };
 const POTENTIAL_COST = [20, 40, 70, 110, 160];   // Insight per node, by depth (a full board is 4 x 400 = 1600)
-const INSIGHT = { kill:1, boss:20, wave:3, region:10 };   // earned by the hero that lands the blow / every hero on the field
+const INSIGHT = { kill:1, boss:20, wave:3, region:10, talk:8, talkAll:3 };   // earned by the hero that lands the blow / every hero on the field
 const NAMES = ['Aria','Bram','Corin','Dara','Eryn','Finn','Galen','Hilde','Ivo','Jora','Kael','Lira','Milo','Nessa',
   'Orin','Pip','Quill','Rowan','Sable','Tamsin','Ulric','Vex','Wren','Yara','Zane','Brenna','Tobin','Ysolde'];
 
