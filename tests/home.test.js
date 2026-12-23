@@ -39,7 +39,7 @@ const { open, newRun, check } = require('./lib');
     check(await page.evaluate(() => G.started && /New campaign\?/.test($('card').textContent)), 'New game asks to confirm first');
     await page.click('#hNewGo');
     check(await page.evaluate(() => G.started && /Quest Board/.test($('card').textContent) && !$('mX').classList.contains('hidden')), 'confirming opens the Quest Board, which can be backed out of');
-    check(await page.evaluate(() => [...$('card').querySelectorAll('.opt.foe')].every(o => o.querySelector('.crest svg') && o.querySelector('.diff em'))), 'each foe shows a crest and a difficulty');
+    check(await page.evaluate(() => [...$('card').querySelectorAll('.opt.foe')].every(o => o.querySelector('.qBoss svg') && o.querySelectorAll('.skulls .on').length === FACTIONS[o.dataset.k].difficulty && o.getAttribute('aria-label').startsWith(FACTIONS[o.dataset.k].name))), 'each foe shows its boss and a difficulty in skulls');
     const before = await page.evaluate(() => JSON.stringify({ w: S.wave, r: S.regionIdx, g: S.gold }));
     await page.click('#mX');
     check(await page.evaluate(b => G.home && G.started && $('modal').classList.contains('hidden') && JSON.stringify({ w: S.wave, r: S.regionIdx, g: S.gold }) === b, before), 'backing out keeps the run and stays in the tavern');
