@@ -3,6 +3,7 @@
 // The world map shows the phase's regions on a winding road with your stars, opens the Camp, and is where you march on.
 const WM_W = 480, WM_H = 590;   // the map's own space; each region's `pos` is a point in it
 function marchOn(){
+  if(talkDue()){ closeModal(); return openTalk(marchOn); }   // the campfire first (story.js)
   closeModal();
   if(S.state==='cleared'){ if(S.region.stronghold) G.needFaction=true;   // past a stronghold the player picks the next foe
     loadRegion(S.regionIdx+1,carryOver()); }
@@ -46,7 +47,7 @@ function openWorldMap(){
     <div class="wmBox"><svg viewBox="0 0 ${WM_W} ${WM_H}" class="wm"><filter id="wmSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="13"/></filter>
       <g filter="url(#wmSoft)">${land}</g><g opacity=".3">${doodles}</g><g fill="none" stroke-linecap="round">${road}</g>${stops}</svg></div>
     <div id="wmInfo">${wmInfo(focus)}</div>${go}
-    <div class="row"><button id="wmCamp">${ic('tent')}Camp${pts>0?` · ${pts} research to spend`:''}</button></div>`,'parch realm',{close:true});
+    <div class="row"><button id="wmCamp">${ic('tent')}Camp${pts>0?` · ${pts} research to spend`:''}</button>${storyNow()?`<button id="wmTale">${ic(storyNow().icon)}Story</button>`:''}</div>`,'parch realm',{close:true});
   const box=$('card').querySelector('.wmBox');   // a short screen scrolls the map: open it on the stop that matters
   box.scrollTop=REGIONS[focus].pos[1]/WM_H*box.scrollHeight-box.clientHeight/2;
   $('card').querySelectorAll('.stop').forEach(g=>g.addEventListener('click',()=>{ $('wmInfo').innerHTML=wmInfo(+g.dataset.i); }));
@@ -70,6 +71,7 @@ function afterResearch(){ refreshBuildCosts(); saveProfile(); openCamp(); }
 $('card').addEventListener('click',e=>{ const id=e.target.id, r=e.target.dataset?.r;
   if(id==='wmGo') marchOn();
   else if(id==='wmCamp') openCamp();
+  else if(id==='wmTale') openJournal();
   else if(id==='campBack') openWorldMap();
   else if(id==='campReset' && !S.waveActive){ P.research={}; msg('Research refunded.'); afterResearch(); }
   else if(r && RESEARCH[r] && !S.waveActive){ const n=P.research[r]||0, c=RESEARCH[r].cost[n];
@@ -87,7 +89,7 @@ function openHall(){
 }
 $('hHall').onclick=openHall;
 $('hNewGame').onclick=confirmNewGame;
-$('hHow').onclick=()=>openModal(`<h2>${ic('mug')}Barkeep's Advice</h2><div class="rumor">${home.rumor||pick(TAVERN_RUMORS)}</div>
+$('hHow').onclick=()=>openModal(`<h2>${ic('mug')}Barkeep's Advice</h2><div class="rumor">${esc(home.rumor||pick(TAVERN_RUMORS))}</div>${royalDecree()?`<div class="decree">${ic('castle')}<span><small>By order of the King</small>${esc(royalDecree())}</span></div>`:''}
   <p>Pick a species below the map and tap anywhere off the road to post a hero. Start the wave when ready.</p>
   <p>Select a hero and <b>Train</b> it. At Lv3 it takes a class; at Lv5 and Lv6 it learns an ability (${ic('star')} on the button).</p>
   <p>Two classed heroes of Lv${MERGE_RULES[2].level} standing close can <b>Multiclass</b> into one hero who keeps both trades, and then some. Each new combination fills a page of the <b>${ic('book')} Codex</b> and pays a reward. A third class needs both heroes at Lv${MERGE_RULES[3].level}, a fourth Lv${MERGE_RULES[4].level}, a fifth Lv${MERGE_RULES[5].level}, and each costs more gold.</p>
@@ -244,7 +246,7 @@ let portraitUid=0;
 function portraitSVG(t){
   const A=SPECIES_ART[t.sp]||SPECIES_ART.human, L=t.look, cls=t.cls||[], prim=CLASS_ART[cls[0]];
   const id='pt'+(++portraitUid), cx=60, {cy,rx,ry,jaw,sh}=A;
-  const skin=L.skin, skinS=shade(skin,-0.2), hair=L.hair, hairS=shade(hair,-0.3), hairH=shade(hair,0.35);
+  const skin=L.skin, skinS=shade(skin,-0.2), hair=t.mark==='aged'?'#c9c6c0':L.hair, hairS=shade(hair,-0.3), hairH=shade(hair,0.35);
   const eyeY=cy+ry*0.1, top=cy-ry, chin=cy+ry, bodyTop=chin+7, glowEyes=cls.includes('sorcerer');
   const p={id,cy,rx,ry,sh,eyeY,bodyTop,skin,hair};
   const accent=cls.length?CLASSES[cls[0]].color:SPECIES[t.sp].color, accent2=cls.length>1?CLASSES[cls[1]].color:accent;
@@ -324,6 +326,10 @@ function portraitSVG(t){
       + svgL(`M${ex+sd*4.4},${eyeY-1.4} L${ex+sd*6.3},${eyeY-3.4}`,INK,1.5) + '</g>';
     const bw=A.brow, by=eyeY-(A.almond?8:9);
     s+=svgL(`M${ex-sd*4.6},${by+1.4} Q${ex+sd*0.5},${by-2.4} ${ex+sd*5},${by-0.4}`,hasHair||A.beard?shade(hair,-0.15):shade(skin,-0.35),bw); }
+
+  if(t.mark==='gold') s+=`<circle cx="${cx-dx+0.4}" cy="${eyeY+0.5}" r="3.4" fill="#ffc21a" filter="url(#${id}glow)"/><ellipse cx="${cx-dx+0.4}" cy="${eyeY+0.5}" rx=".9" ry="3" fill="${INK}"/>`;   // marks left by the stories
+  if(t.mark==='aged') s+=svgL(`M${cx-rx*.7},${eyeY+5} l3,2 M${cx+rx*.7},${eyeY+5} l-3,2 M${cx-6},${cy-ry*.42} h12`,shade(skin,-0.35),1);
+  if(t.mark==='scales') s+=`<g clip-path="url(#${id}face)">`+[[0,0],[5,3],[-1,6],[4,9],[9,8],[0,12],[6,15],[-5,15],[1,19]].map(([x,y])=>svgP(`M${cx-rx+x},${eyeY+4+y} q3,-4 6,0 q-3,6 -6,0Z`,'#c0402a',.9)).join('')+'</g>';
 
   // nose and mouth
   const ny=eyeY+6, my=A.beard?ny+10.5:cy+ry*0.56;
@@ -503,7 +509,8 @@ function openSheet(t, focus){
     <div class="chips">${t.cls.length?t.cls.map(k=>`<span style="border-color:${CLASSES[k].color}"><i class="dot" style="background:${CLASSES[k].color}"></i>${CLASSES[k].name} ${ic(DTYPES[CLASSES[k].dtype].icon)}</span>`).join(''):'<span class="dim">Picks a class at Lv3</span>'}</div>
     <div class="sec">Abilities</div>${abilRows.join('')||'<div class="li dim"><span>None</span></div>'}
     ${skillRows.length?`<div class="sec">Skills</div>${skillRows.join('')}`:''}
-    <div class="sec">Trait</div><div class="li"><span>${sp.trait}</span></div>`;
+    <div class="sec">Trait</div><div class="li"><span>${sp.trait}</span></div>
+    ${(t.deeds||[]).length?`<div class="sec">Their story</div><div class="deeds">${t.with?.length?`<div>${ic('rings')}<span>Carries ${esc(t.with.join(', '))}</span></div>`:''}${t.deeds.map(d=>`<div${d.burn?' class="burnt"':''}>${ic(DEEDS[d.k].icon)}<span>${esc(deedText(d))}${d.by?`<small>as ${esc(d.by)} tells it</small>`:''}</span></div>`).join('')}${t.downs?`<div>${ic('stun')}<span>Knocked down ${times(t.downs)}</span></div>`:''}</div>`:''}`;
   const needs=ascNeeds(t), miss=needs.find(n=>n.have<n.need), ready=ascReady(t);
   const needTxt=G.side?'Campaign heroes only':!miss?'':miss.k==='level'?`Train ${miss.need-miss.have} more level${miss.need-miss.have>1?'s':''} first`:`Needs ${miss.need-miss.have} more ${ic(miss.icon)}`;
   const gain=(label,a,b)=>`<div class="gain"><small>${label}</small><span>${a}</span><i></i><b>${b}</b></div>`;
@@ -582,7 +589,7 @@ function openSettings(){
     <div class="set"><span>Sound</span>${chips('muted',[[false,ic('sound')+'On'],[true,ic('mute')+'Off']])}</div>
     <div class="set"><span>Volume</span><input id="setVol" type="range" min="0" max="1" step="0.05" value="${settings.volume}"></div>
     <div class="set"><span>Motion<small>Reduced: no screen shake, no popping words or tumbling dice, no pulsing glows.${osReduced()?' Your device asks for reduced motion.':''}</small></span>${chips('motion',[['auto','Auto'],['full','Full'],['reduce','Reduced']])}</div>
-    <div class="set"><span>Arrival scenes<small>Meet the foe when you reach a new map. A tap skips ahead.</small></span>${chips('scenes',[[true,'On'],[false,'Off']])}</div>
+    <div class="set"><span>Story scenes<small>The campaign story: villains, campfires and choices. Off plays without a story.</small></span>${chips('scenes',[[true,'On'],[false,'Off']])}</div>
     <div class="set"><span>Damage icons on the map<small>${Object.keys(DTYPES).map(dtText).join(' ')}, beside each classed hero.</small></span>${chips('icons',[[true,'On'],[false,'Off']])}</div>
     <div class="set"><span>Large text</span>${chips('bigText',[[false,'Off'],[true,'On']])}</div>
     <div class="set"><span>Auto-start waves<small>The next wave starts ${PACING.autoDelay} s after one is cleared. Tap the wave button to go sooner.</small></span>${chips('autoWave',[[false,'Off'],[true,'On']])}</div>
@@ -1106,7 +1113,7 @@ function frame(now){
   if(G.home) drawTavern(now);
   else { if(!S.paused) simAdvance(dt); draw(); }
   dragStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt)));
-  mergeStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); sceneStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt)));
+  mergeStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); sceneStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); talkStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt)));
   updateUI();
   requestAnimationFrame(frame);
 }

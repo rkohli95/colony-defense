@@ -386,7 +386,7 @@ function showHome(){
   setRich($('hDailySub'),best?`Cleared ${starText(best)}`:streak?`Streak ${streak} · new today`:'New today');
   $('hExpSub').textContent=P.expedition.best?`Best ${P.expedition.best} waves`:'Roguelite run';
   $('hNewGame').classList.toggle('hidden',!G.started);
-  saveGame(); home.rumor=pick(TAVERN_RUMORS);
+  saveGame(); home.rumor=pick([...TAVERN_RUMORS,...taleRumors(),...taleRumors()]);
 }
 function confirmNewGame(){   // New game from the tavern dock: a confirm card, since it ends the run in progress
   openModal(`<h2>${ic('flag')}New campaign?</h2><div class="sub">Your current run ends here.</div>
@@ -402,7 +402,7 @@ function newCampaign(){   // nothing is reset until a foe is picked, so backing 
   chooseFaction(()=>{ const f=G.faction;
     if(G.started) syncRoster();   // the heroes of an abandoned run go to the Hall
     clearSave(); G.saveNote='';
-    G.phase=1; G.sigils=0; G.started=false; G.needFaction=false; G.mutator=null; G.needMutator=false; G.faction=f; loadRegion(0); leaveHome();
+    G.phase=1; G.sigils=0; G.started=false; G.needFaction=false; G.mutator=null; G.needMutator=false; G.story=null; G.told=''; G.faction=f; loadRegion(0); leaveHome();
     G.started=true; S.banner=3; msg(`${S.region.name}: ${S.region.desc}`); saveGame(); arrive(); }, closeModal);
 }
 $('hPlay').onclick=()=>{ if(G.started){ leaveHome(); resumePending(); } else newCampaign(); };

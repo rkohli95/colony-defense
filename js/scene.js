@@ -93,10 +93,11 @@ const bossSVG = k => `<svg xmlns="http://www.w3.org/2000/svg" width="816" height
 
 let scene=null, sceneLast=null;   // sceneLast = the last faction shown, this session
 // Called by resumePending() when a region has just been loaded and nothing is left to pick. Then any waiting class or ability picks.
-function arrive(){ S.arrive=false; if(settings.scenes) openScene(); else pendingPick(); }
+function arrive(){ S.arrive=false; beginStory(); if(settings.scenes) openScene(); else pendingPick(); }
 const leadHero = () => S.towers.reduce((a,t)=>!a||t.level>a.level?t:a,null);
 // Story lines for this map, most specific first (see STORY). With none written, the boss shouts its war cry.
 function sceneLines(){
+  const tale=storyIn(); if(tale?.length) return tale;   // the campaign story of this phase (story.js)
   const i=S.regionIdx, own=!G.side && (STORY[`${G.faction}:${G.phase}:${i}`] || STORY[`${G.faction}:${i}`]);
   const lines=(own||[{who:'boss', text:faction().units.boss.cry}]).map(l=>({...l, hero:l.who==='hero'?(l.sp&&S.towers.find(t=>t.sp===l.sp))||leadHero():null}));
   return lines.filter(l=>l.text && (l.who!=='hero'||l.hero));   // a hero line needs a hero to say it
@@ -107,13 +108,13 @@ function openScene(){
   const known=sceneLast===G.faction, k=known?SCENE.again:1, n=mut().twinBoss?2:1;   // a foe you just fought gets a shorter scene
   sceneLast=G.faction;
   const tM=SCENE.place*k, tB=tM+SCENE.march*k, tS=tB+SCENE.boss*k, end=tS+SCENE.stand*k;
-  const img=new Image(); img.src='data:image/svg+xml;utf8,'+encodeURIComponent(bossSVG(G.faction));
+  const img=new Image(); img.src='data:image/svg+xml;utf8,'+encodeURIComponent(bossSVG(bossFoe()));
   const fresh=Object.entries(TRAITS).filter(([id,t])=>t.from>=g0 && t.from<=g1 && !P.seen[id]).map(([,t])=>t);
   scene={ S, calm, tM, tB, tS, end, T:0, done:{}, snd:[], line:0, lineAt:tB, lines:sceneLines(), img, n, gap:Math.max(22,50-g0*0.45), L:null };
   const where=X?(X.mode==='daily'?'Daily quest':`Expedition · Leg ${X.leg+1} of ${X.order.length}`):`Phase ${G.phase} · Region ${i+1} of ${REGIONS.length}`;
   const sub=[S.region.place, S.region.stronghold&&!X&&'Stronghold'].filter(Boolean).join(' · ');   // place = a remixed map's own name
   $('scTitle').innerHTML=`<div class="mgKick">${where}</div><div class="scPlace">${S.region.name}</div>${sub?`<div class="scSub">${sub}</div>`:''}`;
-  $('scBoss').innerHTML=`<div class="scFac"><i>${factionCrest(G.faction)}</i>${f.name}</div><div class="scNm">${n>1?`Two ${f.units.boss.name}s`:f.units.boss.name}</div>`;
+  $('scBoss').innerHTML=`<div class="scFac"><i>${factionCrest(G.faction)}</i>${f.name}</div><div class="scNm">${bossName()!==unitDef('boss').name?bossName()+(n>1?` and a second ${unitDef('boss').name}`:''):n>1?`Two ${bossName()}s`:bossName()}</div>`;
   $('scFoes').innerHTML=SCENE.line.map(r=>`<span>${f.units[r].name}</span>`).join('');
   $('scNew').innerHTML=fresh.length?`<span><b>New here</b>${fresh.map(t=>`${ic(t.icon)}${t.name}`).join(' ')}</span>`:'';
   const who=S.towers, px=Math.min($('wrap').clientHeight>640?78:56,Math.floor((Math.min($('wrap').clientWidth,620)-24)/Math.max(1,who.length))-6);
@@ -123,8 +124,8 @@ function openScene(){
   sceneSay(); $('scene').classList.remove('hidden'); S.paused=true; if(calm) scene.T=end; sceneDraw();
 }
 function sceneSay(){   // write the current line: who speaks, and light up the hero who does
-  const m=scene, l=m.lines[m.line], tok=t=>esc(t).replace(/\[hero\]/g,esc(leadHero()?.look.name||'warden')).replace(/\[region\]/g,S.region.name).replace(/\[boss\]/g,faction().units.boss.name);
-  $('scSay').innerHTML=!l?'':l.who==='narrator'?`<p class="nar">${tok(l.text)}</p>`:`<p>${m.lines.length>1?`<b>${l.hero?esc(l.hero.look.name):faction().units.boss.name}</b>`:''}“${tok(l.text)}”</p>`;
+  const m=scene, l=m.lines[m.line], tok=t=>esc(t).replace(/\[hero\]/g,esc(leadHero()?.look.name||'warden')).replace(/\[region\]/g,S.region.name).replace(/\[boss\]/g,bossName());
+  $('scSay').innerHTML=!l?'':l.who==='narrator'?`<p class="nar">${tok(l.text)}</p>`:`<p>${m.lines.length>1?`<b>${esc(l.name||l.hero?.look.name||bossName())}</b>`:''}“${tok(l.text)}”</p>`;
   $('scSay').className=l?.who||''; $('scParty').querySelectorAll('i').forEach(e=>e.classList.toggle('on',!!l?.hero && e.dataset.u===String(l.hero.uid)));
 }
 const sceneRise = h => { const up=0.05*clamp01((720-h)/60); return [SCENE.horizon-up, SCENE.road-up]; };   // a short screen lifts the road, so the words below fit
@@ -179,13 +180,13 @@ function sceneLayers(w,h,dpr,M){
   return { back, front, w, h, dpr, V };
 }
 function sceneFoe(role,x,y,tall,d){   // a foe standing at (x,y), about `tall` px high, facing the way the horde marches
-  const u=faction().units[role], k=tall/(2.75*u.r);
+  const u=unitDef(role), k=tall/(2.75*u.r);
   ctx.save(); ctx.translate(x,y); ctx.scale(k,k); drawEnemy({role, r:u.r, color:u.color, armor:u.armor||0, d, x:0, y:-u.r*0.45, face:-1}); ctx.restore();
 }
 function sceneDraw(){
   const m=scene, el=$('scene'), c=$('scCv'), w=el.clientWidth, h=el.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1), M=36; if(!w||!h) return;
   if(!m.L || m.L.w!==w || m.L.h!==h || m.L.dpr!==dpr){ c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); m.L=sceneLayers(w,h,dpr,M); }
-  const T=m.T, g=c.getContext('2d'), {V}=m.L, hy=h*sceneRise(h)[0], yR=h*sceneRise(h)[1], q=T-m.tB, pan=easeOut(T/m.end), col=faction().units.boss.color, keep=ctx, a=T-m.tM;   // a = seconds into the march, q = since the boss rose
+  const T=m.T, g=c.getContext('2d'), {V}=m.L, hy=h*sceneRise(h)[0], yR=h*sceneRise(h)[1], q=T-m.tB, pan=easeOut(T/m.end), col=unitDef('boss').color, keep=ctx, a=T-m.tM;   // a = seconds into the march, q = since the boss rose
   const hit=clamp01(q/0.55), dark=clamp01((q+0.25)/0.5);
   g.setTransform(dpr,0,0,dpr,0,0); g.globalAlpha=1; g.drawImage(m.L.back,-M*2*(0.25+pan*0.35),0,w+M*2,h);
   if(V.storm && !m.calm){ const s=Math.floor(T*2.2), a=hash(s+3)>0.72?1-(T*2.2-s):0; g.fillStyle=`rgba(235,242,255,${a*0.45})`; g.fillRect(0,0,w,hy+20); }
