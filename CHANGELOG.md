@@ -13,7 +13,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 
 ### Changed
 - No balance numbers changed: every region keeps its speed, HP, range and splash rules. The new roads do shift where Phase 2 bites. Balance bots, before -> after: the bot that pours everything into one hero got stuck at Phase 2 region 2 (Frostpeak) -> region 3 (the Moor; it gets stuck there on the old Moor map too). The skilled bot got stuck at Phase 2 regions 2, 9 and 8 on its three seeds -> 6, 6 and 8.
-- Balance harness: runs 13 regions (was 12), so the "one super-hero is no walkover" check still reaches that wall.
+- Balance harness: runs 13 regions (was 12), so the "one super-hero is no walkover" check still reaches that wall. Its bots are now fully repeatable: combat luck in the first region was not seeded, so the same seed could pass once and fail the next time.
 
 ### Added
 - **Drag heroes to move them.** Between waves, press a hero and drag it. Ground where nobody can stand turns red, a ring shows its range at the new place, and a label shows what the terrain does and how its DPS changes. A drop on bad ground slides to the nearest legal spot (`DRAG.snap`, 40 units); farther off, the hero goes back. On touch the hero floats above your finger, and holding it near the edge scrolls the map. Esc or a drop off the map cancels.

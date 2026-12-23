@@ -61,7 +61,8 @@ async function play(name, regions, seed) {
     // Seed Math.random here, after the tavern's frames have drawn from it, so every run starts from the same state.
     // The whole run is one synchronous call, so no animation frame runs (or draws randomness) in the middle of it.
     let s = seed | 0; Math.random = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-    S.rand = Math.random; S.nextQueue = rollNext();   // the first wave was rolled before the seed
+    // The first region was loaded before the seed: reseed its wave rolls and its combat luck, or runs of one seed drift apart.
+    S.rand = Math.random; S.crand = rng(seed ^ 0x5bd1e995); S.nextQueue = rollNext();
     const want = eval(wantSrc);
     const CL = ['fighter', 'wizard', 'druid', 'sorcerer', 'cleric']; let ci = 0;
     const rows = [], retries = {}; let firstLoss = null, fusions = 0, forts = 0, stuck = false;
