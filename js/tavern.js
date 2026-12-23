@@ -403,7 +403,7 @@ function newCampaign(){   // nothing is reset until a foe is picked, so backing 
     if(G.started) syncRoster();   // the heroes of an abandoned run go to the Hall
     clearSave(); G.saveNote='';
     G.phase=1; G.sigils=0; G.started=false; G.needFaction=false; G.mutator=null; G.needMutator=false; G.faction=f; loadRegion(0); leaveHome();
-    G.started=true; S.banner=3; msg(`${S.region.name}: ${S.region.desc}`); saveGame(); }, closeModal);
+    G.started=true; S.banner=3; msg(`${S.region.name}: ${S.region.desc}`); saveGame(); arrive(); }, closeModal);
 }
 $('hPlay').onclick=()=>{ if(G.started){ leaveHome(); resumePending(); } else newCampaign(); };
 document.querySelectorAll('[data-ic]').forEach(e=>e.insertAdjacentHTML('afterbegin',ic(e.dataset.ic)));

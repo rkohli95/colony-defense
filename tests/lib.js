@@ -5,13 +5,15 @@ const { chromium } = require('playwright');
 
 const URL = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
-async function open({ width = 420, height = 860, storage = null } = {}) {
+// Arrival scenes are off unless a test asks for them: they cover the map after every march.
+async function open({ width = 420, height = 860, storage = null, scenes = false } = {}) {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: false });
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(URL);
+  if (!scenes) storage = { 'wardens-watch:settings': '{"scenes":false}', ...storage };
   await page.evaluate(st => { localStorage.clear(); if (st) for (const [k, v] of Object.entries(st)) localStorage.setItem(k, v); }, storage);
   await page.reload();
   await page.waitForTimeout(150);

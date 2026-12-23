@@ -82,7 +82,7 @@ const card = page => page.evaluate(() => $('modal').classList.contains('hidden')
   browser = await chromium.launch();
   try {
     page = await browser.newPage({ viewport: { width: 393, height: 640 }, hasTouch: true, isMobile: true }); const errs = []; page.on('pageerror', e => errs.push(String(e)));
-    await page.goto(URL); await newRun(page); await setup(page);
+    await page.goto(URL); await page.evaluate(() => { settings.scenes = false; }); await newRun(page); await setup(page);
     await page.evaluate(() => { panTo(0); });
     const cdp = await page.context().newCDPSession(page), touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1] }] : [] });
     let p = await at(page, 200, 180), q = await at(page, 260, 230);

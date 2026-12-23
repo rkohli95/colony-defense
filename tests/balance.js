@@ -54,7 +54,7 @@ async function play(name, regions, seed) {
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForTimeout(150);
-  await page.evaluate(() => { P.tutorial = 999; saveProfile(); });
+  await page.evaluate(() => { P.tutorial = 999; saveProfile(); settings.scenes = false; });
   await page.click('#hPlay');
   await page.click('#card .opt[data-k="goblins"]');
   const res = await page.evaluate(({ regions, prof, wantSrc, seed }) => {

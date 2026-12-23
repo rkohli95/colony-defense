@@ -7,7 +7,7 @@ function marchOn(){
   if(S.state==='cleared'){ if(S.region.stronghold) G.needFaction=true;   // past a stronghold the player picks the next foe
     loadRegion(S.regionIdx+1,carryOver()); }
   else if(S.state==='world'){ G.phase++; G.needFaction=true; G.needMutator=true; G.mutator=null; loadRegion(0,carryOver()); }
-  if(G.needFaction||G.needMutator) resumePending();
+  S.arrive=true; resumePending();
 }
 // The road between two stops: a gentle bend along a row; between rows it swings outside the stops, clear of their names.
 function wmLeg([x1,y1],[x2,y2],i){
@@ -580,6 +580,7 @@ function openSettings(){
     <div class="set"><span>Sound</span>${chips('muted',[[false,ic('sound')+'On'],[true,ic('mute')+'Off']])}</div>
     <div class="set"><span>Volume</span><input id="setVol" type="range" min="0" max="1" step="0.05" value="${settings.volume}"></div>
     <div class="set"><span>Motion<small>Reduced: no screen shake, no popping words or tumbling dice, no pulsing glows.${osReduced()?' Your device asks for reduced motion.':''}</small></span>${chips('motion',[['auto','Auto'],['full','Full'],['reduce','Reduced']])}</div>
+    <div class="set"><span>Arrival scenes<small>Meet the foe when you reach a new map. A tap skips ahead.</small></span>${chips('scenes',[[true,'On'],[false,'Off']])}</div>
     <div class="set"><span>Damage icons on the map<small>${Object.keys(DTYPES).map(dtText).join(' ')}, beside each classed hero.</small></span>${chips('icons',[[true,'On'],[false,'Off']])}</div>
     <div class="set"><span>Large text</span>${chips('bigText',[[false,'Off'],[true,'On']])}</div>
     <div class="set"><span>Auto-start waves<small>The next wave starts ${PACING.autoDelay} s after one is cleared. Tap the wave button to go sooner.</small></span>${chips('autoWave',[[false,'Off'],[true,'On']])}</div>
@@ -1103,7 +1104,7 @@ function frame(now){
   if(G.home) drawTavern(now);
   else { if(!S.paused) simAdvance(dt); draw(); }
   dragStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt)));
-  mergeStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt)));
+  mergeStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); sceneStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt)));
   updateUI();
   requestAnimationFrame(frame);
 }

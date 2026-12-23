@@ -865,7 +865,7 @@ function sideSetup(regionIdx, o){   // fresh region for a side mode; o = {gold, 
   S.nextQueue=rollNext(); S.start={gold:S.gold, towers:[]};
 }
 const SIDE = {
-  daily: { start:()=>startDaily(), retry:()=>startDaily(), clear:()=>dailyCleared() },
+  daily: { start:()=>startDaily(), retry:()=>startDaily(true), clear:()=>dailyCleared() },
   expedition: { start:()=>startExpedition(), retry:()=>startExpedition(), clear:()=>expeditionLegCleared(),
     waveClear:n=>expeditionWaveClear(n), lost:()=>expeditionLost() },
 };
@@ -895,6 +895,7 @@ function expeditionLeg(carry){
   S.startLives=20;
   for(const t of carry.towers){ readyHero(t); [t.x,t.y]=freeSpot(t.x,t.y); S.towers.push(t); }
   msg(`{compass} Leg ${X.leg+1}/${X.order.length}: ${S.region.name} vs. ${faction().name}.${S.region.hazard?'{warn} '+S.region.hazard:''}`);
+  arrive();
 }
 function expeditionWaveClear(n){ const X=G.side; X.waves+=n; X.picks+=n;
   P.expedition.best=Math.max(P.expedition.best,X.waves); saveProfile();
@@ -954,13 +955,14 @@ function openDaily(){
     <div class="row"><button id="dGo" class="pri">${ic('play')}Begin</button></div>`,'parch',{close:true});
   $('dGo').onclick=()=>{ closeModal(); startDaily(); };
 }
-function startDaily(){
+function startDaily(again){   // again = a retry, which skips the arrival scene
   const d=dailySpec(G.side?.date), tw=DAILY.twists[d.twist];
   enterSide('daily',{date:d.date});
   G.faction=d.faction;
   sideSetup(d.region,{ gold:Math.round(DAILY.gold*(tw.goldMul||1)), lives:tw.lives, hpMul:tw.hpMul, speedMul:tw.speedMul,
     waveOffset:DAILY.waveOffset, seed:d.seed, onlySp:tw.oneSpecies?d.sp:null, noPowers:tw.noPowers });
   msg(`{scroll} Daily quest: ${S.region.name} vs. ${faction().name}. Twist: ${tw.name}. ${tw.blurb}`);
+  if(!again) arrive();
 }
 function dailyCleared(){
   const d=P.daily, date=G.side.date, n=(DAILY.stars.find(r=>S.lives>=r.f*S.startLives)||{stars:1}).stars;
@@ -1034,6 +1036,8 @@ const SFX = {
   fuseBoom:  { wave:'sine',     f:[170,38],   dur:0.6,  vol:0.32 },
   fuseChord: { wave:'triangle', notes:[262,392,523,659,784], step:0.02, dur:1.3, vol:0.05 },
   sigil:     { wave:'triangle', notes:[440,660],            step:0.05, dur:0.28, vol:0.12 },
+  drums:     { wave:'sine',     notes:[82,82,110,82,82,110,82], step:0.28, dur:0.2, vol:0.26 },
+  stand:     { wave:'triangle', notes:[262,392,523,784], step:0.1, dur:0.4, vol:0.09 },
   tick:      { wave:'square',   f:[900,1100], dur:0.03, vol:0.02 },
   wave:      { wave:'square',   notes:[196,262],            step:0.16, dur:0.22, vol:0.06 },
   boss:      { wave:'sawtooth', notes:[110,104,98],         step:0.2,  dur:0.32, vol:0.12 },
@@ -1049,7 +1053,7 @@ const SFX_GAP = 0.05;         // the same sound plays at most once per 50 ms (sh
 const SHAKE = { leak:[0.25,4], boss:[0.4,5], bossKill:[0.5,6], power:[0.3,4] };   // [seconds, pixels]
 const SETTINGS_KEY = 'wardens-watch:settings';
 // Player settings (device-wide, separate from the run save and the profile). motion: auto follows the OS setting.
-const SETTINGS_DEFAULT = { muted:false, volume:0.8, motion:'auto', icons:true, bigText:false, autoWave:false };
+const SETTINGS_DEFAULT = { muted:false, volume:0.8, motion:'auto', scenes:true, icons:true, bigText:false, autoWave:false };
 const settings = (()=>{ try{ return {...SETTINGS_DEFAULT, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}; }catch(e){ return {...SETTINGS_DEFAULT}; } })();
 const saveSettings = () => { try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }catch(e){} applySettings(); };
 const osReduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1150,8 +1154,9 @@ function pendingPick(){
   }
 }
 function resumePending(){
-  if(G.needFaction) chooseFaction(()=>{ G.needFaction=false; S.banner=3; saveGame(); resumePending(); }, ()=>{ closeModal(); showHome(); });   // back: wait in the tavern, Continue asks again
-  else if(G.needMutator && !G.side && G.phase>=2) chooseMutator(()=>{ G.needMutator=false; saveGame(); pendingPick(); });
+  if(G.needFaction) chooseFaction(()=>{ G.needFaction=false; S.banner=3; S.arrive=!S.wave; saveGame(); resumePending(); }, ()=>{ closeModal(); showHome(); });   // back: wait in the tavern, Continue asks again
+  else if(G.needMutator && !G.side && G.phase>=2) chooseMutator(()=>{ G.needMutator=false; S.arrive=!S.wave; saveGame(); resumePending(); });
+  else if(S.arrive) arrive();   // a new map: meet the foe first
   else pendingPick();
 }
 

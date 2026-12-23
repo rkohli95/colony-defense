@@ -6,6 +6,10 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Arrival scenes.** Each new map opens with a short scene: the place, the foes marching in with their names, their boss rising over the ridge with a war cry, and your heroes by name. Traits that first appear in that region are listed as "New here". It plays on every campaign region, Expedition leg and daily quest, after the foe and decree are picked, and not on a retry.
+  - 7.4 s for a new foe, about 5 s for the one you just fought. A tap jumps to the end and the next tap starts the map. Reduced motion shows a still picture. Settings > Arrival scenes turns it off.
+  - New art: a portrait for each faction's boss and a backdrop for each of the ten regions.
+  - Ready for a story: lines for the boss, a hero or a narrator go in the `STORY` table, per faction, phase and region. It is empty for now.
 - **Drag heroes to move them.** Between waves, press a hero and drag it. Ground where nobody can stand turns red, a ring shows its range at the new place, and a label shows what the terrain does and how its DPS changes. A drop on bad ground slides to the nearest legal spot (`DRAG.snap`, 40 units); farther off, the hero goes back. On touch the hero floats above your finger, and holding it near the edge scrolls the map. Esc or a drop off the map cancels.
 - **Drag a hero card from the bar onto the map** to post that hero. Tapping the card, then the map, still works.
 - **Drop one hero on another to multiclass.** While you drag, every possible partner is ringed and named with what the pair would become, or the level it still needs. During a wave heroes hold their ground, but one can still be dropped on a partner in reach.
