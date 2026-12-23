@@ -243,7 +243,7 @@ const PLAIN_OUTFIT = p => { const y=p.bodyTop;   // unclassed recruit: simple tu
 
 let portraitUid=0;
 // Returns an <svg> string. t needs sp, cls and look; it is not modified.
-function portraitSVG(t){
+function portraitSVG(t,bust){   // bust: a cut-out, without the badge behind and around it
   const A=SPECIES_ART[t.sp]||SPECIES_ART.human, L=t.look, cls=t.cls||[], prim=CLASS_ART[cls[0]];
   const id='pt'+(++portraitUid), cx=60, {cy,rx,ry,jaw,sh}=A;
   const skin=L.skin, skinS=shade(skin,-0.2), hair=t.mark==='aged'?'#c9c6c0':L.hair, hairS=shade(hair,-0.3), hairH=shade(hair,0.35);
@@ -269,6 +269,7 @@ function portraitSVG(t){
   s+=`<rect width="120" height="120" fill="url(#${id}bg)"/><g fill="#fff" opacity=".045">`;
   for(let i=0;i<12;i++) s+=`<path transform="rotate(${i*30} 60 52)" d="M60,52 L52,-40 L68,-40Z"/>`;
   s+='</g>';
+  if(bust) s=s.slice(0,s.indexOf('<rect width="120" height="120" fill')); else
   for(const k of cls) s+=CLASS_ART[k]?.back(p)||'';
   const rk=Math.min(ASCENSION.length-1, t.rank|0);   // ascension: a glow behind the head that grows with rank; rays when transformed
   if(rk){ const c=ASCENSION[rk].color;
@@ -364,14 +365,14 @@ function portraitSVG(t){
   if(prim) s+=prim.headgear(p);
 
   // class emblems, bottom-left (one badge per class)
-  cls.forEach((k,i)=>{ const bx=13+i*15, by=107;
+  if(!bust) cls.forEach((k,i)=>{ const bx=13+i*15, by=107;
     s+=`<circle cx="${bx}" cy="${by}" r="7.4" fill="${CLASSES[k].color}" stroke="${INK}" stroke-width="1.8"/>`
       + `<g transform="translate(${bx} ${by}) scale(.95)" fill="${INK}" stroke="${INK}" stroke-width="0">${CLASS_ART[k]?.glyph||''}</g>`; });
 
   if((t.renown||0)>=RENOWN.tiers.find(r=>r.badge==='crown').at){   // Legend: gold laurel wreath over the brow
     for(const sd of [-1,1]) for(let i=0;i<4;i++){ const a=(0.35+i*0.32), lx=cx+sd*Math.cos(a)*(rx+4), ly=top+10-Math.sin(a)*12+i*4;
       s+=`<ellipse cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" rx="5" ry="2.4" transform="rotate(${sd*(30+i*25)} ${lx.toFixed(1)} ${ly.toFixed(1)})" fill="#e7c25a" stroke="${INK}" stroke-width="1.2"/>`; } }
-  s+=`</g><rect x="1" y="1" width="118" height="118" rx="13.5" fill="none" stroke="url(#${id}rim)" stroke-width="2" opacity=".85"/>`
+  s+=bust?'</g>':`</g><rect x="1" y="1" width="118" height="118" rx="13.5" fill="none" stroke="url(#${id}rim)" stroke-width="2" opacity=".85"/>`
     + `<rect x="3.5" y="3.5" width="113" height="113" rx="11.5" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="1"/>`;
   return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${L.name}">${s}</svg>`;
 }
@@ -411,6 +412,15 @@ function questPoster(k){
     <span class="qTx"><b>${f.name.split(' ').map(w=>`<span>${w}</span>`).join(' ')}</b>${line?`<em>${esc(line)}</em>`:''}
       <span class="skulls">${[1,2,3].map(i=>`<i class="${i<=d?'on':''}">${ic('skull')}</i>`).join('')}</span>
       <span class="tags">${types('Weak','weak',f.weak)}${types('Resists','res',f.resist)}</span></span></button>`;
+}
+// Who are you? The start of a campaign: one tap on one of four faces picks the main character. after({uid, sp, look}).
+function chooseHero(after, back){
+  const L=Object.keys(SPECIES).map(sp=>({uid:newUid(), sp, look:newLook(sp)}));
+  openModal(`<h2>${ic('shield')}Who are you?</h2><div class="sub">This hero leads your story.</div><div class="faces">${L.map((m,i)=>{ const s=SPECIES[m.sp], [t]=s.trait.split(':');
+    return `<button class="opt face" data-sp="${m.sp}" data-i="${i}" style="--sc:${s.color}" aria-label="${esc(`${s.name}. ${s.trait}`)}"><span class="fcArt">${portraitSVG({...m,cls:[]})}</span><b>${s.name}</b><small>${t}</small></button>`; }).join('')}</div>
+    <div class="row"><button id="fcNew">Other faces</button></div>`,'parch',back?{close:back}:{});
+  $('card').querySelectorAll('.face').forEach(b=>b.onclick=()=>{ closeModal(); after(L[+b.dataset.i]); });
+  $('fcNew').onclick=()=>chooseHero(after,back);
 }
 function chooseFaction(after, back){
   openModal(`<h2>${ic('shield')}The Quest Board</h2><div class="posters">${Object.keys(FACTIONS).map(questPoster).join('')}</div>`,'parch quest',back?{close:back}:{});
@@ -549,7 +559,7 @@ function openSheet(t, focus){
   openModal(`
     <div class="sheetTop"><div id="ptWrap" style="--rc:${rk.color}"><div id="portrait"></div><div class="plate"><b id="shDps">${dps(st).toFixed(0)}</b> DPS</div></div>
       <div style="flex:1;min-width:0"><input id="nm" maxlength="16" value="${t.look.name}">
-      <div class="shName">${towerName(t)}</div>
+      <div class="shName">${isMC(t)?ic('flag'):''}${towerName(t)}${isMC(t)?' · Your hero':''}</div>
       <div class="pips">${pips}<span class="lv">Lv${t.level}/${cap}</span></div>
       <span class="rankChip" style="border-color:${rk.color};color:${rk.color}">${ic('sigil')}${rk.name}</span>
       <div class="sub" style="margin:4px 0 0;text-align:left">${ic('medal')} <b>${renownTier(t).title}</b> · ${t.renown||0} renown${nextTier?` · ${nextTier.title} at ${nextTier.at}`:''}</div></div></div>
@@ -630,6 +640,7 @@ for(const [k,s] of Object.entries(SPECIES)){
 }
 function pickCard(k){   // hold a hero card: the next tap on the map (or the end of the drag) posts it
     const s=SPECIES[k];
+    if(mcWaiting() && k!==G.mc.sp) return msg(`First post ${G.mc.look.name}: tap the ${SPECIES[G.mc.sp].name} card`);
     if(S.onlySp && k!==S.onlySp) return msg(`Only ${SPECIES[S.onlySp].name}s answer the call today`);
     if(partyFull()) return msg(`Your party is full (${S.towers.length}/${partyCap()}). Multiclass two heroes to make room, or Dismiss one.`);
     cancelMode(true); S.selected=null; G.build=k; S.placing=true;
@@ -664,6 +675,7 @@ $('bDesel').onclick=()=>{ cancelMode(true); S.selected=null; msg('Pick a hero ca
 $('bFuse').onclick=()=>{ if(S.selected) openPartners(S.selected); };
 $('bSheet').onclick=()=>{ if(S.selected) openSheet(S.selected); };
 $('bSell').onclick=()=>{ const t=S.selected; if(!t) return;
+  if(isMC(t)) return msg(`This is ${t.look.name}'s story. They can't be dismissed.`);
   if(S.sellArm!==t){ S.sellArm=t; return msg(`Dismiss ${t.look.name} for ${sellVal(t)}{coin}${sigilsSpent(t)&&!G.side?` and ${sigilsSpent(t)}{sigil} back`:''}? Tap Dismiss again.`); }   // two taps: a hero is never lost to a stray tap
   S.sellArm=null; S.gold+=sellVal(t); if(!G.side) G.sigils=(G.sigils|0)+sigilsSpent(t);   // sigils are never lost
   S.towers=S.towers.filter(x=>x!==t); S.selected=null; S.moveMode=false; };
@@ -813,7 +825,7 @@ function openPartners(t){
 // The preview before a merge. a and b are the two heroes, lead the one whose name, species and look stay (tap to change);
 // spot = where the new hero stands (default: the lead's place); back = what the close button does.
 function openMergeCard(a,b,o={}){
-  const lead=o.lead||a, other=lead===a?b:a, cls=fusedCls(a,b), before=dps(towerStats(a))+dps(towerStats(b));
+  const mc=isMC(a)||isMC(b), lead=mc?(isMC(a)?a:b):o.lead||a, other=lead===a?b:a, cls=fusedCls(a,b), before=dps(towerStats(a))+dps(towerStats(b));
   const make=(x,y)=>{ const h=fusedHero(x,y); if(o.spot) [h.x,h.y]=o.spot; return {h, st:towerStats(h)}; };
   const {h,st}=make(lead,other), pk=MULTICLASS_PERKS[perkOf(h)], fx=fxText(st), cost=fuseCost(a,b), lv=mergeLevel(a,b);
   const needs=[{icon:'star',name:'Level',have:Math.min(a.level,b.level),need:lv},{icon:'coin',name:'Gold',have:Math.floor(S.gold),need:cost}];
@@ -823,7 +835,7 @@ function openMergeCard(a,b,o={}){
   const side=(t,u)=>`<button class="mcH${t===lead?' sel':''}" aria-pressed="${t===lead}"><span class="pv">${portraitSVG(t)}</span><b>${esc(t.look.name)}</b><small>${towerName(t)} Lv${t.level}</small><small>${dps(make(t,u).st).toFixed(0)} DPS as lead</small></button>`;
   openModal(`<h2>${ic('rings')}Multiclass</h2>
     <div class="mcPair">${side(a,b)}<span>+</span>${side(b,a)}</div>
-    <div class="hint">Tap a hero to lead. The lead keeps name, species and look.</div>
+    <div class="hint">${mc?`${esc(lead.look.name)} is your main character, and keeps name, species and look.`:'Tap a hero to lead. The lead keeps name, species and look.'}</div>
     <div class="ascCard mcOut" style="--rc:#ffd27a"><div class="ascT"><b>${className(cls)}</b>${P.codex[codexKey(cls)]?'':' <em>New page</em>'}</div>
       <div class="mgCls">${cls.map(k=>`<span style="background:${CLASSES[k].color}">${CLASSES[k].name}</span>`).join('')}</div>
       <div class="gains">${gain('DPS, both now',before.toFixed(0),dps(st).toFixed(0))}${gain('Range',towerStats(lead).range|0,st.range|0)}</div>
@@ -905,10 +917,10 @@ function updateUI(){
   for(const [k,b] of Object.entries(buildBtns)){
     const on=S.placing && G.build===k;
     b.classList.toggle('sel',on);
-    b.classList.toggle('poor',!on && (S.gold<placeCost(k) || full));
+    b.classList.toggle('poor',!on && (mcWaiting()?k!==G.mc.sp:S.gold<placeCost(k) || full));
     b.disabled=!!S.onlySp && k!==S.onlySp;
-    const pc=b.querySelector('.pc'), lbl=on?'{close}Cancel':String(placeCost(k));
-    if(pc._rich!==lbl){ setRich(pc,lbl); b.querySelector('.coin').classList.toggle('hidden',on); }
+    const pc=b.querySelector('.pc'), mine=mcWaiting()&&k===G.mc.sp, lbl=on?'{close}Cancel':mine?'{flag}Post':String(placeCost(k));
+    if(pc._rich!==lbl){ setRich(pc,lbl); b.querySelector('.coin').classList.toggle('hidden',on||mine); }
   }
   const t=S.selected, bu=$('bUp'), bf=$('bFuse'), bs=$('bSell'), bw=$('bWave');
   const atCap=t&&t.level>=levelCap(t);

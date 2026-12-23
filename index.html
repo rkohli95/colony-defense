@@ -413,6 +413,9 @@
   #tkTap{grid-column:1/-1;text-align:right;font-size:14px;font-weight:bold;color:#ffd27a} #tkTap:empty{display:none}
   #tkBox.tight{padding:9px 11px 8px;gap:3px 10px} .tight #tkFace{width:60px;height:60px} .tight #tkText{font-size:16.5px;line-height:1.28} .tight #tkPick{gap:5px} .tight #tkPick>button{min-height:44px;padding:4px 10px;font-size:15px} .tight #tkPick .pv{width:36px;height:36px}
   body.bigText #tkText{font-size:21px} body.bigText .tight #tkText{font-size:18px} body.bigText #tkPick small{font-size:15px}
+  #tkTitle .scPlace{font-size:34px;line-height:1.1;overflow-wrap:anywhere} 
+  .faces{display:grid;grid-template-columns:1fr 1fr;gap:10px} #card .opt.face{margin:0;padding:8px 8px 9px;display:flex;flex-direction:column;align-items:center;text-align:center;border-left:3px solid var(--sc)} #card .opt.face:before{display:none} #card .opt.face b{font-size:20px;margin-top:5px} .face small{font-size:14px} .fcArt{width:min(100%,130px);display:block} .fcArt svg{width:100%;height:auto;display:block}
+  @media (max-height:600px){ .fcArt{width:96px} #card .opt.face b{font-size:17px;margin-top:2px} }
   .tale p{font-style:italic;line-height:1.4;margin:6px 0} .tale .cast{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:8px 0} .tale .cast .mcH{opacity:1;transform:none} .tale .cast .mcH small{color:inherit;opacity:.75}
   .deeds>div{display:flex;align-items:center;gap:7px;padding:3px 0;font-size:14px} .deeds small{display:block;font-style:italic;opacity:.75} .deeds .burnt>span{text-decoration:line-through;opacity:.55} .deeds .burnt:has(small)>span{text-decoration:none;opacity:1}
   .decree{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:9px 12px;border:2px solid #8a6136;border-radius:6px;background:#fff6da;color:#3a2310;font-weight:bold;text-align:left} .decree small{display:block;font-weight:normal;font-style:italic}

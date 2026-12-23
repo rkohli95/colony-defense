@@ -9,10 +9,10 @@
 //   so         the story so far, for the journal and for anyone who joins at region 5 or 8
 //   road       ten { in, out }: `in` plays in the arrival scene, `out` around the campfire once the region is cleared
 //   picks      choices, placed in `out` with a line `@key`; o.a, o.b...: label, say (lines that follow), fx (see STORY_FX in story.js)
-//   act        on an option: (g, captain) => {} when it is taken
+//   act        on an option: (g, captain's hero) => {} when it is taken
 //   finish     (g, cast) => {} once, when the ending has been read; rumors = [condition, tavern line] from then on
-// A line is `who: text`. who: n narrator, v villain, b this region's boss (dropped if another army marches), c Captain, s Shield, r Recruit,
-// w Sworn, g guardian, or an npc. `(key=a) who: text` shows only after that pick; & joins two, a leading ! negates the lot.
+// A line is `who: text`. who: n narrator, v villain, b this region's boss (dropped if another army marches), c the main character, s Shield, r Recruit,
+// w Sworn (companions; until one joins, the camp crew in CREW speaks the part), g guardian, or an npc. Extra conditions: multi, downs, sp. `(key=a) who: text` shows only after that pick; & joins two, a leading ! negates the lot.
 // `*deeds` and `*hall` are filled in from the player's own heroes. Text may use [captain] [shield] [recruit] [sworn] [second] [guard]
 // [villain] [region] [foe] [pet] [lost]. Heroes can be anyone: never give them a gender, a species or a class here.
 const NPC_LOOK = (skin,hair,style,cloak,eyes) => ({ skin, hair, style, cloak, eyes });
@@ -54,7 +54,8 @@ s: That's bread money. I know what it weighs.
 v: Do enjoy the seaside. My admiral has a boat.`,
       out:`r: "Dear outlaws. I did not know being king was this. I am not let out. There is a man who watches me eat."
 c: It could be bait.
-w: I don't think so. I know what it's like to share one life with somebody else. This is someone with no room left in theirs.
+(multi=y) w: I don't think so. I know what it's like to share one life with somebody else. This is someone with no room left in theirs.
+(multi=n) w: I don't think so. Nobody could fake handwriting that bad.
 s: And who's carrying letters out of a locked palace?` },
     { in:`tam: You did not see me. Eleven years I have poured the Marshal's wine. He has never once looked at my hands.
 v: Something is leaking in my palace. I will find it.`,
@@ -151,12 +152,12 @@ v: So they do read letters. They just needed the right one.`,
       out:`s: We hold the road. That's the job. It's a short job. I like that about it.
 r: And if it's their road?
 n: Nobody answers. [shield] stirs a stew that does not need it.
-c: There was an old soldier in my village. A goblin carried him two miles with an arrow in her leg. He never learned her name. He was sorry about that all his life.
+c: There was an old soldier at the barracks, when I was small. A goblin carried him two miles with an arrow in her leg. He never learned her name. He was sorry about that all his life.
 n: [captain] puts a finger on the page, third line down. "Oska Tallow, who walks with a limp."
 s: Oh, hells.` },
     { in:`n: There is smoke behind the goblin lines. The crown's men have set fire to the clans' winter grain.
 v: You see? You see what it is worth, their paper?`,
-      out:`n: [shield] puts down the shield, picks up a bucket, and walks across the road.
+      out:`n: [shield] puts everything down, picks up a bucket, and walks across the road.
 r: Where are you going? That's the enemy!
 s: That's a fire.
 n: After a moment the goblins make room in the line. The buckets go hand to hand until dawn, and nobody says anything at all.` },
@@ -208,12 +209,12 @@ n: Her daughter picks up the page, folds it small, and tucks it into her belt.
 d: I'll see you in twenty years.` } } } },
   finish:()=>{}, rumors:[['sign=a','"Goblin banners in the Wildwood now. Best jam in the realm, too."'],['sign=b','"Oska\'s girl was in. Paid in full, drank nothing, and counted the years on her fingers."']] },
 
-foundling: { foe:'goblins', dark:3, name:'The Foundling', icon:'fire', hook:'The warlord grew up in the Watch, one bunk from your Captain.',
+foundling: { foe:'goblins', dark:3, name:'The Foundling', icon:'fire', hook:'The warlord grew up in the Watch, one bunk from you.',
   villain:{ name:'Wick', art:'goblins' }, npcs:{ old:{ name:'The old commander', art:{ sp:'dwarf', cls:['fighter'], look:NPC_LOOK('#d9a066','#c8c8c8','braids','#4a4a5a','#5a5a5a') } } },
   bosses:['Harl the Unclaimed','Sister Knock','Bent Tobias','The Twins','Shoreless Jon','Mags No-Name','Deepwater Pell','Little Ox','Vane of the Ledge','Wick'],
   join:'n: Wick takes in anyone who was ever shut out. Tonight the [foe] sit at his fire.',
-  so:['The Watch once found a hobgoblin baby in the snow and named him Wick. He grew up beside your Captain and vanished the night Frostpeak burned. Now he leads the horde, and he knows every drill you know.',
-      'On the night of the fire the gates were shut with Wick still outside, because the old commander would not open them for a hobgoblin. The Captain heard him knocking.'],
+  so:['The Watch once found a hobgoblin baby in the snow and named him Wick. He grew up beside [captain], and vanished the night Frostpeak burned. Now he leads the horde, and he knows every drill you know.',
+      'On the night of the fire the gates were shut with Wick still outside, because the old commander would not open them for a hobgoblin. [captain] heard him knocking.'],
   road:[
     { in:`v: Still guarding the left side first? They never did teach you anything new.
 n: The horde moves in ranks. It wheels on a whistle. It is your whistle.`,
@@ -294,7 +295,7 @@ c: It's open. It's open, Wick. I'm sorry it took me so long.
 v: I'm going to take the coast next. I'm telling you because you brought bread.` },
       b:{ label:'Refuse', fx:{ gold:35, hp:1.06 }, say:`c: I can't. If I sit down with him I won't get up again.
 n: Across the river a fire burns until morning, with one person beside it. Then the orders go out, and they are not kind.` } } },
-    truth:{ ask:'Does the Captain tell the others?', o:{
+    truth:{ ask:'Does [captain] tell the others?', o:{
       a:{ label:'Tell them everything', fx:{ gold:-25, lives:3 }, say:`n: It takes four sentences. Nobody shouts. That would have been easier.
 r: You were a child.
 c: So was he.
@@ -341,8 +342,10 @@ s: That's me. That's my name. How does she have my name?
 (answer=b) v: Absent without leave. Mark it down.
 b: The tide is the only thing that has relieved me in three hundred years.`,
       out:`s: Woke up with frost on my hands. Doesn't hurt. That's what bothers me.
-r: She read out [sworn] last night. And [second], straight after.
-w: Two names, one bed. We both woke up.
+(multi=y) r: She read out [sworn] last night. And [second], straight after.
+(multi=y) w: Two names, one bed. We both woke up.
+(multi=n) r: She read out [sworn] last night.
+(multi=n) w: I heard. I put my head under the blanket, like a child.
 c: Nobody answers her. Whatever she asks, nobody answers.` },
     { in:`v: [recruit]. That is a new hand. Somebody show them where the blankets are.
 r: ...She sounded kind.`,
@@ -498,7 +501,7 @@ welcome: { foe:'undead', dark:6, name:'The Welcome Dead', icon:'mug', hook:'The 
   bosses:['The Miller\'s Husband','The Captain\'s Daughter','Old Doctor Finch','The Smith\'s Two Sons','The Lighthouse Keeper','Grandmother Sand','The Drowned Choir','The Boy with the Kite','The Bride of Stormspire','Ilsabet Corr'],
   join:'n: Ilsabet has brought back someone they loved, too. The [foe] march to keep them.',
   so:['Ilsabet Corr is bringing the dead home. They are kind, they remember everything, and the towns do not want them gone. But every returned soul lives on years taken from the family that let it in.',
-      'The person your Captain lost has walked into camp. The Captain\'s hair is turning grey.'],
+      'Somebody [captain] lost has walked into camp. [captain]\'s hair is turning grey.'],
   road:[
     { in:`v: You have buried people too. Tell me honestly that you would not open the door.
 n: The dead come down the forest road in their good clothes. They wipe their feet.`,
@@ -795,8 +798,8 @@ chosen: { foe:'dragonkin', dark:9, name:'The Chosen', icon:'eye', hook:'The cult
   villain:{ name:'Omber', art:'dragonkin' }, npcs:{},
   bosses:['Tomas, who was Chosen','Ilse, who was Chosen','Old Peter, who was Chosen','Wen, who was Chosen','Sabine, who was Chosen','Little Ro, who was Chosen','Brother Anselm, who was Chosen','Kit, who was Chosen','Maud, who was Chosen','Omber'],
   join:'n: Omber has promised each of them a chosen one of their own. The [foe] have come to kneel.',
-  so:['The cult says your Captain carries the blood of Omber, the dying dragon, and will rise in his place. Every dragon on this road was once a person the cult called chosen.',
-      'Omber speaks in dreams. In the Drowned Temple there is a wall of names, and your Captain\'s is already on it.'],
+  so:['The cult says [captain] carries the blood of Omber, the dying dragon, and will rise in his place. Every dragon on this road was once a person the cult called chosen.',
+      'Omber speaks in dreams. In the Drowned Temple there is a wall of names, and [captain]\'s is already on it.'],
   road:[
     { in:`v: They follow you so easily. Have you never wondered why?
 n: The first rank of the cult walks out onto the road, stops in front of your party, and kneels.`,
@@ -851,7 +854,8 @@ v: You could end this quickly. I would give you fire. All you need do is hold ou
 (gift=b) n: Everyone slept badly. Everyone dreamed of the same kind voice.
 v: Do ask them, sometime, what they say when you are not there.`,
       out:`r: You never put me in front. Not once. You put [shield] in front.
-s: You want to be in front? I've been on my back in the mud [downs] this march.
+(downs=y) s: You want to be in front? I've been on my back in the mud [downs] this march.
+(downs=n) s: You want to be in front? In front is where the mud is.
 w: Has anybody asked what any of this costs the rest of us?
 r: We could go. We could just go. Nobody would blame us.
 n: There is a silence. Each of them is wondering which of those things they had really meant to say. One of them was not said by anyone who was there.` },
@@ -924,3 +928,183 @@ const FIRESIDE = [
   { id:'any', when:()=>true, say:['Do you ever think about what you\'ll do after? When there\'s no more road?','My feet hurt. I thought you ought to have the full report.','Somebody in the last village waved. I waved back. That\'s all. It was nice.'],
     ask:[['Sit down. Have some stew.','Is it the same stew? ...It\'s the same stew.','hero'],['Same again tomorrow?','Wouldn\'t miss it.','all']] },
 ];
+
+// ===================== THE MAIN CHARACTER =====================
+// The hero picked at the start of a campaign leads every story (the Captain, `c`). These lines fit the story to their species.
+// PROLOGUE plays once per campaign, before the first story: `start`, then their ORIGINS, then `road`.
+const PROLOGUE = {
+  start:`n: A little before sunrise, somebody is early.`,
+  road:`n: This morning the Watch made [captain] a Captain, and handed over a map, a wagon, and a road with nobody on it.
+s: I do the stew. That's Fenn, who runs messages, and Marl, who drives. The heroes you'll have to find yourself.
+c: Then we'd better go and find some.`,
+};
+const ORIGINS = {
+  human:`n: [captain] came to the Watch at five years old, on the back of a grain cart, wearing somebody else's hat.
+n: Humans don't get long. [captain] has never seen the point of waiting for someone older to do it.`,
+  elf:`n: [captain] was left at the Watch's gate at five years old, with a bow twice as tall and a note in Elvish that nobody could read.
+n: An elf never forgets anything. It is meant to be a gift.`,
+  dwarf:`n: [captain] walked out of a fallen mine at five years old, alone, and asked the first person in a Watch coat what the job was.
+n: A dwarf gives their word once. [captain] gave it that day.`,
+  halfling:`n: [captain] was found asleep in the Watch's bread oven at five years old. It was lucky, everyone said, that the fire was out.
+n: Halflings are lucky. People say so because they have never had to count what it costs.`,
+};
+// Per story: open = before the first region, for everyone; at = the region index whose campfire carries the species' own moment;
+// then each species' [open, moment, ending].
+const LEADS = {
+nib:{ at:4, open:`n: In the capital a goblin has put the crown on for a joke. By a very old law, that makes him king.`,
+  human:[`c: I've queued for bread under two kings. Neither of them was this funny.`,
+    `s: You'd make a decent king yourself, you know.
+c: I'd make an ordinary one. That's all anybody's ever asking for.`,
+    `nib: What were you, before you were a hero?
+c: Ordinary.
+nib: Me too!`],
+  elf:[`c: My people have outlived nine kings of this realm. I don't believe any of them bit anybody.`,
+    `r: Will you still remember this, when we're all old?
+c: I'll remember it when you're all gone. So do something worth remembering.
+r: ...I'll wear the good hat.`,
+    `c: Nine kings and one goblin. I know which of them my people are going to sing about.`],
+  dwarf:[`c: Whoever wrote that law never had to make a crown.`,
+    `c: That seal is cast, not cut. Cheap work. Vosk didn't even buy the boy a proper seal.
+s: You're angrier about the seal than the forts.
+c: It's the same thing.`,
+    `n: That winter [captain] makes a very small crown out of a soup ladle. It is beautifully made. It fits.`],
+  halfling:[`c: A king my size. I ought to be pleased. Why am I not pleased?`,
+    `c: He writes the way I did, when I could only just reach the table.
+r: You want to save him.
+c: I want to get him a lower chair.`,
+    `n: It is a low stool. [captain] made sure of that.`] },
+treaty:{ at:5, open:`n: Goblin scouts are crossing the Wildwood. They are not looting. They are reading the milestones, and writing things down.`,
+  human:[`c: My sort built every fence in this forest. Did anybody ask whose forest it was?`,
+    `c: That was winter grain. That isn't war. That's murder with a longer wait.`,
+    `n: Neither Oska nor [captain] has all that many years to spare. So the page is copied out, and read aloud every spring, to whoever is youngest.`],
+  elf:[`c: These trees remember who planted them. I was always told it was us. Nobody said who helped.`,
+    `c: Twenty years. My people call that an afternoon. I'm ashamed of how often I've said so.`,
+    `n: [captain] learns the whole treaty by heart, thumbprints and all. Paper burns. An elf will still be able to say it in three hundred years.`],
+  dwarf:[`c: Somebody out there is keeping a record. I respect that. It worries me.`,
+    `c: If one of our clans broke a written word, we'd strike its name off the wall.
+s: And if it's the Watch's word?
+c: Then I'd want to know who's holding the chisel.`,
+    `n: [captain] cuts all ten names into the gatepost of the Watch, deep enough to put a thumb in. Nobody gave permission. Nobody ever asks about it.`],
+  halfling:[`c: They stopped at the mill and wiped their feet. You don't burn a place after you've wiped your feet.`,
+    `n: A goblin child takes the last bucket from [captain], looks again, and asks if [captain] is a grown-up.
+c: Mostly.
+n: It is the first time in days that anyone on that road has laughed.`,
+    `s: All that way, for a bit of paper.
+c: It wasn't the paper. It never is. It's always somebody's front door.`] },
+foundling:{ at:8, open:`n: A horde has come down from the pass, and it marches in step. Somebody taught it how.`,
+  human:[`n: [captain] slept ten years in a cold barracks, with one friend in the next bunk. There is still a candle end in that old coat pocket.`,
+    `c: He looks older than me now. They don't get long either, hobgoblins. We've wasted most of it.`,
+    `c: I was a coward once, for about as long as it takes to burn a candle. I've been making up for it ever since.
+s: I think that's it made up.`],
+  elf:[`n: [captain] remembers every night of ten years in that barracks. The cold. The next bunk. The candle. One night, most of all.`,
+    `r: How long would you have gone on remembering that door?
+c: Do you know how long elves live?
+r: ...Oh.`,
+    `n: In a hundred years nobody but [captain] will remember that night. It will be a different memory by then. It has an ending now.`],
+  dwarf:[`n: [captain] has broken one promise, ever. It was made in a barracks, in the dark, to a friend who was afraid of it.`,
+    `c: I told him I'd always leave a light on. He was seven. That's an oath. It still counts.`,
+    `n: [captain] takes the bar off its brackets, carries it down to the forge, and makes it into a pair of hinges.`],
+  halfling:[`n: There were two in that barracks who couldn't reach the coat pegs. They hung their coats on each other's bunks for ten years.`,
+    `c: I couldn't reach the bar that night. That's what I've always told people.
+s: And?
+c: I was standing next to a chair.`,
+    `n: The next morning there are two new pegs by the gate. They are both quite low down.`] },
+rollcall:{ at:5, open:`n: The dead are walking on the forest road. They are in step. Some of them are wearing your coat.`,
+  human:[`c: That coat's three hundred years old. That's ten of me, end to end. What could anybody care about for that long?`,
+    `c: They'd have had families. Everyone who was waiting for them died waiting, and nobody even wrote it down.`,
+    `n: [captain] stands the rest of that watch alone. It is only until morning. That is all that anybody's is.`],
+  elf:[`c: My grandmother walked this road with the first Watch. She never told me how it ended. She told me not to ask.`,
+    `c: My grandmother was in that relief company.
+r: She turned back?
+c: She lived two hundred more years. She never once sat with her back to a door.`,
+    `c: I'll remember all four hundred. It's no trouble. I think it's what I'm for.`],
+  dwarf:[`c: There's an oath on the back of this badge. I've read it every morning. I never asked who said it first.`,
+    `c: "Until relieved." There's no "unless" in it. I've checked. I'd still be up there too.`,
+    `n: [captain] turns the badge over, and under the old oath scratches one more line. "And we will come for you."`],
+  halfling:[`c: This coat came down to me from somebody, and to them from somebody. I've had to take it up four times. I never asked who wore it new.`,
+    `c: I looked up what she had for supper, that last week. Boiled belt. And she still wrote, "Spirits good."`,
+    `n: Before they march home [captain] leaves a bowl of hot stew on the wall. In the morning it is empty. It was probably a fox.`] },
+nights:{ at:5, open:`n: The sun has been late four days running. This morning it was late by an hour. Somebody is taking it.`,
+  human:[`c: I've got sixty summers, if I'm careful. I'm not giving one of them to a dead man.`,
+    `c: One more hour with her. I'd want it too. I don't get so many more than he did.`,
+    `c: Sixty summers. Well. This one's started.`],
+  elf:[`c: I can remember every sunrise I ever saw. I never thought I'd have to ration them.`,
+    `c: If that lantern takes something of mine, I've got six hundred years left to not remember it in.`,
+    `n: After that it is [captain] who keeps the book, and reads it out every year, mistakes and all.`],
+  dwarf:[`c: My people live half their lives without a sky. You'd think I wouldn't mind. But you only go down because you know it's up there.`,
+    `c: My father's pick is in my pack. If I forget whose it was, somebody tell me it was a good pick.`,
+    `n: The broken lantern goes into [captain]'s pack, every piece. It takes all winter to mend. Nobody needs to light it. They just like to have it there.`],
+  halfling:[`c: First it's an hour off the morning. Next it'll be breakfast. I'm drawing the line here.`,
+    `c: If it takes any more of me, tell me the one about the bread oven. Make me sound bigger.`,
+    `n: Breakfast that day goes on until four in the afternoon. [captain] insists.`] },
+welcome:{ at:7, open:`n: In the forest villages people have started laying an extra place at the table. They do not want to talk about it.`,
+  human:[`c: Everybody I know has buried somebody. You'd think that by now we'd be good at it.`,
+    `c: I'd have given all of it, you know. I've maybe forty years left. I wouldn't even have counted them out.`,
+    `c: They always took the crust. I never told them I wanted it.`],
+  elf:[`c: I've been to a great many funerals, for my age. My friends keep having them.`,
+    `c: I had hundreds of years to give. It could have gone on for ages before anyone noticed. That's what frightens me.`,
+    `n: It takes an elf a very long time to finish missing somebody. [captain] decides that this is all right.`],
+  dwarf:[`c: We put our dead in stone, and carve the door shut from the outside. I always thought that was for their sake.`,
+    `c: We've a rune for grief, and one for stone. I've been using the one for stone.`,
+    `n: In the spring [captain] carves a small plain door into the hillside. It is only rock. But it is carved to look a little bit open.`],
+  halfling:[`c: You never turn anyone away from the table. It's the first thing we're taught. It might be the only thing.`,
+    `c: I keep putting out one bowl too many.
+s: I know. I keep washing it.`,
+    `n: They lay that place every year now. You never turn anyone away from the table.`] },
+hatchling:{ at:4, open:`n: There is smoke on the forest road. The Dragon Cult is moving something in a cage, by night, with forty swords to guard it.`,
+  human:[`c: My old sergeant used to say dragons are born wicked. She said it about recruits, too.`,
+    `c: How big does it get?
+r: The book says a barn.
+c: Then I've got about a year of being big enough to say no to it.`,
+    `c: I won't live to see it grown. So everybody has to learn its name. Everybody. Teach the children.`],
+  elf:[`c: My people have a song about the last time dragons were young. It's short. Everyone in it is on fire.`,
+    `c: It'll live a thousand years. I'm the only one here who might meet it grown. I'd like it to be somebody worth meeting.`,
+    `n: A dragon lives a thousand years. [captain] means to be there for most of them. Somebody should be.`],
+  dwarf:[`c: Dragons took my people's halls, and their gold, and most of their beards. I'm told I'm supposed to hate them.`,
+    `n: [captain] finds it curled around the pay chest, guarding it. It hisses at everyone else.
+c: ...I'm only saying it has taste.`,
+    `n: [captain] melts the smallest collar down. It makes eleven nails. They go into the new door of the tavern, where people come in.`],
+  halfling:[`c: When you're my size everything's a dragon, until you've shared your lunch with it.`,
+    `n: It has worked out that [captain] is the only one it can look in the eye. It does this for an hour. Neither of them blinks.`,
+    `n: By midsummer it is bigger than [captain]. It still tries to sit in the same lap.`] },
+tithe:{ at:5, open:`n: It is autumn. In Millbrook they are drawing lots on the green, as they do every year. This year somebody has sent for the Watch.`,
+  human:[`c: First they count the harvest. Then they count the people. I've noticed that about counting.`,
+    `c: Five years old, on a grain cart, and nobody's name on me. I'd have been first on that list.`,
+    `n: In the last book, in the column headed Returned, [captain] writes one line. "One girl. One doll."`],
+  elf:[`c: I asked an old friend how long this has gone on. "Only thirty years," she said. She's an elf. She meant it kindly.`,
+    `c: I rode this road one autumn. I remember it exactly. I remember thinking how quiet the towns were.`,
+    `n: [captain] only has to hear them once. The books could burn now. The names are somewhere that Pell could never have reached.`],
+  dwarf:[`c: Where I'm from a debt is a sacred thing. So I'd like to see this one. I'd like to see who signed it.`,
+    `c: We have an old word for a false debt. It's the same as the word for poison.`,
+    `n: [captain] cuts the stone. Every name, both sides, deep. And at the bottom, very small, in Dwarvish: "Account closed."`],
+  halfling:[`c: They'd draw my name last, I expect. People forget that we're there. I used to think that was lucky.`,
+    `c: The little one at Millbrook asked if I was going too. She thought I was six. I said no. Then I said, neither are you.`,
+    `n: [captain] finds the girl with the doll asleep in the front row, and carries her home. It is not far. Nobody had ever told her that.`] },
+chosen:{ at:4, open:`n: For a month the Dragon Cult has been asking after somebody, at every inn on the road. They never leave a name. They leave flowers.`,
+  human:[`c: Nobody's ever come looking for me. I used to wait at the window for it.`,
+    `c: I always wanted somebody to come for me. You should be careful what you wait at windows for.`,
+    `n: Nobody ever did come to the window for [captain]. It turns out that they had been on the same side of it the whole time.`],
+  elf:[`c: That note they left with me, at the gate. I could read it, when I was older. It said, "Do not let them find this one."`,
+    `c: "Do not let them find this one." All these years, and I never once asked who "they" were.`,
+    `n: [captain] still has the note. It was never about dragons. It was only somebody who did not want to let go.`],
+  dwarf:[`c: I was the only one who walked out of that mine. People said I must have been spared for something. I never liked how they said it.`,
+    `c: What if I wasn't spared? What if I was only put by for later?`,
+    `c: Nobody spared me for anything. I just walked out.
+s: And then you kept going back in for the rest of us.`],
+  halfling:[`c: Lucky, they call me. The oven. The bridge. That time with the bull. You don't think somebody's been doing it on purpose?`,
+    `c: What if it was never luck?`,
+    `s: Lucky.
+c: No. I've counted, now. It was you lot, every single time.`] },
+};
+// The first time a companion takes a part in the story: who they are (by species), and where they sit from now on.
+const ARRIVALS = {
+  human:`I was only passing through. I've been only passing through for years.`,
+  elf:`I heard you coming from two valleys away. I wanted to see who was making all that noise on purpose.`,
+  dwarf:`I'll stay until the job's done. What's the job?`,
+  halfling:`Is there a second supper? I'll stay if there's a second supper.`,
+};
+const SEATS = {
+  shield:`[shield] sits down on [captain]'s left, and stays there. Odo looks relieved, and goes back to the pots.`,
+  recruit:`[recruit] takes the watch that nobody wants. For the first time in a week, Fenn goes to bed.`,
+  sworn:`[sworn] sits a little way out of the light. Marl moves over without being asked.`,
+};

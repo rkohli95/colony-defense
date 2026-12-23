@@ -62,6 +62,7 @@ run('ascension', async ({ page }) => {
 
   // Fusion: higher rank, best routes, refunds
   check(await page.evaluate(() => {
+    G.mc = null;   // the reload above made the hero a main character, who can't be dismissed
     S.gold = 9999; S.towers = []; G.build = 'elf'; tryPlace(200, 180); tryPlace(260, 180);
     const [a, b] = S.towers; a.cls = ['wizard']; b.cls = ['cleric']; a.level = b.level = 10; a.rank = 1; b.rank = 1;
     a.pot = { might: 2 }; b.pot = { might: 1, reach: 1 }; a.ins = 5; b.ins = 7; G.sigils = 0;

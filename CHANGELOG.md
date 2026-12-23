@@ -6,9 +6,17 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
-- **Nine campaign stories, three per foe**, each running from region 1 to region 10 with its own villain, ten named bosses, three choices and an ending. Goblins: King Nib the First, The Wildwood Treaty, The Foundling. Restless Dead: The Last Roll Call, Ten Nights, The Long Welcome. Dragon Cult: The Hatchling, The Ash Tithe, The Chosen. They get darker in that order. No story takes a hero from you.
+- **A main character.** A new campaign starts with "Who are you?": tap one of four faces, one per species. That hero leads the story from start to finish, through every phase.
+  - **Opening scene** on your own hero: their portrait rises over the first road at sunrise, you can name them, and you hear where they come from and why this story is theirs. Each new phase opens its story the same way.
+  - **All nine stories are written for the lead's species**: an opening, a moment at a campfire and an ending each, 108 in all.
+  - **Companions enter as you recruit them.** Each one introduces themselves at their first campfire and takes a part in the story. Until then the camp crew speaks it: Odo the cook, Fenn the messenger and Marl the wagon driver.
+  - In the villain scenes, a hero who answers now steps up to face the boss.
+  - You post your main character first. Their usual price comes out of the starting gold (200 -> 150 Human, 140 Elf, 130 Dwarf, 155 Halfling), so the balance is the same as buying them first.
+  - They can't be dismissed, and in any merge they keep their name, species and look.
+  - A run in progress keeps going: the Captain of its story becomes the main character, or else the most renowned hero.
+- **Nine campaign stories, three per foe**, each running from region 1 to region 10 with its own villain, ten named bosses, three choices and an ending. Goblins: King Nib the First, The Wildwood Treaty, The Foundling. Restless Dead: The Last Roll Call, Ten Nights, The Welcome Dead. Dragon Cult: The Hatchling, The Ash Tithe, The Chosen. They get darker in that order. No story takes a hero from you.
   - You pick the foe and the game deals that foe's next unread story, lightest first. The Quest Board shows its name. The villain stays for the whole phase: a stronghold pick decides whose army joins them, and region 10 is always the villain's own last stand.
-  - **Your heroes are the cast.** The most renowned is the Captain, the most knocked down is the Shield, the newest is the Recruit, a multiclass hero is the Sworn. A merged hero keeps the part and both names.
+  - **Your heroes are the cast.** A merged hero keeps the part and both names.
 - **Campfire after every region.** The party sits down and talks: the story goes on, and a hero says something about the fight you just had (knocked down, merged, felled the boss, a close call). Your answer gives Insight: +8 to that hero, or +3 to everyone. Tap to go on; Skip jumps to the next choice.
 - **Choices at regions 4 and 7 and at the end.** Each button says what it changes: gold now, or for the next one to three regions foes' HP (5% to 8%), lives, fort prices, range, or a burst of dragonfire that saves the line once.
 - **Heroes remember.** The hero sheet has "Their story": where a hero joined, bosses felled, classes, merges, ascensions, knockdowns. Stories can leave a mark: grey hair, one gold eye, scales, a memory struck out.
@@ -24,6 +32,8 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - A run in progress is safe: the region you are in keeps its road, heroes and forts until you finish it, and the next region is a new one. Daily quest and Expedition keep the first maps.
 
 ### Changed
+- Story parts: the Captain is always the main character (was the most renowned hero). Companions take the Shield, Recruit and Sworn parts in the order they join, and a multiclass companion is always the Sworn.
+- Campfire: companions speak to you, so your main character only speaks up there when they are alone.
 - Settings > Arrival scenes is now **Story scenes**. Off plays without story, campfires or choices, so also without their Insight and effects.
 - **New Quest Board.** Picking a foe is now three big posters, each with the faction's boss over its own land. The unit lists, descriptions and intro line are gone. What stays is the name, one to three skulls for difficulty, and icons for damage types it is weak to or resists. One tap still picks. All three fit on a small phone without scrolling, and stand side by side when the phone is on its side.
 - No balance numbers changed: every region keeps its speed, HP, range and splash rules. The new roads do shift where Phase 2 bites. Balance bots, before -> after: the bot that pours everything into one hero got stuck at Phase 2 region 2 (Frostpeak) -> region 3 (the Moor; it gets stuck there on the old Moor map too). The skilled bot got stuck at Phase 2 regions 2, 9 and 8 on its three seeds -> 6, 6 and 8.

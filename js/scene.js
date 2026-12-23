@@ -93,7 +93,9 @@ const bossSVG = k => `<svg xmlns="http://www.w3.org/2000/svg" width="816" height
 
 let scene=null, sceneLast=null;   // sceneLast = the last faction shown, this session
 // Called by resumePending() when a region has just been loaded and nothing is left to pick. Then any waiting class or ability picks.
-function arrive(){ S.arrive=false; beginStory(); if(settings.scenes) openScene(); else pendingPick(); }
+function arrive(){ S.arrive=false; const was=G.story; beginStory(); castParty();
+  if(G.story!==was && G.mc && !S.regionIdx && storyNow()) return openIntro(()=>openScene());   // a new story opens with its main character
+  if(settings.scenes) openScene(); else pendingPick(); }
 const leadHero = () => S.towers.reduce((a,t)=>!a||t.level>a.level?t:a,null);
 // Story lines for this map, most specific first (see STORY). With none written, the boss shouts its war cry.
 function sceneLines(){
@@ -117,8 +119,8 @@ function openScene(){
   $('scBoss').innerHTML=`<div class="scFac"><i>${factionCrest(G.faction)}</i>${f.name}</div><div class="scNm">${bossName()!==unitDef('boss').name?bossName()+(n>1?` and a second ${unitDef('boss').name}`:''):n>1?`Two ${bossName()}s`:bossName()}</div>`;
   $('scFoes').innerHTML=SCENE.line.map(r=>`<span>${f.units[r].name}</span>`).join('');
   $('scNew').innerHTML=fresh.length?`<span><b>New here</b>${fresh.map(t=>`${ic(t.icon)}${t.name}`).join(' ')}</span>`:'';
-  const who=S.towers, px=Math.min($('wrap').clientHeight>640?78:56,Math.floor((Math.min($('wrap').clientWidth,620)-24)/Math.max(1,who.length))-6);
-  $('scParty').innerHTML=who.length?`<div>${who.map(t=>`<i data-u="${t.uid}" style="width:${px}px;height:${px}px">${portraitSVG(t)}</i>`).join('')}</div><small>${esc(nameList(who.map(t=>t.look.name)))} ${who.length>1?'hold':'holds'} the road.</small>`
+  const who=mcWaiting()?[mcLook()]:S.towers, px=Math.min($('wrap').clientHeight>640?78:56,Math.floor((Math.min($('wrap').clientWidth,620)-24)/Math.max(1,who.length))-6);
+  $('scParty').innerHTML=who.length?`<div>${who.map(t=>`<i data-u="${t.uid}" style="width:${px}px;height:${px}px">${portraitSVG(t)}</i>`).join('')}</div><small>${esc(nameList(who.map(t=>t.look.name)))} ${mcWaiting()?'is ready. Post them beside the road.':who.length>1?'hold the road.':'holds the road.'}</small>`
     :'<small>No one guards this road yet. Choose your heroes.</small>';
   document.activeElement?.blur?.();
   sceneSay(); $('scene').classList.remove('hidden'); S.paused=true; if(calm) scene.T=end; sceneDraw();
@@ -193,10 +195,13 @@ function sceneDraw(){
   if(dark>0){ g.fillStyle=`rgba(20,8,6,${0.5*dark})`; g.fillRect(0,0,w,hy+30);   // the sky darkens, and light breaks behind the boss
     g.save(); g.translate(w/2,hy-h*0.12); g.globalCompositeOperation='lighter'; const L=Math.hypot(w,h)*0.6, gr=g.createRadialGradient(0,0,0,0,0,L); gr.addColorStop(0,col); gr.addColorStop(1,col+'00'); g.fillStyle=gr; g.globalAlpha=0.4*hit;
     for(let i=0;i<14;i++){ const a=i/14*Math.PI*2+T*0.06, d=Math.PI/14*(i%2?0.7:0.4); g.beginPath(); g.moveTo(0,0); g.arc(0,0,L*(0.3+0.7*easeOut(q/0.6)),a-d,a+d); g.fill(); } g.restore(); }
+  const own=n=>{ const l=m.lines[n]; return l?.who==='hero'?l.hero||(l.art&&typeof l.art!=='string'?l.art:null):null; }, now=own(m.line), was=own(m.line-1), sw=m.calm?1:easeOut(clamp01((T-m.lineAt-(m.lineAt===m.tB?0.55:0))/0.4));
+  const spk=now||was, hq=now&&was?1:now?sw:was?1-sw:0;   // hq = how far the speaking hero has stepped up
   if(q>=0 && m.img.complete && m.img.naturalWidth){   // the boss rises from behind the ridge
-    let bh=Math.min(h*0.4,w*0.84*660/816); if(m.n>1) bh*=0.8; const bw=bh*816/660, r=m.calm?1:backOut(q/0.55), say=m.lines[m.line]?.who==='boss'&&!m.calm?Math.sin(clamp01((T-m.lineAt-0.55)/0.4)*Math.PI)*0.04:0, br=m.calm?0:Math.sin(T*1.7)*0.008, s=1+say+br;
+    let bh=Math.min(h*0.4,w*0.84*660/816); if(m.n>1) bh*=0.8; const bw=bh*816/660, r=m.calm?1:backOut(q/0.55), say=m.lines[m.line]?.who==='boss'&&!m.calm?Math.sin(clamp01((T-m.lineAt-0.55)/0.4)*Math.PI)*0.04:0, br=m.calm?0:Math.sin(T*1.7)*0.008, s=(1+say+br)*(1-0.16*hq), off=hq*w*0.2;
     if(!m.big || m.bigH!==bh){ m.big=document.createElement('canvas'); m.bigH=bh; m.big.width=Math.round(bw*1.05*dpr); m.big.height=Math.round(bh*1.05*dpr); m.big.getContext('2d').drawImage(m.img,0,0,m.big.width,m.big.height); }   // drawn from the SVG once
-    for(let i=0;i<m.n;i++){ const x=w/2+(m.n>1?(i?1:-1)*Math.min(w*0.23,bw*0.5):0); g.drawImage(m.big,x-bw*s/2,hy+h*0.035-bh*s*r,bw*s,bh*s); } }
+    for(let i=0;i<m.n;i++){ const x=w/2+off+(m.n>1?(i?1:-1)*Math.min(w*0.23,bw*0.5):0); g.drawImage(m.big,x-bw*s/2,hy+h*0.035-bh*s*r,bw*s,bh*s); }
+    if(hq>0 && spk){ const hh=Math.min(h*0.34,w*0.62), b=heroBust(spk,hh); if(b) g.drawImage(b,w*0.27-hh/2-(1-hq)*w*0.5,hy+h*0.035-hh,hh,hh); } }   // whoever answers steps up to face the boss
   g.drawImage(m.L.front,-M*2*pan,0,w+M*2,h);
   ctx=g; try{
     if(a>0){

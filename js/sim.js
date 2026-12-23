@@ -199,6 +199,7 @@ function newLook(sp){ return { name:pick(NAMES), skin:pick(LOOKS.skin.slice(0,5)
   cloak:pick(LOOKS.cloak), eyes:pick(LOOKS.eyes.slice(0,6)), style:sp==='dwarf'?'braids':pick(LOOKS.style) }; }
 
 function tryPlace(x,y){
+  const mc=mcWaiting()?G.mc:null; if(mc) G.build=mc.sp;   // your main character comes first; their cost is already paid (newCampaign)
   const sp=SPECIES[G.build];
   if(x<16||x>W-16||y<16||y>H-16) return;
   if(onPath(x,y,30)) return msg('Can\'t build on the road');
@@ -207,10 +208,10 @@ function tryPlace(x,y){
   if(S.towers.some(t=>dist(x,y,t.x,t.y)<32)) return msg('Too close to another hero');
   if(partyFull()) return msg(`Your party is full (${S.towers.length}/${partyCap()}). Multiclass two heroes to make room, or Dismiss one.`);
   const cost=placeCost(G.build);
-  if(S.gold<cost) return msg(`Need ${cost}{coin} for a ${sp.name}`);
-  S.gold-=cost;
-  const t={x,y,sp:G.build,target:'first',cls:[],abil:[],level:1,baseCost:cost,spent:cost,cd:0,shot:0,look:newLook(G.build),
-    uid:newUid(), renown:0, rank:0, pot:{}, ins:0};
+  if(!mc && S.gold<cost) return msg(`Need ${cost}{coin} for a ${sp.name}`);
+  if(!mc) S.gold-=cost;
+  const t={x,y,sp:G.build,target:'first',cls:[],abil:[],level:1,baseCost:cost,spent:cost,cd:0,shot:0,look:mc?{...mc.look}:newLook(G.build),
+    uid:mc?mc.uid:newUid(), renown:0, rank:0, pot:{}, ins:0};
   S.towers.push(t);
   burst(x,y,sp.color,8); emit('place',{t});
   msg(`${t.look.name} the ${sp.name} joins. ${sp.trait}`);
@@ -255,6 +256,7 @@ function fusedHero(a,b){
 
 // a leads: it keeps its name, species and look. The merged hero stands at spot (a's own place by default).
 function tryFuse(a,b,spot){
+  if(isMC(b)) [a,b]=[b,a];   // the main character always keeps their name and look
   if(!canFuse(a,b)) return msg(whyNoFuse(a,b));
   const fc=fuseCost(a,b);
   if(S.gold<fc) return msg(`Multiclassing costs ${fc}{coin}`);
@@ -566,7 +568,7 @@ function renderTrack(){
 }
 
 // ===================== STATE =====================
-const G = { story:null, told:'', spoke:'', mutator:null, needMutator:false, sigils:0, phase:1, faction:'goblins', speed:1, build:'human', started:false, home:false, needFaction:false, saveNote:'' };   // persists across regions
+const G = { mc:null, story:null, told:'', spoke:'', mutator:null, needMutator:false, sigils:0, phase:1, faction:'goblins', speed:1, build:'human', started:false, home:false, needFaction:false, saveNote:'' };   // persists across regions
 let S = {};
 // carry = {gold, towers} from the previous region (or the retry snapshot). Heroes keep their spot
 // if it's legal on the new map, otherwise they're nudged to the nearest legal spot; Move repositions them.
@@ -648,7 +650,7 @@ const MIGRATIONS = {
 const STATES = ['play','lost','cleared','world'];
 function serialize(){
   return { v:SAVE_VERSION, savedAt:Date.now(),
-    G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction, sigils:G.sigils|0, mutator:G.mutator||null, needMutator:!!G.needMutator, story:G.story, told:G.told, spoke:G.spoke },
+    G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction, sigils:G.sigils|0, mutator:G.mutator||null, needMutator:!!G.needMutator, mc:mcData(), story:G.story, told:G.told, spoke:G.spoke },
     S:{ regionIdx:S.regionIdx, map:S.map, wave:S.wave, lives:S.lives, breath:S.breath|0, gold:Math.floor(S.gold), state:S.state,
         towers:S.towers.map(saveTower), field:cleanTally(S.field.tally?.r),
         forts:S.forts.map(f=>({k:f.k, x:f.x, y:f.y, d:f.d, cost:f.cost, uses:f.uses, hp:f.hp, maxHp:f.maxHp})),
@@ -658,7 +660,7 @@ function serialize(){
 const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, target:t.target, cls:[...t.cls], abil:[...t.abil], level:t.level,
   baseCost:t.baseCost, spent:t.spent, look:{...t.look}, uid:t.uid, renown:t.renown||0, charge:{...(t.charge||{})},
   rank:t.rank|0, sig:sigilsSpent(t), pot:{...(t.pot||{})}, ins:t.ins|0, perk:t.perk||null, tally:cleanTally(t.tally?.r),
-  deeds:(t.deeds||[]).map(d=>({...d})), downs:t.downs|0, with:[...(t.with||[])], ...(t.mark?{mark:t.mark}:{}) });   // tally: this region so far
+  deeds:(t.deeds||[]).map(d=>({...d})), downs:t.downs|0, met:t.met!==false, with:[...(t.with||[])], ...(t.mark?{mark:t.mark}:{}) });   // tally: this region so far
 function saveGame(){
   if(!G.started || G.side) return;   // side modes (daily quest, expedition) are never saved over the campaign
   try{ const next=S.waveActive && S.checkpoint ? S.checkpoint : JSON.stringify(serialize()), prev=localStorage.getItem(SAVE_KEY);
@@ -680,7 +682,7 @@ function hydrate(d){
   G.needFaction=!!g.needFaction;
   G.mutator=MUTATORS[g.mutator]?g.mutator:null; G.needMutator=!!g.needMutator || (G.phase>=2 && !G.mutator);
   G.sigils=num(g.sigils,0,1e6,0)|0;
-  G.story=cleanStory(g.story); G.told=typeof g.told==='string'?g.told.slice(0,8):''; G.spoke=typeof g.spoke==='string'?g.spoke.slice(0,24):'';
+  G.mc=cleanMC(g.mc); G.story=cleanStory(g.story); G.told=typeof g.told==='string'?g.told.slice(0,8):''; G.spoke=typeof g.spoke==='string'?g.spoke.slice(0,24):'';
   // G.started is still false here, so this doesn't save. A save from before the remixed maps has no `map`: it finishes its
   // region on the first roads (map 0), with heroes and forts where they stood, and the next region uses its phase's map.
   loadRegion(num(s.regionIdx,0,REGIONS.length-1,0)|0, null, num(s.map,0,MAPS.length-1,0)|0);
@@ -700,7 +702,7 @@ function hydrate(d){
     uid:typeof t.uid==='string'&&t.uid?t.uid.slice(0,24):newUid(), renown:num(t.renown,0,1e9,0)|0, ins:num(t.ins,0,1e9,0)|0,
     pot:Object.fromEntries(Object.entries(t.pot&&typeof t.pot==='object'?t.pot:{}).filter(([r])=>POTENTIAL[r])
       .map(([r,n])=>[r,num(n,0,POTENTIAL[r].nodes.length,0)|0]).filter(([,n])=>n)),
-    deeds:cleanDeeds(t.deeds), downs:num(t.downs,0,1e6,0)|0, with:(Array.isArray(t.with)?t.with:[]).filter(n=>typeof n==='string').slice(0,4).map(n=>n.slice(0,16)),
+    deeds:cleanDeeds(t.deeds), met:t.met!==false, downs:num(t.downs,0,1e6,0)|0, with:(Array.isArray(t.with)?t.with:[]).filter(n=>typeof n==='string').slice(0,4).map(n=>n.slice(0,16)),
     ...(['aged','scales','gold'].includes(t.mark)?{mark:t.mark}:{}),
     look:{...newLook(t.sp), ...(t.look&&typeof t.look==='object'?t.look:{})} }));
   S.towers=heroes(s.towers); S.field={tally:{w:{}, r:cleanTally(s.field)}};
@@ -714,7 +716,7 @@ function hydrate(d){
   const ac=s.afterClear&&typeof s.afterClear==='object'?s.afterClear:null;
   S.afterClear=ac?{ gold:num(ac.gold,0,1e9,0), sigils:num(ac.sigils,0,1e6,G.sigils)|0, towers:heroes(ac.towers) }:null;
   if(S.heroic && S.state==='play') S.lives=Math.min(S.lives,HEROIC.lives);
-  S.nextQueue=rollNext();
+  adoptMC(); S.nextQueue=rollNext();
   msg(`Welcome back. ${S.region.name}, wave ${S.wave}/${WAVES_PER_REGION}.`);
   G.started=true;
 }
@@ -727,7 +729,7 @@ function loadSave(){   // true if a saved run was restored
     console.warn('Save ignored:', e);
     try{ const b=localStorage.getItem(BACKUP_KEY); if(b){ hydrate(JSON.parse(b)); G.saveNote='Your latest save couldn\'t be read, so the one before it was restored.'; return true; } }
     catch(e2){ console.warn('Backup ignored:', e2); }
-    G.started=false; G.phase=1; G.faction='goblins'; G.needFaction=false; G.story=null; G.told='';
+    G.started=false; G.phase=1; G.faction='goblins'; G.needFaction=false; G.mc=null; G.story=null; G.told='';
     G.saveNote="Your saved run couldn't be read, so a new one will start.";
     loadRegion(0); return false;
   }
