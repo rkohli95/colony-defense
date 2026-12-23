@@ -16,6 +16,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - A run in progress is safe: the region you are in keeps its road, heroes and forts until you finish it, and the next region is a new one. Daily quest and Expedition keep the first maps.
 
 ### Changed
+- **New Quest Board.** Picking a foe is now three big posters, each with the faction's boss over its own land. The unit lists, descriptions and intro line are gone. What stays is the name, one to three skulls for difficulty, and icons for damage types it is weak to or resists. One tap still picks. All three fit on a small phone without scrolling, and stand side by side when the phone is on its side.
 - No balance numbers changed: every region keeps its speed, HP, range and splash rules. The new roads do shift where Phase 2 bites. Balance bots, before -> after: the bot that pours everything into one hero got stuck at Phase 2 region 2 (Frostpeak) -> region 3 (the Moor; it gets stuck there on the old Moor map too). The skilled bot got stuck at Phase 2 regions 2, 9 and 8 on its three seeds -> 6, 6 and 8.
 - Balance harness: runs 13 regions (was 12), so the "one super-hero is no walkover" check still reaches that wall. Its bots are now fully repeatable: combat luck in the first region was not seeded, so the same seed could pass once and fail the next time. Each band now runs on 5 seeds and must hold on 4 (was 3 of 3), because about 1 run in 24 the bot that never multiclasses loses Phase 1 region 3 to bad luck, before and after these maps.
 
