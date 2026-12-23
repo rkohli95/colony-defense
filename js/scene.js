@@ -156,7 +156,7 @@ function sceneStep(dt){
 }
 // The still layers, painted once per size: sky and skyline behind the boss, ridge, ground and road in front of it.
 function sceneLayers(w,h,dpr,M){
-  const V=VISTAS[S.region.name]||VISTAS['Wildwood Grove'], A=typeof regionArt==='function'?regionArt(S.region):REGION_ART[S.region.name]||REGION_ART['Wildwood Grove'], R=rng(S.regionIdx*613+29), W2=w+M*2, hy=h*sceneRise(h)[0], keep=ctx;
+  const V=VISTAS[S.region.name]||VISTAS['Wildwood Grove'], A=regionArt(S.region), R=rng(S.regionIdx*613+29), W2=w+M*2, hy=h*sceneRise(h)[0], keep=ctx;
   const layer=fn=>{ const c=document.createElement('canvas'); c.width=Math.round(W2*dpr); c.height=Math.round(h*dpr); ctx=c.getContext('2d'); ctx.scale(dpr,dpr); ctx.lineCap=ctx.lineJoin='round'; try{ fn(ctx); } finally { ctx=keep; } return c; };
   const back=layer(g=>{
     const s=g.createLinearGradient(0,0,0,hy); s.addColorStop(0,V.sky[0]); s.addColorStop(1,V.sky[1]); g.fillStyle=s; g.fillRect(0,0,W2,h);
@@ -211,7 +211,7 @@ function sceneDraw(){
   } finally { ctx=keep; g.globalAlpha=1; }
   const top=g.createLinearGradient(0,0,0,h*0.2); top.addColorStop(0,'rgba(18,9,4,.7)'); top.addColorStop(1,'rgba(18,9,4,0)'); g.fillStyle=top; g.fillRect(0,0,w,h*0.2);
   if(!m.calm && T<0.45){ g.fillStyle=`rgba(13,7,3,${1-T/0.45})`; g.fillRect(0,0,w,h); }
-  const amp=m.calm||q<0?0:8*(1-clamp01(q/0.5)); el.style.setProperty('--sx',(Math.sin(T*83)*amp).toFixed(1)+'px'); el.style.setProperty('--sy',(Math.cos(T*97)*amp).toFixed(1)+'px');
+  const amp=m.calm||q<0?0:8*(1-clamp01(q/0.5)); el.style.setProperty('--sx',(Math.sin(T*83)*amp).toFixed(1)+'px'); el.style.setProperty('--sy',(Math.cos(T*97)*amp).toFixed(1)+'px'); el.style.setProperty('--sk',(1+amp*0.0055).toFixed(4));   // grows a little, so the shake never bares an edge
   // words: the place in the middle, then up to the top edge; the foe over the road; the rest below it
   const show=(id,at,from=12)=>{ const e=$(id), p=m.calm?1:clamp01((T-at)/0.3); e.style.opacity=p; e.style.transform=`translateY(${from*(1-easeOut(p))}px)`; };
   const up=m.calm?1:easeOut((T-m.tM+0.25)/0.55), ti=$('scTitle'), s=1-0.42*up; ti.style.opacity=m.calm?1:clamp01((T-0.25)/0.35);

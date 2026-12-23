@@ -541,6 +541,7 @@ const TERRAIN_KINDS = {
 const HAZARD_KINDS = { pond:{name:'the pond', fill:'#3d7fa8'}, crevasse:{name:'the crevasse', fill:'#1c2730'}, lava:{name:'the lava', fill:'#ff6a1a'},
   // kinds with a `rim` use the generic painter: rim, fill, then `lines` (ripples) or `deep` (a darker heart)
   tidepool:{name:'the tide pool', fill:'#3fa3b8', rim:'#e9d9a8', lines:'#c8f0f0'}, quicksand:{name:'the quicksand', fill:'#c79a55', rim:'#a87a3c', lines:'#8f6630'},
+  bog:{name:'the bog', fill:'#4a5a34', rim:'#2e2a26', lines:'#8fa05a'}, meltwater:{name:'the meltwater', fill:'#5fa8cc', rim:'#e8f2f6', lines:'#d8f2fa'},
   flood:{name:'the flooded hall', fill:'#2f7f86', rim:'#9fae9a', lines:'#a8e0d8'}, chasm:{name:'the chasm', fill:'#241d38', rim:'#7d73a0', deep:'#0e0a1a'} };
 
 // Regions of the world. path = polyline in a 480x720 world. Beat the last one -> Phase N+1 from region 1.
@@ -552,7 +553,8 @@ const HAZARD_KINDS = { pond:{name:'the pond', fill:'#3d7fa8'}, crevasse:{name:'t
 // wave, every `every` s a rockslide is telegraphed for `warn` s on one of `spots`, then stuns heroes within r for `stun` s
 // (look and wording from SLIDE_KINDS, `kind` defaults to rock). fogTint = the fog's r,g,b.
 const SLIDE_KINDS = { rock:{ say:'Rockslide!', c:'#9aa6ad', bed:'110,120,130', bit:'#8a96a0' }, crystal:{ say:'Falling crystals!', c:'#b9a0f0', bed:'110,120,190', bit:'#b9a0f0' },
-  bolt:{ say:'Lightning strike!', c:'#ffe14a', bed:'40,46,66', bit:'#5a6078', icon:'bolt' } };
+  bolt:{ say:'Lightning strike!', c:'#ffe14a', bed:'40,46,66', bit:'#5a6078', icon:'bolt' },
+  slag:{ say:'Falling slag!', c:'#ff8a3a', bed:'70,40,30', bit:'#5a3a30', icon:'fire' } };
 const REGIONS = [
   { name:'Wildwood Grove', icon:'tree', pos:[78,500], desc:'A quiet forest road. No modifiers.', ground:['#18331d','#244a2a'], road:'#6b5536', prop:'tree',
     path:[[-20,100],[380,100],[380,260],[100,260],[100,420],[380,420],[380,580],[240,580],[240,740]],
@@ -615,6 +617,76 @@ const REGIONS = [
       {kind:'lava',x:326,y:222,rx:44,ry:52},{kind:'lava',x:160,y:200,rx:42,ry:24},{kind:'lava',x:320,y:488,rx:42,ry:44},{kind:'lava',x:62,y:680,rx:40,ry:24}] },
     terrain:[{kind:'hill',x:442,y:250,r:28},{kind:'hill',x:322,y:360,r:28},{kind:'shrine',x:240,y:660,r:20},{kind:'thicket',x:160,y:340,r:26}] },
 ];
+// Remixed maps (F41): from Phase 2 the realm's roads have moved. A region's remix replaces the fields it lists (path,
+// hazards, terrain, wording, prop, modifiers) and keeps the rest; `place` names the new road, shown with the region's name.
+// Flying foes go straight from the road's first point to its last, so keep that line across the map, in heroes' reach.
+// Its colours are in REMIX_ART. A region without one plays its own map mirrored.
+const REMIXES = {
+  'Wildwood Grove': { place:'The Old Mill Road', desc:'Autumn on the mill road. No modifiers.',
+    path:[[120,740],[120,600],[390,600],[390,440],[200,440],[90,345],[200,250],[400,250],[400,120],[200,120],[200,-20]],
+    hazard:'Morning mist hides foes from all but keen eyes.', hazards:{ fogTint:'245,232,205', fog:[{x:390,y:520,r:54}], blocks:[{kind:'pond',x:300,y:345,rx:56,ry:32}] },
+    terrain:[{kind:'hill',x:300,y:185,r:30},{kind:'hill',x:250,y:520,r:30},{kind:'shrine',x:200,y:345,r:20},{kind:'thicket',x:70,y:500,r:26}] },
+  'Frostpeak Pass': { place:'The Thawing Switchback', desc:'Spring slush over ice: enemies move 20% faster.', prop:'pine',
+    path:[[500,70],[80,160],[410,290],[80,420],[410,550],[200,640],[200,740]],
+    hazard:'The thaw shakes rocks loose, and meltwater pools below.', hazards:{
+      blocks:[{kind:'meltwater',x:180,y:290,rx:58,ry:26},{kind:'meltwater',x:310,y:420,rx:58,ry:26}],
+      slides:{ every:16, warn:2, stun:3, r:44, spots:[[330,185],[60,290],[425,420],[130,550]] } },
+    terrain:[{kind:'hill',x:425,y:420,r:28},{kind:'hill',x:60,y:290,r:28},{kind:'shrine',x:400,y:180,r:20},{kind:'thicket',x:70,y:560,r:24}] },
+  'Shadowcursed Moor': { place:'The Hanging Crossroads', desc:'A blood moon over the crossroads: hero range -15%.',
+    path:[[-20,300],[320,300],[320,470],[120,470],[120,150],[430,150],[430,600],[500,600]],
+    hazard:'Fog drifts over the road, and the bog swallows the rest.', hazards:{ fogTint:'225,170,180', fog:[{x:290,y:150,r:58},{x:430,y:470,r:56}],
+      blocks:[{kind:'bog',x:220,y:590,rx:80,ry:36},{kind:'bog',x:50,y:200,rx:34,ry:46}] },
+    terrain:[{kind:'hill',x:220,y:385,r:32},{kind:'hill',x:375,y:300,r:24},{kind:'shrine',x:180,y:225,r:20},{kind:'thicket',x:290,y:225,r:26}] },
+  'Emberforge Undercity': { place:'The Slag Canals', desc:'The forges have burned out: tougher enemies, splash +40%.',
+    path:[[400,-20],[400,190],[240,190],[240,80],[80,80],[80,330],[400,330],[400,500],[180,500],[180,740]],
+    hazard:'Slag drops from the roof, and one canal still glows.', hazards:{ blocks:[{kind:'lava',x:160,y:215,rx:34,ry:50},{kind:'lava',x:320,y:90,rx:32,ry:52},{kind:'lava',x:300,y:610,rx:62,ry:34}],
+      slides:{ kind:'slag', every:16, warn:2, stun:3, r:42, spots:[[320,260],[300,415],[110,420],[450,280]] } },
+    terrain:[{kind:'hill',x:240,y:262,r:26},{kind:'hill',x:330,y:415,r:28},{kind:'shrine',x:100,y:590,r:20},{kind:'thicket',x:210,y:415,r:26}] },
+  'Saltwind Coast': { place:'The Smugglers\' Sandbar', desc:'A storm offshore: hero range +10%, but enemies move 10% faster.',
+    path:[[500,660],[360,660],[360,520],[120,580],[60,440],[240,370],[420,410],[420,240],[240,270],[80,200],[80,80],[-20,80]],
+    hazard:'Sea fog rolls over the bar between the tide pools.', hazards:{ fogTint:'205,225,230', fog:[{x:160,y:400,r:54}], blocks:[
+      {kind:'tidepool',x:230,y:125,rx:70,ry:44},{kind:'tidepool',x:80,y:320,rx:48,ry:34},{kind:'tidepool',x:200,y:655,rx:66,ry:30}] },
+    terrain:[{kind:'hill',x:330,y:335,r:26},{kind:'hill',x:240,y:460,r:30},{kind:'shrine',x:440,y:560,r:20},{kind:'thicket',x:390,y:140,r:28}] },
+  'Sunscorch Dunes': { place:'Nightfall Canyon', desc:'Deep sand slows enemies 10%; the night cold slows hero attacks 8%.',
+    path:[[-20,90],[300,90],[430,190],[300,290],[180,290],[60,390],[180,490],[420,490],[420,620],[260,620],[260,740]],
+    hazard:'Canyon walls crumble onto heroes below.', hazards:{ blocks:[{kind:'chasm',x:130,y:190,rx:74,ry:34},{kind:'chasm',x:390,y:390,rx:60,ry:48},{kind:'quicksand',x:115,y:615,rx:66,ry:36}],
+      slides:{ every:14, warn:2, stun:3, r:44, spots:[[290,190],[180,390],[320,555],[50,250]] } },
+    terrain:[{kind:'hill',x:310,y:190,r:28},{kind:'hill',x:320,y:555,r:28},{kind:'shrine',x:260,y:390,r:20},{kind:'thicket',x:425,y:75,r:26}] },
+  'Drowned Temple': { place:'The Inner Sanctum', desc:'The deepest halls: tougher enemies, and wet stone smothers splash 20%.',
+    path:[[80,-20],[80,560],[380,560],[380,160],[210,160],[210,380],[500,380]],
+    hazard:'Steam from the old baths veils the road, and deep water fills the halls.', hazards:{ fogTint:'190,235,225', fog:[{x:80,y:300,r:54},{x:240,y:560,r:54}], blocks:[
+      {kind:'flood',x:240,y:60,rx:82,ry:36},{kind:'flood',x:442,y:250,rx:30,ry:66},{kind:'flood',x:200,y:655,rx:90,ry:30}] },
+    terrain:[{kind:'hill',x:295,y:270,r:30},{kind:'hill',x:145,y:440,r:28},{kind:'shrine',x:295,y:460,r:20},{kind:'thicket',x:145,y:130,r:22}] },
+  'Crystal Hollow': { place:'The Geode Heart', desc:'The geode sings: hero crit chance +8%.',
+    path:[[-20,640],[400,640],[400,200],[240,100],[80,200],[80,400],[240,500],[500,500]],
+    hazard:'A chasm splits the geode, and crystals shake loose above it.', hazards:{
+      blocks:[{kind:'chasm',x:240,y:300,rx:62,ry:74},{kind:'chasm',x:80,y:535,rx:60,ry:34},{kind:'chasm',x:60,y:70,rx:54,ry:36}],
+      slides:{ kind:'crystal', every:16, warn:2, stun:3, r:42, spots:[[145,300],[330,300],[320,570],[400,90]] } },
+    terrain:[{kind:'hill',x:240,y:190,r:28},{kind:'hill',x:325,y:420,r:28},{kind:'shrine',x:170,y:560,r:20},{kind:'thicket',x:240,y:415,r:24}] },
+  'Stormspire Heights': { place:'The Broken Stair', desc:'Dusk above the clouds: hero range +10%, but the gale drives enemies 15% faster.',
+    path:[[420,740],[420,630],[300,630],[300,510],[180,510],[180,390],[60,390],[60,90],[200,90],[200,240],[340,240],[340,-20]],
+    hazard:'Lightning strikes the stair, and clouds hide the climb.', hazards:{ fogTint:'235,205,225', fog:[{x:125,y:90,r:52}],
+      blocks:[{kind:'chasm',x:434,y:280,rx:32,ry:86},{kind:'chasm',x:110,y:615,rx:76,ry:46}],
+      slides:{ kind:'bolt', every:12, warn:1.6, stun:2.5, r:40, spots:[[130,240],[270,380],[420,430],[270,140]] } },
+    terrain:[{kind:'hill',x:130,y:240,r:28},{kind:'hill',x:270,y:380,r:28},{kind:'shrine',x:420,y:430,r:20},{kind:'thicket',x:390,y:545,r:26}] },
+  'Obsidian Citadel': { place:'The Siege Road', desc:'The breached wall: enemies are tougher and move 10% faster.',
+    path:[[80,740],[80,460],[390,460],[390,600],[240,600],[240,300],[90,300],[90,130],[390,130],[390,-20]],
+    hazard:'Burning slag rains on the breach between lava and ash.', hazards:{ fogTint:'150,130,150', fog:[{x:240,y:380,r:50}], blocks:[
+      {kind:'lava',x:380,y:260,rx:58,ry:44},{kind:'lava',x:160,y:660,rx:34,ry:36},{kind:'lava',x:240,y:50,rx:80,ry:28}],
+      slides:{ kind:'slag', every:14, warn:2, stun:3, r:42, spots:[[165,215],[320,375],[160,540],[445,530]] } },
+    terrain:[{kind:'hill',x:165,y:215,r:28},{kind:'hill',x:315,y:530,r:28},{kind:'shrine',x:160,y:380,r:20},{kind:'thicket',x:315,y:210,r:24}] },
+};
+// The maps a campaign cycles through, one per phase: the first roads, the remixes, then both mirrored left to right.
+// Phase 5 starts over. `S.map` is the index in play; mapFor() picks it, side modes always use 0.
+const MAPS = [{}, {remix:true}, {flip:true}, {remix:true, flip:true}];
+const flipRegion = r => { const m=p=>({...p, x:W-p.x}), h=r.hazards||{}, f=([x,y])=>[W-x,y];
+  return {...r, path:r.path.map(f), terrain:(r.terrain||[]).map(m), hazards:{...h, ...(h.blocks?{blocks:h.blocks.map(m)}:{}), ...(h.fog?{fog:h.fog.map(m)}:{}),
+    ...(h.slides?{slides:{...h.slides, spots:h.slides.spots.map(f)}}:{})}}; };
+// Region i as it is on map set m. Map 0 is the REGIONS entry itself.
+function regionMap(i, m=0){
+  const r=REGIONS[i], k=MAPS[m]||MAPS[0], x=k.remix&&REMIXES[r.name]; if(!k.remix && !k.flip) return r;
+  const out=x?{...r, ...x, remixed:true}:r; return (k.flip ? !k.remix||x : !x) ? flipRegion(out) : out;
+}
 // Strongholds taken before region i of a phase; every phase adds a full set. Drives STRONGHOLD_HP.
 const strongholdsBefore = (phase, i) => (phase-1)*REGIONS.filter(r=>r.stronghold).length + REGIONS.slice(0,i).filter(r=>r.stronghold).length;
 
