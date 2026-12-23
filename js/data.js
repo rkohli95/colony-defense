@@ -407,6 +407,16 @@ const MERGE = { gather:0.45, spin:1.5, spinKnown:0.7, turns:2.25, count:0.8, tap
 // of build-up, so higher ranks take longer. rays / confetti of the reveal are indexed by the new rank.
 const ASCEND = { gather:0.4, per:0.26, fly:0.34, charge:0.75, rays:[0,12,16,22,30], confetti:[0,0,0,50,130] };
 const ascPer = rank => Math.min(ASCEND.per, 1.04/rank.sigils);   // seconds between sigils: a big price flies in faster, not longer
+// Arrival scene, played on each new map (scene.js): seconds per beat (the place, the marching foes, their boss, your heroes),
+// `again` shortens it for the foe you just fought. line = who stands in front, left to right; tall = their relative height.
+// horizon / road = where the skyline and the road sit, as a share of the screen height.
+const SCENE = { place:1.8, march:2.5, boss:2.1, stand:1.0, again:0.7, horizon:0.48, road:0.59,
+  line:['swarm','scout','grunt','tank'], tall:{ swarm:0.5, scout:0.78, grunt:0.84, tank:1.12 } };
+// Story lines for arrival scenes: 'faction:phase:region' (region from 0), or 'faction:region' for every phase. Each is a list of
+// { who:'boss' | 'hero' | 'narrator', text }. A hero line is spoken by the party's highest hero, or by the first of species `sp`.
+// Text may use [hero], [region] and [boss]. The first line comes with the boss, each tap turns to the next. A map with no
+// entry gets the boss's `cry` (FACTIONS). Example: 'undead:0':[ {who:'boss', text:'...'}, {who:'hero', text:'...'} ]
+const STORY = {};
 const CODEX_LORE = {
   'cleric+fighter':'Steel and sunlight. The line holds wherever a paladin stands.',
   'druid+fighter':'Blade and bramble. Frost-tipped arrows for anything that runs.',
@@ -465,24 +475,25 @@ const FACTIONS = {
     grunt:{ name:'Goblin',            hp:60,  speed:45, reward:6,  r:9,  color:'#7fbf4d' },
     tank: { name:'Bugbear',           hp:230, speed:28, reward:14, r:13, color:'#a0673a', armor:4 },
     swarm:{ name:'Goblin Rabble',     hp:14,  speed:62, reward:2,  r:5,  color:'#c6e07a' },
-    boss: { name:'Hobgoblin Warlord', hp:900, speed:24, reward:60, r:18, color:'#d9583b', armor:6,
+    boss: { name:'Hobgoblin Warlord', hp:900, speed:24, reward:60, r:18, color:'#d9583b', armor:6, cry:'Rally to me!',
             phases:[ {at:0.66, act:'summon', role:'swarm', n:5, say:'Rally to me!'}, {at:0.33, act:'dash', mul:2, dur:2.5, say:'Charge!'} ] } } },
   undead: { name:'Restless Dead', difficulty:2, blurb:'Slow and tough.', weak:['radiant'], resist:['cold'], units:{
     scout:{ name:'Ghoul',          hp:32,  speed:68, reward:4,  r:8,  color:'#9aa58a' },
     grunt:{ name:'Skeleton',       hp:66,  speed:42, reward:6,  r:9,  color:'#e8e2cf' },
     tank: { name:'Ogre Zombie',    hp:270, speed:24, reward:14, r:14, color:'#6f7f5c', armor:2 },
     swarm:{ name:'Crawling Claw',  hp:14,  speed:58, reward:2,  r:5,  color:'#cfc4a8' },
-    boss: { name:'Wight',          hp:950, speed:22, reward:60, r:17, color:'#7a8fb0', armor:4,
+    boss: { name:'Wight',          hp:950, speed:22, reward:60, r:17, color:'#7a8fb0', armor:4, cry:'Rise, my servants!',
             phases:[ {at:0.66, act:'summon', role:'grunt', n:3, say:'Rise, my servants!'}, {at:0.33, act:'shield', amt:0.25, say:'A ward of shadow!'} ] } } },
   dragonkin: { name:'Dragon Cult', difficulty:3, blurb:'Kobolds and drakes.', weak:[], resist:['fire'], units:{
     scout:{ name:'Winged Kobold',  hp:24,  speed:86, reward:4,  r:7,  color:'#d97a4a' },
     grunt:{ name:'Kobold',         hp:52,  speed:50, reward:6,  r:8,  color:'#c4553a' },
     tank: { name:'Guard Drake',    hp:240, speed:30, reward:14, r:13, color:'#8c2f2f', armor:5 },
     swarm:{ name:'Kobold Pack',    hp:12,  speed:66, reward:2,  r:5,  color:'#e0a070' },
-    boss: { name:'Young Red Dragon', hp:1000, speed:26, reward:60, r:19, color:'#e0412b', armor:5, weak:['cold'],
+    boss: { name:'Young Red Dragon', hp:1000, speed:26, reward:60, r:19, color:'#e0412b', armor:5, weak:['cold'], cry:'Burn it all!',
             phases:[ {at:0.66, act:'breath', r:110, dur:2.5, say:'Fire breath!'}, {at:0.33, act:'dash', mul:2, dur:2.5, say:'The dragon takes wing!'} ] } } },
 };
 
+// A boss's `cry` is what it shouts in the arrival scene.
 // Boss phases (FACTIONS[*].units.boss.phases): when HP drops to `at`, the boss shouts `say`, a warning shows for
 // BOSS_WARN seconds, then the act runs. Acts: summon n of a role beside it; shield = amt x max HP; dash = speed x mul
 // for dur s; breath = heroes within r stop attacking for dur s.

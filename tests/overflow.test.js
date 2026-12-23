@@ -128,6 +128,11 @@ const SIZES = [[390, 660, false], [375, 600, false], [430, 760, false], [360, 78
       await page.evaluate(() => closeMerge());
       await look('ascend scene', () => { T.late(3); const t = S.towers[4]; t.level = 18; t.rank = 3; t.look.name = 'Wilhelmina Thorn'; G.sigils = 99; S.gold = 99999; ascend(t); merge.T = merge.hit + 5; mergeStep(0); }, '#merge');
       await page.evaluate(() => closeMerge());
+      for (const fac of await page.evaluate(() => Object.keys(FACTIONS))) for (const i of [3, 9]) {   // arrival scene: eight heroes, two bosses, every new trait, a long line
+        await look(`arrival ${fac} ${i}`, `()=>{ T.late(${i}); G.faction='${fac}'; G.mutator='twin'; const t=S.towers[0]; S.towers.push({...t},{...t}); P.seen={}; for(const k in TRAITS){ TRAITS[k].was=TRAITS[k].from; TRAITS[k].from=${i}===3&&!['healer','split'].includes(k)?globalWave(1):0; } STORY['${fac}:${i}']=[{who:'hero',text:'We held the bridge at dawn and we will hold this road too, whatever comes down it.'},{who:'boss',text:'x'}]; openScene(); for(const k in TRAITS) TRAITS[k].from=TRAITS[k].was; }`, '#scene');
+        const low = await page.evaluate(() => { const r = e => $(e).getBoundingClientRect(), ids = ['scFoes', 'scNew', 'scSay', 'scParty', 'scTap'].map(r).filter(b => b.height); return Math.min(...ids.slice(1).map((b, i) => b.top - ids[i].bottom), innerHeight - ids.at(-1).bottom, r('scBoss').top - r('scTitle').bottom); });
+        if (low < -0.5) (found[`arrival ${fac} ${i}: words overlap`] ||= []).push(`${tag} by ${Math.round(-low)} px`);
+        await page.evaluate(() => { closeScene(); delete STORY[`${G.faction}:${S.regionIdx}`]; closeModal(); }); }
       for (const mode of ['daily', 'expedition']) {
         await look(`${mode} play`, `()=>{ start${mode === 'daily' ? 'Daily' : 'Expedition'}(); if(G.side.order){ G.side.leg=1; G.side.order=[0,3,8,9]; G.side.waves=1234; loadRegion(3); } S.banner=3; }`, '#wrap', 0);
         await look(`${mode} cleared`, `()=>{ S.banner=0; S.state='done'; S.result=${mode === 'daily' ? '{stars:3,shown:3,t:99,best:3,daily:true,streak:1234}' : '{stars:0,shown:0,t:99,expedition:true,last:false}'}; return [98,382]; }`, '#wrap', 0);

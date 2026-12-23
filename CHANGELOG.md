@@ -6,6 +6,10 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Arrival scenes.** Each new map opens with a short scene: the place, the foes marching in with their names, their boss rising over the ridge with a war cry, and your heroes by name. Traits that first appear in that region are listed as "New here". It plays on every campaign region, Expedition leg and daily quest, after the foe and decree are picked, and not on a retry.
+  - 7.4 s for a new foe, about 5 s for the one you just fought. A tap jumps to the end and the next tap starts the map. Reduced motion shows a still picture. Settings > Arrival scenes turns it off.
+  - New art: a portrait for each faction's boss and a backdrop for each of the ten regions.
+  - Ready for a story: lines for the boss, a hero or a narrator go in the `STORY` table, per faction, phase and region. It is empty for now.
 - **New maps for Phase 2 and beyond.** Each of the ten regions has a second, hand-drawn road with its own name, colours, hazards and terrain: Wildwood in autumn, Frostpeak in the thaw, the Moor under a blood moon, a burned-out Emberforge, and so on. Phase 2 plays the new roads, Phase 3 the first ones mirrored left to right, Phase 4 the new ones mirrored, and Phase 5 starts over.
   - Four roads cross themselves (Moor, Drowned Temple, Crystal Hollow, Citadel), so a hero at the crossing meets every foe twice. New hazards: bogs, meltwater and falling slag.
   - The region banner and the realm map show the new road's name.

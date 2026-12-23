@@ -369,6 +369,24 @@
   #mgTap{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));text-align:center;font-size:14px;color:#e8d3a0;pointer-events:none}
   @media (max-height:640px){ .mgWho{display:none} .mgCls{margin:5px 0} .mgPerk,.mgNew{margin-top:6px;padding:4px 11px;font-size:13px} }
   body.bigText .mgPerk,body.bigText .mgNew,body.bigText .mgDps small,body.bigText #mgTap{font-size:16px}
+  /* arrival scene: positions and timing come from sceneDraw() */
+  #scene{position:absolute;inset:0;z-index:9;overflow:hidden;cursor:pointer;background:#120904;color:#f1e6cf;text-align:center}
+  #scShake{position:absolute;inset:0;transform:translate(var(--sx,0),var(--sy,0)) scale(var(--sk,1))} #scCv{width:100%;height:100%;display:block}
+  #scTitle{position:absolute;left:8px;right:8px;top:max(10px,env(safe-area-inset-top));transform-origin:50% 0}
+  .scPlace,.scNm{font-weight:900;line-height:1.05;color:#fff3d6;-webkit-text-stroke:7px #2a1608;paint-order:stroke fill;text-shadow:0 4px 0 #2a1608,0 0 22px rgba(0,0,0,.6)}
+  .scPlace{font-size:clamp(34px,11vw,56px)} #scTitle .mgKick{font-size:15px;text-shadow:0 0 5px #1a0f07,0 0 5px #1a0f07,0 0 5px #1a0f07}
+  .scSub{font-size:19px;font-weight:bold;color:#ffb27a;text-shadow:0 0 5px #1a0f07,0 0 5px #1a0f07,0 0 5px #1a0f07}
+  #scBoss{position:absolute;left:8px;right:8px} .scNm{font-size:clamp(25px,7.6vw,42px)}
+  .scFac{display:flex;align-items:center;justify-content:center;gap:7px;font-size:17px;font-weight:bold;color:#ffd27a;-webkit-text-stroke:4px #2a1608;paint-order:stroke fill} .scFac i{width:28px;height:28px} .scFac svg{display:block;width:100%;height:100%}
+  #scLow{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px}
+  #scFoes{display:flex;width:min(100% - 16px,600px)} #scFoes span{flex:1 1 0;min-width:0;padding:0 3px;font-size:13px;font-weight:bold;line-height:1.1;text-shadow:0 0 4px #1a0f07,0 0 4px #1a0f07,0 0 4px #1a0f07}
+  #scNew{font-size:13px} #scNew span{display:inline-block;padding:3px 11px;border-radius:10px;border:2px solid #2a1608;background:linear-gradient(#c0502e,#8a2e1a);color:#fff3d6} #scNew b{color:#ffd27a;margin-right:7px}
+  #scSay{width:min(100% - 24px,520px)} #scSay p{margin:0;font-size:23px;font-style:italic;line-height:1.25;color:#fff3d6;text-shadow:0 0 5px #1a0f07,0 0 5px #1a0f07} #scSay b{display:block;font-size:13px;font-style:normal;color:#ff9a6a} #scSay.hero b{color:#a9e08a} #scSay .nar{font-size:16px;color:#e8d3a0}
+  #scParty>div{display:flex;justify-content:center;gap:6px} #scParty i{display:block;transition:transform .2s} #scParty i.on{transform:translateY(-6px) scale(1.12)} #scParty svg{width:100%;height:100%;display:block} #scParty small{display:block;font-size:14px;margin-top:4px;padding:0 12px;color:#e8d3a0}
+  #scTap{font-size:14px;font-weight:bold;color:#ffd27a}
+  @media (max-height:640px){ #scSay p{font-size:16px} #scSay b,#scFoes span,#scNew{font-size:12px} #scParty small{font-size:12px;margin-top:2px} }
+  #scene .tight{gap:2px} .tight #scSay p{font-size:15px;line-height:1.15} .tight #scParty small{display:none} .tight #scNew span{padding:1px 9px} .tight #scParty i{max-width:40px;max-height:40px}
+  body.bigText #scFoes span,body.bigText #scNew,body.bigText #scSay b{font-size:14px} body.bigText #scParty small,body.bigText #scTap{font-size:16px}
   /* tavern home screen */
   #home{position:absolute;inset:0;z-index:6;background:#24150b;overflow:hidden}
   #hcv{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -445,6 +463,9 @@
     </div>
   </div>
   <div id="merge" class="hidden" role="dialog" aria-label="Multiclass"><div id="mgShake"><canvas id="mgCv"></canvas><div id="mgA"></div><div id="mgB"></div><div id="mgHero"></div><div id="mgText"></div></div><div id="mgFlash"></div><div id="mgTap">Tap to continue</div></div>
+  <div id="scene" class="hidden" role="dialog" aria-label="A new region"><div id="scShake"><canvas id="scCv"></canvas></div>
+    <div id="scTitle"></div><div id="scBoss"></div>
+    <div id="scLow"><div id="scFoes"></div><div id="scNew"></div><div id="scSay"></div><div id="scParty"></div><div id="scTap"></div></div></div>
   <div id="modal" class="hidden"><div id="frame"><div id="card"></div><button id="mX" class="hidden" aria-label="Close"></button></div></div>
 </div>
 
@@ -452,6 +473,7 @@
 <script src="js/sim.js"></script>
 <script src="js/render.js"></script>
 <script src="js/tavern.js"></script>
+<script src="js/scene.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>
