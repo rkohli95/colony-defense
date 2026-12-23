@@ -37,6 +37,8 @@ const { open, newRun, check } = require('./lib');
     await page.click('#card .opt[data-k="dragonkin"]');
     check(!(await on()), 'a new phase still asks for the decree');
     await page.click('#card .opt[data-k="twin"]');
+    check(await page.evaluate(() => talk?.intro && /Elf of the Watch/.test($('tkTitle').textContent) && !/What do they call/.test($('tkText').textContent)), 'a new phase opens its story on the same main character');
+    await page.click('#tkSkip');
     check(await on() && /and a second Young Red Dragon/.test(await text('scBoss')) && /Phase 2/.test(await text('scTitle')), 'and the decree shows: twin warlords bring two bosses');
     await page.evaluate(() => closeScene());
 

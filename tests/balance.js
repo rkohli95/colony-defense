@@ -58,7 +58,9 @@ async function play(name, regions, seed) {
   await page.waitForTimeout(150);
   await page.evaluate(() => { P.tutorial = 999; saveProfile(); settings.scenes = false; });
   await page.click('#hPlay');
+  await page.click('#card .face');   // the bots post whom they like, so the main character is dropped and their cost returned
   await page.click('#card .opt[data-k="goblins"]');
+  await page.evaluate(() => { S.gold = S.start.gold += placeCost(G.mc.sp); G.mc = null; });
   const res = await page.evaluate(({ regions, prof, wantSrc, seed }) => {
     // Seed Math.random here, after the tavern's frames have drawn from it, so every run starts from the same state.
     // The whole run is one synchronous call, so no animation frame runs (or draws randomness) in the middle of it.
