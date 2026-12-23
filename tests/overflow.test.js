@@ -133,6 +133,21 @@ const SIZES = [[390, 660, false], [375, 600, false], [430, 760, false], [360, 78
         const low = await page.evaluate(() => { const r = e => $(e).getBoundingClientRect(), ids = ['scFoes', 'scNew', 'scSay', 'scParty', 'scTap'].map(r).filter(b => b.height); return Math.min(...ids.slice(1).map((b, i) => b.top - ids[i].bottom), innerHeight - ids.at(-1).bottom, r('scBoss').top - r('scTitle').bottom); });
         if (low < -0.5) (found[`arrival ${fac} ${i}: words overlap`] ||= []).push(`${tag} by ${Math.round(-low)} px`);
         await page.evaluate(() => { closeScene(); delete STORY[`${G.faction}:${S.regionIdx}`]; closeModal(); }); }
+      // campaign stories: every arrival line and every campfire box, with eight long-named heroes
+      const tale = await page.evaluate(() => { settings.scenes = true; const bad = {}, note = (k, w) => { (bad[k] ||= []).push(w); };
+        for (const id of Object.keys(STORIES)) for (let i = 0; i < REGIONS.length; i++) {
+          T.late(i); const t = S.towers[0]; S.towers.push(...[1, 2].map(n => ({ ...t, uid: t.uid + n }))); for (const h of S.towers) h.deeds = [{ k: 'boss', r: 9, x: 'Hobgoblin Warlord' }]; G.faction = STORIES[id].foe; G.mutator = null; G.told = ''; for (const k in TRAITS) P.seen[k] = 1;
+          G.story = { id, phase: G.phase, from: 0, c: {}, p: {}, fx: [] }; if (i > 3) G.story.pet = 'Wilhelmina';
+          openScene(); for (let n = 0; n < 9 && scene; n++) { scene.T = 1e3; sceneStep(0); const R = ['scSay', 'scParty', 'scTap'].map(k => $(k).getBoundingClientRect()).filter(b => b.height), low = Math.min(...R.slice(1).map((b, j) => b.top - R[j].bottom), innerHeight - R.at(-1).bottom, $('scBoss').getBoundingClientRect().top - $('scTitle').getBoundingClientRect().bottom);
+            if (low < -0.5) note(`${id} ${i} arrival overlaps`, Math.round(-low) + ' px: ' + $('scSay').textContent); T.dom('#scene').forEach(b => note(`${id} ${i} arrival`, b)); scene.lines.length > n + 1 ? sceneTap() : closeScene(); } if (scene) closeScene();
+          S.state = i === 9 ? 'world' : 'cleared'; openTalk(); for (let n = 0; talk && n < 80; n++) { const b = $('tkBox'); if (b.scrollHeight > b.clientHeight + 1 && $('tkPick').children.length < 6) note(`${id} ${i} campfire box scrolls`, `${b.scrollHeight}>${b.clientHeight} ${$('tkText').textContent}`);
+            if (b.getBoundingClientRect().top < 0) note(`${id} ${i} campfire box`, 'off screen'); if ($('tkPick').children.length || !n) T.dom('#talk').forEach(q => note(`${id} ${i} campfire`, q)); talk.T += 1; const o = $('tkPick').querySelector('button'); o ? o.click() : talkTap(); } }
+        closeModal(); return bad; });
+      for (const [k, v] of Object.entries(tale)) (found[k] ||= []).push(tag + ' ' + v.slice(0, 3).join(' / '));
+      const camp = (id, i, pick) => `()=>{ if(talk){ talk.items=[]; talk.after=null; endTalk(); } T.late(${i}); G.told=''; G.faction=STORIES['${id}'].foe; G.story={id:'${id}',phase:G.phase,from:0,c:{},p:{},fx:[]}; S.state='cleared'; openTalk(); ${pick ? 'talkSkip();' : ''} talk.T+=1; talkDraw(); }`;
+      for (const id of await page.evaluate(() => Object.keys(STORIES))) for (const [i, pick] of [[1, 0], [3, 1], [6, 1]]) await look(`campfire ${id} ${i}`, camp(id, i, pick), '#talk');
+      await look('campfire words', () => { talk.items = []; talk.pick = null; endTalk(); T.late(6); G.story.id = 'hatchling'; talk = null; openJournal(); }, '#modal');
+      await page.evaluate(() => { closeModal(); settings.scenes = false; G.story = null; });
       for (const mode of ['daily', 'expedition']) {
         await look(`${mode} play`, `()=>{ start${mode === 'daily' ? 'Daily' : 'Expedition'}(); if(G.side.order){ G.side.leg=1; G.side.order=[0,3,8,9]; G.side.waves=1234; loadRegion(3); } S.banner=3; }`, '#wrap', 0);
         await look(`${mode} cleared`, `()=>{ S.banner=0; S.state='done'; S.result=${mode === 'daily' ? '{stars:3,shown:3,t:99,best:3,daily:true,streak:1234}' : '{stars:0,shown:0,t:99,expedition:true,last:false}'}; return [98,382]; }`, '#wrap', 0);

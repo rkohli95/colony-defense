@@ -84,12 +84,12 @@ const { open, newRun, check } = require('./lib');
     // what a choice changes, and for how long
     const fx = await page.evaluate(() => { const o = []; for (const i of [1, 2, 3]) { stage(i); o.push([S.lives, +S.tale.hp.toFixed(2)]); } return JSON.stringify(o); });
     check(fx === '[[22,0.9],[22,0.9],[20,1]]', 'an effect lasts the regions it says and ends ' + fx);
-    const br = await page.evaluate(() => { G.story.fx = [{ at: taleAt(), n: 1, breath: 1 }]; stage(3); const n = S.lives; spawn('grunt'); spawn('grunt'); for (const e of S.enemies) e.d = e.len - 0.01; S.waveActive = true; update(1 / 60); update(1 / 60); const one = S.lives === n && !S.enemies.length && S.breath === 0; spawn('grunt'); S.enemies[0].d = S.enemies[0].len - 0.01; update(1 / 60); update(1 / 60); return [one, S.lives < n]; });
+    const br = await page.evaluate(() => { G.story.fx = [{ at: taleAt(), n: 1, breath: 1 }]; stage(3); const n = S.lives; spawn({ role: 'grunt', n: S.wave }); spawn({ role: 'grunt', n: S.wave }); for (const e of S.enemies) e.d = e.len - 0.01; S.waveActive = true; update(1 / 60); update(1 / 60); const one = S.lives === n && !S.enemies.length && S.breath === 0; spawn({ role: 'grunt', n: S.wave }); S.enemies[0].d = S.enemies[0].len - 0.01; update(1 / 60); update(1 / 60); return [one, S.lives < n]; });
     check(br[0] && br[1], 'the hatchling burns what gets past, once ' + br);
 
     // scenes off: no story at all; side modes: none either
     check(await page.evaluate(() => { settings.scenes = false; stage(2); S.state = 'cleared'; G.told = ''; const ok = !storyNow() && !talkDue() && bossName() === faction().units.boss.name; settings.scenes = true; return ok; }), 'with story scenes off there is no campfire and no story');
-    const side = await page.evaluate(() => { S.state = 'play'; saveGame(); const was = JSON.stringify(G.story); startDaily(); const none = !storyNow() && S.tale.hp === 1 && !talkDue(); party(1); const deeds = (S.towers[0].deeds || []).length; closeScene(); leaveSide(); return [none, deeds === 0, JSON.stringify(G.story) === was]; });
+    const side = await page.evaluate(() => { S.state = 'play'; S.waveActive = false; G.story = cleanStory(G.story); saveGame(); const was = JSON.stringify(G.story); startDaily(); const none = !storyNow() && S.tale.hp === 1 && !talkDue(); party(1); const deeds = (S.towers[0].deeds || []).length; closeScene(); leaveSide(); return [none, deeds === 0, JSON.stringify(G.story) === was]; });
     check(side.every(Boolean), 'the daily quest has no story and leaves the campaign\'s alone ' + side);
 
     // journal, hero sheet, tavern
@@ -97,8 +97,11 @@ const { open, newRun, check } = require('./lib');
     check(/Roll Call/.test(await at('card')), 'the realm map opens the story so far');
     await page.evaluate(() => { closeModal(); openSheet(S.towers[0]); });
     check(/Their story/.test(await at('card')) && /Joined at/.test(await at('card')), 'the hero sheet shows what a hero has been through');
-    await page.evaluate(() => { closeModal(); newCampaign(); });
-    check(await page.evaluate(() => G.story === null && Object.keys(P.tales).length > 0), 'New campaign ends the story but the tavern remembers');
+    await page.evaluate(() => { closeModal(); P.tales = { nib: { n: 1, p: {}, keep: 'No taxes on Tuesdays' } }; showHome(); newCampaign(); });
+    check(/The Goblin Treaty|Treaty/.test(await page.evaluate(() => questLine('goblins'))), 'the Quest Board names the story each foe would start');
+    await page.click('#card .opt[data-k="goblins"]');
+    check(await page.evaluate(() => G.story.id === 'treaty' && G.story.from === 0 && royalDecree() === 'No taxes on Tuesdays'), 'New campaign deals the next story, and the tavern remembers the last');
+    await page.evaluate(() => { closeScene(); showHome(); });
     if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
   } finally { await browser.close(); }
 })().catch(e => { console.error(e.message || e); process.exit(1); });

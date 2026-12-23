@@ -329,7 +329,7 @@ function portraitSVG(t){
 
   if(t.mark==='gold') s+=`<circle cx="${cx-dx+0.4}" cy="${eyeY+0.5}" r="3.4" fill="#ffc21a" filter="url(#${id}glow)"/><ellipse cx="${cx-dx+0.4}" cy="${eyeY+0.5}" rx=".9" ry="3" fill="${INK}"/>`;   // marks left by the stories
   if(t.mark==='aged') s+=svgL(`M${cx-rx*.7},${eyeY+5} l3,2 M${cx+rx*.7},${eyeY+5} l-3,2 M${cx-6},${cy-ry*.42} h12`,shade(skin,-0.35),1);
-  if(t.mark==='scales') s+=`<g clip-path="url(#${id}face)">`+[[0,0],[5,3],[-1,6],[4,9],[9,8],[0,12],[6,15],[-5,15],[1,19]].map(([x,y])=>svgP(`M${cx-rx+x},${eyeY+4+y} q3,-4 6,0 q-3,6 -6,0Z`,'#c0402a',.9)).join('')+'</g>';
+  if(t.mark==='scales') s+=`<g clip-path="url(#${id}face)">`+[[1,-15],[6,-18],[0,-10],[5,-12],[10,-14],[0,-5],[4,-7],[0,0],[4,2],[0,5],[7,6],[3,9]].map(([x,y])=>svgP(`M${cx-rx+x},${eyeY+4+y} q3,-4 6,0 q-3,6 -6,0Z`,'#d0452c',1)).join('')+'</g>';
 
   // nose and mouth
   const ny=eyeY+6, my=A.beard?ny+10.5:cy+ry*0.56;
@@ -401,7 +401,7 @@ function chooseMutator(after){
 }
 // The Quest Board: one poster per faction (its boss over its land) and one tap to pick. Little text on purpose: the name, skulls for
 // difficulty and the damage types that matter. The spoken label carries the rest.
-function questLine(k){ return ''; }   // an optional line under the name (24 characters at most), such as the story this foe brings
+function questLine(k){ return questText(k); }   // an optional line under the name (24 characters at most), such as the story this foe brings
 function questPoster(k){
   const f=FACTIONS[k], A=FACTION_ART[k]||{}, sky=A.sky||['#8a6a48','#d9b98a'], d=f.difficulty||2, line=questLine(k), id='sky-'+k;
   const types=(l,c,a)=>a.length?`<span class="tg ${c}">${l}${a.map(x=>ic(DTYPES[x].icon)).join('')}</span>`:'';
