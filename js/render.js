@@ -46,6 +46,20 @@ const REGION_ART = {
   'Stormspire Heights':   { grass:'#7489a0', light:'#9fb3c4', dark:'#536679', road:'#c9bb98', roadDark:'#9c8f70', edge:'#2b2f3a', bits:'snow', thicket:['#3d6a5a','#305548'] },
   'Obsidian Citadel':     { grass:'#4a3f55', light:'#62546e', dark:'#322a3c', road:'#8a8096', roadDark:'#665d72', edge:'#150f1c', bits:'embers', cobble:true, thicket:['#5a3550','#472a40'], shard:['#3a2f4a','#54406a'] },
 };
+// Colours of the remixed maps (REMIXES), laid over the region's REGION_ART. leaf = tree crowns, dark to light.
+const REMIX_ART = {
+  'Wildwood Grove':       { grass:'#b89a45', light:'#d8bd62', dark:'#8f7030', road:'#cfa56a', roadDark:'#a37740', leaf:['#a8481f','#d9742a','#f2b04a'], thicket:['#8a4a22','#a8602a'] },
+  'Frostpeak Pass':       { grass:'#8fae78', light:'#dfeae2', dark:'#6d8f62', road:'#a48d72', roadDark:'#7d6850', edge:'#3a2f24' },
+  'Shadowcursed Moor':    { grass:'#5c3440', light:'#7d4a55', dark:'#40222d', road:'#8f7a68', roadDark:'#695547', edge:'#22100f', thicket:['#4a3a2a','#5a4630'] },
+  'Emberforge Undercity': { grass:'#4d4c52', light:'#68676e', dark:'#36353b', road:'#8f8a88', roadDark:'#6a6664', edge:'#17161a', thicket:['#4f4a3a','#403c30'] },
+  'Saltwind Coast':       { grass:'#a3a68c', light:'#c3c6ac', dark:'#7f846c', road:'#8a7458', roadDark:'#69563e', edge:'#33291c' },
+  'Sunscorch Dunes':      { grass:'#5f5a86', light:'#7f79a8', dark:'#454166', road:'#b59a90', roadDark:'#8c736c', edge:'#241d38', thicket:['#4f6a4a','#40583e'] },
+  'Drowned Temple':       { grass:'#2f5f7a', light:'#4a819c', dark:'#1f455c', road:'#a9b4b0', roadDark:'#7c8886', edge:'#13242f', thicket:['#3f8a6a','#327055'] },
+  'Crystal Hollow':       { grass:'#6e3f6a', light:'#935a8c', dark:'#4e2a4c', road:'#c2a9b4', roadDark:'#977e8a', edge:'#2a1228', shard:['#ffc46a','#ff8fb0'], thicket:['#7a4a5a','#643a4a'] },
+  'Stormspire Heights':   { grass:'#94738c', light:'#c09aa8', dark:'#6d5470', road:'#d8b890', roadDark:'#a88a68', edge:'#33222f' },
+  'Obsidian Citadel':     { grass:'#5a2f2c', light:'#784039', dark:'#3c1e1e', road:'#857a7a', roadDark:'#625858', edge:'#160a0a' },
+};
+const regionArt = r => ({...(REGION_ART[r.name]||REGION_ART['Wildwood Grove']), ...(r.remixed?REMIX_ART[r.name]:{})});
 // Map figures per species (scale on the post, default weapon before a class is picked).
 const SPECIES_FIG = { human:{ scale:1, weapon:'spear' }, elf:{ scale:1, weapon:'bow' }, dwarf:{ scale:0.9, weapon:'axe', beard:true }, halfling:{ scale:0.82, weapon:'sling' } };
 // Per class on the map: tunic colour, held weapon, headgear.
@@ -69,7 +83,7 @@ function ell(x,y,rx,ry,rot=0){ ctx.beginPath(); ctx.ellipse(x,y,rx,ry,rot,0,Math
 
 // ---- static terrain (painted once per region at 2x) ----
 function paintTerrain(){   // F22 features: hills, shrines, thickets
-  const R=rng(S.regionIdx*53+11), bush=REGION_ART[S.region.name]?.thicket||['#2f5a2a','#3d6e34'];
+  const R=rng(mapSeed()*53+11), bush=regionArt(S.region).thicket||['#2f5a2a','#3d6e34'];
   for(const f of S.region.terrain||[]){ ctx.save(); ctx.translate(f.x,f.y);
     if(f.kind==='hill'){ ell(0,4,f.r+3,f.r*0.8+3); ctx.fillStyle='rgba(0,0,0,.22)'; ctx.fill();
       ell(0,0,f.r,f.r*0.8); inked('rgba(255,240,200,.22)',2.2);
@@ -86,7 +100,7 @@ function terrainLayer(){
   if(S.terrain) return S.terrain;
   const c=document.createElement('canvas'); c.width=W*2; c.height=H*2;
   const main=ctx; ctx=c.getContext('2d'); ctx.scale(2,2);   // reuse the drawing helpers on the offscreen canvas
-  const A=REGION_ART[S.region.name]||REGION_ART['Wildwood Grove'], R=rng(S.regionIdx*7919+3);
+  const A=regionArt(S.region), R=rng(mapSeed()*7919+3);
   ctx.lineCap='round'; ctx.lineJoin='round';
   ctx.fillStyle=A.grass; ctx.fillRect(0,0,W,H);
   for(let i=0;i<240;i++){ ctx.globalAlpha=0.18+R()*0.2; ctx.fillStyle=R()<0.5?A.light:A.dark;
@@ -148,9 +162,10 @@ function drawProp(kind,p,A){
     const blobs=[[-7,-2,9],[7,-1,9],[0,-9,10],[0,2,9]].map(([bx,by,r])=>[x+bx*s,y+by*s,r*s]);
     ctx.fillStyle='#5a3a1e'; ctx.fillRect(x-2.5*s,y+2*s,5*s,8*s); ctx.strokeStyle=MAP_INK; ctx.lineWidth=1.6; ctx.strokeRect(x-2.5*s,y+2*s,5*s,8*s);
     ctx.fillStyle=MAP_INK; for(const [bx,by,r] of blobs){ circle(bx,by,r+1.8); ctx.fill(); }
-    ctx.fillStyle='#3f7a2c'; for(const [bx,by,r] of blobs){ circle(bx,by,r); ctx.fill(); }
-    ctx.fillStyle='#5f9e3a'; for(const [bx,by,r] of blobs){ circle(bx-r*0.2,by-r*0.25,r*0.72); ctx.fill(); }
-    ctx.fillStyle='#8cc455'; for(const [bx,by,r] of blobs){ circle(bx-r*0.35,by-r*0.45,r*0.32); ctx.fill(); }
+    const [l0,l1,l2]=A.leaf||['#3f7a2c','#5f9e3a','#8cc455'];
+    ctx.fillStyle=l0; for(const [bx,by,r] of blobs){ circle(bx,by,r); ctx.fill(); }
+    ctx.fillStyle=l1; for(const [bx,by,r] of blobs){ circle(bx-r*0.2,by-r*0.25,r*0.72); ctx.fill(); }
+    ctx.fillStyle=l2; for(const [bx,by,r] of blobs){ circle(bx-r*0.35,by-r*0.45,r*0.32); ctx.fill(); }
   } else if(kind==='rock' || kind==='stone'){
     const k=kind==='stone'?0.7:1;
     ctx.beginPath(); ctx.moveTo(x-12*s*k,y+5*s); ctx.lineTo(x-9*s*k,y-6*s*k); ctx.lineTo(x-1*s,y-11*s*k); ctx.lineTo(x+9*s*k,y-6*s*k); ctx.lineTo(x+12*s*k,y+5*s); ctx.closePath();
@@ -513,6 +528,7 @@ function drawBanner(R){   // parchment ribbon for the region title
   ctx.strokeStyle='#fff3d0'; ctx.lineWidth=4; ctx.strokeText(R.name,cx,y+2); ctx.fillStyle='#5a2e12'; ctx.fillText(R.name,cx,y+2);
   ctx.font='bold 14px Georgia';
   let ly=y+52; const line=(t,col)=>{ for(const l of richLines(t,maxW)){ fillRich(l,cx,ly,col,4); ly+=20; } ly+=2; };
+  if(R.place) line(R.place,'#ffd27a');
   line(R.desc,'#fff3d0');
   if(R.hazard) line('{warn} '+R.hazard,'#ffb08a');
   line(`${G.side?(G.side.mode==='daily'?'{scroll} Daily quest':'{compass} Expedition'):'Phase '+G.phase} · vs. ${faction().name}`,'#ffd27a');
@@ -525,7 +541,7 @@ function drawBanner(R){   // parchment ribbon for the region title
 // Ground a hero can't stand on, as a red wash: painted small once per hero and layout, then stretched over the map.
 let blockedC=null, blockedKey='';
 function blockedLayer(self){
-  const others=S.towers.filter(t=>t!==self && !(self && mergeAdds(self,t))), key=[S.region.name,self?.uid,self?.cls,...S.towers.map(t=>`${t.x|0},${t.y|0}`)].join('|');
+  const others=S.towers.filter(t=>t!==self && !(self && mergeAdds(self,t))), key=[S.region.name,S.map,self?.uid,self?.cls,...S.towers.map(t=>`${t.x|0},${t.y|0}`)].join('|');
   if(key===blockedKey && blockedC) return blockedC; blockedKey=key;
   const q=5, c=blockedC||=document.createElement('canvas'); c.width=W/q; c.height=H/q; const g=c.getContext('2d'); g.fillStyle='rgba(190,30,20,.42)';
   for(let y=q/2;y<H;y+=q) for(let x=q/2;x<W;x+=q)

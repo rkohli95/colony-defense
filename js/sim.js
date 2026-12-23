@@ -570,13 +570,16 @@ const G = { mutator:null, needMutator:false, sigils:0, phase:1, faction:'goblins
 let S = {};
 // carry = {gold, towers} from the previous region (or the retry snapshot). Heroes keep their spot
 // if it's legal on the new map, otherwise they're nudged to the nearest legal spot; Move repositions them.
-function loadRegion(i, carry){
-  const r=REGIONS[i];
-  S={ regionIdx:i, region:r, path:buildPath(r.path), wave:0, lives:20, gold:carry?carry.gold:Math.round(START_GOLD*(1+R('startGold'))),
+// map = which set of roads (MAPS). Retry, Heroic and a loaded save pass their own, so a region under way never changes.
+const mapFor = phase => G.side ? 0 : (phase-1)%MAPS.length;
+const mapSeed = () => S.regionIdx+(S.map||0)*REGIONS.length;   // scenery is scattered differently on each map
+function loadRegion(i, carry, map=mapFor(G.phase)){
+  const r=regionMap(i,map);
+  S={ regionIdx:i, map, region:r, path:buildPath(r.path), wave:0, lives:20, gold:carry?carry.gold:Math.round(START_GOLD*(1+R('startGold'))),
       towers:[], enemies:[], fx:[], queue:[], spawnT:0, autoT:0, waveActive:false,
       selected:null, moveMode:false, drag:null, placing:false, hover:null, state:'play', banner:3, time:0, paused:false,
       cd:Object.fromEntries(Object.keys(POWERS).map(k=>[k,0])), aim:null, aimAt:null, zones:[], field:{}, forts:[], fortPlacing:null, rand:Math.random, crand:rng((Math.random()*2147483647)|0) };   // rand rolls waves; crand is combat luck (crits, rockslides)
-  S.props=makeProps(i);
+  S.props=makeProps(mapSeed());
   if(Number.isFinite(carry?.sigils)) G.sigils=carry.sigils;   // Retry and Heroic restore the sigils of their snapshot
   for(const t of carry?carry.towers:[]){
     readyHero(t); delete t.skip;
@@ -585,7 +588,7 @@ function loadRegion(i, carry){
   }
   S.start={ gold:S.gold, sigils:G.sigils|0, towers:structuredClone(S.towers) };   // what Retry restores
   S.nextQueue=rollNext();
-  msg(`${r.name}: ${r.desc}${r.hazard?'{warn} '+r.hazard:''}${S.towers.length?` Your ${S.towers.length} hero${S.towers.length>1?"es march":" marches"} with you.`:''}`);
+  msg(`${r.place?`${r.name}, ${r.place}`:r.name}: ${r.desc}${r.hazard?'{warn} '+r.hazard:''}${S.towers.length?` Your ${S.towers.length} hero${S.towers.length>1?"es march":" marches"} with you.`:''}`);
   saveGame();
 }
 // Clear a hero's per-region combat state. fireAt is a time on the old region's clock (S.time restarts at 0), so it must not carry over.
@@ -645,7 +648,7 @@ const STATES = ['play','lost','cleared','world'];
 function serialize(){
   return { v:SAVE_VERSION, savedAt:Date.now(),
     G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction, sigils:G.sigils|0, mutator:G.mutator||null, needMutator:!!G.needMutator },
-    S:{ regionIdx:S.regionIdx, wave:S.wave, lives:S.lives, gold:Math.floor(S.gold), state:S.state,
+    S:{ regionIdx:S.regionIdx, map:S.map, wave:S.wave, lives:S.lives, gold:Math.floor(S.gold), state:S.state,
         towers:S.towers.map(saveTower), field:cleanTally(S.field.tally?.r),
         forts:S.forts.map(f=>({k:f.k, x:f.x, y:f.y, d:f.d, cost:f.cost, uses:f.uses, hp:f.hp, maxHp:f.maxHp})),
         start:{ gold:Math.floor(S.start.gold), sigils:S.start.sigils|0, towers:S.start.towers.map(saveTower) },   // what Retry restores
@@ -675,7 +678,9 @@ function hydrate(d){
   G.needFaction=!!g.needFaction;
   G.mutator=MUTATORS[g.mutator]?g.mutator:null; G.needMutator=!!g.needMutator || (G.phase>=2 && !G.mutator);
   G.sigils=num(g.sigils,0,1e6,0)|0;
-  loadRegion(num(s.regionIdx,0,REGIONS.length-1,0)|0);   // G.started is still false here, so this doesn't save
+  // G.started is still false here, so this doesn't save. A save from before the remixed maps has no `map`: it finishes its
+  // region on the first roads (map 0), with heroes and forts where they stood, and the next region uses its phase's map.
+  loadRegion(num(s.regionIdx,0,REGIONS.length-1,0)|0, null, num(s.map,0,MAPS.length-1,0)|0);
   S.wave=num(s.wave,0,WAVES_PER_REGION,0)|0;
   S.lives=num(s.lives,0,999,20);
   S.gold=num(s.gold,0,1e9,S.gold);
@@ -830,13 +835,13 @@ function regionCleared(){   // called once when the last wave of a region is bea
 const canHeroic = () => (S.state==='cleared'||S.state==='world') && !S.heroic && S.afterClear && !P.laurels[regionKey()];
 const heroesFrom = list => list.map(t=>({...structuredClone(t), cd:0, shot:0}));
 function startHeroic(){
-  const ac=S.afterClear; loadRegion(S.regionIdx,{gold:ac.gold, sigils:ac.sigils, towers:heroesFrom(ac.towers)});
+  const ac=S.afterClear; loadRegion(S.regionIdx,{gold:ac.gold, sigils:ac.sigils, towers:heroesFrom(ac.towers)},S.map);
   S.heroic=true; S.lives=HEROIC.lives; S.afterClear=ac;
   msg(`Heroic challenge: ${HEROIC.lives} lives, enemies +${Math.round((HEROIC.hpMult-1)*100)}% HP. Win for a laurel.`);
   saveGame();
 }
 function endHeroic(){   // lost the challenge: back to the cleared region, nothing lost
-  const ac=S.afterClear; loadRegion(S.regionIdx,{gold:ac.gold, sigils:ac.sigils, towers:heroesFrom(ac.towers)});
+  const ac=S.afterClear; loadRegion(S.regionIdx,{gold:ac.gold, sigils:ac.sigils, towers:heroesFrom(ac.towers)},S.map);
   S.afterClear=ac; S.wave=S.clearedThrough=WAVES_PER_REGION; S.nextQueue=null; S.banner=0;
   S.state=S.regionIdx<REGIONS.length-1?'cleared':'world';
   msg('You fall back to camp. The region stays cleared.');
@@ -858,7 +863,7 @@ function leaveSide(){
   showHome();
 }
 function sideSetup(regionIdx, o){   // fresh region for a side mode; o = {gold, lives, hpMul, speedMul, waveOffset, seed, ...}
-  G.phase=1; loadRegion(regionIdx);
+  G.phase=1; loadRegion(regionIdx, null, 0);
   Object.assign(S, { gold:o.gold, lives:o.lives||20, startLives:o.lives||20, hpMul:o.hpMul||1, speedMul:o.speedMul||1,
     waveOffset:o.waveOffset||0, onlySp:o.onlySp||null, noPowers:!!o.noPowers, banner:3, rand:o.seed!=null?rng(o.seed):Math.random, crand:o.seed!=null?rng(o.seed^0x5bd1e995):S.crand });
   if(o.onlySp) G.build=o.onlySp;
@@ -1271,7 +1276,7 @@ function drawHazards(){   // live layer: fog banks and the rockslide warning (bl
     drawIc(slideKind(sl).icon||'warn',S.slide.x,S.slide.y,24); }
 }
 function paintBlocks(){   // called from terrainLayer(): scree under rockslide spots, then ponds, crevasses and lava pools
-  const sl=hz().slides, sk=sl&&slideKind(sl), R=rng(S.regionIdx*31+7);
+  const sl=hz().slides, sk=sl&&slideKind(sl), R=rng(mapSeed()*31+7);
   if(sl) for(const [x,y] of sl.spots){ circle(x,y,sl.r); ctx.fillStyle=`rgba(${sk.bed},.35)`; ctx.fill();
     for(let i=0;i<14;i++){ const a=R()*7, r=R()*sl.r*0.85; ell(x+Math.cos(a)*r,y+Math.sin(a)*r,2+R()*3,1.5+R()*2); inked(sk.bit,1); } }
   for(const b of hz().blocks||[]){
