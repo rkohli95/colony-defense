@@ -314,21 +314,35 @@
   #card.parch .opt:before{background:#b5452a}
   #card.parch .opt b{color:#5a2410}
   #card.parch .opt small{color:#6b4a2e}
-  #card .opt.foe{display:flex;gap:12px;align-items:center;padding:10px 12px 10px 14px}
-  .foe .crest{flex:none;width:64px;height:64px;filter:drop-shadow(0 2px 0 rgba(60,30,10,.35))}
-  .foe .crest svg{width:100%;height:100%;display:block}
-  .foe .fb{flex:1;min-width:0}
-  .foe .fb>b{font-size:16px}
-  .diff{display:flex;align-items:center;gap:3px;margin:3px 0 2px}
-  .diff i{width:9px;height:9px;border-radius:50%;border:1.5px solid #7a5230;background:transparent}
-  .diff.d1 i.on{background:#5fbf4a} .diff.d2 i.on{background:#e7a33a} .diff.d3 i.on{background:#c0392b}
-  .diff em{font-style:normal;font-size:11px;font-weight:bold;margin-left:3px;letter-spacing:.04em;text-transform:uppercase}
-  .diff.d1 em{color:#3f7a2a} .diff.d2 em{color:#a8661c} .diff.d3 em{color:#a8261a}
-  .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
-  .tg{font-size:11px;font-weight:bold;border-radius:999px;padding:1px 8px 1px 6px;border:1.5px solid}
+  /* the Quest Board: posters that share the height of the screen */
+  #frame.quest{height:min(88%,700px)}
+  #card.quest{display:flex;flex-direction:column;padding-bottom:12px}
+  #card.quest h2{flex:none;margin-bottom:14px;font-size:clamp(15px,4.8vw,19px);white-space:nowrap}
+  .posters{flex:1 0 auto;display:flex;flex-direction:column;gap:11px}
+  #card.quest .opt.foe{flex:1 1 0;min-height:132px;margin:0;padding:10px 12px;display:flex;align-items:center;border:3px solid #2a1608;border-radius:14px;background:#5e3b1e;
+    box-shadow:0 4px 0 rgba(60,30,10,.45);transition:transform .1s,box-shadow .1s}
+  #card.quest .opt.foe:before{inset:0;width:auto;z-index:1;border-radius:11px;background:linear-gradient(90deg,rgba(20,10,4,.78),rgba(20,10,4,.5) 38%,transparent 66%);box-shadow:inset 0 0 0 2px rgba(231,194,90,.75)}
+  #card.quest .opt.foe:after{display:none}
+  #card.quest .opt.foe:active{transform:translateY(3px) scale(.985);box-shadow:0 1px 0 rgba(60,30,10,.45)}
+  .qArt{position:absolute;inset:0;overflow:hidden;border-radius:11px}
+  .qLand{position:absolute;width:100%;height:100%}
+  .qBoss{position:absolute;right:-9%;top:5%;width:76%;height:112%;transition:transform .15s;transform-origin:50% 100%}
+  .qBoss svg{width:100%;height:100%;display:block}
+  @media (hover:hover){ .foe:hover .qBoss{transform:scale(1.05)} }
+  body.calm .foe .qBoss{transform:none}
+  .qTx{position:relative;z-index:2}
+  #card.quest .qTx b{display:block;color:#fff3d6;font-size:25px;line-height:1.02;text-shadow:0 2px 0 #2a1608,0 0 8px rgba(20,10,4,.8)}
+  .qTx b span{display:block}
+  .qTx em{display:block;margin-top:4px;white-space:nowrap;font-size:13px;line-height:1.2;color:#ffd27a;text-shadow:0 1px 2px #000}
+  .skulls{display:flex;gap:3px;margin-top:7px} .skulls .ic{width:21px;height:21px;margin:0;display:block} .skulls i:not(.on){opacity:.28}
+  .tags{display:flex;gap:5px;margin-top:7px} .tags:empty{display:none}
+  .tg{font-size:12px;font-weight:bold;border-radius:999px;padding:1px 6px 1px 9px;border:1.5px solid;white-space:nowrap}
   .tg.weak{background:#e6f4d8;border-color:#5f9f3a;color:#2f5a1a} .tg.res{background:#f8e0d8;border-color:#b5452a;color:#7a2414}
-  .tg .ic{width:1.25em;height:1.25em;vertical-align:-.3em;margin:0 1px}
-  .foe small.units{font-size:11px;opacity:.85;margin-top:5px}
+  .tg .ic{width:1.45em;height:1.45em;vertical-align:-.38em;margin:0 0 0 3px}
+  @media (max-width:359px),(max-height:600px){ #card.quest{padding:12px 11px 10px} #card.quest h2{margin-bottom:12px} .posters{gap:9px} #card.quest .opt.foe{min-height:112px;padding:8px 10px} #card.quest .qTx b{font-size:21px} .tg{font-size:11px;padding-left:7px} .skulls,.tags{margin-top:4px} .skulls .ic{width:19px;height:19px} .qTx em{margin-top:2px;font-size:12px} }
+  /* a phone on its side: posters stand next to each other, the name under the boss */
+  @media (max-height:460px) and (min-width:480px){ #frame.quest{height:auto} .posters{flex-direction:row} #card.quest .opt.foe{min-height:200px;align-items:flex-end} .qBoss{left:-20%;right:-20%;width:auto;top:4%;height:62%} .qBoss svg{margin:auto}
+    #card.quest .opt.foe:before{background:linear-gradient(transparent 30%,rgba(20,10,4,.85) 66%)} #card.quest .qTx b{font-size:19px} .tg{font-size:10px;padding:1px 4px 1px 5px} .tags{gap:3px;flex-wrap:wrap} .qTx em{white-space:normal;font-size:11px} }
   #card.parch .opt:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(60,30,10,.35)}
   #card.parch .row button:not(.pri):not(.opt){background:linear-gradient(#6b4423,#45291a)}
   .hidden{display:none!important}

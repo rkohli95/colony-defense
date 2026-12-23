@@ -393,16 +393,21 @@ function chooseMutator(after){
   openModal(h,'parch');
   $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ G.mutator=b.dataset.k; closeModal(); msg(`${MUTATORS[G.mutator].name} for Phase ${G.phase}: ${MUTATORS[G.mutator].blurb}`); after&&after(); });
 }
+// The Quest Board: one poster per faction (its boss over its land) and one tap to pick. Little text on purpose: the name, skulls for
+// difficulty and the damage types that matter. The spoken label carries the rest.
+function questLine(k){ return ''; }   // an optional line under the name (24 characters at most), such as the story this foe brings
+function questPoster(k){
+  const f=FACTIONS[k], A=FACTION_ART[k]||{}, sky=A.sky||['#8a6a48','#d9b98a'], d=f.difficulty||2, line=questLine(k), id='sky-'+k;
+  const types=(l,c,a)=>a.length?`<span class="tg ${c}">${l}${a.map(x=>ic(DTYPES[x].icon)).join('')}</span>`:'';
+  const say=[f.name, DIFFICULTY[d], line, f.weak.length&&'Weak to '+f.weak.join(', '), f.resist.length&&'Resists '+f.resist.join(', ')].filter(Boolean).join('. ');
+  return `<button class="opt foe" data-k="${k}" aria-label="${esc(say)}">
+    <span class="qArt"><svg class="qLand" viewBox="0 0 360 180" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="360" height="180" fill="url(#${id})"/>${A.poster||''}</svg><span class="qBoss">${bossSVG(k).replace('<svg','<svg preserveAspectRatio="xMaxYMax meet"')}</span></span>
+    <span class="qTx"><b>${f.name.split(' ').map(w=>`<span>${w}</span>`).join(' ')}</b>${line?`<em>${esc(line)}</em>`:''}
+      <span class="skulls">${[1,2,3].map(i=>`<i class="${i<=d?'on':''}">${ic('skull')}</i>`).join('')}</span>
+      <span class="tags">${types('Weak','weak',f.weak)}${types('Resists','res',f.resist)}</span></span></button>`;
+}
 function chooseFaction(after, back){
-  let h=`<h2>${ic('shield')}The Quest Board</h2><div class="sub">Phase ${G.phase}${G.needFaction&&S.regionIdx?`, ${S.region.name}`:''}. Pick a bounty: who marches on the realm?</div>`;
-  for(const [k,f] of Object.entries(FACTIONS)){
-    const d=f.difficulty||2, tags=[...f.weak.map(x=>`<span class="tg weak">Weak ${dtText(x)}</span>`), ...f.resist.map(x=>`<span class="tg res">Resists ${dtText(x)}</span>`)];
-    h+=`<button class="opt foe" data-k="${k}"><span class="crest">${factionCrest(k)}</span><span class="fb"><b>${f.name}</b>
-      <span class="diff d${d}" title="Difficulty">${[1,2,3].map(i=>`<i class="${i<=d?'on':''}"></i>`).join('')}<em>${DIFFICULTY[d]}</em></span>
-      <small>${f.blurb}</small>${tags.length?`<span class="tags">${tags.join('')}</span>`:''}
-      <small class="units">${Object.values(f.units).map(u=>u.name).join(' · ')}</small></span></button>`;
-  }
-  openModal(h,'parch',back?{close:back}:{});
+  openModal(`<h2>${ic('shield')}The Quest Board</h2><div class="posters">${Object.keys(FACTIONS).map(questPoster).join('')}</div>`,'parch quest',back?{close:back}:{});
   $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ G.faction=b.dataset.k; closeModal(); after&&after(); });
 }
 function chooseClass(t){
