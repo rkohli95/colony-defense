@@ -6,6 +6,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Invite link cover and app logo.** Sharing the game's link now shows a cover: three heroes, each split by lightning between two classes, over the title. The logo is a wizard and druid multiclass hero; it shows on the browser tab and when the game is saved to a phone's home screen.
 - **A main character.** A new campaign starts with "Who are you?": tap one of four faces, one per species. That hero leads the story from start to finish, through every phase.
   - **Opening scene** on your own hero: their portrait rises over the first road at sunrise, you can name them, and you hear where they come from and why this story is theirs. Each new phase opens its story the same way.
   - **All nine stories are written for the lead's species**: an opening, a moment at a campfire and an ending each, 108 in all.
