@@ -72,9 +72,10 @@ function abilityFor(t, a){
   const mul={...a.mul}; for(const k of ['dmg','rate']) if(mul[k]) mul[k]=1+(mul[k]-1)/n;
   return {...a, mul};
 }
+const levelMul = lv => 1+0.3*(lv-1);   // damage by level
 function towerStats(t, noAura){
   const sp=SPECIES[t.sp], cls=t.cls.map(k=>CLASSES[k]), list=cls.length?cls:[{}];
-  const multi=cls.length>1, lvl=1+0.3*(t.level-1);
+  const multi=cls.length>1, lvl=levelMul(t.level);
   const rate=sp.rate*list.reduce((a,c)=>a+(c.rateMul||1),0)/list.length;
   let dps=0; for(const c of list) dps+=sp.dmg*(c.dmgMul||1)/(sp.rate*(c.rateMul||1));
   const synergy=SYNERGY[cls.length]||1;
@@ -125,7 +126,9 @@ const ascNeeds = t => { const nx=nextRank(t); return nx?[
   {k:'level',  icon:'star',  name:'Level',  have:t.level,      need:levelCap(t)},
   {k:'sigils', icon:'sigil', name:'Sigils', have:G.sigils|0,   need:nx.sigils},
   {k:'gold',   icon:'coin',  name:'Gold',   have:Math.floor(S.gold), need:nx.gold}]:[]; };
-const ascReady = t => !G.side && !!nextRank(t) && ascNeeds(t).every(n=>n.have>=n.need);
+// Side modes play by short flat rules (one merge price, no Ascension); a practice lesson teaches the campaign's own.
+const flatRules = () => !!G.side && G.side.mode!=='lesson';
+const ascReady = t => !flatRules() && !!nextRank(t) && ascNeeds(t).every(n=>n.have>=n.need);
 function buyNode(t,r){   // true, or the reason it can't (also shown in the message bar)
   const n=t.pot?.[r]||0, route=POTENTIAL[r], no=w=>(msg(w),w); if(!route || n>=route.nodes.length) return no('That route is complete');
   if(n>=potOpen(t)) return no(`${t.look.name} must ascend to ${ASCENSION[n].name} to open this node`);
@@ -135,7 +138,7 @@ function buyNode(t,r){   // true, or the reason it can't (also shown in the mess
 }
 function ascend(t){
   const nx=nextRank(t); if(!nx) return false;
-  if(G.side){ msg('Ascension is for campaign heroes'); return false; }
+  if(flatRules()){ msg('Ascension is for campaign heroes'); return false; }
   if(t.level<levelCap(t)){ msg(`Train ${t.look.name} to Lv${levelCap(t)} first`); return false; }
   if((G.sigils|0)<nx.sigils){ msg(`Needs ${nx.sigils}{sigil} (you have ${G.sigils|0}). Clear regions to earn sigils.`); return false; }
   if(S.gold<nx.gold){ msg(`Needs ${nx.gold}{coin}`); return false; }
@@ -146,12 +149,12 @@ function ascend(t){
   msg(`${t.look.name} ascends to ${nx.name}! Level cap ${nx.cap}, +${Math.round((nx.mul-1)*100)}% damage, new Potential nodes open.${nx.form?' '+nx.form:''}`);
   saveGame(); return true;
 }
-const partyCap = () => G.side ? PARTY.side : Math.min(PARTY.max, PARTY.base + Math.floor(((G.phase-1)*REGIONS.length + S.regionIdx)/PARTY.every));
+const partyCap = () => lessonOn() ? S.towers.length : G.side ? PARTY.side : Math.min(PARTY.max, PARTY.base + Math.floor(((G.phase-1)*REGIONS.length + S.regionIdx)/PARTY.every));
 const fortScale = () => 1 + (globalWave(Math.max(1,S.wave+(S.waveActive?0:1)))-1)/8;   // +1x per region of the campaign
 const fortCost = k => Math.round(FORTS[k].cost*fortScale()*(S.tale?.forts||1));
 const partyFull = () => S.towers.length >= partyCap();
 const placeCost = sp => Math.round(SPECIES[sp].cost*(1-R('placeCost')));
-const mergeRule = n => G.side ? SIDE_MERGE : MERGE_RULES[Math.max(2,Math.min(5,n))];   // n = classes after the merge
+const mergeRule = n => flatRules() ? SIDE_MERGE : MERGE_RULES[Math.max(2,Math.min(5,n))];   // n = classes after the merge
 const mergeLevel = (a,b) => mergeRule(fusedCls(a,b).length).level;   // both heroes need it
 const fuseCost  = (a,b) => Math.round(mergeRule(fusedCls(a,b).length).gold*(1-R('fuseCost')));
 const fuseRange = () => FUSE_RANGE*(1+R('fuseRange'));
@@ -236,6 +239,12 @@ const mergeFit  = (a,b) => mergeAdds(a,b) && Math.min(a.level,b.level)>=mergeLev
 const inReach   = (a,b) => !S.waveActive || dist(a.x,a.y,b.x,b.y)<=fuseRange();
 const canFuse   = (a,b) => mergeFit(a,b) && inReach(a,b);
 const mergeReady = () => S.towers.some(a=>S.towers.some(b=>mergeFit(a,b)));
+// Pairs of classed heroes who could become one hero of two or more classes, nearest to ready first.
+const mergePairs = () => S.towers.flatMap((a,i)=>S.towers.slice(i+1).filter(b=>mergeAdds(a,b)).map(b=>isMC(b)?[b,a]:[a,b]))
+  .sort((p,q)=>mergeLevel(...p)-mergeLevel(...q) || Math.min(q[0].level,q[1].level)-Math.min(p[0].level,p[1].level));
+// The hero to put sigils into: one who can ascend first, else the strongest.
+const growthPick = () => [...S.towers].sort((a,b)=>ascReady(b)-ascReady(a) || canAscend(b)-canAscend(a) || dps(towerStats(b))-dps(towerStats(a)))[0]||null;
+const newPage = cls => !lessonOn() && !P.codex[codexKey(cls)];   // practice never spoils a codex find
 const partnersOf = t => S.towers.filter(o=>canFuse(t,o) && S.gold>=fuseCost(t,o));   // heroes t could merge with right now
 function whyNoFuse(a,b){   // what stops these two from merging, as a sentence
   if(!a.cls.length||!b.cls.length) return `Both heroes need a class (Lv3) and Lv${mergeRule(2).level} to multiclass`;
@@ -261,7 +270,7 @@ function tryFuse(a,b,spot){
   const fc=fuseCost(a,b);
   if(S.gold<fc) return msg(`Multiclassing costs ${fc}{coin}`);
   S.gold-=fc;
-  const h=fusedHero(a,b), from=[{...a},{...b}], before=dps(towerStats(a))+dps(towerStats(b)), fresh=!P.codex[codexKey(h.cls)];   // for the merge scene
+  const h=fusedHero(a,b), from=[{...a},{...b}], before=dps(towerStats(a))+dps(towerStats(b)), fresh=newPage(h.cls);   // for the merge scene
   const sigs=[sigilsSpent(a),sigilsSpent(b)]; a.sig=(b.rank|0)>(a.rank|0)?sigs[1]:(a.rank|0)>(b.rank|0)?sigs[0]:Math.max(...sigs);
   if(!G.side) G.sigils=(G.sigils|0)+sigs[0]+sigs[1]-a.sig;   // the lower rank's sigils come back
   a.cls=h.cls; a.perk=h.perk; a.abil=h.abil; a.level=h.level; a.rank=h.rank; a.pot=h.pot; a.ins=h.ins; a.spent+=b.spent+fc; a.baseCost+=b.baseCost;
@@ -499,7 +508,7 @@ function spawn({role, n, traits=[], j=S.crand()}){   // j = speed jitter, rolled
 }
 // Waves are rolled one ahead so the preview always matches what actually spawns.
 const rollNext = () => S.wave<WAVES_PER_REGION ? makeWave(S.wave+1) : null;
-const canCallEarly = () => S.state==='play' && S.waveActive && S.wave+1<WAVES_PER_REGION;
+const canCallEarly = () => !lessonOn() && S.state==='play' && S.waveActive && S.wave+1<WAVES_PER_REGION;
 // Counts only the latest wave's enemies (queued or alive), so chaining calls doesn't pay for the same enemies twice.
 const earlyBonus = () => CALL_EARLY_BASE + CALL_EARLY_PER_ENEMY*(S.queue.filter(q=>q.n===S.wave).length + S.enemies.filter(e=>e.n===S.wave).length);
 function startWave(){
@@ -738,13 +747,13 @@ function loadSave(){   // true if a saved run was restored
 // ===================== PROFILE (forever) =====================
 // Kept apart from the run save: survives New campaign. Stars and laurels by "phase:region".
 const PROFILE_KEY = 'wardens-watch:profile';
-const P = (()=>{ const d={v:1, realm:REALM_V3, stars:{}, laurels:{}, seen:{}, codex:{}, tutorial:0, tips:{}, roster:{}, research:{}, seals:{}, tales:{}, daily:{best:{}, streak:0, bestStreak:0, last:null}, expedition:{best:0, runs:0, wins:0}, stats:{since:null, regions:{}}};
+const P = (()=>{ const d={v:1, realm:REALM_V3, stars:{}, laurels:{}, seen:{}, codex:{}, tutorial:0, tips:{}, lessons:{}, roster:{}, research:{}, seals:{}, tales:{}, daily:{best:{}, streak:0, bestStreak:0, last:null}, expedition:{best:0, runs:0, wins:0}, stats:{since:null, regions:{}}};
   try{ const o=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');
     if(o && o.v===1 && o.realm!==REALM_V3){   // profile from the 4-region realm: move "phase:region" keys to the new realm
       const move=m=>Object.fromEntries(Object.entries(m||{}).map(([k,v])=>{ const q=/^(H?)(\d+):(\d+)$/.exec(k); return [q?q[1]+grownRealm(+q[2],+q[3]).join(':'):k, v]; }));
       o.stars=move(o.stars); o.laurels=move(o.laurels); if(o.stats?.regions) o.stats.regions=move(o.stats.regions);
       o.seals=Object.fromEntries(Object.keys(o.seals||{}).map(k=>['old'+k,2])); }   // still worth the 2 points they paid; the longer phases can be sealed anew
-    if(o && o.v===1) return {...d, stars:{...(o.stars||{})}, laurels:{...(o.laurels||{})}, seen:{...(o.seen||{})}, codex:{...(o.codex||{})}, tips:o.tips&&typeof o.tips==='object'?{...o.tips}:{},
+    if(o && o.v===1) return {...d, stars:{...(o.stars||{})}, laurels:{...(o.laurels||{})}, seen:{...(o.seen||{})}, codex:{...(o.codex||{})}, tips:o.tips&&typeof o.tips==='object'?{...o.tips}:{}, lessons:o.lessons&&typeof o.lessons==='object'?{...o.lessons}:{},
       roster:o.roster&&typeof o.roster==='object'?{...o.roster}:{},
       research:Object.fromEntries(Object.entries(o.research||{}).filter(([k,v])=>RESEARCH[k]&&Number.isInteger(v)&&v>0)
         .map(([k,v])=>[k,Math.min(v,RESEARCH[k].cost.length)])), seals:{...(o.seals||{})},
@@ -862,12 +871,12 @@ function endHeroic(){   // lost the challenge: back to the cleared region, nothi
 // saved, no renown or stars are written, and leaving (🍺 or the end card) restores the campaign from its save.
 // Each mode in SIDE has start(), clear() (last wave beaten) and retry().
 function enterSide(mode, extra){
-  if(!G.side){ if(G.started) saveGame(); G.side={mode, stash:{phase:G.phase, faction:G.faction, build:G.build, started:G.started}}; }
+  if(!G.side){ if(G.started) saveGame(); G.side={mode, stash:{phase:G.phase, faction:G.faction, build:G.build, sigils:G.sigils|0, started:G.started}}; }
   Object.assign(G.side, extra||{}); leaveHome();
 }
 function leaveSide(){
   const st=G.side.stash; G.side=null;
-  G.phase=st.phase; G.faction=st.faction; G.build=st.build; G.started=false;
+  G.phase=st.phase; G.faction=st.faction; G.build=st.build; G.sigils=st.sigils; G.started=false;
   if(!(st.started && loadSave())){ G.phase=st.phase; loadRegion(0); }
   showHome();
 }
@@ -1135,7 +1144,7 @@ on('renown', d=>{ sfx('level'); burst(d.t.x,d.t.y,'#ffd84a',16);
   const extra=d.tier.cloak?' New cloak colours on the Sheet.':d.tier.badge?' A new badge marks them on the field.':'';
   msg(`{medal} ${d.t.look.name} is now ${d.tier.title} (${d.t.renown} renown).${extra}`); });
 on('shieldBreak', d=>{ sfx('crit'); comicWord(d.e.x,d.e.y,'CRACK!','#8fd0ff'); });
-on('fuse', d=>{ const k=codexKey(d.t.cls); if(!k || P.codex[k]) return;
+on('fuse', d=>{ const k=codexKey(d.t.cls); if(!k || !newPage(d.t.cls)) return;
   P.codex[k]=true; saveProfile(); S.gold+=CODEX_REWARD;
   S.fx.push({k:'txt',x:d.t.x,y:d.t.y-46,s:`{book} New codex page! +${CODEX_REWARD}{coin}`,c:'#ffd27a',t:2.2,m:2.2});
   msg(`{book} Codex: ${className(d.t.cls)} discovered! "${CODEX_LORE[k]}" +${CODEX_REWARD}{coin}`); });   // the merge scene plays its sounds

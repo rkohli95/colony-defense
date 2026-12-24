@@ -225,7 +225,8 @@ const TUTORIAL = [
 const TIPS = {
   move:   { on:'clear',      when:()=>S.towers.length>0 && S.state==='play', text:'{move} Between waves, drag a hero to move it.' },
   cap:    { on:'level',      when:d=>d.t && d.t.level>=levelCap(d.t) && levelCap(d.t)<MAX_LEVEL, text:'{sigil} Level cap. Tap Ascend to see what the next rank needs.' },
-  sigil:  { on:'sigils',     text:'{sigil} Sigils! Spend them to Ascend a capped hero (Sheet).' },
+  rankup: { on:'clear',      when:()=>S.towers.some(ascReady), text:'{sigil} A hero can Ascend: tap the mark beside them.' },
+  insight:{ on:'clear',      when:()=>S.towers.some(potReady), text:'{orb} Insight to spend! Open a hero\'s Sheet, then Growth.' },
   camp:   { on:'camp',       text:'{tent} Stars buy Camp research. Refunds are always free.' },
   fog:    { on:'wave',       when:()=>!!hz().fog?.length, text:'{eye} Fog hides foes. Only heroes who see invisible can hit them there.' },
   merge:  { on:'level',      when:()=>!G.side && !Object.keys(P.codex).length && mergeReady(), text:'{rings} Two heroes can Multiclass: drag one onto the other.' },
@@ -759,6 +760,59 @@ const POTENTIAL = {
 };
 const POTENTIAL_COST = [20, 40, 70, 110, 160];   // Insight per node, by depth (a full board is 4 x 400 = 1600)
 const INSIGHT = { kill:1, boss:20, wave:3, region:10, talk:8, talkAll:3 };   // earned by the hero that lands the blow / every hero on the field
+// Practice lessons (js/lessons.js): a minute on a practice road with your own heroes' faces, at campaign rules and prices.
+// heroes: at [x,y], sp when you have no such hero yet; wave: [role, count]; hp: foe HP x. steps: text(X) (X.a / X.b are the
+// heroes, {icon} tokens work), el: selectors to light up, the first one on screen wins; done: the event that completes it, if
+// when(d, X) holds; pick: hero to select; drag: show the drag; wave: the wave may start; sigils: paid when it completes;
+// gold / ins: topped up to this much, so nobody gets stuck. offer(): when the campaign offers it, cast() and pitch() what
+// that card shows. facts(): the guide, [icon, headline, detail]. next(): the player's own next step. Read numbers from the
+// tables, never type them here.
+const LESSONS = {
+  merge:{ name:'Multiclassing', icon:'rings', sub:'Two heroes become one, and keep everything.', gold:400, hp:1.6,
+    heroes:[{at:[220,182], sp:'human', cls:['wizard'], level:MERGE_RULES[2].level}, {at:[320,182], sp:'elf', cls:['druid'], level:MERGE_RULES[2].level-1}],
+    wave:[['grunt',9],['swarm',10]],
+    steps:[
+      { text:X=>`Two different classes can become one hero, once both are Lv${MERGE_RULES[2].level}. Train ${X.b.look.name}.`, pick:'b', el:['#bUp'], gold:300, done:'level', when:(d,X)=>X.b.level>=MERGE_RULES[2].level },
+      { text:X=>cardHas('#mcGo')?'See what you gain, then confirm.':cardHas('.mcRow')?'Pick the partner.':cardHas('.opt')?`Pick an ability for ${X.b.look.name}. The new hero keeps it.`
+          :`Drag ${X.b.look.name} onto ${X.a.look.name}, or tap Multiclass.`, el:['#mcGo','.mcRow','#bFuse'], drag:true, gold:MERGE_RULES[2].gold, done:'fuse' },
+      { text:()=>S.waveActive?'Watch: fire that splashes and frost that slows, from one hero.':'One hero, both trades, and a free place in the party. Start the wave.', el:['#bWave'], wave:true, done:'clear' },
+    ],
+    offer:()=>!Object.keys(P.codex).length && mergePairs().length>0, cast:()=>mergePairs()[0],
+    pitch:(a,b)=>`${a.look.name} and ${b.look.name} can become one hero who does both jobs. It is the strongest thing you can do with two heroes.`,
+    facts:()=>[
+      ['rings','Two classes, both at the right level',Object.entries(MERGE_RULES).slice(0,3).map(([n,r])=>`${n} classes: Lv${r.level}, ${r.gold}{coin}`).join(' · ')],
+      ['star','Nothing is lost','The new hero keeps every class, ability and skill, and leaves a free place in the party.'],
+      ['anvil',`Stop the helper at Lv${MERGE_RULES[2].level}`,'The new hero keeps the higher of the two levels, so put your gold into one of them.'],
+      ['book','Choose the first pair with care','Each pair has its own perk, and a hero keeps the perk of its first pair for good.'],
+    ],
+    next:()=>{ const [a,b]=mergePairs()[0]||[]; if(!a) return 'Post a second hero and give it a class your first one does not have (Lv3).';
+      const lv=mergeLevel(a,b), low=[a,b].filter(t=>t.level<lv), A=a.look.name, B=b.look.name, c=fuseCost(a,b);
+      return low.length?`Train ${low.map(t=>`${t.look.name} (Lv${t.level})`).join(' and ')} to Lv${lv}, then drag ${B} onto ${A}.`:S.gold<c?`Save ${c}{coin}, then drag ${B} onto ${A}.`:`${A} and ${B} are ready: drag one onto the other.`; } },
+  ascend:{ name:'Ascension', icon:'sigil', sub:'How a hero grows past the level cap.', gold:300, hp:1.4,
+    heroes:[{at:[260,182], sp:'human', cls:['wizard'], level:6}],
+    wave:[['grunt',12],['swarm',6]],
+    steps:[
+      { text:X=>`${X.a.look.name} is Lv${levelCap(X.a)}, the most a ${rankOf(X.a).name} can reach. Ranks lift that cap. Tap Ascend.`, pick:'a', el:['#bUp'], done:'sheet' },
+      { text:()=>S.waveActive?'Kills also give the hero Insight. You will spend it in a moment.':cardHas('#shAscend')?'The next rank needs sigils. Clearing regions pays them. Close the sheet to go and earn some.':'Hold this road to earn your sigils. Start the wave.',
+        el:['#shClose','#bWave'], wave:true, sigils:SIGIL_GAIN.region, done:'clear' },
+      { text:()=>`Region held: +${SIGIL_GAIN.region}{sigil}. Level, sigils and gold are all there. ${cardHas('#shAscend')?'Ascend!':'Tap Ascend.'}`, pick:'a', el:['#shAscend','#bUp'], gold:ASCENSION[1].gold, done:'ascend' },
+      { text:X=>`The rank is the door, the new levels are the prize. Train ${X.a.look.name} to Lv${ASCENSION[0].cap+2} and watch the DPS.`, pick:'a', el:['#shTrain','#bUp'], gold:600, done:'level', when:(d,X)=>X.a.level>=ASCENSION[0].cap+2 },
+      { text:X=>`${X.a.look.name} earned Insight by fighting. Spend it on a path: it is permanent.`, pick:'a', ins:POTENTIAL_COST[0]*2, el:['#paneGrowth .pot .buy.can','.tabs [data-tab="growth"]','#bSheet'], done:'potential' },
+    ],
+    offer:()=>!S.towers.some(t=>t.rank) && G.sigils>=ASCENSION[1].sigils && (S.towers.some(canAscend) || S.regionIdx>=2 || G.phase>1),
+    cast:()=>[growthPick()],
+    pitch:a=>`You hold ${G.sigils}{sigil}. They let ${a.look.name} grow past Lv${levelCap(a)}, all the way to Lv${MAX_LEVEL}.`,
+    facts:()=>{ const [n,a]=ASCENSION, all=ASCENSION.reduce((s,r)=>s+(r.sigils||0),0), phase=REGIONS.length*SIGIL_GAIN.region+REGIONS.filter(r=>r.stronghold).length*SIGIL_GAIN.stronghold;
+      return [
+      ['star','The new levels are the prize',`${a.name} gives +${Math.round((a.mul-1)*100)}% damage. The ${a.cap-n.cap} levels it opens give +${Math.round((levelMul(a.cap)/levelMul(n.cap)-1)*100)}%. Keep training after you ascend.`],
+      ['sigil','Back one or two heroes',`A phase pays ${phase}{sigil}, plus ${SIGIL_GAIN.laurel} for each Heroic laurel. One hero needs ${all} to reach ${ASCENSION[ASCENSION.length-1].name}.`],
+      ['rings','Multiclass your best hero first',`Levels lift every class at once. A third class needs both heroes at Lv${MERGE_RULES[3].level}, so both must ascend. When they merge, the lower rank's sigils come back.`],
+      ['orb','Spend Insight as it comes','It goes to whoever lands the kill, and it buys nothing but Potential. Even a Novice can open the first node of each path.'],
+    ]; },
+    next:()=>{ const t=growthPick(); if(!t) return 'Post a hero and train it. The one who fights most is the one to ascend.';
+      const n=t.look.name, miss=ascNeeds(t).find(q=>q.have<q.need); if(potReady(t)) return `${n} has Insight to spend: open the Sheet, then Growth.`; if(!nextRank(t)) return `${n} holds the highest rank. Back a second hero.`;
+      return !miss?`${n} is ready: Ascend now.`:miss.k==='level'?`Train ${n} from Lv${t.level} to Lv${miss.need}, the cap for a ${rankOf(t).name}.`:miss.k==='sigils'?`${n} needs ${miss.need-miss.have} more {sigil}. The next region pays ${SIGIL_GAIN.region}.`:`Save ${miss.need}{coin} for ${n}.`; } },
+};
 const NAMES = ['Aria','Bram','Corin','Dara','Eryn','Finn','Galen','Hilde','Ivo','Jora','Kael','Lira','Milo','Nessa',
   'Orin','Pip','Quill','Rowan','Sable','Tamsin','Ulric','Vex','Wren','Yara','Zane','Brenna','Tobin','Ysolde'];
 
