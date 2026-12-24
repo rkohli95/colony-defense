@@ -7,9 +7,9 @@ run('abilities', async ({ page }) => {
     S.gold = 99999; G.build = 'elf'; tryPlace(240, 180); const t = S.towers[0]; t.cls = ['wizard']; t.level = 5;
     chooseAbility(t);
     const offered = [...document.querySelectorAll('#card .opt')].map(b => b.dataset.k);
-    return { offered, pool: abilityPool(t) };
+    return { offered, pool: abilityPool(t), own: Object.keys(ABILITIES).filter(k => ABILITIES[k].sp === 'elf') };
   });
-  check(r.offered.length === r.pool.length && r.offered.length === 5, `all ${r.pool.length} eligible abilities are offered (${r.offered.join(', ')})`);
+  check(r.offered.length === r.pool.length && r.offered.length === 7 && r.offered.slice(0, 2).every(k => r.own.includes(k)), `all ${r.pool.length} eligible abilities are offered, the Elf's own two first (${r.offered.join(', ')})`);
   await page.click('#card .opt[data-k="fireball"]');
   const s = await page.evaluate(() => { const t = S.towers[0]; openSheet(t); return { abil: [...t.abil], swaps: document.querySelectorAll('#card button.swap').length }; });
   check(s.abil[0] === 'fireball' && s.swaps === 1, 'the sheet offers a Swap button between waves');

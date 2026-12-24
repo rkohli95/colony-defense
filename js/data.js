@@ -122,7 +122,7 @@ const SIDE_MERGE = { level:3, gold:60 };
 // The compounding term keeps pace with Ascension (heroes multiply level x rank x Potential); side modes skip it,
 // since they run short flat curves tuned on their own. Tune with `node tests/balance.js`.
 const HP_PER_WAVE = 0.3, SIDE_HP_PER_WAVE = 0.2;   // side modes keep their own, gentler slope
-const HP_GROWTH = 1.009;              // campaign only: x1.3 after 4 regions, x2 by the end of Phase 1 (10 regions)
+const HP_GROWTH = 1.011;              // campaign only: x1.4 after 4 regions, x2.4 by the end of Phase 1 (10 regions)
 const STRONGHOLD_HP = 1.27;           // extra HP multiplier per stronghold taken, campaign only (3 strongholds per phase, so Phase 2 opens at x2.05)
 const WAVE_SIZE_CAP = 24;             // wave size stops growing at this global wave; HP keeps climbing
 const START_GOLD = 200, REGION_GOLD = 100;   // gold at a new game; bonus gold when entering each new region
@@ -259,7 +259,7 @@ const BATTLE_STATS = {
   taken: { name:'Taken',   icon:'shield', color:'#8fa3c8', blurb:'damage taken from foes', grp:1 },
   heal:  { name:'Healing', icon:'cross',  color:'#7cc968', blurb:'HP given back to heroes', grp:1 },
   hold:  { name:'Control', icon:'snow',   color:'#5ab8e8', blurb:'time foes lost to slows', fmt:'secs' },
-  aid:   { name:'Support', icon:'sun',    color:'#f0c040', blurb:'damage a Cleric aura added to allies' },
+  aid:   { name:'Support', icon:'sun',    color:'#f0c040', blurb:'damage added to allies by auras, rallies and marks' },
   lives: { name:'Lives',   icon:'heart',  color:'#e0607a', blurb:'lives restored', grp:1 },
 };
 // After-action report (F29): what got through, the heroes who carried the wave, and one counter for the biggest cause
@@ -333,13 +333,34 @@ const FORTS = {
 const FORT_MAX = 6;
 const UNLOCKS = { 3:'class', 5:'ability', 6:'ability', 12:'ability' };   // level reached -> what the player picks
 
-// Towers are species. Base stats + one passive trait.
+// Towers are species. Base stats, one passive trait, and a gift that decides how the species is played:
+//   gift    fields added to towerStats() from Lv1 (see GIFT below); hidden = foes strike other heroes first
+//   kin     the weaker gift a merged hero gets from a companion of this species (t.kin lists those species)
+//   routes  the hero's Potential board: two routes only this species has, then two shared ones
 const SPECIES = {
-  human:    { name:'Human',    cost:50, hp:100, range:105, rate:0.5,  dmg:11, color:'#d9c7a3', upDiscount:0.2, trait:'Versatile: training costs 20% less.' },
-  elf:      { name:'Elf',      cost:60, hp:80, range:135, rate:0.35, dmg:8,  color:'#8fd18a', sees:true, traitMul:{flying:1.5}, trait:'Keen sight: longest range, sees invisible foes, +50% vs. flyers.' },
-  dwarf:    { name:'Dwarf',    cost:70, hp:140, range:85,  rate:0.9,  dmg:20, color:'#c48b5a', pierce:4, traitMul:{shield:2}, trait:'Stout: ignores 4 armor and smashes shields (x2).' },
-  halfling: { name:'Halfling', cost:45, hp:90, range:95,  rate:0.3,  dmg:6,  color:'#e8b86b', crit:0.2, trait:'Lucky: 20% chance to crit for double damage.' },
+  human:    { name:'Human',    cost:50, hp:100, range:105, rate:0.5,  dmg:11, color:'#d9c7a3', upDiscount:0.2,
+    gift:{rally:0.08}, routes:['banner','trades','might','swift'], trait:'Rallies allies: nearby heroes attack 8% faster. Training costs 20% less.',
+    kin:{ add:{rally:0.04}, blurb:'nearby heroes attack 4% faster' } },
+  elf:      { name:'Elf',      cost:60, hp:80, range:135, rate:0.35, dmg:8,  color:'#8fd18a', sees:true, traitMul:{flying:1.5},
+    gift:{far:0.25}, routes:['deadeye','starlight','reach','fortune'], trait:'Strikes from afar: up to +25% damage at the edge of its range. Sees invisible foes, +50% vs. flyers.',
+    kin:{ add:{far:0.12}, blurb:'up to +12% damage at the edge of range' } },
+  dwarf:    { name:'Dwarf',    cost:70, hp:140, range:85,  rate:0.9,  dmg:20, color:'#c48b5a', pierce:4, traitMul:{shield:2},
+    gift:{stun:0.5}, routes:['hammer','stonewall','might','reach'], trait:'Staggers foes: every 4th blow stops its target for 0.5 s. Ignores 4 armor, smashes shields (x2).',
+    kin:{ add:{stun:0.2}, blurb:'every 4th blow staggers for 0.2 s' } },
+  halfling: { name:'Halfling', cost:45, hp:90, range:95,  rate:0.3,  dmg:6,  color:'#e8b86b', crit:0.2, hidden:true,
+    gift:{again:0.5}, routes:['lucky','cheap','fortune','swift'], trait:'Lucky strikes: 20% crit, and half its crits strike again at once. Foes attack other heroes first.',
+    kin:{ add:{crit:0.05, again:0.25}, blurb:'+5% crit; a quarter of crits strike again' } },
 };
+// Species gifts and what their routes and abilities add, all plain towerStats() fields in the add / mul vocabulary:
+//   rally     heroes within rallyR attack this much faster (the best one counts, like a Cleric aura); rallyDmg = and hit harder
+//   study     extra skill charge per attack; encore = charge nearby heroes gain when this one uses a skill
+//   far       extra damage at the edge of range, falling to none at `near` of it; opener = extra damage to an unhurt foe
+//   mark      foes it hits take this much more damage from everyone for `markFor` s; lit = and everyone can see them
+//   stun      every `blows`th attack stops its target this many seconds (bosses x `boss`, then `rest` s of immunity); quake = its radius
+//   thorns    share of its own hit dealt back to a foe that strikes it; ward = share of damage it shrugs off; draws = draws fire
+//   again     chance that a crit strikes again at once; critX = added to the x2 of a crit
+//   exploit   extra damage to slowed, rooted or staggered foes; finish = foes (not bosses) left under this share of HP fall
+const GIFT = { rallyR:90, near:0.4, markFor:3, blows:4, boss:0.4, rest:1.5, againMax:0.5 };
 
 // Picked at Lv3. Each class brings a damage type and an effect.
 const CLASSES = {
@@ -440,7 +461,7 @@ const CODEX_LORE = {
 };
 const codexKey = cls => cls.length===2 ? cls.join('+') : cls.length===3 ? 'champion' : cls.length>3 ? 'legend' : null;
 
-// Picked at Lv5 and Lv6 (pick 1 of 3). cls:null = any class. mul multiplies an existing stat, add adds to it.
+// Picked at Lv5, Lv6 and Lv12. cls:null = any class, sp = one species. mul multiplies an existing stat, add adds to it.
 const ABILITIES = {
   extraAttack: { name:'Extra Attack',      cls:'fighter',  blurb:'Attack 25% faster.',            mul:{rate:0.75} },
   greatWeapon: { name:'Great Weapon',      cls:'fighter',  blurb:'+40% damage, 10% slower.',      mul:{dmg:1.4, rate:1.1} },
@@ -455,6 +476,15 @@ const ABILITIES = {
   sharpshooter:{ name:'Sharpshooter',      cls:null,       blurb:'Range +25%.',                   mul:{range:1.25} },
   toughness:   { name:'Toughness',         cls:null,       blurb:'+40% HP.',                      mul:{hp:1.4} },
   keenEye:     { name:'Keen Eye',          cls:null,       blurb:'+10% crit chance; sees invisible foes.', add:{crit:0.1}, sees:true },
+  // Species abilities (sp): offered to that species only, and to a merged hero for its own species and its kin's.
+  warCry:      { name:'War Cry',           sp:'human',     blurb:'Nearby heroes attack 6% faster on top, 25% further out.', add:{rally:0.06}, mul:{rallyR:1.25} },
+  quickStudy:  { name:'Quick Study',       sp:'human',     blurb:'Skills charge 35% faster.',     add:{study:0.35} },
+  longShot:    { name:'Long Shot',         sp:'elf',       blurb:'+10% range, +15% damage at the edge of it.', add:{far:0.15}, mul:{range:1.1} },
+  starArrow:   { name:'Star Arrows',       sp:'elf',       blurb:'Foes it hits take 6% more damage from every hero for 3 s.', add:{mark:0.06} },
+  earthshaker: { name:'Earthshaker',       sp:'dwarf',     blurb:'Its stagger hits every foe within 35 and lasts 0.1 s longer.', add:{stun:0.1, quake:35} },
+  grudge:      { name:'Old Grudge',        sp:'dwarf',     blurb:'+25% HP. Foes that strike it take half a blow back.', add:{thorns:0.5}, mul:{hp:1.25} },
+  hotStreak:   { name:'Hot Streak',        sp:'halfling',  blurb:'+5% crit; crits strike again 20% more often.', add:{crit:0.05, again:0.2} },
+  cheapShot:   { name:'Cheap Shot',        sp:'halfling',  blurb:'+20% damage to slowed, rooted or staggered foes.', add:{exploit:0.2} },
 };
 
 // Enemy factions (player picks one per world phase). Roles: scout, grunt, tank, swarm, boss.
@@ -741,22 +771,47 @@ const MAX_LEVEL = ASCENSION[ASCENSION.length-1].cap;
 const SIGIL_GAIN = { region:2, laurel:2, stronghold:3 };   // per region cleared, per Heroic laurel, extra for a stronghold
 const OLD_SIGILS = [0,1,3,6,10];   // what a hero of each rank had paid before 2026-12-22; saves from then refund this, not today's price
 const TRAIN_LATE = 0.2;   // training past Lv6 costs +20% more per level above 6 (Lv10 -> 11 costs x1.8)
-// Potential board (hidden potential): four routes of five nodes, bought with the hero's own Insight, which it earns by
+// Potential board (hidden potential): four routes of five nodes per hero (SPECIES.routes, see boardOf()), bought with the hero's own Insight, which it earns by
 // fighting. Node i of a route needs rank >= i (a Novice opens node 1 of each route; an Ascendant opens all five).
-// Nodes use the ability vocabulary (mul / add on towerStats fields); `sees` grants true sight; `bounty` = gold per kill.
+// `sp` marks a route only that species learns; a merged hero keeps any route either hero had begun. `aura` = its particle look in scenes.
+// Nodes use the ability vocabulary (mul / add on towerStats fields, species ones under GIFT); `sees` grants true sight; `bounty` = gold per kill.
 const POTENTIAL = {
-  might:   { name:'Might',     icon:'swords',   color:'#d9583b', nodes:[
+  might:   { name:'Might',     icon:'swords',   color:'#d9583b', aura:'embers', nodes:[
     {mul:{dmg:1.05}, blurb:'+5% damage'},{mul:{dmg:1.05}, blurb:'+5% damage'},{mul:{dmg:1.06}, blurb:'+6% damage'},{mul:{dmg:1.06}, blurb:'+6% damage'},
     {mul:{dmg:1.12}, add:{pierce:2}, blurb:'Capstone: +12% damage, ignores 2 more armor'}] },
-  swift:   { name:'Swiftness', icon:'wing',     color:'#5fb3d9', nodes:[
+  swift:   { name:'Swiftness', icon:'wing',     color:'#5fb3d9', aura:'wind', nodes:[
     {mul:{rate:0.97}, blurb:'Attacks 3% faster'},{mul:{rate:0.97}, blurb:'Attacks 3% faster'},{mul:{rate:0.96}, blurb:'Attacks 4% faster'},{mul:{rate:0.96}, blurb:'Attacks 4% faster'},
     {mul:{rate:0.9, slow:0.9}, blurb:'Capstone: attacks 10% faster, slows 10% harder'}] },
-  reach:   { name:'Reach',     icon:'spyglass', color:'#6fcf7a', nodes:[
+  reach:   { name:'Reach',     icon:'spyglass', color:'#6fcf7a', aura:'leaves', nodes:[
     {mul:{range:1.03}, blurb:'+3% range'},{mul:{range:1.03}, blurb:'+3% range'},{mul:{range:1.04, splash:1.1}, blurb:'+4% range, +10% splash'},{mul:{range:1.04, splash:1.1}, blurb:'+4% range, +10% splash'},
     {mul:{range:1.06}, add:{chain:1}, sees:true, blurb:'Capstone: +6% range, chains +1, sees invisible'}] },
-  fortune: { name:'Fortune',   icon:'clover',   color:'#e7c25a', nodes:[
+  fortune: { name:'Fortune',   icon:'clover',   color:'#e7c25a', aura:'motes', nodes:[
     {add:{crit:0.02}, blurb:'+2% crit'},{add:{crit:0.02}, blurb:'+2% crit'},{add:{crit:0.03}, blurb:'+3% crit'},{add:{crit:0.03}, blurb:'+3% crit'},
     {add:{crit:0.05, bounty:1}, blurb:'Capstone: +5% crit, +1 gold per kill'}] },
+  banner:  { name:'Banner', sp:'human', icon:'flag', color:'#e0a63a', aura:'embers', nodes:[
+    {add:{rally:0.02}, blurb:'Nearby heroes 2% faster'},{mul:{rallyR:1.12}, blurb:'Rally reaches 12% further'},{add:{rally:0.03}, blurb:'Nearby heroes 3% faster'},{mul:{rallyR:1.12}, blurb:'Rally reaches 12% further'},
+    {add:{rallyDmg:0.08}, blurb:'Capstone: nearby heroes hit 8% harder'}] },
+  trades:  { name:'Many Trades', sp:'human', icon:'book', color:'#c99a6a', aura:'motes', nodes:[
+    {add:{study:0.1}, blurb:'Skills charge 10% faster'},{add:{study:0.1}, blurb:'Skills charge 10% faster'},{add:{study:0.15}, blurb:'Skills charge 15% faster'},{add:{study:0.15}, blurb:'Skills charge 15% faster'},
+    {add:{encore:4}, blurb:'Capstone: using a skill charges nearby heroes by 4'}] },
+  deadeye: { name:'Deadeye', sp:'elf', icon:'bow', color:'#4fae7c', aura:'wind', nodes:[
+    {add:{far:0.05}, blurb:'+5% damage from afar'},{add:{far:0.05}, blurb:'+5% damage from afar'},{add:{far:0.06}, blurb:'+6% damage from afar'},{add:{far:0.06}, blurb:'+6% damage from afar'},
+    {add:{opener:1}, blurb:'Capstone: double damage to unhurt foes'}] },
+  starlight:{ name:'Starlight', sp:'elf', icon:'sparkle', color:'#9db7f0', aura:'sparks', nodes:[
+    {add:{mark:0.02}, blurb:'Foes it hits take 2% more from all'},{add:{mark:0.02}, blurb:'Foes it hits take 2% more from all'},{add:{mark:0.02}, blurb:'Foes it hits take 2% more from all'},{add:{mark:0.02}, blurb:'Foes it hits take 2% more from all'},
+    {add:{mark:0.04, lit:1}, blurb:'Capstone: 4% more, and all heroes see foes it hit'}] },
+  hammer:  { name:'Hammer', sp:'dwarf', icon:'anvil', color:'#c8743c', aura:'sparks', nodes:[
+    {add:{stun:0.05}, blurb:'Stagger lasts 0.05 s longer'},{add:{stun:0.05}, blurb:'Stagger lasts 0.05 s longer'},{add:{stun:0.1}, blurb:'Stagger lasts 0.1 s longer'},{add:{stun:0.1}, blurb:'Stagger lasts 0.1 s longer'},
+    {add:{quake:45}, blurb:'Capstone: the stagger hits every foe within 45'}] },
+  stonewall:{ name:'Stonewall', sp:'dwarf', icon:'shield', color:'#9aa3ad', aura:'stone', nodes:[
+    {mul:{hp:1.1}, blurb:'+10% HP'},{add:{thorns:0.3}, blurb:'Strikes back for 30% of a blow'},{mul:{hp:1.12}, blurb:'+12% HP'},{add:{thorns:0.3}, blurb:'Strikes back 30% harder'},
+    {add:{ward:0.3, draws:1}, blurb:'Capstone: draws fire, takes 30% less damage'}] },
+  lucky:   { name:'Lucky Streak', sp:'halfling', icon:'dice', color:'#8fc257', aura:'leaves', nodes:[
+    {add:{again:0.06}, blurb:'Crits strike again 6% more often'},{add:{again:0.06}, blurb:'Crits strike again 6% more often'},{add:{again:0.08}, blurb:'Crits strike again 8% more often'},{add:{again:0.08}, blurb:'Crits strike again 8% more often'},
+    {add:{critX:0.5}, blurb:'Capstone: crits deal x2.5 damage'}] },
+  cheap:   { name:'Dirty Tricks', sp:'halfling', icon:'dagger', color:'#b0705a', aura:'wind', nodes:[
+    {add:{exploit:0.06}, blurb:'+6% vs. slowed or stopped foes'},{add:{exploit:0.06}, blurb:'+6% vs. slowed or stopped foes'},{add:{exploit:0.08}, blurb:'+8% vs. slowed or stopped foes'},{add:{exploit:0.08}, blurb:'+8% vs. slowed or stopped foes'},
+    {add:{finish:0.12}, blurb:'Capstone: foes left under 12% HP fall (not bosses)'}] },
 };
 const POTENTIAL_COST = [20, 40, 70, 110, 160];   // Insight per node, by depth (a full board is 4 x 400 = 1600)
 const INSIGHT = { kill:1, boss:20, wave:3, region:10, talk:8, talkAll:3 };   // earned by the hero that lands the blow / every hero on the field

@@ -6,6 +6,19 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Every species plays its own way.** Each one has a gift from level 1, shown when you pick a hero and on the sheet.
+  - Human: nearby heroes attack 8% faster (a dashed ring shows how far). Stand them in the middle of the party.
+  - Elf: up to +25% damage at the edge of its range. Stand them back from the road.
+  - Dwarf: every 4th blow stops its target for 0.5 s (bosses 0.2 s), then that foe can't be staggered again for 1.5 s.
+  - Halfling: half its crits strike again at once, and foes attack other heroes first.
+  - Training discount, sight, armor piercing and crit chance stay as they were.
+- **Every species has its own upgrade path.** Two of the four routes on a hero's Potential board now belong to its species. Each ends in a capstone that changes how the hero plays.
+  - Human: Banner (allies faster, then stronger) and Many Trades (skills charge faster, then charge allies).
+  - Elf: Deadeye (damage from afar, then double damage to unhurt foes) and Starlight (foes it hits take more from everyone, then nobody it hit stays invisible).
+  - Dwarf: Hammer (longer staggers, then the whole pack) and Stonewall (HP and striking back, then drawing fire).
+  - Halfling: Lucky Streak (more repeat crits, then x2.5 crits) and Dirty Tricks (damage to slowed or stopped foes, then finishing the weak).
+- **Eight species abilities**, two per species, listed first at every ability pick: War Cry, Quick Study, Long Shot, Star Arrows, Earthshaker, Old Grudge, Hot Streak, Cheap Shot.
+- **Merging two species blends them.** The lead keeps its species, gift and board. The other's gift comes along in a weaker form ("Dwarf blood"), its species abilities can be learned, and any route it had begun stays open. The merge card shows what comes along, so who leads now matters.
 - **Two practice lessons, about a minute each: Multiclassing and Ascension.** You do the real thing on a practice road, with your own heroes' faces, at campaign rules and prices. Nothing there touches your campaign, and it does not spoil a codex page.
   - A coach card under the top bar says what to do, lights up what to tap, and stays in view over the sheet and the merge card.
   - Multiclassing: train the second hero to the level a merge asks for, drag one onto the other, then watch one hero do both jobs.
@@ -46,6 +59,9 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - A run in progress is safe: the region you are in keeps its road, heroes and forts until you finish it, and the next region is a new one. Daily quest and Expedition keep the first maps.
 
 ### Changed
+- **Potential board:** the two shared routes now depend on the species: Human Might and Swiftness, Elf Reach and Fortune, Dwarf Might and Reach, Halfling Fortune and Swiftness (before: all four for everyone). Runs in progress keep every node they bought, and any route already begun stays open to its end. Heroes merged before this update carry no second gift, because their save doesn't say who joined them.
+- **Foe HP growth 1.009 -> 1.011 per wave** (campaign only): +6% at the end of region 4, +17% at the end of region 10. It offsets the new gifts; without it, a party built around one hero walked through Phase 1.
+- Support in the battle stats also counts damage added by Human rallies and Elf marks.
 - The Growth tab's next-rank card shows the hero's DPS at the new level cap, not just the rank's own +5% to +25%, so what a rank is worth is plain. No balance change.
 - Story parts: the Captain is always the main character (was the most renowned hero). Companions take the Shield, Recruit and Sworn parts in the order they join, and a multiclass companion is always the Sworn.
 - Campfire: companions speak to you, so your main character only speaks up there when they are alone.

@@ -77,8 +77,8 @@ async function play(name, regions, seed) {
         const lead = prof.lead && leadOf(), fresh = lead && CL.find(k => !lead.cls.includes(k) && !S.towers.some(t => t !== lead && t.cls.length === 1 && t.cls[0] === k));
         const want = $('card').querySelector(`.opt[data-k="${fresh || CL[ci % CL.length]}"]`);
         if (want) { ci++; want.click(); continue; }
-        // Ability picks offer every option in table order (F25); the bots take the first, which is the class's own ability.
-        const o = $('card').querySelector('.opt'); if (o) o.click(); else closeModal();
+        // Ability picks offer every option in table order (F25); the bots take the first that isn't a species ability: the class's own.
+        const o = [...$('card').querySelectorAll('.opt')].find(b => !ABILITIES[b.dataset.k]?.sp) || $('card').querySelector('.opt'); if (o) o.click(); else closeModal();
       }
     }
     function bestSpot() {   // the legal spot that covers the most road (and, once flyers come, their straight line) within 100
@@ -125,7 +125,7 @@ async function play(name, regions, seed) {
         for (const t of S.towers) {
           const nx = nextRank(t);
           if (canAscend(t) && (G.sigils | 0) >= nx.sigils && S.gold >= nx.gold) ascend(t);
-          for (const r of Object.keys(POTENTIAL)) { const n = t.pot?.[r] || 0; if (n < potOpen(t) && n < 5 && (t.ins | 0) >= POTENTIAL_COST[n]) buyNode(t, r); }
+          for (const r of boardOf(t)) { const n = t.pot?.[r] || 0; if (n < potOpen(t) && n < 5 && (t.ins | 0) >= POTENTIAL_COST[n]) buyNode(t, r); }
         }
         if (prof.lead) { if (spendOnLead()) continue; break; }
         if (prof.fuse) {

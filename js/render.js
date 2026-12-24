@@ -557,6 +557,7 @@ function drawStand(t,[x,y],ok){
   const st=towerStats({...t,x,y,skip:[t]}), col=ok?'150,240,150':'240,100,80';
   ctx.setLineDash([8,6]); ctx.lineWidth=2; circle(x,y,st.range); ctx.fillStyle=`rgba(${col},.10)`; ctx.fill(); ctx.strokeStyle=`rgba(${col},.85)`; ctx.stroke();
   if(st.auraR){ ctx.strokeStyle='rgba(255,224,102,.8)'; ctx.setLineDash([3,6]); circle(x,y,st.auraR); ctx.stroke(); }
+  if(st.rally){ ctx.strokeStyle='rgba(240,190,110,.85)'; ctx.setLineDash([7,5]); circle(x,y,st.rallyR); ctx.stroke(); ctx.setLineDash([]); }
   ctx.setLineDash([]); ctx.lineWidth=3; ctx.strokeStyle=`rgb(${col})`; ell(x,y+8,21,9); ctx.stroke();
 }
 function drawStandTag(t,[x,y]){   // what the place gives: terrain and the change in damage
@@ -603,6 +604,7 @@ function draw(){
     ctx.strokeStyle='rgba(255,255,255,0.7)'; ctx.fillStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=2; ctx.setLineDash([8,6]);
     circle(sel.x,sel.y,st.range); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
     if(st.auraR){ ctx.strokeStyle='rgba(255,224,102,0.7)'; ctx.setLineDash([3,6]); circle(sel.x,sel.y,st.auraR); ctx.stroke(); ctx.setLineDash([]); }
+    if(st.rally){ ctx.strokeStyle='rgba(240,190,110,.85)'; ctx.setLineDash([7,5]); circle(sel.x,sel.y,st.rallyR); ctx.stroke(); ctx.setLineDash([]); }
   }
 
   if(S.placing && S.hover){   // ghost of the hero about to be posted: its range, green if the spot is legal
@@ -612,6 +614,7 @@ function draw(){
       const t=here.map(f=>`${TERRAIN_KINDS[f.kind].name}: ${TERRAIN_KINDS[f.kind].blurb}`).join(' · '); fillRich(t,keepX(hx,richW(t)),hy-26,'#ffd27a',3); }
     ctx.setLineDash([8,6]); circle(hx,hy,rr); ctx.fillStyle=ok?'rgba(120,220,120,.10)':'rgba(230,80,60,.10)'; ctx.fill();
     ctx.strokeStyle=ok?'rgba(150,240,150,.8)':'rgba(240,100,80,.8)'; ctx.lineWidth=2; ctx.stroke(); ctx.setLineDash([]);
+    if(sp.gift.rally){ ctx.strokeStyle='rgba(240,190,110,.85)'; ctx.setLineDash([7,5]); circle(hx,hy,GIFT.rallyR); ctx.stroke(); ctx.setLineDash([]); }
     ctx.globalAlpha=0.6; circle(hx,hy,14); inked(sp.color,2); ctx.globalAlpha=1; }
 
   // heroes and enemies share one back-to-front pass so overlaps read correctly
@@ -627,7 +630,8 @@ function draw(){
       continue; }
     const e=a.e, inv=hasTrait(e,'invisible'); if(inv) ctx.globalAlpha=0.35;
     if(hasTrait(e,'flying')) drawWings(e);
-    drawEnemy(e); drawTraitMarks(e); ctx.globalAlpha=1; }
+    drawEnemy(e); drawTraitMarks(e); ctx.globalAlpha=1;
+    if(e.stunT>0) drawIc('stun',e.x,e.y-e.r-9,13); else if(e.markT>0) drawIc('sparkle',e.x,e.y-e.r-9,10); }
 
   for(const t of S.towers) if(t.downT>0) drawDownRing(t);   // above every figure
 
