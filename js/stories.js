@@ -917,10 +917,16 @@ const FIRESIDE = [
     ask:[['Which one of you is hungry?','Both. That\'s the trouble. That\'s exactly the trouble.','hero'],['You carry it well.','We\'ll tell each other you said so.','all']] },
   { id:'boss', when:o=>o.boss, say:['Everyone\'s being very quiet around me. I only hit it last. The rest of you hit it first.','Did you see it go down? I had my eyes shut. Don\'t tell the others.'],
     ask:[['Tell it again. Slower.','Well. It was THIS big. No. Bigger.','hero'],['To everyone who hit it first.','That\'s better. Pass that round.','all']] },
+  { id:'rank', when:o=>o.up.rank, say:['Everyone moved over to make room for me tonight. Nobody has ever moved over before.','There\'s a light coming off me. I can\'t sleep. Can you see it from there?'],
+    ask:[['You earned every bit of it.','I keep waiting for someone to ask for it back.','hero'],['We all carried you there.','I know. I felt every hand.','all']] },
+  { id:'calling', when:o=>o.up.cls, say:['I had a trade today. I kept telling people. I told a tree.','My hands knew what to do before I did. Is that what it\'s always like?'],
+    ask:[['It suits you.','It does, doesn\'t it? I thought it might.','hero'],['Show the others.','Stand back, then. Further. A bit further.','all']] },
   { id:'close', when:o=>o.lives<=8, say:['That was close. I counted what got past us. I wish I hadn\'t.','My hands won\'t stop. Look at that. It\'s over, and they won\'t stop.'],
     ask:[['We held. That\'s what counts.','Only just. But all right. We held.','hero'],['It was my plan. Blame me.','No. We all stood on it. We\'ll all fix it.','all']] },
   { id:'new', when:o=>o.isNew, say:['Is it always like that? Nobody mentioned the smell.','I\'ve never slept outside before. Which one of these noises is normal?'],
     ask:[['You did well today.','Really? I mean. Yes. Naturally.','hero'],['You\'re one of us now.','Does that mean I get a blanket?','all']] },
+  { id:'learned', when:o=>o.up.abil.length>0 || o.up.pot.length>0, say:['I tried the new thing. Did you see? Please say somebody saw.','I practised until the fire went out. Then I practised in the dark.'],
+    ask:[['I saw. It was brilliant.','Good. I\'m never doing it that well again.','hero'],['Teach us in the morning.','Early, then. Bring something you don\'t mind losing.','all']] },
   { id:'top', when:o=>o.top && o.n>2, say:['I think I pulled something. Worth it.','Somebody owes me a drink. By my count, everybody does.'],
     ask:[['That was your day.','I\'ll have it framed.','hero'],['Teach the others that trick.','Fine. Lesson one. Don\'t stand where I\'m standing.','all']] },
   { id:'clean', when:o=>o.lives>=20, say:['Not one got through. I keep looking behind us, in case.','Quiet day. I don\'t trust it.'],
@@ -1107,4 +1113,38 @@ const SEATS = {
   shield:`[shield] sits down on [captain]'s left, and stays there. Odo looks relieved, and goes back to the pots.`,
   recruit:`[recruit] takes the watch that nobody wants. For the first time in a week, Fenn goes to bed.`,
   sworn:`[sworn] sits a little way out of the light. Marl moves over without being asked.`,
+};
+
+// ===================== HEROES STEP FORWARD =====================
+// RALLY: what a hero says in the muster (heroes.js), by the biggest thing they have earned since the last map; `any` is by species.
+// [second] = the name of a hero merged into them, [boss] = the boss they face. CALLINGS: said on taking a first class, by class and species.
+const RALLY = {
+  rank:['I was good at this yesterday. Watch me today.','They\'ll need a bigger [boss].','I climbed a long way to stand on this road.'],
+  last:['There is nothing above this but sky. Let them come.','I remember being afraid. I kept it, to be polite.'],
+  fused:['Two of us are standing here. Count again.','[second] says left. I say right. We\'ll do both.','Whatever I was missing, [second] had it.'],
+  cls:{
+    fighter:['Somebody has to stand in front. I brought the hat for it.','Let them hit me. I\'d like to see how it goes.'],
+    wizard:['I read the whole book. Even the part that says do not.','Everybody stand behind me. No, further.'],
+    druid:['The road is about to get very cold.','The trees and I have talked it over. They\'re on our side.'],
+    sorcerer:['It\'s been in my hands all morning. I have to put it somewhere.','You might want to let go of anything metal.'],
+    cleric:['I\'ve got a light for everyone behind me. None for them.','Nobody falls today. I\'ve asked.'],
+  },
+  boss:['I\'ve put down one of these already.','Who\'s next? [boss]? Fine.','Last one was bigger. They\'re always bigger when you tell it.'],
+  pot:['I found something I was saving. I\'m not saving it any more.','All those nights of practice, and now there\'s an audience.'],
+  abil:['I\'ve got a new trick, and nobody to try it on. Oh, good.','Watch closely. I only learned this yesterday.'],
+  lv:['Same road, same boots. Better at it.','I\'m not who they fought last time.'],
+  isNew:['First day. Where do I stand? Here? Here.','They said there\'d be stew.'],
+  any:{
+    human:['We don\'t get long. Let\'s use it.','I\'ve got today. Today will do.'],
+    elf:['I\'ve seen this road empty. I\'ll see it empty again.','I will remember all of their names. Briefly.'],
+    dwarf:['I said I\'d hold it. That\'s the end of the conversation.','Stone doesn\'t step back.'],
+    halfling:['They never look down. That\'s how I get them.','Let\'s be quick. Something\'s in the oven.'],
+  },
+};
+const CALLINGS = {
+  fighter:{ human:'Give me the shield. Somebody has to go first.', elf:'A bow keeps them far away. I\'m tired of far away.', dwarf:'My people make armor. About time one of us wore it.', halfling:'It\'s the smallest helmet they had. It\'s perfect.' },
+  wizard:{ human:'Elves take a century to learn this. I\'ve got until Tuesday.', elf:'I read this book when I was ninety. I understand it now.', dwarf:'Fire I know. We grew up together.', halfling:'It\'s just cooking. Very fast cooking.' },
+  druid:{ human:'I planted a seed this morning. It answered.', elf:'The forest asked again. This time I said yes.', dwarf:'Roots break stone. I respect that.', halfling:'My garden always did win prizes.' },
+  sorcerer:{ human:'I didn\'t learn it. It just stopped hiding.', elf:'A storm is a song that lost its patience.', dwarf:'Struck by lightning twice, down a mine. I should have known.', halfling:'My hair\'s been doing this all week.' },
+  cleric:{ human:'I asked for help. Something said: you do it.', elf:'I have watched so many suns come up. Now one watches me.', dwarf:'I gave my word to the light. It gave one back.', halfling:'If there\'s enough light for one, there\'s enough to go round.' },
 };

@@ -660,7 +660,7 @@ function serialize(){
 const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, target:t.target, cls:[...t.cls], abil:[...t.abil], level:t.level,
   baseCost:t.baseCost, spent:t.spent, look:{...t.look}, uid:t.uid, renown:t.renown||0, charge:{...(t.charge||{})},
   rank:t.rank|0, sig:sigilsSpent(t), pot:{...(t.pot||{})}, ins:t.ins|0, perk:t.perk||null, tally:cleanTally(t.tally?.r),
-  deeds:(t.deeds||[]).map(d=>({...d})), downs:t.downs|0, met:t.met!==false, with:[...(t.with||[])], ...(t.mark?{mark:t.mark}:{}) });   // tally: this region so far
+  deeds:(t.deeds||[]).map(d=>({...d})), downs:t.downs|0, met:t.met!==false, was:t.was||heroMark(t), with:[...(t.with||[])], ...(t.mark?{mark:t.mark}:{}) });   // tally: this region so far
 function saveGame(){
   if(!G.started || G.side) return;   // side modes (daily quest, expedition) are never saved over the campaign
   try{ const next=S.waveActive && S.checkpoint ? S.checkpoint : JSON.stringify(serialize()), prev=localStorage.getItem(SAVE_KEY);
@@ -690,7 +690,7 @@ function hydrate(d){
   S.lives=num(s.lives,0,999,20); S.breath=num(s.breath,0,3,S.breath)|0;
   S.gold=num(s.gold,0,1e9,S.gold);
   S.state=STATES.includes(s.state)?s.state:'play';
-  const heroes = a => (Array.isArray(a)?a:[]).filter(t=>t && SPECIES[t.sp]).map(t=>({
+  const heroList = a => (Array.isArray(a)?a:[]).filter(t=>t && SPECIES[t.sp]).map(t=>({
     x:num(t.x,16,W-16,W/2), y:num(t.y,16,H-16,H/2), sp:t.sp, target:TARGETING[t.target]?t.target:'first',
     cls:(Array.isArray(t.cls)?t.cls:[]).filter(k=>CLASSES[k]),
     abil:(Array.isArray(t.abil)?t.abil:[]).filter(k=>ABILITIES[k]), perk:MULTICLASS_PERKS[t.perk]?t.perk:null,
@@ -702,9 +702,10 @@ function hydrate(d){
     uid:typeof t.uid==='string'&&t.uid?t.uid.slice(0,24):newUid(), renown:num(t.renown,0,1e9,0)|0, ins:num(t.ins,0,1e9,0)|0,
     pot:Object.fromEntries(Object.entries(t.pot&&typeof t.pot==='object'?t.pot:{}).filter(([r])=>POTENTIAL[r])
       .map(([r,n])=>[r,num(n,0,POTENTIAL[r].nodes.length,0)|0]).filter(([,n])=>n)),
-    deeds:cleanDeeds(t.deeds), met:t.met!==false, downs:num(t.downs,0,1e6,0)|0, with:(Array.isArray(t.with)?t.with:[]).filter(n=>typeof n==='string').slice(0,4).map(n=>n.slice(0,16)),
+    deeds:cleanDeeds(t.deeds), met:t.met!==false, downs:num(t.downs,0,1e6,0)|0, was:t.was, with:(Array.isArray(t.with)?t.with:[]).filter(n=>typeof n==='string').slice(0,4).map(n=>n.slice(0,16)),
     ...(['aged','scales','gold'].includes(t.mark)?{mark:t.mark}:{}),
     look:{...newLook(t.sp), ...(t.look&&typeof t.look==='object'?t.look:{})} }));
+  const heroes = a => heroList(a).map(t=>({...t, was:cleanWas(t.was,t)}));
   S.towers=heroes(s.towers); S.field={tally:{w:{}, r:cleanTally(s.field)}};
   S.forts=(Array.isArray(s.forts)?s.forts:[]).filter(f=>f && FORTS[f.k] && Number.isFinite(f.d)).slice(0,FORT_MAX).map(f=>({k:f.k,
     d:num(f.d,0,S.path.total,0), x:num(f.x,0,W,0), y:num(f.y,0,H,0), cost:num(f.cost,0,1e9,0),

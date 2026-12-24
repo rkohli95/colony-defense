@@ -6,6 +6,11 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Your heroes answer the villain.** After the scene before each map, the view turns to your side of the road. The hero who has earned the most since the last map rises where the boss stood, says something about it, and shows what is new: rank, class, multiclass, abilities, Potential, levels, a boss they felled. The rest of the party stands around them. Tap a face to bring that hero forward. It is skipped when nobody has anything new.
+- **Upgrades you can see in every scene.** Heroes now carry what they have earned: each class fills the air with its own power (embers, frost, lightning, holy light, steel sparks; a multiclass hero has both), rank lifts a column of light, and Potential nodes light up as an arc over the head. It shows in the new scene, when a hero faces the boss, at the campfire and in the opening of each phase.
+- **A scene for a hero's first class**, with a line for each species and class (20 in all). Tap to skip.
+- **Campfire moments of their own.** The hero who speaks to you rises large against the night. Three new talks: after a new rank, a first class, and a new ability or Potential node. Speakers show their rank, class and level by their name, and the figures round the fire show rank auras and crowns.
+- From Phase 2 the opening scene walks your own companions behind you instead of the camp crew, and two of them look back at something they did.
 - **Invite link cover and app logo.** Sharing the game's link now shows a cover: three heroes, each split by lightning between two classes, over the title. The logo is a wizard and druid multiclass hero; it shows on the browser tab and when the game is saved to a phone's home screen.
 - **A main character.** A new campaign starts with "Who are you?": tap one of four faces, one per species. That hero leads the story from start to finish, through every phase.
   - **Opening scene** on your own hero: their portrait rises over the first road at sunrise, you can name them, and you hear where they come from and why this story is theirs. Each new phase opens its story the same way.

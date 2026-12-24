@@ -137,7 +137,7 @@ let talk=null;
 const talkKey = () => String(taleAt());
 const talkDue = () => !G.side && settings.scenes && !S.heroic && (S.state==='cleared'||S.state==='world') && G.told!==talkKey() && (storyNow()||S.towers.length>0);
 function firesideFacts(t){ const top=battleSummary('r').rows[0]; return { downs:S.downed?.[t.uid]|0, fused:!!S.fusedBy?.includes(t.uid), boss:S.bossBy===t.uid, lives:S.lives,
-  isNew:taleAt()>0 && !!S.joined?.includes(t.uid), top:top?.t===t && (top.v.dmg||0)>0, n:S.towers.length }; }
+  isNew:taleAt()>0 && !!S.joined?.includes(t.uid), top:top?.t===t && (top.v.dmg||0)>0, n:S.towers.length, up:grown(t) }; }
 function fireside(){   // the hero with the most to say; not the one who spoke last time, if there is a choice
   const mc=mcHero(), T=S.towers.length>1?S.towers.filter(t=>t!==mc):S.towers;   // the main character is you: the others talk to you
   const L=T.map(t=>({t, i:FIRESIDE.findIndex(f=>f.when(firesideFacts(t)))})).filter(o=>T.length<2 || o.t.uid!==G.spoke);
@@ -162,7 +162,7 @@ function newFaces(){   // companions who have just taken a part: the first gets 
 // where they come from. Same box and taps as the campfire; introDraw() paints it.
 function openIntro(after){
   const g=G.story, L=LEADS[g.id], own=L[G.mc.sp], first=G.phase===1; cancelMode(true);
-  const items=[...(first?[...storyLines(PROLOGUE.start),{name:true},...storyLines(ORIGINS[G.mc.sp]),...storyLines(PROLOGUE.road)]:[]), ...storyLines(L.open), ...storyLines(own[0])];
+  const items=[...(first?[...storyLines(PROLOGUE.start),{name:true},...storyLines(ORIGINS[G.mc.sp]),...storyLines(PROLOGUE.road)]:[]), ...storyLines(L.open), ...(first?[]:starLines('deeds').slice(0,2)), ...storyLines(own[0])];   // later phases: two companions look back at the road so far
   talk={ S, after, items, T:0, at:0, cur:null, hero:null, calm:reducedMotion(), L:null, intro:true }; introTitle();
   document.activeElement?.blur?.(); $('talk').classList.remove('hidden'); S.paused=true; talkNext(); talkDraw();
 }
@@ -190,8 +190,8 @@ function talkNext(){
   endTalk();
 }
 function talkSay(x){
-  const m=talk, o=speaker(x.who); m.cur=o; m.hero=o.hero||null; m.crew=!o.hero&&CREW[PARTS[x.who]]?'crew:'+PARTS[x.who]:null; const text=storyTok(x.text);
-  $('tkBox').className=o.kind; $('tkFace').innerHTML=speakerArt(o); $('tkName').textContent=o.name||''; $('tkText').textContent=text; $('tkPick').innerHTML='';
+  const m=talk, o=speaker(x.who); m.cur=o; m.hero=o.hero||null; const own=x.who.sp?x.who:null; if(own!==m.own){ m.own=own; m.ownAt=m.T; } m.crew=!o.hero&&CREW[PARTS[x.who]]?'crew:'+PARTS[x.who]:null; const text=storyTok(x.text);
+  $('tkBox').className=o.kind; $('tkFace').innerHTML=speakerArt(o); $('tkName').textContent=o.name||''; $('tkName').dataset.role=o.hero?.level?heroRole(o.hero):''; $('tkText').textContent=text; $('tkPick').innerHTML='';
   $('tkTap').textContent=x.ask?'':m.items.length?'Tap to go on':m.intro?'Tap to set out':m.after?'Tap to march on':'Tap to break camp';
   if(x.ask) talkOptions(x.ask.map(([label,,pay])=>({label, note:pay==='hero'?`${x.who.look.name} +${INSIGHT.talk}{orb}`:`Everyone +${INSIGHT.talkAll}{orb}`})),i=>{ const [,reply,pay]=x.ask[i];
     if(pay==='hero') gainInsight(x.who,INSIGHT.talk); else for(const t of S.towers) gainInsight(t,INSIGHT.talkAll);
@@ -205,7 +205,7 @@ function talkOptions(L,go){
   el.querySelectorAll('button').forEach(b=>b.onclick=ev=>{ ev.stopPropagation(); if(talk?.T-talk?.at<0.25) return; el.innerHTML=''; talk.pick=null; $('tkSkip').classList.remove('hidden'); sfx('tick'); go(+b.dataset.i); });   // 0.25 s: the tap that opened it must not choose
 }
 function talkPick(key,K){
-  const m=talk, g=G.story, cap=castHero('captain'); m.at=m.T; m.cur=null; m.hero=null;
+  const m=talk, g=G.story, cap=castHero('captain'); m.at=m.T; m.cur=null; m.hero=m.own=null;
   const head=t=>{ $('tkBox').className='ask'; $('tkFace').innerHTML=''; $('tkName').textContent=''; $('tkText').textContent=storyTok(t); $('tkTap').textContent=''; };
   const took=(v,o)=>{ g.p[key]=v; applyFx(o?.fx||K.fx); o?.act?.(g,cap); if(o?.lost) g.lost=o.lost; m.items.unshift(...storyLines(o?.say||K.say||'n:  ').filter(l=>l.text.trim())); saveGame(); talkNext(); };
   head(K.ask);
@@ -243,7 +243,7 @@ window.addEventListener('keydown',ev=>{ if(!talk || ev.target.tagName==='INPUT' 
   if([' ','Enter'].includes(ev.key)){ ev.preventDefault(); if(!ev.repeat) talkTap(); } else if(ev.key==='Escape') talkSkip(); },true);
 const TALK_WAIT = 2.6;   // seconds after the stars before the campfire opens by itself
 function talkStep(dt){
-  if(!talk){ if(S.result?.t>TALK_WAIT && !S.paused && !G.home && !scene && !merge && !S.selected && !S.drag && talkDue()) openTalk(); return; }
+  if(!talk){ if(S.result?.t>TALK_WAIT && !S.paused && !G.home && !scene && !merge && !muster && !S.selected && !S.drag && talkDue()) openTalk(); return; }
   if(talk.S!==S){ talk=null; $('talk').classList.add('hidden'); return; }
   talk.T+=dt; talkDraw();
 }
@@ -252,29 +252,32 @@ function talkDraw(){
   if(talk.intro) return introDraw();
   const m=talk, el=$('talk'), c=$('tkCv'), w=el.clientWidth, h=el.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1), keep=ctx; if(!w||!h) return;
   if(!m.L || m.L.w!==w || m.L.h!==h){ c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); m.L=sceneLayers(w,h,dpr,0);
-    const n=document.createElement('canvas'); n.width=c.width; n.height=c.height; const q=n.getContext('2d'); q.drawImage(m.L.back,0,0); q.drawImage(m.L.front,0,0);
-    q.scale(dpr,dpr); q.globalCompositeOperation='multiply'; q.fillStyle='#39406f'; q.fillRect(0,0,w,h); q.globalCompositeOperation='source-over'; for(let i=0;i<50;i++){ q.globalAlpha=0.25+hash(i)*0.5; q.fillStyle='#fff'; circleOn(q,hash(i+9)*w,hash(i+60)*h*0.3,0.6+hash(i+3)); } m.L.night=n; }
+    const dark=im=>{ const n=document.createElement('canvas'); n.width=c.width; n.height=c.height; const q=n.getContext('2d'); q.drawImage(im,0,0); q.scale(dpr,dpr); q.globalCompositeOperation='multiply'; q.fillStyle='#39406f'; q.fillRect(0,0,w,h);
+      q.globalCompositeOperation='destination-in'; q.setTransform(1,0,0,1,0,0); q.drawImage(im,0,0); q.scale(dpr,dpr); q.globalCompositeOperation='source-over'; return n; };   // multiply also paints the see-through part, so cut it back out
+    m.L.night=dark(m.L.back); m.L.ground=dark(m.L.front); const q=m.L.night.getContext('2d'); for(let i=0;i<50;i++){ q.globalAlpha=0.25+hash(i)*0.5; q.fillStyle='#fff'; circleOn(q,hash(i+9)*w,hash(i+60)*h*0.3,0.6+hash(i+3)); } }
   const g=c.getContext('2d'), T=m.calm?0:m.T, fy=h*0.47, k=Math.min(1.9,Math.max(1.25,h/430)), P0=[...S.towers.slice(0,8), ...(storyNow()?['shield','recruit','sworn'].filter(k=>!castHero(k)).map(k=>({...CREW[k].art, uid:'crew:'+k, level:1})):[])].slice(0,8);   // the crew sit in until companions join
   g.setTransform(dpr,0,0,dpr,0,0); g.globalAlpha=1; g.drawImage(m.L.night,0,0,w,h);
   const R=Math.min(w*0.62,300)*(1+(m.calm?0:Math.sin(T*7)*0.02+Math.sin(T*11.3)*0.015)), gl=g.createRadialGradient(w/2,fy,8,w/2,fy,R); gl.addColorStop(0,'rgba(255,170,70,.62)'); gl.addColorStop(0.5,'rgba(255,120,40,.2)'); gl.addColorStop(1,'rgba(255,110,40,0)');
-  g.globalCompositeOperation='lighter'; g.fillStyle=gl; g.fillRect(0,0,w,h); g.globalCompositeOperation='source-over';
+  const glow=y=>{ g.save(); g.beginPath(); g.rect(0,y,w,h); g.clip(); g.globalCompositeOperation='lighter'; g.fillStyle=gl; g.fillRect(0,0,w,h); g.restore(); };
+  if(m.own){ glow(0); const H=Math.min(h*0.37,w*0.76,(h*(sceneRise(h)[0]+0.035)-62)/1.2), up=m.calm?1:backOut(clamp01((m.T-m.ownAt)/0.5)); drawChampion(g,m.own,w/2,h*sceneRise(h)[0]+h*0.035,H,m.calm?2:m.T,up); g.drawImage(m.L.ground,0,0,w,h); glow(h*sceneRise(h)[0]+6); }   // a moment of their own: the hero who speaks, large, against the night
+  else { g.drawImage(m.L.ground,0,0,w,h); glow(0); }
   ctx=g; try{
     const seat=P0.map((t,i)=>{ const side=i%2?1:-1, r=Math.floor(i/2), rows=Math.ceil(P0.length/2), sp=Math.min(62,(w/2-34)/Math.max(1,rows)); return { t, x:w/2+side*(44+r*sp), y:fy-14+(r%2?-26:8)+r*3, f:-side }; }).sort((a,b)=>a.y-b.y);
     const fire=()=>{ g.save(); g.translate(w/2,fy+10); g.lineCap='round'; for(const a of [-0.35,0.35,0]){ g.save(); g.rotate(a); g.beginPath(); g.roundRect(-20,-4,40,8,4); inked('#6b4426',2); g.restore(); }
       for(const [s,col,o] of [[1,'#e8502a',0],[0.7,'#ff9a3a',2],[0.4,'#ffe27a',4]]){ const f=1+Math.sin(T*9+o)*0.09, x=Math.sin(T*6+o)*3*s; g.fillStyle=col; g.beginPath(); g.moveTo(-15*s,0); g.quadraticCurveTo(-18*s,-22*s*f,x,-46*s*f); g.quadraticCurveTo(18*s,-22*s*f,15*s,0); g.closePath(); g.fill(); } g.restore(); };
     let lit=false; for(const o of seat){ if(!lit && o.y>fy+4){ fire(); lit=true; } const on=o.t.uid===(m.hero?.uid||m.crew), hop=on&&!m.calm?Math.abs(Math.sin(Math.min(1,(m.T-m.at)/0.35)*Math.PI))*7:0;
-      g.save(); g.translate(o.x,o.y-hop); g.scale(k,k); g.globalAlpha=(m.hero||m.crew)&&!on?0.8:1; drawHero({...o.t,x:0,y:0,face:o.f,fireAt:undefined},false,{bare:true,kick:0}); g.restore(); }
+      g.save(); g.translate(o.x,o.y-hop); g.scale(k,k); g.globalAlpha=(m.hero||m.crew)&&!on?0.8:1; drawHero({...o.t,x:0,y:0,face:o.f,fireAt:undefined},false,{bare:true,marks:true,kick:0}); g.restore(); }
     if(!lit) fire();
     if(!m.calm) for(let i=0;i<14;i++){ const p=(T*0.35+hash(i))%1; g.globalAlpha=(1-p)*0.8; g.fillStyle='#ffb04a'; circleOn(g,w/2+(hash(i+20)-0.5)*40+Math.sin(T+i)*12*p,fy-20-p*h*0.3,1.6); }
   } finally { ctx=keep; g.globalAlpha=1; }
 }
 // A hero's portrait as a cut-out bust, for the big moments. Drawn once per look and size.
 const busts=new Map();
-function heroBust(t,h){
-  const k=JSON.stringify([t.sp,t.cls,t.look,t.rank|0,t.mark]); let o=busts.get(k);
-  if(!o){ o={img:new Image()}; o.img.src='data:image/svg+xml;utf8,'+encodeURIComponent(portraitSVG(t,true)); busts.set(k,o); if(busts.size>12) busts.delete(busts.keys().next().value); }
+function heroBust(t,h,dim){   // dim = a colour laid over the figure, for those who stand behind
+  const k=JSON.stringify([t.sp,t.cls,t.look,t.rank|0,t.mark,dim]); let o=busts.get(k);
+  if(!o){ o={img:new Image()}; o.img.src='data:image/svg+xml;utf8,'+encodeURIComponent(portraitSVG(t,true)); busts.set(k,o); if(busts.size>24) busts.delete(busts.keys().next().value); }
   if(!o.img.complete || !o.img.naturalWidth) return null; const px=Math.round(h*Math.min(2,window.devicePixelRatio||1));
-  if(!o.c || o.h!==px){ o.h=px; o.c=document.createElement('canvas'); o.c.width=o.c.height=px; o.c.getContext('2d').drawImage(o.img,0,0,px,px); } return o.c;
+  if(!o.c || o.h!==px){ o.h=px; o.c=document.createElement('canvas'); o.c.width=o.c.height=px; const q=o.c.getContext('2d'); q.drawImage(o.img,0,0,px,px); if(dim){ q.globalCompositeOperation='source-atop'; q.fillStyle=dim; q.fillRect(0,0,px,px); } } return o.c;
 }
 function introDraw(){   // sunrise over the first road: your hero rises over the ridge, then walks it with the camp crew behind
   const m=talk, el=$('talk'), c=$('tkCv'), w=el.clientWidth, h=el.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1), keep=ctx; if(!w||!h) return;
@@ -283,11 +286,11 @@ function introDraw(){   // sunrise over the first road: your hero rises over the
   g.setTransform(dpr,0,0,dpr,0,0); g.globalAlpha=1; g.drawImage(m.L.back,0,0,w,h); g.fillStyle='rgba(40,18,30,.35)'; g.fillRect(0,0,w,hy+20);
   const R=Math.hypot(w,h)*0.6, gl=g.createRadialGradient(w/2,hy,0,w/2,hy,R); gl.addColorStop(0,'#ffd890'); gl.addColorStop(1,col+'00'); g.save(); g.globalCompositeOperation='lighter'; g.globalAlpha=0.55*clamp01(T/0.8); g.fillStyle=gl; g.translate(w/2,hy);
   for(let i=0;i<14;i++){ const a=i/14*Math.PI*2+(m.calm?0:T*0.05), d=Math.PI/14*(i%2?0.7:0.4); g.beginPath(); g.moveTo(0,0); g.arc(0,0,R,a-d,a+d); g.save(); g.setTransform(dpr,0,0,dpr,0,0); g.fill(); g.restore(); } g.restore();
-  const bh=Math.min(h*0.38,w*0.8), b=heroBust(t,bh); if(b){ const s=1+(m.calm?0:Math.sin(T*1.7)*0.007); g.drawImage(b,w/2-bh*s/2,hy+h*0.03-bh*s*up,bh*s,bh*s); }
+  const bh=Math.min(h*(routesOf(m.own||t).length?0.33:0.38),w*0.8), s=1+(m.calm?0:Math.sin(T*1.7)*0.007), own=m.own; drawChampion(g,own||t,w/2,hy+h*0.03,bh*s,T,own&&!m.calm?backOut(clamp01((m.T-m.ownAt)/0.5)):up);
   g.drawImage(m.L.front,0,0,w,h);
-  ctx=g; try{ const k=Math.min(1.9,Math.max(1.25,h/430)), walk=[t,...Object.values(CREW).map(o=>({...o.art, level:1}))];
+  ctx=g; try{ const k=Math.min(1.9,Math.max(1.25,h/430)), walk=[t,...S.towers.filter(o=>!isMC(o)).slice(0,3),...Object.values(CREW).map(o=>({...o.art, level:1}))].slice(0,4);   // the camp crew walk along until there are companions
     walk.forEach((o,i)=>{ const p=m.calm?1:easeOut(clamp01((T-0.6-i*0.18)/1.8)), x=w*0.74-i*w*0.17-(1-p)*w, bob=p<1?Math.abs(Math.sin(T*9+i))*4:0;
-      g.save(); g.translate(x,yR-8-bob); g.scale(k*(i?0.85:1.1),k*(i?0.85:1.1)); drawHero({...o,x:0,y:0,face:1,fireAt:undefined},false,{bare:true,kick:0}); g.restore(); });
+      g.save(); g.translate(x,yR-8-bob); g.scale(k*(i?0.85:1.1),k*(i?0.85:1.1)); drawHero({...o,x:0,y:0,face:1,fireAt:undefined},false,{bare:true,marks:true,kick:0}); g.restore(); });
   } finally { ctx=keep; g.globalAlpha=1; }
   if(!m.calm && T<0.5){ g.fillStyle=`rgba(13,7,3,${1-T/0.5})`; g.fillRect(0,0,w,h); }
 }
