@@ -256,6 +256,8 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - The **Retry region** snapshot (heroes and gold on entering the region) is saved too, so a retry after a reload still brings your heroes back.
 
 ### Fixed
+- The goblin captains in King Nib's story have plain titles, so a name no longer reads like a mistake on the arrival screen: The Duke of Ice, Probably is now The Duke of Ice, and the other eight follow suit. The jokes stay in what they say.
+- Heroes no longer float at the campfire. The party and the fire now sit on open ground in front of the bushes, on every map, and on short screens the camp moves up so the story box doesn't cover the fire.
 - The sigil tip was lost: it fired on the same event as the Heroic tip, which took its place, and marching on wiped whatever was left. Its replacement shows between waves.
 - The sheet's preview of a Cleric's next level counted the Cleric's own blessing.
 - **Text no longer runs out of its box or off the screen on phones.**
