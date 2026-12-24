@@ -259,7 +259,7 @@ function talkDraw(){
   g.setTransform(dpr,0,0,dpr,0,0); g.globalAlpha=1; g.drawImage(m.L.night,0,0,w,h);
   const R=Math.min(w*0.62,300)*(1+(m.calm?0:Math.sin(T*7)*0.02+Math.sin(T*11.3)*0.015)), gl=g.createRadialGradient(w/2,fy,8,w/2,fy,R); gl.addColorStop(0,'rgba(255,170,70,.62)'); gl.addColorStop(0.5,'rgba(255,120,40,.2)'); gl.addColorStop(1,'rgba(255,110,40,0)');
   const glow=y=>{ g.save(); g.beginPath(); g.rect(0,y,w,h); g.clip(); g.globalCompositeOperation='lighter'; g.fillStyle=gl; g.fillRect(0,0,w,h); g.restore(); };
-  if(m.own){ glow(0); const H=Math.min(h*0.37,w*0.76), up=m.calm?1:backOut(clamp01((m.T-m.ownAt)/0.5)); drawChampion(g,m.own,w/2,h*sceneRise(h)[0]+h*0.035,H,m.calm?2:m.T,up); g.drawImage(m.L.ground,0,0,w,h); glow(h*sceneRise(h)[0]+6); }   // a moment of their own: the hero who speaks, large, against the night
+  if(m.own){ glow(0); const H=Math.min(h*0.37,w*0.76,(h*(sceneRise(h)[0]+0.035)-62)/1.2), up=m.calm?1:backOut(clamp01((m.T-m.ownAt)/0.5)); drawChampion(g,m.own,w/2,h*sceneRise(h)[0]+h*0.035,H,m.calm?2:m.T,up); g.drawImage(m.L.ground,0,0,w,h); glow(h*sceneRise(h)[0]+6); }   // a moment of their own: the hero who speaks, large, against the night
   else { g.drawImage(m.L.ground,0,0,w,h); glow(0); }
   ctx=g; try{
     const seat=P0.map((t,i)=>{ const side=i%2?1:-1, r=Math.floor(i/2), rows=Math.ceil(P0.length/2), sp=Math.min(62,(w/2-34)/Math.max(1,rows)); return { t, x:w/2+side*(44+r*sp), y:fy-14+(r%2?-26:8)+r*3, f:-side }; }).sort((a,b)=>a.y-b.y);
