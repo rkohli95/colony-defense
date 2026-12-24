@@ -838,10 +838,13 @@ const LESSONS = {
       ['rings','Two classes, both at the right level',Object.entries(MERGE_RULES).slice(0,3).map(([n,r])=>`${n} classes: Lv${r.level}, ${r.gold}{coin}`).join(' · ')],
       ['star','Nothing is lost','The new hero keeps every class, ability and skill, and leaves a free place in the party.'],
       ['anvil',`Stop the helper at Lv${MERGE_RULES[2].level}`,'The new hero keeps the higher of the two levels, so put your gold into one of them.'],
+      ['flag','Lead with the play style you want',`The lead keeps its species, gift and paths. The other's gift comes along weaker. A path the helper has opened stays open too, so buy its first node (${POTENTIAL_COST[0]}{orb}) before you merge. Your main character always leads.`],
       ['book','Choose the first pair with care','Each pair has its own perk, and a hero keeps the perk of its first pair for good.'],
     ],
     next:()=>{ const [a,b]=mergePairs()[0]||[]; if(!a) return 'Post a second hero and give it a class your first one does not have (Lv3).';
       const lv=mergeLevel(a,b), low=[a,b].filter(t=>t.level<lv), A=a.look.name, B=b.look.name, c=fuseCost(a,b);
+      const path=a.sp!==b.sp && SPECIES[b.sp].routes.filter(r=>POTENTIAL[r].sp), open=path && !path.some(r=>b.pot?.[r]) && (b.ins|0)>=POTENTIAL_COST[0];   // the helper could bring a species path along
+      if(!low.length && open) return `Open ${path.map(r=>POTENTIAL[r].name).join(' or ')} on ${B}'s Growth tab so ${A} can keep that path, then drag ${B} onto ${A}.`;
       return low.length?`Train ${low.map(t=>`${t.look.name} (Lv${t.level})`).join(' and ')} to Lv${lv}, then drag ${B} onto ${A}.`:S.gold<c?`Save ${c}{coin}, then drag ${B} onto ${A}.`:`${A} and ${B} are ready: drag one onto the other.`; } },
   ascend:{ name:'Ascension', icon:'sigil', sub:'How a hero grows past the level cap.', gold:300, hp:1.4,
     heroes:[{at:[260,182], sp:'human', cls:['wizard'], level:6}],
