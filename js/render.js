@@ -207,7 +207,8 @@ function drawBrazierFlames(){
 // o.size replaces the species scale; o.marks keeps the rank aura and crowns on a bare figure (the player's heroes in the tavern)
 function drawHero(t, sel, o={}){
   const L=t.look, F=figOf(t), rank=Math.min(ASCENSION.length-1,t.rank|0), metal=RANK_METAL[rank], SF=SPECIES_FIG[t.sp]||SPECIES_FIG.human, multi=t.cls.length>1;
-  const size=o.size||SF.scale, marks=!o.bare||o.marks;
+  const extra=joined(t), legend=t.cls.length>3;   // Champions carry a second weapon, Legends also what rises behind them (REGALIA)
+  const size=(o.size||SF.scale)*(o.bare?1:legend?1.12:extra.length?1.05:1), marks=!o.bare||o.marks;
   const x=t.x, y=t.y, f=t.face||1, kick=o.kick??Math.max(0,Math.min(1,1-(S.time-(t.fireAt??-9))/0.2));   // 0..1: 1 as the attack lands
   ctx.save(); ctx.translate(x,y); ctx.scale(1.3,1.3); ctx.translate(-x,-y);   // map figures are drawn 1.3x for readability
   const aura=(ay,rx,ry)=>{ const rk=t.rank|0; if(!rk) return;   // ascension aura: wider and brighter with each rank
@@ -230,7 +231,8 @@ function drawHero(t, sel, o={}){
     circle(x,hy,R); ctx.strokeStyle=MAP_INK; ctx.lineWidth=3.6; ctx.stroke(); ctx.strokeStyle=ASCENSION[t.rank].color; ctx.lineWidth=1.9; ctx.stroke(); ctx.restore(); }
   ctx.save(); ctx.translate(x,y+3); ctx.scale(size*f,size); ctx.translate(0,-kick*1.6);
   const skin=L.skin, hair=L.hair, tunic=F?.tunic||'#8a6a46';
-  if(F?.back && !o.weapon) F.back(rank,metal);   // not at the tavern table, where there is no room
+  if(legend && !o.weapon){ for(const k of extra.slice(1).reverse()) REGALIA[k].fig(metal); figNimbus(metal,t.cls); }
+  else if(F?.back && !o.weapon && !(extra.length&&F.arm==='twin')) F.back(rank,metal);   // not at the tavern table, where there is no room
   if(L.style==='long'){ ctx.beginPath(); ctx.ellipse(0,-20,8.5,10,0,0,Math.PI*2); inked(hair,1.8); }
   // legs, cloak body, tunic front, belt
   ctx.fillStyle=MAP_INK; ctx.fillRect(-4.5,-4,3.5,4); ctx.fillRect(1,-4,3.5,4);
@@ -239,8 +241,9 @@ function drawHero(t, sel, o={}){
   ctx.fillStyle='#5a3a1e'; ctx.fillRect(-4,-8,8,1.8); ctx.fillStyle='#e7c25a'; ctx.fillRect(-1,-8.2,2,2.2);
   // weapon arm (in front), head, face
   if(F && rank) pd('M-4,-2.4 H4','',1.6,metal);   // hem
-  if(F && rank>=F.plate[1]) both(()=>{ ell(6,-13.6,4+rank*0.25,3); inked(F.plate[0],1.3); if(rank>1){ ell(6,-14,1.5,1.2); ctx.fillStyle=metal; ctx.fill(); } });   // shoulders
+  if(F && (extra.length||rank>=F.plate[1])) both(()=>{ ell(6,-13.6,4+rank*0.25,3); inked(extra.length?REGALIA[extra[0]].plate:F.plate[0],1.3); if(rank>1){ ell(6,-14,1.5,1.2); ctx.fillStyle=metal; ctx.fill(); } });   // shoulders
   if(t.cls.length>2) for(const i of [-2,-1,0,1,2]) dot(i*3.1,-14+Math.abs(i)*0.5,2.4,i%2?'#efe8da':'#fffdf6',1);   // Champions and Legends: a fur mantle
+  if(extra.length && !o.weapon){ const k=REGALIA[extra[0]].off; ctx.save(); ctx.translate(-9,-9); ctx.rotate(-0.3); ctx.scale(-0.92,0.92); FIG_ARM[k](rank,metal,k==='orb'?kick:undefined); ctx.restore(); dot(-8.6,-9.6,2.1,skin,1.1); }
   drawWeapon(o.weapon||SF.weapon, kick, skin, o.weapon?null:F, rank);
   if(SPECIES_ART[t.sp]?.ear==='pointy'){ ctx.beginPath(); ctx.moveTo(-5,-21); ctx.lineTo(-11.5,-25); ctx.lineTo(-5.5,-18); ctx.closePath(); inked(skin,1.4);
     ctx.beginPath(); ctx.moveTo(5,-21); ctx.lineTo(11.5,-25); ctx.lineTo(5.5,-18); ctx.closePath(); inked(skin,1.4); }

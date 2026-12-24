@@ -294,13 +294,13 @@ function talkDraw(){
     if(!m.calm) for(let i=0;i<14;i++){ const p=(T*0.35+hash(i))%1; g.globalAlpha=(1-p)*0.8; g.fillStyle='#ffb04a'; circleOn(g,w/2+(hash(i+20)-0.5)*40+Math.sin(T+i)*12*p,fy-20-p*h*0.3,1.6); }
   } finally { ctx=keep; g.globalAlpha=1; }
 }
-// A hero's portrait as a cut-out bust, for the big moments. Drawn once per look and size.
+// A hero's portrait as a cut-out bust, for the big moments. Drawn once per look and size; a Legend's is twice as wide, so draw it by its own shape.
 const busts=new Map();
 function heroBust(t,h,dim){   // dim = a colour laid over the figure, for those who stand behind
   const k=JSON.stringify([t.sp,t.cls,t.look,t.rank|0,t.mark,dim]); let o=busts.get(k);
   if(!o){ o={img:new Image()}; o.img.src='data:image/svg+xml;utf8,'+encodeURIComponent(portraitSVG(t,true)); busts.set(k,o); if(busts.size>24) busts.delete(busts.keys().next().value); }
   if(!o.img.complete || !o.img.naturalWidth) return null; const px=Math.round(h*Math.min(2,window.devicePixelRatio||1));
-  if(!o.c || o.h!==px){ o.h=px; o.c=document.createElement('canvas'); o.c.width=o.c.height=px; const q=o.c.getContext('2d'); q.drawImage(o.img,0,0,px,px); if(dim){ q.globalCompositeOperation='source-atop'; q.fillStyle=dim; q.fillRect(0,0,px,px); } } return o.c;
+  if(!o.c || o.h!==px){ o.h=px; o.c=document.createElement('canvas'); const pw=o.c.width=px*(t.cls?.length>3?2:1); o.c.height=px; const q=o.c.getContext('2d'); q.drawImage(o.img,0,0,pw,px); if(dim){ q.globalCompositeOperation='source-atop'; q.fillStyle=dim; q.fillRect(0,0,pw,px); } } return o.c;
 }
 function introDraw(){   // sunrise over the first road: your hero rises over the ridge, then walks it with the camp crew behind
   const m=talk, el=$('talk'), c=$('tkCv'), w=el.clientWidth, h=el.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1), keep=ctx; if(!w||!h) return;

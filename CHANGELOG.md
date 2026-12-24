@@ -6,6 +6,10 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Champions (three classes) and Legends (four or five) have looks of their own**, on the portrait, on the map and in the scenes. No stats change.
+  - The third class adds its weapon in the other hand and its own shoulders, such as crystal spikes for a Sorcerer.
+  - A Legend also gets a golden sunburst with one gem per class, and something great behind them: angel wings, crystal wings, tree boughs, a fan of swords or a ring of stars.
+  - The character sheet's Look tab opens with the hero in full regalia and says what each class brought. The eye button on the portrait goes straight there.
 - **Heroes look like what they have earned.** Gear grows at every Ascension rank, on the portrait and on the map: a plain helmet becomes a plumed one, then winged, then crowned. The card's frame grows with it. A hero's face, hair, skin and cloak never change.
 - **All ten multiclasses have their own look**, the same whichever class came first: a hooded Ranger with a bow, a Paladin in a winged helmet, a Hexwarden with a witch's hat and lantern. Champions and Legends add a fur mantle.
 - **Every hero carries their weapon in the portrait**, and each class has its own expression.
