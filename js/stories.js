@@ -821,6 +821,21 @@ const SEATS = {
   recruit:`[recruit] takes the late watch. For the first time in a week, Fenn goes to bed.`,
   sworn:`[sworn] sits down by the fire. Marl moves over without being asked.`,
 };
+// NEWCOMERS: told at the last campfire before the party limit grows (see PARTY), so the player knows somebody wants to join. One row
+// for each extra place, in order: who of the camp crew (CREW) brings the news, what they say, and what the hooded stranger says. The
+// player picks the species on the next map, so the stranger never gives theirs away. HOODS_OFF: what that hero says at the next fire.
+const NEWCOMERS = [
+  { crew:'recruit', news:`[captain], there's someone at the gate. They walked two days to find you.`, hello:`I heard you could use another pair of hands.` },
+  { crew:'sworn',   news:`Somebody's been following the wagon since morning. They'd like a word.`,    hello:`I wanted to see if the stories were true. They are.` },
+  { crew:'shield',  news:`I've put out an extra bowl. Someone keeps standing just outside the light.`, hello:`Is there still room at this fire?` },
+  { crew:'recruit', news:`One more, [captain]. They won't come in until you say so.`,                  hello:`I know what's up that road. I'm coming anyway.` },
+];
+const HOODS_OFF = {
+  human:`That was me under the hood. I nearly turned back twice.`,
+  elf:`The hood was mine. I had been watching your fire for three nights.`,
+  dwarf:`Aye, that was me in the hood. It's cold out there.`,
+  halfling:`It was me in the hood! I was standing on a box.`,
+};
 
 // ===================== HEROES STEP FORWARD =====================
 // RALLY: what a hero says in the muster (heroes.js), by the biggest thing they have earned since the last map; `any` is by species.

@@ -160,7 +160,9 @@ function ascend(t){
   msg(`${t.look.name} ascends to ${nx.name}! Level cap ${nx.cap}, +${Math.round((nx.mul-1)*100)}% damage, new Potential nodes open.${nx.form?' '+nx.form:''}`);
   saveGame(); return true;
 }
-const partyCap = () => lessonOn() ? S.towers.length : G.side ? PARTY.side : Math.min(PARTY.max, PARTY.base + Math.floor(((G.phase-1)*REGIONS.length + S.regionIdx)/PARTY.every));
+const partyCapAt = n => Math.min(PARTY.max, PARTY.base + Math.floor(n/PARTY.every));   // n = regions cleared, over every phase
+const partyCap = () => lessonOn() ? S.towers.length : G.side ? PARTY.side : partyCapAt((G.phase-1)*REGIONS.length + S.regionIdx);
+const newSlot = (n=(G.phase-1)*REGIONS.length+S.regionIdx) => n>0 && partyCapAt(n)>partyCapAt(n-1) ? partyCapAt(n) : 0;   // the party limit if it grew on reaching this region, else 0
 const fortScale = () => 1 + (globalWave(Math.max(1,S.wave+(S.waveActive?0:1)))-1)/8;   // +1x per region of the campaign
 const fortCost = k => Math.round(FORTS[k].cost*fortScale()*(S.tale?.forts||1));
 const partyFull = () => S.towers.length >= partyCap();
@@ -1053,8 +1055,12 @@ function showTip(k,d){
   P.tips[k]=1; saveProfile(); S.tip={k, text:tp.text, t:TIP_SECS}; emit('tip',{k});
 }
 for(const [k,tp] of Object.entries(TIPS)) on(tp.on, d=>showTip(k,d));
+// A new place in the party (newSlot): the strip says so until it is filled, tapped away or the first wave starts. Not a one-time tip,
+// and not part of the story, so it also reaches players who skip the campfire or have Story scenes off.
+const slotOpen = () => !G.side && !G.home && !S.heroic && S.state==='play' && !S.wave && !S.waveActive && !S.slotSeen && !partyFull() && newSlot()>0;
+const stripTip = () => S.tip&&S.tip.t>0 ? S.tip : slotOpen() ? {text:`{flag} A new hero wants to join (${S.towers.length}/${partyCap()}): tap a hero card.`} : null;
 function drawTutorial(){
-  const st=tutStep()||(S.tip&&S.tip.t>0?{text:S.tip.text, point:{}, tip:true}:null); if(!st) return;
+  const tp=stripTip(), st=tutStep()||(tp?{text:tp.text, point:{}, tip:true}:null); if(!st) return;
   const pulse=0.5+0.5*Math.sin(S.time*5);
   let px=null, py=null;
   if(st.point.map) [px,py]=st.point.map;
@@ -1069,7 +1075,7 @@ function drawTutorial(){
   drawIc('close',Rr-18,y0+h/2,16);
   ctx.textBaseline='alphabetic';
 }
-const tipShowing = () => !tutStep() && S.tip && S.tip.t>0;
+const tipShowing = () => !tutStep() && !!stripTip();
 
 // ===================== SOUND & FEEDBACK =====================
 // Every sound is synthesized with Web Audio, so there are no asset files. An entry is either one tone that
