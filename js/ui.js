@@ -969,6 +969,7 @@ const backOut = v => { v=clamp01(v)-1; return 1+2.7*v*v*v+1.7*v*v; };
 const hash = i => { const v=Math.sin(i*127.1+11.7)*43758.5453; return v-Math.floor(v); };
 on('fuse', d=>{ if(d.from) openMerge(d); });
 on('ascend', d=>openAscend(d));
+on('classPick', d=>{ if(settings.scenes) openCalling(d.t); });
 // Ascending uses the same stage with one hero: its sigils fly in and lock around it, then it is revealed at its new rank.
 function openAscend(d){
   const {t,rank}=d, r=t.rank|0, calm=reducedMotion(), hit=calm?0:ASCEND.gather+rank.sigils*ascPer(rank)+ASCEND.charge, up=Math.round((d.after/d.before-1)*100);
@@ -982,6 +983,16 @@ function openAscend(d){
     ${rank.form?`<div class="mgNew">${ic('sun')}<span>${rank.form}</span></div>`:''}`;
   document.activeElement?.blur?.();
   $('merge').setAttribute('aria-label','Ascension'); $('merge').classList.remove('hidden'); S.paused=true; mergeDraw();
+}
+// A hero's first class, on the same stage: the lights of their new trade fly in, and they stand up as what they are now.
+function openCalling(t){
+  const k=t.cls[0], c=CLASSES[k], calm=reducedMotion(), before=dps(towerStats({...t,cls:[]})), after=dps(towerStats(t)), a={ color:c.color, sigils:CALLING.lights };
+  merge={ t, before, after, asc:a, icon:DTYPES[c.dtype].icon, calm, cols:[c.color,'#fff3c8'], hit:calm?0:ASCEND.gather+a.sigils*ascPer(a)+ASCEND.charge*0.6, tier:CALLING, T:0, done:{}, S, snd:[], shown:-1 };
+  icImg(merge.icon); $('mgA').innerHTML=portraitSVG({...t,cls:[]}); $('mgB').innerHTML=''; $('mgHero').innerHTML=portraitSVG(t);
+  $('mgText').innerHTML=`<div class="mgKick">A calling</div><div class="mgName" style="color:${c.color}">${c.name}</div>
+    <div class="mgWho">${esc(t.look.name)} the ${SPECIES[t.sp].name}</div><div class="mgDps"><b id="mgNum"></b> DPS</div>
+    <div class="mgPerk">${ic(merge.icon)}<span>“${esc(CALLINGS[k][t.sp]||CALLINGS[k].human)}”</span></div>`;
+  document.activeElement?.blur?.(); $('merge').setAttribute('aria-label','A new class'); $('merge').classList.remove('hidden'); S.paused=true; mergeDraw();
 }
 function openMerge(d){
   const {t,from,fresh}=d, calm=reducedMotion(), cols=t.cls.map(k=>CLASSES[k].color), spin=fresh?MERGE.spin:MERGE.spinKnown;
@@ -1043,7 +1054,7 @@ function ascendRite(m,g,dot,w,h,cx,cy,hs){
     const x=sx+(Math.cos(a)*r-sx)*k, y=sy+(Math.sin(a)*r-sy)*k, s=hs*0.26*(1+0.9*(1-k)), ring=clamp01((T-ASCEND.gather-i*ascPer(m.asc)-ASCEND.fly)/0.3);
     for(let t=1;t<7;t++){ const kk=easeOut(Math.max(0,p-t*0.05)); if(p<1) dot(sx+(Math.cos(a)*r-sx)*kk,sy+(Math.sin(a)*r-sy)*kk,s*0.3*(1-t/8),col,0.35); }
     if(p>=1 && ring<1){ g.globalAlpha=1-ring; g.lineWidth=5*(1-ring)+1; g.beginPath(); g.arc(x,y,s*(0.4+ring),0,7); g.stroke(); }
-    g.globalCompositeOperation='source-over'; g.globalAlpha=1; const im=icImg('sigil'); if(im.complete && im.naturalWidth) g.drawImage(im,x-s/2,y-s/2,s,s); g.globalCompositeOperation='lighter'; }
+    g.globalCompositeOperation='source-over'; g.globalAlpha=1; const im=icImg(m.icon||'sigil'); if(im.complete && im.naturalWidth) g.drawImage(im,x-s/2,y-s/2,s,s); g.globalCompositeOperation='lighter'; }
   g.restore();
 }
 function mergeDraw(){
@@ -1130,7 +1141,7 @@ function frame(now){
   if(G.home) drawTavern(now);
   else { if(!S.paused) simAdvance(dt); draw(); }
   dragStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt)));
-  mergeStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); sceneStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); talkStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt)));
+  mergeStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); sceneStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); musterStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); talkStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt)));
   updateUI();
   requestAnimationFrame(frame);
 }

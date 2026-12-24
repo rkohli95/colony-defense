@@ -405,6 +405,8 @@ const MERGE = { gather:0.45, spin:1.5, spinKnown:0.7, turns:2.25, count:0.8, tap
   tiers:{ 2:{ kicker:'Multiclass', rays:14, confetti:0 }, 3:{ kicker:'Three classes in one', rays:20, confetti:60 }, 4:{ kicker:'A legend is born', rays:28, confetti:110 } } };
 // Ascension scene (same stage as the merge scene): the hero's sigils fly in one every `per` seconds, then `charge` seconds
 // of build-up, so higher ranks take longer. rays / confetti of the reveal are indexed by the new rank.
+// Class callings: a hero's first class plays on the same stage as an ascension, this many lights flying in.
+const CALLING = { lights:3, rays:14, confetti:0 };
 const ASCEND = { gather:0.4, per:0.26, fly:0.34, charge:0.75, rays:[0,12,16,22,30], confetti:[0,0,0,50,130] };
 const ascPer = rank => Math.min(ASCEND.per, 1.04/rank.sigils);   // seconds between sigils: a big price flies in faster, not longer
 // Arrival scene, played on each new map (scene.js): seconds per beat (the place, the marching foes, their boss, your heroes),
@@ -412,6 +414,10 @@ const ascPer = rank => Math.min(ASCEND.per, 1.04/rank.sigils);   // seconds betw
 // horizon / road = where the skyline and the road sit, as a share of the screen height.
 const SCENE = { place:1.8, march:2.5, boss:2.1, stand:1.0, again:0.7, horizon:0.48, road:0.59,
   line:['swarm','scout','grunt','tank'], tall:{ swarm:0.5, scout:0.78, grunt:0.84, tank:1.12 } };
+// The muster (heroes.js): seconds until the hero in front rises, and until a tap goes on to the map.
+const MUSTER = { rise:0.75, end:1.9, dim:'rgba(26,14,34,.42)' };   // dim = laid over the heroes who stand behind
+// The power that fills the air round a hero in the scenes, by class (AURAS in heroes.js). A POTENTIAL route may name an `aura` as well.
+const CLASS_AURA = { fighter:'steel', wizard:'embers', druid:'snow', sorcerer:'bolts', cleric:'motes' };
 // Story lines for arrival scenes: 'faction:phase:region' (region from 0), or 'faction:region' for every phase. Each is a list of
 // { who:'boss' | 'hero' | 'narrator', text }. A hero line is spoken by the party's highest hero, or by the first of species `sp`.
 // Text may use [hero], [region] and [boss]. The first line comes with the boss, each tap turns to the next. A map with no

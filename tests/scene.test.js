@@ -25,8 +25,11 @@ const { open, newRun, check } = require('./lib');
     check(/A<b>x holds the road/.test(await text('scParty')) && await page.evaluate(() => $('scParty').querySelectorAll('svg[role=img]').length === 1), 'your heroes are shown by name, escaped');
     check(await page.evaluate(() => scene.end < SCENE.place + SCENE.march + SCENE.boss + SCENE.stand), 'the foe you just fought gets a shorter scene');
     await page.evaluate(() => { scene.T = scene.end; }); for (let n = await page.evaluate(() => scene.lines.length); n > 0; n--) await page.keyboard.press('Enter');
+    check(!(await on()) && await page.evaluate(() => !!muster && S.paused), 'then the hero who has grown steps forward (heroes.test.js)');
+    await page.evaluate(() => { muster.T = 9; }); await page.keyboard.press('Enter');
     check(!(await on()) && await page.evaluate(() => !S.waveActive && !$('modal').classList.contains('hidden') && S.paused), 'a key closes it, starts no wave, and the waiting class pick opens');
     await page.click('#card .opt');
+    await page.evaluate(() => closeMerge());   // the first-class scene
 
     // a stronghold: the scene waits for the pick, and shows the foe that was picked
     await page.evaluate(() => { loadRegion(3); S.state = 'cleared'; G.told = talkKey(); marchOn(); });

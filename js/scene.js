@@ -143,7 +143,7 @@ function sceneTap(){   // the first tap jumps to the end, then each one turns to
   const m=scene; if(!m) return;
   if(m.T<m.end){ if(m.T>0.3){ m.snd.forEach(s=>s.stop()); m.snd=[]; m.T=m.end; m.skip=true; sceneStep(0); } }   // 0.3 s: ignore a double tap on March on
   else if(m.line<m.lines.length-1){ m.line++; m.lineAt=m.T; sceneSay(); sfx('tick'); sceneDraw(); }
-  else closeScene();
+  else if(!openMuster()) closeScene();   // then your heroes answer (heroes.js)
 }
 $('scene').addEventListener('click',sceneTap);
 window.addEventListener('keydown',ev=>{ if(!scene) return; ev.stopImmediatePropagation();
@@ -201,7 +201,7 @@ function sceneDraw(){
     let bh=Math.min(h*0.4,w*0.84*660/816); if(m.n>1) bh*=0.8; const bw=bh*816/660, r=m.calm?1:backOut(q/0.55), say=m.lines[m.line]?.who==='boss'&&!m.calm?Math.sin(clamp01((T-m.lineAt-0.55)/0.4)*Math.PI)*0.04:0, br=m.calm?0:Math.sin(T*1.7)*0.008, s=(1+say+br)*(1-0.16*hq), off=hq*w*0.2;
     if(!m.big || m.bigH!==bh){ m.big=document.createElement('canvas'); m.bigH=bh; m.big.width=Math.round(bw*1.05*dpr); m.big.height=Math.round(bh*1.05*dpr); m.big.getContext('2d').drawImage(m.img,0,0,m.big.width,m.big.height); }   // drawn from the SVG once
     for(let i=0;i<m.n;i++){ const x=w/2+off+(m.n>1?(i?1:-1)*Math.min(w*0.23,bw*0.5):0); g.drawImage(m.big,x-bw*s/2,hy+h*0.035-bh*s*r,bw*s,bh*s); }
-    if(hq>0 && spk){ const hh=Math.min(h*0.34,w*0.62), b=heroBust(spk,hh); if(b) g.drawImage(b,w*0.27-hh/2-(1-hq)*w*0.5,hy+h*0.035-hh,hh,hh); } }   // whoever answers steps up to face the boss
+    if(hq>0 && spk){ const hh=Math.min(h*0.34,w*0.62), x=w*0.27-(1-hq)*w*0.5; drawChampion(g,spk,x,hy+h*0.035,hh,m.calm?2:T,1,false); } }   // whoever answers steps up to face the boss
   g.drawImage(m.L.front,-M*2*pan,0,w+M*2,h);
   ctx=g; try{
     if(a>0){

@@ -133,6 +133,15 @@ const SIZES = [[390, 660, false], [375, 600, false], [430, 760, false], [360, 78
         const low = await page.evaluate(() => { const r = e => $(e).getBoundingClientRect(), ids = ['scFoes', 'scNew', 'scSay', 'scParty', 'scTap'].map(r).filter(b => b.height); return Math.min(...ids.slice(1).map((b, i) => b.top - ids[i].bottom), innerHeight - ids.at(-1).bottom, r('scBoss').top - r('scTitle').bottom); });
         if (low < -0.5) (found[`arrival ${fac} ${i}: words overlap`] ||= []).push(`${tag} by ${Math.round(-low)} px`);
         await page.evaluate(() => { closeScene(); delete STORY[`${G.faction}:${S.regionIdx}`]; closeModal(); }); }
+      // the muster: eight heroes with everything to show, each in front in turn; then a first class
+      const mus = await page.evaluate(() => { settings.scenes = true; const bad = []; T.late(9); const t0 = S.towers[0]; S.towers.push(...[1, 2].map(n => ({ ...t0, uid: t0.uid + n })));
+        S.towers.forEach((t, i) => { t.look = { ...t.look, name: 'Wilhelmina Thorn' }; t.rank = i % 5; t.level = 22; t.abil = abilityPool({ ...t, abil: [] }); t.pot = Object.fromEntries(Object.keys(POTENTIAL).map((r, k) => [r, 5 - k % 3])); t.was = { lv: 1, rank: 0, cls: 0, abil: i % 2 ? [...t.abil] : [], pot: {} }; t.deeds = [{ k: 'boss', r: 8, x: 'The Marquess of Damp and Other Things' }]; });
+        openMuster(); for (const t of S.towers) { musterPick(t); musterDraw(); const R = ['muName', 'muNews', 'muSay', 'muRow', 'muTap'].map(k => $(k).getBoundingClientRect()), low = Math.min(...R.slice(1).map((b, j) => b.top - R[j].bottom), innerHeight - R.at(-1).bottom); if (low < -0.5) bad.push(`overlaps by ${Math.round(-low)} px`); bad.push(...T.dom('#muster')); }
+        return [...new Set(bad)]; });
+      for (const b of mus) (found[`muster: ${b.replace(/ -?\d+(\.\.|>).*$/, '')}`] ||= []).push(tag);
+      if (SHOTS && !big && (width === 390 || width === 360)) { await page.waitForTimeout(200); await page.screenshot({ path: `${SHOTS}/${width}-muster.png` }); }
+      await page.evaluate(() => { closeMuster(); closeModal(); settings.scenes = false; });
+      for (const k of await page.evaluate(() => Object.keys(CLASSES))) { await look(`calling ${k}`, `()=>{ T.late(3); const t=S.towers[4]; t.look.name='Wilhelmina Thorn'; t.sp='elf'; t.cls=['${k}']; openCalling(t); merge.T=merge.hit+5; mergeStep(0); }`, '#merge'); await page.evaluate(() => closeMerge()); }
       // campaign stories: every arrival line and every campfire box, with eight long-named heroes
       const tale = await page.evaluate(() => { settings.scenes = true; const bad = {}, note = (k, w) => { (bad[k] ||= []).push(w); };
         for (const id of Object.keys(STORIES)) for (let i = 0; i < REGIONS.length; i++) {
