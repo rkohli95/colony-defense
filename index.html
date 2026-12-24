@@ -481,9 +481,11 @@
   #home{position:absolute;inset:0;z-index:6;background:#24150b;overflow:hidden}
   #hcv{position:absolute;inset:0;width:100%;height:100%;display:block}
   /* home menu, thumb zone first: one primary action, two mode cards, a dock of labelled icon buttons */
-  #homeUi{position:absolute;left:0;right:0;bottom:0;padding:46px 14px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;
+  #homeUi{position:absolute;left:0;right:0;bottom:0;padding:20px 14px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;
     background:linear-gradient(rgba(16,9,4,0),rgba(16,9,4,.86) 34px,#140b05)}
   #homeUi>*{width:min(360px,100%)}
+  /* the barkeep's greeting: always two rows tall, so the tavern above never changes size between visits */
+  #hGreet{margin:0;min-height:calc(2.6em + 14px);box-sizing:border-box;padding:5px 12px;display:flex;align-items:center;justify-content:center;text-align:center;text-wrap:balance;font-style:italic;font-size:var(--t3);line-height:1.3;color:#fff3d6;background:#5e3b1e;border:2px solid #2a1608;border-radius:var(--r3)}
   .sign{flex:none;font-size:var(--t5);padding:11px 8px;letter-spacing:.03em;border:3px solid #1a0f07;border-radius:var(--r3);
     background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 2px,transparent 2px 11px),linear-gradient(#8a5a30,#5e3b1e);box-shadow:inset 0 2px 0 rgba(255,220,160,.35),inset 0 -3px 0 rgba(0,0,0,.25),0 4px 0 #0a0603}
   #hPlay{display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;min-height:68px;text-align:left;white-space:normal}
@@ -556,6 +558,7 @@
   <div id="home" class="hidden">
     <canvas id="hcv"></canvas>
     <div id="homeUi">
+      <p id="hGreet"></p>
       <button id="hPlay" class="sign big"><span class="med" data-ic="play"></span><span><span class="pt">Take a quest</span><span id="hSub"></span></span></button>
       <div id="hModes"><button id="hDaily" class="sign mode"><span data-ic="scroll"></span><span><b>Daily quest</b><small id="hDailySub"></small></span></button>
         <button id="hExp" class="sign mode"><span data-ic="compass"></span><span><b>Expedition</b><small id="hExpSub"></small></span></button></div>
@@ -577,6 +580,7 @@
 <script src="js/data.js"></script>
 <script src="js/ability-art.js"></script>
 <script src="js/stories.js"></script>
+<script src="js/greetings.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/render.js"></script>
 <script src="js/foes.js"></script>

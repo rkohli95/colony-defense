@@ -394,6 +394,7 @@ function drawTavernSign(t){
 // ---- showing and leaving the tavern ----
 function showHome(){
   G.home=true; home.last=0; home.party=tavernParty();
+  $('hGreet').textContent=`"${nextGreeting()}"`;
   $('home').classList.remove('hidden'); resizeHome();
   $('hPlay').querySelector('.pt').textContent=G.started?'Continue':'Take a quest';
   const ts=totalStars(), st=ts?` · {star}${ts}`:'';
