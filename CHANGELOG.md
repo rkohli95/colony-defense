@@ -11,6 +11,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 - **Every hero carries their weapon in the portrait**, and each class has its own expression.
 - **Every foe has its own body.** The Wolf Rider rides a wolf, the Crawling Claw is a hand, the Guard Drake walks on four legs.
 - **Bosses on the map match the boss in the scenes.** The Young Red Dragon is now a dragon. The Count of Cinders has burning armor of his own.
+- **Class picks and phase decrees are picture cards**, like the ability picks: your own hero in each class's gear, and the foe each decree changes.
 - **Six new abilities**, so every species and class has three of its own and none is open to everyone.
   - Druid, Entangle: every 4th hit holds a foe for 0.35 s (bosses 0.14 s).
   - Sorcerer, Quickened Spell: attacks 20% faster.
@@ -73,6 +74,9 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - A run in progress is safe: the region you are in keeps its road, heroes and forts until you finish it, and the next region is a new one. Daily quest and Expedition keep the first maps.
 
 ### Changed
+- Menus use one set of 10 text sizes and 4 corner sizes instead of 31 and 15.
+- A hero's transformation at Ascendant is a ring of light behind the head, so it no longer hides the headgear.
+- Bosses and big foes stand taller on the map. Their hit area, speed and HP are unchanged.
 - **The ability pick is now up to four picture cards** instead of a list that could pass ten rows. Each card has a picture, whose ability it is, a name and one short line.
   - Two cards come from the hero's species and two from its class. The card you take is replaced by a new one at the next pick.
   - A multiclass hero still sees four: one per species and class in turn, starting with those it has learned least from.

@@ -414,9 +414,8 @@ window.addEventListener('keydown',e=>{ if(e.key==='Escape' && modalClose && !$('
 
 // back: what the ✕ / backdrop / Esc does (leave it out only when there is nowhere to go back to)
 function chooseMutator(after){
-  let h=`<h2>${ic('scroll')}Phase ${G.phase} decree</h2><div class="sub">The realm grows bolder. Pick one rule for the whole phase; each pays extra gold.</div>`;
-  for(const [k,m] of Object.entries(MUTATORS))
-    h+=`<button class="opt" data-k="${k}"><b>${ic(m.icon)} ${m.name}</b><small>${m.blurb} +${Math.round(m.gold*100)}% gold.</small></button>`;
+  let h=`<h2>${ic('scroll')}Phase ${G.phase} decree</h2><div class="sub">One rule for the whole phase. Each pays extra gold.</div>`;
+  h+=`<div class="abils five">${Object.entries(MUTATORS).map(([k,m])=>`<button class="opt abil" data-k="${k}" style="--sc:${m.color}"><span class="abPic dcPic">${Array(m.twinBoss?2:1).fill(`<img src="${unitImg(m.foe)}" alt="">`).join('')}${ic(m.icon)}</span><i class="tag">+${Math.round(m.gold*100)}% ${ic('coin')}</i><span class="abTx"><b>${m.name}</b><small>${m.blurb}</small></span></button>`).join('')}</div>`;
   openModal(h,'parch');
   $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ G.mutator=b.dataset.k; closeModal(); msg(`${MUTATORS[G.mutator].name} for Phase ${G.phase}: ${MUTATORS[G.mutator].blurb}`); after&&after(); });
 }
@@ -447,9 +446,8 @@ function chooseFaction(after, back){
   $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ G.faction=b.dataset.k; closeModal(); after&&after(); });
 }
 function chooseClass(t){
-  let h=`<h2>${ic('star')}${t.look.name} reached Lv${t.level}</h2><div class="sub">Choose a class for this ${SPECIES[t.sp].name}.</div>`;
-  for(const [k,c] of Object.entries(CLASSES))
-    h+=`<button class="opt" data-k="${k}"><div class="pv">${portraitSVG({...t,cls:[k]})}</div><b>${c.name}</b><small>${c.blurb} Damage: ${dtText(c.dtype)}.</small></button>`;
+  const face=k=>portraitSVG({...t,cls:[k]},true).replace('viewBox="0 0 120 120"','viewBox="-13 3 146 84" preserveAspectRatio="xMidYMin slice"');   // head and shoulders, without the frame
+  const h=`<h2>${ic('star')}Choose a class</h2><div class="sub">${t.look.name} reached Lv${t.level}.</div><div class="abils five">${Object.entries(CLASSES).map(([k,c])=>`<button class="opt abil" data-k="${k}" style="--sc:${c.color}"><span class="abPic clPic">${face(k)}</span><i class="tag">${ic(DTYPES[c.dtype].icon)} ${c.dtype}</i><span class="abTx"><b>${c.name}</b><small>${c.pick}</small></span></button>`).join('')}</div>`;
   openModal(h);
   $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ t.cls=[b.dataset.k]; closeModal(); burst(t.x,t.y,CLASSES[t.cls[0]].color,16); describe(t); emit('classPick',{t}); saveGame(); pendingPick(); });
 }
@@ -460,7 +458,7 @@ function abilityCard(k, now){ const a=ABILITIES[k], from=a.sp?SPECIES[a.sp]:CLAS
 function chooseAbility(t, swap){
   const offer=abilityOffer(t,swap);
   if(!offer.length) return swap?openSheet(t):describe(t);
-  openModal(`<h2>${ic('star')}${swap?`Swap ${ABILITIES[swap].name}`:`${t.look.name} reached Lv${t.level}`}</h2><div class="sub">${swap?'Free between waves.':'Learn one. You can swap it later.'}</div>
+  openModal(`<h2>${ic('star')}${swap?`Swap ${ABILITIES[swap].name}`:'New ability'}</h2><div class="sub">${swap?'Free between waves.':`${t.look.name} reached Lv${t.level}. You can swap it later.`}</div>
     <div class="abils">${swap?abilityCard(swap,true):''}${offer.map(k=>abilityCard(k)).join('')}</div>`, '', swap?{close:()=>openSheet(t)}:{});
   $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ const k=b.dataset.k;
     if(k===swap) return openSheet(t);
