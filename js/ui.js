@@ -435,19 +435,19 @@ function chooseClass(t){
   openModal(h);
   $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ t.cls=[b.dataset.k]; closeModal(); burst(t.x,t.y,CLASSES[t.cls[0]].color,16); describe(t); emit('classPick',{t}); saveGame(); pendingPick(); });
 }
-// Ability pick (F25): every eligible ability is offered, never a random three. With swap (an owned ability's key) it is a
-// free respec from the sheet between waves: the chosen ability takes that one's place.
+// Ability pick: up to four picture cards from abilityOffer(), one tap to choose. With swap (an owned ability's key) it is a free
+// respec from the sheet between waves: the owned one is shown too, and the chosen card takes its place.
+function abilityCard(k, now){ const a=ABILITIES[k], from=a.sp?SPECIES[a.sp]:CLASSES[a.cls];
+  return `<button class="opt abil${now?' now':''}" data-k="${k}" style="--sc:${from.color}" aria-label="${esc(`${a.name}, ${from.name}${now?', known now':''}. ${a.blurb}`)}"><span class="abPic">${abilityArt(k)}<i>${from.name}</i></span><b>${a.name}</b><small>${a.blurb}</small>${now?'<em>Now</em>':''}</button>`; }
 function chooseAbility(t, swap){
-  const pool=abilityPool(t).sort((a,b)=>!!ABILITIES[b].sp-!!ABILITIES[a].sp);   // what only this species can learn comes first
-  if(!pool.length) return swap?openSheet(t):describe(t);
-  let h=swap?`<h2>${ic('star')}Swap ${ABILITIES[swap].name}</h2><div class="sub">Free between waves. Pick the ability that takes its place.</div>`
-    :`<h2>${ic('star')}${t.look.name} reached Lv${t.level}</h2><div class="sub">Choose an ability. You can swap it for free between waves from the Sheet.</div>`;
-  for(const k of pool){ const a=ABILITIES[k];
-    h+=`<button class="opt" data-k="${k}"><b>${a.name}</b><small>${a.blurb}${a.cls||a.sp?' ('+(a.sp?SPECIES[a.sp]:CLASSES[a.cls]).name+')':''}</small></button>`; }
-  openModal(h, '', swap?{close:()=>openSheet(t)}:{});
-  $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
-    if(swap){ t.abil[t.abil.indexOf(swap)]=b.dataset.k; saveGame(); msg(`${t.look.name} now has ${ABILITIES[b.dataset.k].name}.`); return openSheet(t); }
-    t.abil.push(b.dataset.k); closeModal(); burst(t.x,t.y,'#ffffff',16); describe(t); saveGame(); pendingPick(); });
+  const offer=abilityOffer(t,swap);
+  if(!offer.length) return swap?openSheet(t):describe(t);
+  openModal(`<h2>${ic('star')}${swap?`Swap ${ABILITIES[swap].name}`:`${t.look.name} reached Lv${t.level}`}</h2><div class="sub">${swap?'Free between waves.':'Learn one. You can swap it later.'}</div>
+    <div class="abils">${swap?abilityCard(swap,true):''}${offer.map(k=>abilityCard(k)).join('')}</div>`, '', swap?{close:()=>openSheet(t)}:{});
+  $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ const k=b.dataset.k;
+    if(k===swap) return openSheet(t);
+    if(swap){ t.abil[t.abil.indexOf(swap)]=k; saveGame(); msg(`${t.look.name} now has ${ABILITIES[k].name}.`); return openSheet(t); }
+    t.abil.push(k); closeModal(); burst(t.x,t.y,'#ffffff',16); describe(t); saveGame(); pendingPick(); });
 }
 // Upgrade feedback on the sheet: the DPS plate under the portrait rolls to its new value, the gain floats up, sparks fly.
 // Call after openSheet(t) has redrawn; `was` is the DPS before the upgrade.
@@ -509,6 +509,9 @@ function openSheet(t, focus){
   if(st.draws && !t.cls.some(k=>CLASSES[k].guard)) chips.push(['shield','Draws fire']);
   if(st.again && st.crit) chips.push(['clover',`Crits repeat ${Math.round(againP(st)*100)}%`]);
   if(st.exploit) chips.push(['dagger',`+${Math.round(st.exploit*100)}% vs slowed or stopped`]);
+  if(st.opener) chips.push(['bow',`+${Math.round(st.opener*100)}% vs unhurt`]);
+  if(st.critX) chips.push(['burst',`Crits deal x${2+st.critX}`]);
+  if(st.finish) chips.push(['skull',`Fells foes under ${Math.round(st.finish*100)}% HP`]);
   if(st.hidden) chips.push(['eye','Struck last']);
   if(st.pierce) chips.push(['pick',`Ignores ${st.pierce} armor`]);
   if(st.blessed) chips.push(['sun',`Blessed +${Math.round(st.blessed*100)}%`]);
@@ -517,7 +520,7 @@ function openSheet(t, focus){
   for(const [k,m] of Object.entries(st.traitMul||{})) chips.push([TRAITS[k]?.icon||'star',`x${m} vs ${(TRAITS[k]?.name||k).toLowerCase()}`]);
   const respec=canRespec(t);
   const perk=MULTICLASS_PERKS[perkOf(t)];
-  const abilRows=[...(perk?[`<div class="li"><b>${ic('star')} ${perk.name}</b><span>${perk.blurb} Multiclass perk.</span></div>`]:[]), ...t.abil.map(k=>`<div class="li ab"><div><b>${ABILITIES[k].name}</b><span>${ABILITIES[k].blurb}</span></div>${respec?`<button class="swap" data-ab="${k}">Swap</button>`:''}</div>`),
+  const abilRows=[...(perk?[`<div class="li"><b>${ic('star')} ${perk.name}</b><span>${perk.blurb} Multiclass perk.</span></div>`]:[]), ...t.abil.map(k=>`<div class="li ab"><span class="abPic">${abilityArt(k)}</span><div><b>${ABILITIES[k].name}</b><span>${ABILITIES[k].blurb}</span></div>${respec?`<button class="swap" data-ab="${k}">Swap</button>`:''}</div>`),
     ...Object.entries(UNLOCKS).filter(([l,u])=>u==='ability' && +l>t.level).map(([l])=>`<div class="li dim"><b>Lv${l}</b><span>Ability pick</span></div>`)];
   const rec=battleSummary('r'), mine=rec.cols.filter(k=>t.tally?.r[k]>0);   // what this hero did in the region so far
   const recTiles=mine.map(k=>tile(BATTLE_STATS[k].name,statText(k,t.tally.r[k]),`${Math.round(t.tally.r[k]/rec.total[k]*100)}% of the party`));

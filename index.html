@@ -281,7 +281,7 @@
   .chips .dot{margin-right:4px}
   .sec{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#a8946c;margin:10px 0 3px;border-bottom:1px solid #3a2e1e;padding-bottom:2px}
   .li{font-size:12px;margin:3px 0;line-height:1.35}
-  .li.ab{display:flex;align-items:center;gap:8px;margin:5px 0} .li.ab>div{flex:1;min-width:0}
+  .li.ab{display:flex;align-items:center;gap:8px;margin:5px 0} .li.ab>div{flex:1;min-width:0} .li.ab b{display:block}
   .li button.swap{flex:none;width:58px;min-height:30px;font-size:12px;padding:3px 0}
   .charge{display:flex;align-items:center;gap:8px;margin:3px 0 7px} .charge .bar{flex:1;margin:0} .charge em{font-style:normal;font-size:12px;font-weight:bold;color:#f1e6cf;min-width:38px;text-align:right}
   .li b{color:#f1e6cf;margin-right:6px}
@@ -456,6 +456,18 @@
   #tkTitle .scPlace{font-size:34px;line-height:1.1;overflow-wrap:anywhere} 
   .faces{display:grid;grid-template-columns:1fr 1fr;gap:10px} #card .opt.face{margin:0;padding:8px 8px 9px;display:flex;flex-direction:column;align-items:center;text-align:center;border-left:3px solid var(--sc)} #card .opt.face:before{display:none} #card .opt.face b{font-size:20px;margin-top:5px} .face small{font-size:14px} .fcArt{width:min(100%,130px);display:block} .fcArt svg{width:100%;height:auto;display:block}
   @media (max-height:600px){ .fcArt{width:96px} #card .opt.face b{font-size:17px;margin-top:2px} }
+  /* ability cards: a picture, a name and one line, two by two */
+  .abils{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #card .opt.abil{margin:0;padding:0 0 9px;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden;border:3px solid var(--sc);border-radius:14px;transition:transform .1s}
+  #card .opt.abil:before,#card .opt.abil:after{display:none} #card .opt.abil:active{transform:translateY(3px) scale(.985)}
+  #card .opt.abil b{font-size:17px;line-height:1.12;margin:8px 5px 0} #card .opt.abil small{font-size:13.5px;line-height:1.25;margin:4px 6px 0;color:#e8d3a0;font-weight:normal}
+  .abPic{position:relative;display:block;width:100%} .abArt{display:block;width:100%;height:auto}
+  .abil .abPic{border-bottom:3px solid #2a1608} .abil .abPic i{position:absolute;left:0;top:0;padding:2px 9px 3px 7px;border-radius:0 0 10px 0;background:var(--sc);color:#2a1608;font-size:12px;font-style:normal;font-weight:bold;text-shadow:none;box-shadow:0 0 0 2px #2a1608}
+  .abil.now{opacity:.8} #card .abil em{position:absolute;right:0;top:0;padding:2px 7px 3px 9px;border-radius:0 0 0 10px;background:#2a1608;color:#ffe39a;font-size:12px;font-style:normal}
+  .li.ab .abPic{flex:none;width:58px;border:2px solid #2a1608;border-radius:8px;overflow:hidden}
+  body.bigText #card .opt.abil small{font-size:15px}
+  @media (max-height:600px){ .abils{gap:8px} #card .opt.abil b{font-size:15px;margin-top:5px} #card .opt.abil small{font-size:12.5px;margin-top:2px} #card .opt.abil{padding-bottom:6px} }
+  @media (max-height:460px) and (min-width:480px){ .abils{grid-template-columns:repeat(4,1fr)} }
   .tale p{font-style:italic;line-height:1.4;margin:6px 0} .tale .cast{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:8px 0} .tale .cast .mcH{opacity:1;transform:none} .tale .cast .mcH small{color:inherit;opacity:.75}
   .deeds>div{display:flex;align-items:center;gap:7px;padding:3px 0;font-size:14px} .deeds small{display:block;font-style:italic;opacity:.75} .deeds .burnt>span{text-decoration:line-through;opacity:.55} .deeds .burnt:has(small)>span{text-decoration:none;opacity:1}
   .decree{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:9px 12px;border:2px solid #8a6136;border-radius:6px;background:#fff6da;color:#3a2310;font-weight:bold;text-align:left} .decree small{display:block;font-weight:normal;font-style:italic}
@@ -548,6 +560,7 @@
 </div>
 
 <script src="js/data.js"></script>
+<script src="js/ability-art.js"></script>
 <script src="js/stories.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/render.js"></script>

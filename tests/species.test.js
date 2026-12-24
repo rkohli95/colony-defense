@@ -1,4 +1,4 @@
-// Species: each one has its own gift, two Potential routes and two abilities of its own; merging two species carries the
+// Species: each one has its own gift, two Potential routes and three abilities of its own; merging two species carries the
 // other's gift along (weaker); heroes and nodes from before species boards keep everything they had.
 const { run, newRun, check } = require('./lib');
 
@@ -12,8 +12,8 @@ run('species', async ({ page }) => {
   });
 
   const tables = await page.evaluate(() => Object.entries(SPECIES).map(([k, s]) => ({ k, routes: s.routes.length === 4 && s.routes.every(r => POTENTIAL[r]?.nodes.length === 5) && s.routes.filter(r => POTENTIAL[r].sp === k).length === 2,
-    abil: Object.values(ABILITIES).filter(a => a.sp === k).length === 2, kin: !!s.kin.blurb })));
-  check(tables.length === 4 && tables.every(t => t.routes && t.abil && t.kin), 'every species has two routes and two abilities of its own');
+    abil: Object.values(ABILITIES).filter(a => a.sp === k).length === 3, kin: !!s.kin.blurb })));
+  check(tables.length === 4 && tables.every(t => t.routes && t.abil && t.kin), 'every species has two routes and three abilities of its own');
 
   // Human
   check(await page.evaluate(() => { clean(); const e = hero('elf', 200, 300), a = towerStats(e).rate; const h = hero('human', 240, 300), b = towerStats(e).rate; h.x = 460; const c = towerStats(e).rate;
