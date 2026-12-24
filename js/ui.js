@@ -436,12 +436,12 @@ function chooseClass(t){
 // Ability pick (F25): every eligible ability is offered, never a random three. With swap (an owned ability's key) it is a
 // free respec from the sheet between waves: the chosen ability takes that one's place.
 function chooseAbility(t, swap){
-  const pool=abilityPool(t);
+  const pool=abilityPool(t).sort((a,b)=>!!ABILITIES[b].sp-!!ABILITIES[a].sp);   // what only this species can learn comes first
   if(!pool.length) return swap?openSheet(t):describe(t);
   let h=swap?`<h2>${ic('star')}Swap ${ABILITIES[swap].name}</h2><div class="sub">Free between waves. Pick the ability that takes its place.</div>`
     :`<h2>${ic('star')}${t.look.name} reached Lv${t.level}</h2><div class="sub">Choose an ability. You can swap it for free between waves from the Sheet.</div>`;
   for(const k of pool){ const a=ABILITIES[k];
-    h+=`<button class="opt" data-k="${k}"><b>${a.name}</b><small>${a.blurb}${a.cls?' ('+CLASSES[a.cls].name+')':''}</small></button>`; }
+    h+=`<button class="opt" data-k="${k}"><b>${a.name}</b><small>${a.blurb}${a.cls||a.sp?' ('+(a.sp?SPECIES[a.sp]:CLASSES[a.cls]).name+')':''}</small></button>`; }
   openModal(h, '', swap?{close:()=>openSheet(t)}:{});
   $('card').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
     if(swap){ t.abil[t.abil.indexOf(swap)]=b.dataset.k; saveGame(); msg(`${t.look.name} now has ${ABILITIES[b.dataset.k].name}.`); return openSheet(t); }
@@ -471,7 +471,7 @@ function sheetGain(t, was, txt){
 }
 // Character sheet (F32): Stats (numbers first, as tiles and chips), Growth (Ascension and the Potential board) and Look
 // (cosmetics). sheetTab remembers the last one; a dot on Growth means something there can be bought now.
-const potReady = t => Object.keys(POTENTIAL).some(r=>{ const n=t.pot?.[r]||0; return n<potOpen(t) && n<POTENTIAL[r].nodes.length && (t.ins|0)>=POTENTIAL_COST[n]; });
+const potReady = t => boardOf(t).some(r=>{ const n=t.pot?.[r]||0; return n<potOpen(t) && n<POTENTIAL[r].nodes.length && (t.ins|0)>=POTENTIAL_COST[n]; });
 let sheetTab='stats';
 function openSheet(t, focus){
   if(focus) sheetTab='growth';   // Ascend and Potential live on the Growth tab (F32)
@@ -495,6 +495,19 @@ function openSheet(t, focus){
   if(st.splash) chips.push(['boom',`Splash ${st.splash|0}`]);
   if(st.chain) chips.push(['bolt',`Chains to ${st.chain}`]);
   if(st.auraR) chips.push(['cross',`Aura +${Math.round(st.auraDmg*100)}% · r${st.auraR|0}`]);
+  if(st.rally) chips.push(['flag',`Rally +${Math.round(st.rally*100)}% speed · r${st.rallyR|0}`]);
+  if(st.rallied) chips.push(['drum',`Rallied +${Math.round(st.rallied*100)}% speed`]);
+  if(st.study) chips.push(['book',`Skills charge ${Math.round(st.study*100)}% faster`]);
+  if(st.far) chips.push(['bow',`Up to +${Math.round(st.far*100)}% from afar`]);
+  if(st.opener) chips.push(['target',`x${1+st.opener} vs unhurt`]);
+  if(st.mark) chips.push(['sparkle',`Marks foes +${Math.round(st.mark*100)}%`]);
+  if(st.stun) chips.push(['stun',`Staggers ${+st.stun.toFixed(2)} s${st.quake?` · r${st.quake|0}`:''}`]);
+  if(st.thorns) chips.push(['swords',`Strikes back ${Math.round(st.thorns*100)}%`]);
+  if(st.ward) chips.push(['shield',`Takes ${Math.round(st.ward*100)}% less`]);
+  if(st.draws && !t.cls.some(k=>CLASSES[k].guard)) chips.push(['shield','Draws fire']);
+  if(st.again && st.crit) chips.push(['clover',`Crits repeat ${Math.round(againP(st)*100)}%`]);
+  if(st.exploit) chips.push(['dagger',`+${Math.round(st.exploit*100)}% vs slowed or stopped`]);
+  if(st.hidden) chips.push(['eye','Struck last']);
   if(st.pierce) chips.push(['pick',`Ignores ${st.pierce} armor`]);
   if(st.blessed) chips.push(['sun',`Blessed +${Math.round(st.blessed*100)}%`]);
   if(st.sees) chips.push(['eye','Sees invisible']);
@@ -519,12 +532,12 @@ function openSheet(t, focus){
       ${tile('Targets',tgt.name,tgt.blurb)}
     </div>
     ${chips.length?`<div class="chips">${chips.map(([i,l])=>`<span>${ic(i)} ${l}</span>`).join('')}</div>`:''}
+    <div class="sec">${sp.name} gift</div><div class="li"><span>${sp.trait}</span></div>${(t.kin||[]).map(k=>`<div class="li"><b>${SPECIES[k].name} blood</b><span>${SPECIES[k].kin.blurb[0].toUpperCase()+SPECIES[k].kin.blurb.slice(1)}.</span></div>`).join('')}
     ${mine.length?`<div class="sec">This region</div><div class="tiles">${recTiles.join('')}</div><button id="shBattle">${ic('chart')}Compare the party</button>`:''}
     <div class="sec">Class</div>
     <div class="chips">${t.cls.length?t.cls.map(k=>`<span style="border-color:${CLASSES[k].color}"><i class="dot" style="background:${CLASSES[k].color}"></i>${CLASSES[k].name} ${ic(DTYPES[CLASSES[k].dtype].icon)}</span>`).join(''):'<span class="dim">Picks a class at Lv3</span>'}</div>
     <div class="sec">Abilities</div>${abilRows.join('')||'<div class="li dim"><span>None</span></div>'}
     ${skillRows.length?`<div class="sec">Skills</div>${skillRows.join('')}`:''}
-    <div class="sec">Trait</div><div class="li"><span>${sp.trait}</span></div>
     ${(t.deeds||[]).length?`<div class="sec">Their story</div><div class="deeds">${t.with?.length?`<div>${ic('rings')}<span>Carries ${esc(t.with.join(', '))}</span></div>`:''}${t.deeds.map(d=>`<div${d.burn?' class="burnt"':''}>${ic(DEEDS[d.k].icon)}<span>${esc(deedText(d))}${d.by?`<small>as ${esc(d.by)} tells it</small>`:''}</span></div>`).join('')}${t.downs?`<div>${ic('stun')}<span>Knocked down ${times(t.downs)}</span></div>`:''}</div>`:''}`;
   const needs=ascNeeds(t), miss=needs.find(n=>n.have<n.need), ready=ascReady(t);
   const needTxt=G.side?'Campaign heroes only':!miss?'':miss.k==='level'?`Train ${miss.need-miss.have} more level${miss.need-miss.have>1?'s':''} first`:`Needs ${miss.need-miss.have} more ${ic(miss.icon)}`;
@@ -539,8 +552,8 @@ function openSheet(t, focus){
         ${!G.side&&(G.sigils|0)<nx.sigils?`<div class="hint">Earn sigils by clearing regions (+${SIGIL_GAIN.region}), Heroic laurels (+${SIGIL_GAIN.laurel}) and strongholds (+${SIGIL_GAIN.stronghold}).</div>`:''}</div>`
       :`<div class="ascCard" style="--rc:${rk.color}"><div class="ascT"><b>${rk.name}</b>, the highest rank</div><div class="hint">${rk.form||''}</div></div>`}</div>
     <div class="sec potH"><span>Potential</span><span class="ins">${ic('orb')}<b>${t.ins|0}</b> Insight</span></div>
-    <div class="pot">${Object.entries(POTENTIAL).map(([r,R])=>{ const n=t.pot?.[r]||0, nd=R.nodes[n], lock=n>=potOpen(t), c=POTENTIAL_COST[n], can=nd&&!lock&&(t.ins|0)>=c;
-      return `<div class="route" style="--rc:${R.color}"><div class="rt"><b>${ic(R.icon)} ${R.name}</b><span>${nd?nd.blurb.replace(/^Capstone: ./,x=>x.slice(10).toUpperCase()):'Path complete'}</span>
+    <div class="pot">${boardOf(t).map(r=>{ const R=POTENTIAL[r], n=t.pot?.[r]||0, nd=R.nodes[n], lock=n>=potOpen(t), c=POTENTIAL_COST[n], can=nd&&!lock&&(t.ins|0)>=c;
+      return `<div class="route" style="--rc:${R.color}"><div class="rt"><b>${ic(R.icon)} ${R.name}${R.sp?` <em>${SPECIES[R.sp].name}</em>`:''}</b><span>${nd?nd.blurb.replace(/^Capstone: ./,x=>x.slice(10).toUpperCase()):'Path complete'}</span>
         <div class="nodes">${R.nodes.map((_,i)=>`<i class="node${i<n?' on':i===n&&!lock?' open':''}${i===R.nodes.length-1?' cap':''}"></i>`).join('')}</div></div>
         ${!nd?`<div class="buy full">${ic('check')}</div>`:lock?`<div class="buy shut">${ic('lock')}<small>${ASCENSION[n].name}</small></div>`
           :`<button class="buy${can?' can':''}" data-r="${r}"${can?'':' disabled'} aria-label="Unlock ${R.name} ${n+1}: ${esc(nd.blurb)}">${can?'Unlock':`${t.ins|0}/${c}`}<small>${can?c:'Insight'}${can?ic('orb'):''}</small></button>`}</div>`; }).join('')}</div>
@@ -593,7 +606,7 @@ function openSheet(t, focus){
     if(performance.now()-nodeAt<280) return;
     const r=b.dataset.r, i=t.pot?.[r]||0, was=dps(towerStats(t)), ok=buyNode(t,r); if(ok!==true){ setRich($('potTip'),ok); return; }
     nodeAt=performance.now(); openSheet(t);
-    const nd=$('card').querySelectorAll('.pot .route')[Object.keys(POTENTIAL).indexOf(r)].querySelectorAll('.node')[i], big=i===POTENTIAL[r].nodes.length-1;
+    const nd=$('card').querySelectorAll('.pot .route')[boardOf(t).indexOf(r)].querySelectorAll('.node')[i], big=i===POTENTIAL[r].nodes.length-1;
     nd.classList.add('pop'); sheetSparks(nd,POTENTIAL[r].color,big?26:12); sheetGain(t,was,big?`${POTENTIAL[r].name} mastered!`:POTENTIAL[r].nodes[i].blurb.split(',')[0]); });
   $('shClose').onclick=()=>{ closeModal(); describe(t); };
 }
@@ -840,6 +853,7 @@ function openMergeCard(a,b,o={}){
       <div class="mgCls">${cls.map(k=>`<span style="background:${CLASSES[k].color}">${CLASSES[k].name}</span>`).join('')}</div>
       <div class="gains">${gain('DPS, both now',before.toFixed(0),dps(st).toFixed(0))}${gain('Range',towerStats(lead).range|0,st.range|0)}</div>
       ${pk?`<div class="hint">${ic('star')}<b>${pk.name}</b>: ${pk.blurb}</div>`:''}${fx?`<div class="hint">${fx}</div>`:''}
+      ${h.kin.length?`<div class="hint">${h.kin.map(k=>`<b>${SPECIES[k].name} blood</b>: ${SPECIES[k].kin.blurb}`).join('. ')}.</div>`:''}
       <div class="needs">${needs.map(n=>`<div class="need${n.have>=n.need?' ok':''}"><span>${ic(n.icon)}${n.name}</span><div class="bar"><i style="width:${Math.min(100,n.have/n.need*100)}%"></i></div><em>${n.have>=n.need?n.need:`${n.have}/${n.need}`}</em>${n.have>=n.need?ic('check'):'<u></u>'}</div>`).join('')}</div>
       <button id="mcGo"${ok?' class="pri"':' class="wait" disabled'}>${ok?`Multiclass for ${cost}${ic('coin')}`:wait}</button>
       <div class="hint">${esc(other.look.name)} joins ${esc(lead.look.name)} for good. This frees a place in the party.</div></div>`,'',{close:o.back||true});

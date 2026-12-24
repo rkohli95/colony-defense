@@ -35,7 +35,7 @@ run('ascension', async ({ page }) => {
   check(await page.evaluate(() => /Adept/.test($('card').textContent) && /Lv7\/10/.test($('card').textContent) && document.querySelectorAll('.pot .route').length === 4), 'sheet shows rank, cap and the board');
   check(await page.evaluate(() => /Attacks 3% faster/.test($('card').querySelector('.pot').textContent)), 'each path says what its next node does');
   await page.dblclick('.pot .buy[data-r="swift"]');
-  check(await page.evaluate(() => S.towers[0].pot.swift === 1 && document.querySelectorAll('.pot .route')[1].querySelectorAll('.node.on').length === 1), 'one tap unlocks a node, and a double tap does not buy two');
+  check(await page.evaluate(() => S.towers[0].pot.swift === 1 && document.querySelectorAll('.pot .route')[boardOf(S.towers[0]).indexOf('swift')].querySelectorAll('.node.on').length === 1), 'one tap unlocks a node, and a double tap does not buy two');
   await page.waitForTimeout(750);
   check(await page.evaluate(() => +$('shDps').textContent === Math.round(dps(towerStats(S.towers[0])))), 'the DPS plate rolls to the new value');
 

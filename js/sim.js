@@ -45,7 +45,7 @@ function sightBlocked(t,e){   // a thicket between hero and foe (segment-circle 
 const blockAt = (x,y,pad=0) => (hz().blocks||[]).find(b=>((x-b.x)/(b.rx+pad))**2+((y-b.y)/(b.ry+pad))**2<1)||null;
 const inFog = e => (hz().fog||[]).some(f=>dist(e.x,e.y,f.x,f.y)<f.r);
 // Can a hero with these stats target this enemy? Invisible foes and foes in fog need `sees`.
-const canSee = (e,st) => st.sees || !(hasTrait(e,'invisible') || inFog(e));
+const canSee = (e,st) => st.sees || (e.lit && e.markT>0) || !(hasTrait(e,'invisible') || inFog(e));
 
 // ===================== HEROES (TOWERS) =====================
 function className(cls){
@@ -80,8 +80,9 @@ function towerStats(t, noAura){
   const synergy=SYNERGY[cls.length]||1;
   const st={ rate, dmg:dps*rate*synergy*lvl,
     range:sp.range*(1+RANGE_PER_LEVEL*(t.level-1))*(multi?1.1:1)*S.region.rangeMult*(mut().rangeMul||1)*(S.tale?.range||1),
-    crit:sp.crit||0, pierce:sp.pierce||0,
+    crit:sp.crit||0, pierce:sp.pierce||0, rallyR:GIFT.rallyR,
     hp:sp.hp*list.reduce((a,c)=>a+(c.hpMul||1),0)/list.length*(1+HERO_HP.perClass*(list.length-1))*(1+HERO_HP.perLevel*(t.level-1)) };
+  applyMods(st,{add:sp.gift}); for(const k of t.kin||[]) applyMods(st,SPECIES[k].kin);
   for(const c of cls){
     if(c.slow)   st.slow=multi?0.45:c.slow;
     if(c.splash) st.splash=c.splash*(multi?1.2:1);
@@ -100,15 +101,21 @@ function towerStats(t, noAura){
   if(S.region.mods) applyMods(st,S.region.mods);
   if(st.splash) st.splash=Math.min(SPLASH_MAX,st.splash)*S.region.splashMult;
   if(!noAura){
-    let best=0, by=null;
-    for(const o of S.towers){ if(o===t || t.skip?.includes(o) || o.downT>0 || !o.cls.includes('cleric')) continue;
-      const os=towerStats(o,true); if(dist(o.x,o.y,t.x,t.y)<=os.auraR) if(os.auraDmg>best){ best=os.auraDmg; by=o; } }
+    let best=0, by=null, haste=0, cap=null, boost=0;
+    for(const o of S.towers){ if(o===t || t.skip?.includes(o) || o.downT>0 || !(o.cls.includes('cleric') || rallies(o))) continue;
+      const os=towerStats(o,true), d=dist(o.x,o.y,t.x,t.y);
+      if(d<=os.auraR && os.auraDmg>best){ best=os.auraDmg; by=o; }
+      if(d<=os.rallyR){ if(os.rally>haste){ haste=os.rally; cap=o; } boost=Math.max(boost,os.rallyDmg||0); } }
     if(best){ st.dmg*=1+best; st.blessed=best; st.blessedBy=by; }
+    if(haste){ st.rate/=1+haste; st.dmg*=1+boost; st.rallied=haste; st.rallyGain=(1+haste)*(1+boost)-1; st.ralliedBy=cap; }
   }
   st.traitMul={...(sp.traitMul||{})}; for(const [k,m] of Object.entries(pk?.traitMul||{})) st.traitMul[k]=(st.traitMul[k]||1)*m;
+  st.hidden=!!sp.hidden && !st.draws && !cls.some(c=>c.guard);
   st.sees=!!(sp.sees || potSees || pk?.sees || st.blessed || t.cls.includes('cleric') || t.abil.some(k=>ABILITIES[k].sees));
   return st;
 }
+const rallies = t => !!(SPECIES[t.sp].gift.rally || t.kin?.some(k=>SPECIES[k].kin.add.rally) || t.pot?.banner);   // has a rally of its own
+const againP = st => st.crit && st.again ? Math.min(st.again, GIFT.againMax/st.crit) : 0;   // chance a crit strikes again
 const upCost  = t => Math.round(t.baseCost*0.5*t.level*(1+TRAIN_LATE*Math.max(0,t.level-6))*(1-(SPECIES[t.sp].upDiscount||0))*(1-R('trainCost')));
 // Ascension and Potential helpers. t.rank = index into ASCENSION, t.pot = {route: nodes bought}, t.ins = unspent Insight.
 const rankOf = t => ASCENSION[Math.min(ASCENSION.length-1, t.rank|0)];
@@ -118,6 +125,9 @@ const canAscend = t => t.level>=levelCap(t) && !!nextRank(t);
 // Sigils a hero has cost: the sum it paid (t.sig), or today's prices for a hero that never recorded one.
 const sigilsSpent = t => Number.isFinite(t.sig) ? t.sig : ASCENSION.slice(1,(t.rank|0)+1).reduce((a,r)=>a+r.sigils,0);
 const potNodes = t => Object.entries(t.pot||{}).flatMap(([r,n])=>POTENTIAL[r]?POTENTIAL[r].nodes.slice(0,n):[]);
+// The routes on a hero's board: its species' four, then any other it has nodes in (learned by a hero it merged with, or
+// bought before 2026-12-24, when every species had the same four). Those stay open to the end.
+const boardOf = t => { const own=SPECIES[t.sp].routes; return [...own, ...Object.keys(POTENTIAL).filter(r=>!own.includes(r) && t.pot?.[r]>0)]; };
 const potOpen = t => (t.rank|0)+1;   // nodes per route the hero's rank allows
 function gainInsight(t,n){ if(t && n) t.ins=(t.ins||0)+n; }
 // What the next rank asks for, in the order a player meets it: the sheet's checklist and the Ascend button read this.
@@ -128,6 +138,7 @@ const ascNeeds = t => { const nx=nextRank(t); return nx?[
 const ascReady = t => !G.side && !!nextRank(t) && ascNeeds(t).every(n=>n.have>=n.need);
 function buyNode(t,r){   // true, or the reason it can't (also shown in the message bar)
   const n=t.pot?.[r]||0, route=POTENTIAL[r], no=w=>(msg(w),w); if(!route || n>=route.nodes.length) return no('That route is complete');
+  if(!boardOf(t).includes(r)) return no(`${route.name} is not on ${t.look.name}'s board`);
   if(n>=potOpen(t)) return no(`${t.look.name} must ascend to ${ASCENSION[n].name} to open this node`);
   const c=POTENTIAL_COST[n]; if((t.ins||0)<c) return no(`Needs ${c}{orb} Insight (has ${t.ins|0}). Heroes earn Insight by fighting.`);
   t.ins-=c; t.pot={...(t.pot||{}), [r]:n+1}; emit('potential',{t, r, n:n+1});
@@ -167,11 +178,13 @@ const towerAt = (x,y) => { const k=Math.max(1,18/(HERO_HIT.w*(view.s||1)));
     if(Math.abs(dx)>HERO_HIT.w*k || dy<-HERO_HIT.up*k || dy>HERO_HIT.down*k) continue;
     const d=Math.hypot(dx,dy+16); if(d<bd){ bd=d; best=t; } }
   return best; };
-const dps     = st => st.dmg/st.rate*(1+(st.crit||0));
+const dps     = st => st.dmg/st.rate*(1+(st.crit||0)*(1+(st.critX||0)))/(1-(st.crit||0)*againP(st));
 function fxText(st){ const fx=[];
   if(st.slow) fx.push(`slows ${Math.round((1-st.slow)*100)}%`); if(st.splash) fx.push('splash');
   if(st.chain) fx.push(`chains ×${st.chain}`); if(st.auraR) fx.push(`aura +${Math.round(st.auraDmg*100)}%`);
   if(st.crit) fx.push(`${Math.round(st.crit*100)}% crit`); if(st.pierce) fx.push(`pierce ${st.pierce}`);
+  if(st.rally) fx.push(`rally +${Math.round(st.rally*100)}%`); if(st.far) fx.push(`up to +${Math.round(st.far*100)}% from afar`);
+  if(st.stun) fx.push(`staggers ${+st.stun.toFixed(2)} s`); if(st.mark) fx.push(`marks +${Math.round(st.mark*100)}%`);
   return fx.join(', '); }
 
 const newUid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -249,8 +262,9 @@ function whyNoFuse(a,b){   // what stops these two from merging, as a sentence
 const potSpent = pot => Object.values(pot||{}).reduce((a,n)=>a+POTENTIAL_COST.slice(0,n).reduce((x,y)=>x+y,0),0);
 function fusedHero(a,b){
   const pot=Object.fromEntries(Object.keys(POTENTIAL).map(r=>[r,Math.max(a.pot?.[r]|0,b.pot?.[r]|0)]).filter(([,n])=>n));
+  const kin=[...new Set([...(a.kin||[]), b.sp, ...(b.kin||[])])].filter(k=>k!==a.sp);   // a leads and keeps its species; the others' gifts come along, weaker
   const cls=fusedCls(a,b), perk=perkOf(a)||perkOf(b)||(cls.length===2?cls.join('+'):null);
-  return {...a, skip:[a,b], cls, perk, abil:[...new Set([...a.abil,...b.abil])], level:Math.max(a.level,b.level),
+  return {...a, skip:[a,b], cls, perk, kin, abil:[...new Set([...a.abil,...b.abil])], level:Math.max(a.level,b.level),
     rank:Math.max(a.rank|0,b.rank|0), pot, ins:(a.ins|0)+(b.ins|0)+potSpent(a.pot)+potSpent(b.pot)-potSpent(pot)};
 }
 
@@ -264,7 +278,7 @@ function tryFuse(a,b,spot){
   const h=fusedHero(a,b), from=[{...a},{...b}], before=dps(towerStats(a))+dps(towerStats(b)), fresh=!P.codex[codexKey(h.cls)];   // for the merge scene
   const sigs=[sigilsSpent(a),sigilsSpent(b)]; a.sig=(b.rank|0)>(a.rank|0)?sigs[1]:(a.rank|0)>(b.rank|0)?sigs[0]:Math.max(...sigs);
   if(!G.side) G.sigils=(G.sigils|0)+sigs[0]+sigs[1]-a.sig;   // the lower rank's sigils come back
-  a.cls=h.cls; a.perk=h.perk; a.abil=h.abil; a.level=h.level; a.rank=h.rank; a.pot=h.pot; a.ins=h.ins; a.spent+=b.spent+fc; a.baseCost+=b.baseCost;
+  a.cls=h.cls; a.perk=h.perk; a.kin=h.kin; a.abil=h.abil; a.level=h.level; a.rank=h.rank; a.pot=h.pot; a.ins=h.ins; a.spent+=b.spent+fc; a.baseCost+=b.baseCost;
   mergeTally(a,b);
   a.charge={...(b.charge||{}), ...(a.charge||{})};   // the new class keeps the charge it brought
   addRenown(a, b.renown||0); if(b.uid) delete P.roster[b.uid];   // b's deeds join a's legend
@@ -291,19 +305,32 @@ function battleSummary(scope){   // scope 'w' (wave) or 'r' (region): the column
 // ===================== COMBAT =====================
 // The hero whose slow is on a foe gets the credit for the time it costs (see update()).
 function slowBy(e,st){ e.slowF=st.slow; e.slowT=1.5; e.slowBy=st.src; }
-function creditDamage(st,n){ credit(st.src,'dmg',n); if(st.blessedBy) credit(st.blessedBy,'aid',n*st.blessed/(1+st.blessed)); }
+function creditDamage(st,n,e){ credit(st.src,'dmg',n); if(st.blessedBy) credit(st.blessedBy,'aid',n*st.blessed/(1+st.blessed));
+  if(st.ralliedBy) credit(st.ralliedBy,'aid',n*st.rallyGain/(1+st.rallyGain));
+  if(e.markT>0 && e.markBy!==st.src) credit(e.markBy,'aid',n*e.mark/(1+e.mark)); }
+function markBy(e,st){ if(!(e.markT>0) || st.mark>=e.mark){ e.mark=st.mark; e.markBy=st.src; } e.markT=GIFT.markFor; if(st.lit) e.lit=true; }
+// A Dwarf's heavy blow: the target (or everyone within quake) stops for a moment, then can't be staggered again for a while.
+function stagger(t,st,x,y,target){
+  for(const e of S.enemies){ if(e.dead || e.stagT>0 || !(e===target || (st.quake && dist(e.x,e.y,x,y)<=st.quake))) continue;
+    e.stunT=st.stun*(e.role==='boss'?GIFT.boss:1); e.stunBy=t; e.stagT=e.stunT+GIFT.rest; }
+  if(st.quake) S.fx.push({k:'ring',x,y,r:st.quake,c:SPECIES.dwarf.color,t:0.35,m:0.35});
+}
 function hit(e,dmg,st,dtype){
   if(e.dead) return;
   if(e.weak.includes(dtype)) dmg*=WEAK_MULT; else if(e.resist.includes(dtype)) dmg*=RESIST_MULT;
+  if(e.markT>0) dmg*=1+e.mark;
+  if(st.exploit && (e.slowT>0 || e.rootT>0 || e.stunT>0)) dmg*=1+st.exploit;
+  if(st.mark) markBy(e,st);
   for(const k of e.traits||[]) if(k!=='shield') dmg*=(st.traitMul&&st.traitMul[k])||1;
   if(e.shield>0){   // shields soak damage first; some damage breaks them faster
     const brk=(TRAITS.shield.breakBy[dtype]||1)*((st.traitMul&&st.traitMul.shield)||1), soak=Math.min(e.shield,dmg*brk);
-    creditDamage(st,soak); e.shield-=soak; dmg-=soak/brk; if(e.shield<=0) emit('shieldBreak',{e});
+    creditDamage(st,soak,e); e.shield-=soak; dmg-=soak/brk; if(e.shield<=0) emit('shieldBreak',{e});
     if(dmg<=0){ if(st.slow) slowBy(e,st); return; }
   }
   const armor=Math.max(0,e.armor-(st.pierce||0)), dealt=Math.max(dmg*0.25, dmg-armor);
-  creditDamage(st,Math.min(dealt,Math.max(0,e.hp)));   // overkill doesn't count
+  creditDamage(st,Math.min(dealt,Math.max(0,e.hp)),e);   // overkill doesn't count
   e.hp-=dealt;
+  if(st.finish && e.role!=='boss' && e.hp<e.maxHp*st.finish) e.hp=0;
   if(st.slow) slowBy(e,st);
   if(e.hp<=0){ e.dead=true; credit(st.src,'kills',1); S.gold+=e.reward; burst(e.x,e.y,e.color,10); emit('kill',{e, t:st.src});
     if(hasTrait(e,'split')) for(let i=0;i<TRAITS.split.splitInto;i++){   // children appear where it fell
@@ -315,11 +342,15 @@ function fire(t,st,target){
   S.fx.push({k:'shot',x1:t.x,y1:t.y-14,x2:target.x,y2:target.y-target.r,c:col,d:dtype,t:0.16,m:0.16,w:t.cls.length>1?4:2.5});
   t.fireAt=S.time; t.face=target.x<t.x?-1:1; emit('shot',{dtype});
   let dmg=st.dmg;
-  if(st.crit && S.crand()<st.crit){ dmg*=2; S.fx.push({k:'d20',x:target.x,y:target.y-16,t:0.8,m:0.8}); emit('crit'); }
+  if(st.far) dmg*=1+st.far*Math.max(0,Math.min(1,(dist(t.x,t.y,target.x,target.y)/st.range-GIFT.near)/(1-GIFT.near)));
+  if(st.opener && target.hp>=target.maxHp && !(target.shield<target.maxShield)) dmg*=1+st.opener;
+  if(st.crit && S.crand()<st.crit){ dmg*=2+(st.critX||0); S.fx.push({k:'d20',x:target.x,y:target.y-16,t:0.8,m:0.8}); emit('crit');
+    if(st.again && S.crand()<againP(st)){ t.cd=0.08; S.fx.push({k:'txt',x:t.x,y:t.y-46,s:'{clover}',c:'#c9f08a',t:0.6,m:0.6}); } }
   const tx=target.x, ty=target.y, side=SPREAD[t.cls.length]||1;
   st.src=t;   // kill credit for renown
-  chargeSkills(t,ck);
+  chargeSkills(t,ck,st);
   hit(target,dmg,st,dtype);
+  if(st.stun && (t.blows=(t.blows||0)+1)>=GIFT.blows){ t.blows=0; stagger(t,st,tx,ty,target); }
   if(target.dead && Math.random()<0.5) comicWord(tx,ty,pick(COMIC[dtype]||COMIC.physical),col);
   if(st.splash){
     S.fx.push({k:'ring',x:tx,y:ty,r:st.splash,c:col,t:0.3,m:0.3});
@@ -347,18 +378,19 @@ const foeDmg = e => FOE_ATTACK.dmg[e.role]*(1+FOE_ATTACK.perWave*(globalWave(e.n
 const canStrike = (e,t) => !(t.downT>0) && dist(e.x,e.y,t.x,t.y)<=FOE_ATTACK.range[e.role] && !sightBlocked(t,e);
 function healHero(t,n,by){ const got=Math.min(n,t.hurt||0); if(!(got>0)) return; t.hurt-=got; credit(by,'heal',got); }
 function hurtHero(t,n){
-  if(t.downT>0) return; const max=heroHp(t), got=Math.min(n,max-(t.hurt||0));
+  if(t.downT>0) return; const own=towerStats(t,true), max=own.hp; n*=1-(own.ward||0); const got=Math.min(n,max-(t.hurt||0));
   t.hurt=(t.hurt||0)+got; t.hurtAt=S.time; if(got>0){ (t.tally||=newTally()); credit(t,'taken',got); }
   if(t.hurt<max-1e-9) return;
   t.downT=HERO_HP.down; t.surgeT=0; if(S.aar) S.aar.downs=(S.aar.downs||0)+1; emit('heroDown',{t});
 }
 function foeAttack(e,dt){
-  if(e.rootT>0 || (e.atkT-=dt*(e.slowT>0?e.slowF:1))>0) return;
-  const guard=t=>t.cls.some(k=>CLASSES[k].guard)?0:1;
+  if(e.rootT>0 || e.stunT>0 || (e.atkT-=dt*(e.slowT>0?e.slowF:1))>0) return;
+  const guard=t=>{ if(t.cls.some(k=>CLASSES[k].guard)) return 0; const st=towerStats(t,true); return st.draws?0:st.hidden?2:1; };   // who draws fire, then everyone, then the hidden
   const foes=S.towers.filter(t=>canStrike(e,t)).sort((a,b)=>guard(a)-guard(b)||dist(e.x,e.y,a.x,a.y)-dist(e.x,e.y,b.x,b.y)).slice(0,FOE_ATTACK.targets[e.role]||1);
   if(!foes.length){ e.atkT=0.2; return; }   // nobody in reach: look again soon
   e.atkT=FOE_ATTACK.every[e.role]; const n=foeDmg(e);
-  for(const t of foes){ S.fx.push({k:'shot',x1:e.x,y1:e.y-e.r,x2:t.x,y2:t.y-16,c:'#e8402a',d:'physical',t:0.22,m:0.22,w:2.5}); hurtHero(t,n); }
+  for(const t of foes){ S.fx.push({k:'shot',x1:e.x,y1:e.y-e.r,x2:t.x,y2:t.y-16,c:'#e8402a',d:'physical',t:0.22,m:0.22,w:2.5}); hurtHero(t,n);
+    const st=towerStats(t); if(st.thorns && !(t.downT>0) && !e.dead){ st.src=t; hit(e,st.dmg*st.thorns,st,'physical'); } }
   emit('foeShot',{e});
 }
 function updateHeroHealth(t,dt){   // false while the hero is down
@@ -371,11 +403,12 @@ const mendAll = () => { for(const t of S.towers){ t.hurt=0; t.downT=0; } };
 
 // ===================== CLASS SKILLS =====================
 const skillsReady = t => t.cls.filter(k=>SKILLS[k] && (t.charge?.[k]||0)>=SKILLS[k].need);
-function chargeSkills(t,ck){   // a multiclass hero's trades take turns: each attack charges the skill of the class that made it
+function chargeSkills(t,ck,st){   // a multiclass hero's trades take turns: each attack charges the skill of the class that made it
   t.charge||={};
-  for(const k of [ck]){ const sk=SKILLS[k]; if(!sk) continue; const was=t.charge[k]||0;
-    t.charge[k]=Math.min(sk.need, was+1); if(was<sk.need && t.charge[k]>=sk.need) emit('skillReady',{t,k}); }
+  if(!SKILLS[ck]) return; let n=1; if(st?.study){ t.learn=(t.learn||0)+st.study; const x=Math.floor(t.learn+1e-9); t.learn-=x; n+=x; }   // Humans learn faster
+  addCharge(t,ck,n);
 }
+function addCharge(t,k,n){ const need=SKILLS[k].need, was=t.charge?.[k]||0; (t.charge||={})[k]=Math.min(need,was+n); if(was<need && was+n>=need) emit('skillReady',{t,k}); }
 function skillBubbles(t){   // [{k, x, y, ready}] for every skill a hero has
   const ks=t.cls.filter(k=>SKILLS[k]);
   return ks.map((k,i)=>({k, x:t.x+(i-(ks.length-1)/2)*SKILL_BUBBLE.gap, y:t.y+SKILL_BUBBLE.dy, ready:(t.charge?.[k]||0)>=SKILLS[k].need}));
@@ -413,6 +446,7 @@ function useSkill(t,k){
     S.fx.push({k:'ring',x:t.x,y:t.y,r:90,c:col,t:0.6,m:0.6}); burst(t.x,t.y,col,20);
     if(got>0) S.fx.push({k:'txt',x:t.x,y:t.y-46,s:`+${got}{heart}`,c:'#ffe066',t:1.4,m:1.4}); }
   t.charge[k]=0; emit('skill',{t,k});
+  if(st.encore) for(const o of S.towers) if(o!==t && !(o.downT>0) && dist(o.x,o.y,t.x,t.y)<=st.rallyR) for(const c of o.cls) if(SKILLS[c]) addCharge(o,c,st.encore);
   msg(`${t.look.name}: ${sk.name}!`);
 }
 function updateZones(dt){
@@ -659,7 +693,7 @@ function serialize(){
 }
 const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, target:t.target, cls:[...t.cls], abil:[...t.abil], level:t.level,
   baseCost:t.baseCost, spent:t.spent, look:{...t.look}, uid:t.uid, renown:t.renown||0, charge:{...(t.charge||{})},
-  rank:t.rank|0, sig:sigilsSpent(t), pot:{...(t.pot||{})}, ins:t.ins|0, perk:t.perk||null, tally:cleanTally(t.tally?.r),
+  rank:t.rank|0, sig:sigilsSpent(t), pot:{...(t.pot||{})}, ins:t.ins|0, perk:t.perk||null, kin:[...(t.kin||[])], tally:cleanTally(t.tally?.r),
   deeds:(t.deeds||[]).map(d=>({...d})), downs:t.downs|0, met:t.met!==false, was:t.was||heroMark(t), with:[...(t.with||[])], ...(t.mark?{mark:t.mark}:{}) });   // tally: this region so far
 function saveGame(){
   if(!G.started || G.side) return;   // side modes (daily quest, expedition) are never saved over the campaign
@@ -694,6 +728,7 @@ function hydrate(d){
     x:num(t.x,16,W-16,W/2), y:num(t.y,16,H-16,H/2), sp:t.sp, target:TARGETING[t.target]?t.target:'first',
     cls:(Array.isArray(t.cls)?t.cls:[]).filter(k=>CLASSES[k]),
     abil:(Array.isArray(t.abil)?t.abil:[]).filter(k=>ABILITIES[k]), perk:MULTICLASS_PERKS[t.perk]?t.perk:null,
+    kin:[...new Set((Array.isArray(t.kin)?t.kin:[]).filter(k=>Object.hasOwn(SPECIES,k) && k!==t.sp))],
     rank:num(t.rank,0,ASCENSION.length-1,0)|0, sig:num(t.sig,0,1e6,OLD_SIGILS[num(t.rank,0,ASCENSION.length-1,0)|0])|0,
     level:num(t.level,1,ASCENSION[num(t.rank,0,ASCENSION.length-1,0)|0].cap,1)|0, baseCost:num(t.baseCost,1,1e6,SPECIES[t.sp].cost),
     spent:num(t.spent,0,1e9,SPECIES[t.sp].cost), cd:0, shot:0, tally:{w:{}, r:cleanTally(t.tally)},
@@ -1157,7 +1192,7 @@ $('bMute').onclick=()=>openSettings();
 
 // Picks that were open when the game was closed: class at Lv3, abilities at their unlock levels.
 // Every ability a hero could take now, in table order (F25: picks are never random).
-const abilityPool = t => Object.keys(ABILITIES).filter(k=>!t.abil.includes(k) && (!ABILITIES[k].cls || t.cls.includes(ABILITIES[k].cls)));
+const abilityPool = t => Object.keys(ABILITIES).filter(k=>!t.abil.includes(k) && (!ABILITIES[k].cls || t.cls.includes(ABILITIES[k].cls)) && (!ABILITIES[k].sp || t.sp===ABILITIES[k].sp || !!t.kin?.includes(ABILITIES[k].sp)));
 const canRespec = t => !S.waveActive && abilityPool(t).length>0;   // free swaps between waves
 const abilityUnlocks = lv => Object.entries(UNLOCKS).filter(([l,u])=>u==='ability' && +l<=lv).length;
 function pendingPick(){
@@ -1338,6 +1373,9 @@ function update(dt){
     if(e.slowT>0){ sp*=e.slowF; slowed=1-e.slowF; e.slowT-=dt; }
     if(e.dashT>0){ sp*=e.dashMul; e.dashT-=dt; }
     if(e.rootT>0){ sp=0; e.rootT-=dt; credit(null,'hold',dt); }
+    if(e.stagT>0) e.stagT-=dt;
+    if(e.stunT>0){ if(sp>0) credit(e.stunBy,'hold',dt); sp=0; e.stunT-=dt; }
+    if(e.markT>0) e.markT-=dt;
     if(e.phases){
       for(const ph of e.phases) if(!ph.done && e.hp<=e.maxHp*ph.at){ ph.done=true; e.warn={ph, t:BOSS_WARN}; emit('bossPhase',{e, ph}); }
       if(e.warn && (e.warn.t-=dt)<=0){ BOSS_ACTS[e.warn.ph.act](e,e.warn.ph); e.warn=null; emit('bossAct',{e}); }
