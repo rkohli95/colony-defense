@@ -21,7 +21,7 @@ const STORIES = {
 nib: { foe:'goblins', dark:1, name:'King Nib the First', icon:'castle', hook:'A goblin stole the crown. By law, he is now king.',
   villain:{ name:'Marshal Vosk', art:'goblins' },
   npcs:{ nib:{ name:'King Nib', art:'crest:goblins' }, tam:{ name:'Old Tamsel, chamberlain', art:{ sp:'human', cls:[], look:NPC_LOOK('#e8c39e','#d8d4cc','short','#5a3a6a','#5a6a7a') } } },
-  bosses:['The Baroness of Shouting','The Duke of Ice, Probably','The Earl of Fog and Other Fog','The Count of Things That Burn','The Admiral of One Boat','The Viscount of All This Sand','The Marquess of Damp','The Lord High Glitterer','The Baron of Up','Marshal Vosk'],
+  bosses:['The Baroness of the Grove','The Duke of Ice','The Earl of Fog','The Count of Cinders','The Admiral of the Coast','The Viscount of Sand','The Marquess of the Deep','The Lord of Crystal','The Baron of the Heights','Marshal Vosk'],
   join:'n: The royal treasury has hired new soldiers. The [foe] march under a very small crown.',
   so:['A goblin called Nib stole the crown, and the law says he is king. Marshal Vosk rules through him and hands every fort to his own captains. You are outlaws.',
       'Nib is a prisoner in his own palace. He writes to you in terrible handwriting, and the old chamberlain Tamsel smuggles the letters out.'],

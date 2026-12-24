@@ -247,19 +247,23 @@ function talkStep(dt){
   if(talk.S!==S){ talk=null; $('talk').classList.add('hidden'); return; }
   talk.T+=dt; talkDraw();
 }
+// Where the camp sits: campRise = its horizon, higher on short screens so the box leaves the fire in view; campY = the fire's height,
+// low enough that the back row (feet about 34 px above it) stands on the ground, clear of the bushes on the ridge.
+const campRise = h => Math.max(0.36,Math.min(sceneRise(h)[0],0.972-265/h));
+const campY = h => h*(campRise(h)+0.028)+48;
 // Night over the region just held: the skyline of the arrival scene in the dark, a fire, and the party round it.
 function talkDraw(){
   if(talk.intro) return introDraw();
   const m=talk, el=$('talk'), c=$('tkCv'), w=el.clientWidth, h=el.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1), keep=ctx; if(!w||!h) return;
-  if(!m.L || m.L.w!==w || m.L.h!==h){ c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); m.L=sceneLayers(w,h,dpr,0);
+  if(!m.L || m.L.w!==w || m.L.h!==h){ c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); m.L=sceneLayers(w,h,dpr,0,campRise(h));
     const dark=im=>{ const n=document.createElement('canvas'); n.width=c.width; n.height=c.height; const q=n.getContext('2d'); q.drawImage(im,0,0); q.scale(dpr,dpr); q.globalCompositeOperation='multiply'; q.fillStyle='#39406f'; q.fillRect(0,0,w,h);
       q.globalCompositeOperation='destination-in'; q.setTransform(1,0,0,1,0,0); q.drawImage(im,0,0); q.scale(dpr,dpr); q.globalCompositeOperation='source-over'; return n; };   // multiply also paints the see-through part, so cut it back out
     m.L.night=dark(m.L.back); m.L.ground=dark(m.L.front); const q=m.L.night.getContext('2d'); for(let i=0;i<50;i++){ q.globalAlpha=0.25+hash(i)*0.5; q.fillStyle='#fff'; circleOn(q,hash(i+9)*w,hash(i+60)*h*0.3,0.6+hash(i+3)); } }
-  const g=c.getContext('2d'), T=m.calm?0:m.T, fy=h*0.47, k=Math.min(1.9,Math.max(1.25,h/430)), P0=[...S.towers.slice(0,8), ...(storyNow()?['shield','recruit','sworn'].filter(k=>!castHero(k)).map(k=>({...CREW[k].art, uid:'crew:'+k, level:1})):[])].slice(0,8);   // the crew sit in until companions join
+  const g=c.getContext('2d'), T=m.calm?0:m.T, fy=campY(h), k=Math.min(1.9,Math.max(1.25,h/430)), P0=[...S.towers.slice(0,8), ...(storyNow()?['shield','recruit','sworn'].filter(k=>!castHero(k)).map(k=>({...CREW[k].art, uid:'crew:'+k, level:1})):[])].slice(0,8);   // the crew sit in until companions join
   g.setTransform(dpr,0,0,dpr,0,0); g.globalAlpha=1; g.drawImage(m.L.night,0,0,w,h);
   const R=Math.min(w*0.62,300)*(1+(m.calm?0:Math.sin(T*7)*0.02+Math.sin(T*11.3)*0.015)), gl=g.createRadialGradient(w/2,fy,8,w/2,fy,R); gl.addColorStop(0,'rgba(255,170,70,.62)'); gl.addColorStop(0.5,'rgba(255,120,40,.2)'); gl.addColorStop(1,'rgba(255,110,40,0)');
   const glow=y=>{ g.save(); g.beginPath(); g.rect(0,y,w,h); g.clip(); g.globalCompositeOperation='lighter'; g.fillStyle=gl; g.fillRect(0,0,w,h); g.restore(); };
-  if(m.own){ glow(0); const H=Math.min(h*0.37,w*0.76,(h*(sceneRise(h)[0]+0.035)-62)/1.2), up=m.calm?1:backOut(clamp01((m.T-m.ownAt)/0.5)); drawChampion(g,m.own,w/2,h*sceneRise(h)[0]+h*0.035,H,m.calm?2:m.T,up); g.drawImage(m.L.ground,0,0,w,h); glow(h*sceneRise(h)[0]+6); }   // a moment of their own: the hero who speaks, large, against the night
+  if(m.own){ glow(0); const H=Math.min(h*0.37,w*0.76,(h*(campRise(h)+0.035)-62)/1.2), up=m.calm?1:backOut(clamp01((m.T-m.ownAt)/0.5)); drawChampion(g,m.own,w/2,h*campRise(h)+h*0.035,H,m.calm?2:m.T,up); g.drawImage(m.L.ground,0,0,w,h); glow(h*campRise(h)+6); }   // a moment of their own: the hero who speaks, large, against the night
   else { g.drawImage(m.L.ground,0,0,w,h); glow(0); }
   ctx=g; try{
     const seat=P0.map((t,i)=>{ const side=i%2?1:-1, r=Math.floor(i/2), rows=Math.ceil(P0.length/2), sp=Math.min(62,(w/2-34)/Math.max(1,rows)); return { t, x:w/2+side*(44+r*sp), y:fy-14+(r%2?-26:8)+r*3, f:-side }; }).sort((a,b)=>a.y-b.y);

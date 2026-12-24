@@ -158,8 +158,8 @@ function sceneStep(dt){
   sceneDraw();
 }
 // The still layers, painted once per size: sky and skyline behind the boss, ridge, ground and road in front of it.
-function sceneLayers(w,h,dpr,M){
-  const V=VISTAS[S.region.name]||VISTAS['Wildwood Grove'], A=regionArt(S.region), R=rng(S.regionIdx*613+29), W2=w+M*2, hy=h*sceneRise(h)[0], keep=ctx;
+function sceneLayers(w,h,dpr,M,camp){   // camp = the horizon of a night camp (0..1): a clearing with no road
+  const V=VISTAS[S.region.name]||VISTAS['Wildwood Grove'], A=regionArt(S.region), R=rng(S.regionIdx*613+29), W2=w+M*2, hy=h*(camp||sceneRise(h)[0]), keep=ctx;
   const layer=fn=>{ const c=document.createElement('canvas'); c.width=Math.round(W2*dpr); c.height=Math.round(h*dpr); ctx=c.getContext('2d'); ctx.scale(dpr,dpr); ctx.lineCap=ctx.lineJoin='round'; try{ fn(ctx); } finally { ctx=keep; } return c; };
   const back=layer(g=>{
     const s=g.createLinearGradient(0,0,0,hy); s.addColorStop(0,V.sky[0]); s.addColorStop(1,V.sky[1]); g.fillStyle=s; g.fillRect(0,0,W2,h);
@@ -175,8 +175,8 @@ function sceneLayers(w,h,dpr,M){
     ridge(hy+h*0.028,12,A.grass);
     for(let i=0;i<90;i++){ g.globalAlpha=0.3; g.fillStyle=R()<0.5?A.light:A.dark; ell(R()*W2,hy+h*0.05+R()*h*0.45,14+R()*40,4+R()*8); g.fill(); } g.globalAlpha=1;
     const band=(o,t,c)=>{ g.fillStyle=c; g.beginPath(); g.moveTo(0,yR-t+o); g.quadraticCurveTo(W2/2,yR-t-7+o,W2,yR-t+o); g.lineTo(W2,yR+t+o); g.quadraticCurveTo(W2/2,yR+t+7+o,0,yR+t+o); g.fill(); };
-    const t=Math.max(20,h*0.034); band(3,t+4,'rgba(0,0,0,.25)'); band(0,t+3,A.edge); band(0,t,A.roadDark); band(-1,t*0.8,A.road);
-    for(let i=0;i<60;i++){ g.globalAlpha=0.6; g.fillStyle=R()<0.5?A.roadDark:shade(A.road,0.3); ell(R()*W2,yR+(R()-0.5)*t*1.5,1.5+R()*3,1+R()*1.4); g.fill(); } g.globalAlpha=1;
+    if(!camp){ const t=Math.max(20,h*0.034); band(3,t+4,'rgba(0,0,0,.25)'); band(0,t+3,A.edge); band(0,t,A.roadDark); band(-1,t*0.8,A.road);
+    for(let i=0;i<60;i++){ g.globalAlpha=0.6; g.fillStyle=R()<0.5?A.roadDark:shade(A.road,0.3); ell(R()*W2,yR+(R()-0.5)*t*1.5,1.5+R()*3,1+R()*1.4); g.fill(); } g.globalAlpha=1; }
     for(const [x,y,s] of [[0.02,0.72,2.3],[0.97,0.7,2.5],[0.14,0.8,1.7],[0.86,0.79,1.8]]) drawProp(S.region.prop,{x:M+x*w,y:y*h,s,p:0},A);
     const v=g.createLinearGradient(0,yR+h*0.03,0,h*0.8); v.addColorStop(0,'rgba(18,9,4,0)'); v.addColorStop(1,'rgba(18,9,4,.93)'); g.fillStyle=v; g.fillRect(0,yR,W2,h); });
   return { back, front, w, h, dpr, V };

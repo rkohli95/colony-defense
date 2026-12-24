@@ -10,7 +10,7 @@ const { open, newRun, check } = require('./lib');
   try {
     await newRun(page);
     check(await on() && await page.evaluate(() => S.paused), 'a new campaign opens with the scene, map paused');
-    check(/Wildwood Grove/.test(await text('scTitle')) && /Baroness of Shouting/.test(await text('scBoss')) && /King Nib/.test(await text('scSay')) && /Goblin Rabble.*Wolf Rider.*Bugbear/.test(await text('scFoes')), 'it names the place, the story\'s boss and the foes, and the villain speaks');
+    check(/Wildwood Grove/.test(await text('scTitle')) && /Baroness of the Grove/.test(await text('scBoss')) && /King Nib/.test(await text('scSay')) && /Goblin Rabble.*Wolf Rider.*Bugbear/.test(await text('scFoes')), 'it names the place, the story\'s boss and the foes, and the villain speaks');
     await page.evaluate(() => { scene.T = 0.1; sceneTap(); });
     check(await page.evaluate(() => scene && scene.T < scene.end), 'a double tap on the last button does not skip it');
     await page.evaluate(() => { scene.T = 0.6; }); await page.click('#scene');
