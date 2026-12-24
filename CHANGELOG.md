@@ -74,6 +74,10 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - Swapping shows the current ability beside three others.
 - The three abilities that everyone could learn now have an owner: Sharpshooter is Human, Toughness is Fighter, and Keen Eye is Wizard and is now called True Sight. Their numbers are the same. Heroes who already have one keep it until you swap it away.
 - Empowered Evocation is now called Evocation.
+- **Story dialogue cut to what the plot needs.** All nine campaigns, the openings, the choices and the endings: 11,241 -> about 6,400 words.
+  - Villains say one or two lines on arrival (three at most). Campfires run two to five lines, endings at most nine before your hero's own closing line. No line is over 18 words.
+  - A new campaign opens with your name and four short lines, down from eight.
+  - Plots, characters, choices and what each choice does are the same.
 - **Potential board:** the two shared routes now depend on the species: Human Might and Swiftness, Elf Reach and Fortune, Dwarf Might and Reach, Halfling Fortune and Swiftness (before: all four for everyone). Runs in progress keep every node they bought, and any route already begun stays open to its end. Heroes merged before this update carry no second gift, because their save doesn't say who joined them.
 - **Foe HP growth 1.009 -> 1.011 per wave** (campaign only): +6% at the end of region 4, +17% at the end of region 10. It offsets the new gifts; without it, a party built around one hero walked through Phase 1.
 - Support in the battle stats also counts damage added by Human rallies and Elf marks.

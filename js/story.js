@@ -162,7 +162,7 @@ function newFaces(){   // companions who have just taken a part: the first gets 
 // where they come from. Same box and taps as the campfire; introDraw() paints it.
 function openIntro(after){
   const g=G.story, L=LEADS[g.id], own=L[G.mc.sp], first=G.phase===1; cancelMode(true);
-  const items=[...(first?[...storyLines(PROLOGUE.start),{name:true},...storyLines(ORIGINS[G.mc.sp]),...storyLines(PROLOGUE.road)]:[]), ...storyLines(L.open), ...(first?[]:starLines('deeds').slice(0,2)), ...storyLines(own[0])];   // later phases: two companions look back at the road so far
+  const items=[...(first?[{name:true},...storyLines(ORIGINS[G.mc.sp]),...storyLines(PROLOGUE.road)]:[]), ...storyLines(L.open), ...(first?[]:starLines('deeds').slice(0,1)), ...storyLines(own[0])];   // later phases: a companion looks back at the road so far
   talk={ S, after, items, T:0, at:0, cur:null, hero:null, calm:reducedMotion(), L:null, intro:true }; introTitle();
   document.activeElement?.blur?.(); $('talk').classList.remove('hidden'); S.paused=true; talkNext(); talkDraw();
 }
@@ -172,9 +172,9 @@ function nameHero(){   // keep the name they came with, or write your own
   talkWrite([G.mc.look.name],16,v=>{ v=v.replace(/[<>&"]/g,'').trim()||G.mc.look.name; G.mc.look.name=v; const t=mcHero(); if(t) t.look.name=v; saveGame(); introTitle(); talkNext(); });
 }
 function starLines(k){   // lines made from the player's own heroes
-  if(k==='deeds') return S.towers.filter(t=>t!==castHero('captain')).slice(0,4).map((t,i)=>{ const L=(t.deeds||[]).filter(d=>!d.burn), d=L.filter(d=>d.k!=='join').at(-1)||L[0]; return { who:t, text:d?DEEDS[d.k].say(d,deedPlace(d)):['I was there from the start. I\'m still here.','I followed you up this road. I\'m not done.'][i%2] }; });
-  if(k==='hall'){ const here=new Set(S.towers.map(t=>t.uid)), L=Object.entries(P.roster).filter(([u])=>!here.has(u) && !u.startsWith('tale:')).map(([,o])=>o).sort((a,b)=>b.renown-a.renown).slice(0,4);
-    return [...(L.length?[{who:'n', text:'There is somebody on the wall. They were not there before. They are standing on your side of the road.'}, ...L.map(o=>({who:{sp:o.sp, cls:o.cls, look:o.look, renown:o.renown}, text:'Present.'}))]:[]), ...S.towers.slice(0,8-L.length).map(t=>({who:t, text:'Present.'}))]; }
+  if(k==='deeds') return S.towers.filter(t=>t!==castHero('captain')).slice(0,3).map((t,i)=>{ const L=(t.deeds||[]).filter(d=>!d.burn), d=L.filter(d=>d.k!=='join').at(-1)||L[0]; return { who:t, text:d?DEEDS[d.k].say(d,deedPlace(d)):['I was there from the start. I\'m still here.','I followed you up this road. I\'m not done.'][i%2] }; });
+  if(k==='hall'){ const here=new Set(S.towers.map(t=>t.uid)), L=Object.entries(P.roster).filter(([u])=>!here.has(u) && !u.startsWith('tale:')).map(([,o])=>o).sort((a,b)=>b.renown-a.renown).slice(0,2);
+    return [...(L.length?[{who:'n', text:'Old friends are standing on the wall. They were not there before.'}, ...L.map(o=>({who:{sp:o.sp, cls:o.cls, look:o.look, renown:o.renown}, text:'Present.'}))]:[]), ...S.towers.slice(0,4-L.length).map(t=>({who:t, text:'Present.'}))]; }
   return [];
 }
 function talkNext(){

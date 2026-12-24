@@ -84,6 +84,17 @@ const { open, newRun, check } = require('./lib');
       return { bad, lines }; });
     check(all.bad.length === 0, `all nine stories read cleanly from start to end, as each species, and alone with the camp crew (${all.lines} lines) ${all.bad.slice(0, 12).join('\n')}`);
 
+    // the dialogue stays short: limits on what one player reads, whatever they picked
+    const long = await page.evaluate(() => { const bad = [], n = L => L.filter(l => l.text).length;
+      const words = (at, L, max = 18) => { for (const l of L) if (l.text && l.text.split(/\s+/).length > max) bad.push(`${at}: ${l.text}`); };
+      const ways = K => Object.entries(K).filter(([, k]) => Object.keys(k.o).length).reduce((a, [k, q]) => a.flatMap(p => Object.keys(q.o).map(o => ({ ...p, [k]: o }))), [{}]);
+      for (const [id, s] of Object.entries(STORIES)) { for (const p of ways(s.picks)) { G.story = { id, c: {}, p, fx: [] }; s.road.forEach((r, i) => { const I = storyLines(r.in), O = storyLines(r.out);
+            if (n(I) > 3) bad.push(`${id} ${i} arrival has ${n(I)} lines`); if (n(O) > (i === 9 ? 9 : 5)) bad.push(`${id} ${i} campfire has ${n(O)} lines`); words(`${id} ${i}`, [...I, ...O]); }); }
+        for (const [k, q] of Object.entries(s.picks)) for (const o of [q, ...Object.values(q.o)]) if (o.say) { const L = storyLines(o.say); if (n(L) > 3) bad.push(`${id} ${k} answer has ${n(L)} lines`); words(`${id} ${k}`, L); }
+        words(id, storyLines(LEADS[id].open)); for (const sp in SPECIES) for (const t of LEADS[id][sp]) { const L = storyLines(t); if (n(L) > 2) bad.push(`${id} ${sp} has ${n(L)} lines`); words(`${id} ${sp}`, L); } }
+      return [...new Set(bad)]; });
+    check(long.length === 0, 'no scene or line runs long ' + long.join('\n'));
+
     // the next phase
     check(await page.evaluate(() => { deal('foundling'); stage(0); G.phase = 2; beginStory(); return G.story.id === 'foundling' && G.story.phase === 2 && !G.story.done; }), 'a new phase deals the next unread story of that foe');
 
