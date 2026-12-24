@@ -62,20 +62,6 @@ const REMIX_ART = {
 const regionArt = r => ({...(REGION_ART[r.name]||REGION_ART['Wildwood Grove']), ...(r.remixed?REMIX_ART[r.name]:{})});
 // Map figures per species (scale on the post, default weapon before a class is picked).
 const SPECIES_FIG = { human:{ scale:1, weapon:'spear' }, elf:{ scale:1, weapon:'bow' }, dwarf:{ scale:0.9, weapon:'axe', beard:true }, halfling:{ scale:0.82, weapon:'sling' } };
-// Per class on the map: tunic colour, held weapon, headgear.
-const CLASS_FIG = {
-  fighter:  { tunic:'#a3adb8', weapon:'sword', hat:'helm' },
-  wizard:   { tunic:'#3b3f9e', weapon:'staff', hat:'wizard' },
-  druid:    { tunic:'#4f7a36', weapon:'branch', hat:'antlers' },
-  sorcerer: { tunic:'#5a3384', weapon:'orb', hat:'circlet' },
-  cleric:   { tunic:'#efe8d6', weapon:'mace', hat:'halo' },
-};
-// Enemy looks per faction: ears, snout, horns, eye colour, tunic.
-const UNIT_ART = {
-  goblins:   { ears:true,  eye:'#ffe14a', tunic:'#6b4a2e' },
-  undead:    { hollow:true, eye:'#7ff0ff', tunic:'#55515a' },
-  dragonkin: { snout:true, horns:true, eye:'#ffcf3a', tunic:'#4a2a20', wings:['scout','boss'] },
-};
 const COMIC = { physical:['POW!','WHAM!','BONK!'], fire:['FWOOSH!','BOOM!'], cold:['CRACK!','FRZZT!'], lightning:['ZAP!','KZZT!'], radiant:['SMITE!','SHING!'] };
 
 function inked(fill, lw=2){ ctx.fillStyle=fill; ctx.fill(); ctx.strokeStyle=MAP_INK; ctx.lineWidth=lw; ctx.stroke(); }
@@ -220,7 +206,7 @@ function drawBrazierFlames(){
 // o.bare: no post, class bands or level stars (tavern patrons); o.weapon overrides the held item; o.kick sets the attack pose
 // o.size replaces the species scale; o.marks keeps the rank aura and crowns on a bare figure (the player's heroes in the tavern)
 function drawHero(t, sel, o={}){
-  const L=t.look, k=t.cls[0], CF=CLASS_FIG[k]||{}, SF=SPECIES_FIG[t.sp]||SPECIES_FIG.human, multi=t.cls.length>1;
+  const L=t.look, F=figOf(t), rank=Math.min(ASCENSION.length-1,t.rank|0), metal=RANK_METAL[rank], SF=SPECIES_FIG[t.sp]||SPECIES_FIG.human, multi=t.cls.length>1;
   const size=o.size||SF.scale, marks=!o.bare||o.marks;
   const x=t.x, y=t.y, f=t.face||1, kick=o.kick??Math.max(0,Math.min(1,1-(S.time-(t.fireAt??-9))/0.2));   // 0..1: 1 as the attack lands
   ctx.save(); ctx.translate(x,y); ctx.scale(1.3,1.3); ctx.translate(-x,-y);   // map figures are drawn 1.3x for readability
@@ -239,8 +225,12 @@ function drawHero(t, sel, o={}){
     ctx.strokeStyle=CLASSES[c].color; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(x,y+8.5,15,5.8,0,a0,a1); ctx.stroke(); });
   }
 
+  if(marks && (t.rank|0)===ASCENSION.length-1){   // the transformation: a ring of light behind the head
+    const hy=y+3-size*21, R=12.5*size; ctx.save(); ctx.fillStyle='#fff3b0'; ctx.globalAlpha=reducedMotion()?0.45:0.4+Math.sin(S.time*4)*0.12; circle(x,hy,R); ctx.fill(); ctx.globalAlpha=1;
+    circle(x,hy,R); ctx.strokeStyle=MAP_INK; ctx.lineWidth=3.6; ctx.stroke(); ctx.strokeStyle=ASCENSION[t.rank].color; ctx.lineWidth=1.9; ctx.stroke(); ctx.restore(); }
   ctx.save(); ctx.translate(x,y+3); ctx.scale(size*f,size); ctx.translate(0,-kick*1.6);
-  const skin=L.skin, hair=L.hair, tunic=CF.tunic||'#8a6a46';
+  const skin=L.skin, hair=L.hair, tunic=F?.tunic||'#8a6a46';
+  if(F?.back && !o.weapon) F.back(rank,metal);   // not at the tavern table, where there is no room
   if(L.style==='long'){ ctx.beginPath(); ctx.ellipse(0,-20,8.5,10,0,0,Math.PI*2); inked(hair,1.8); }
   // legs, cloak body, tunic front, belt
   ctx.fillStyle=MAP_INK; ctx.fillRect(-4.5,-4,3.5,4); ctx.fillRect(1,-4,3.5,4);
@@ -248,25 +238,23 @@ function drawHero(t, sel, o={}){
   ctx.beginPath(); ctx.moveTo(-4,-2); ctx.lineTo(-3.5,-14); ctx.lineTo(3.5,-14); ctx.lineTo(4,-2); ctx.closePath(); inked(tunic,1.4);
   ctx.fillStyle='#5a3a1e'; ctx.fillRect(-4,-8,8,1.8); ctx.fillStyle='#e7c25a'; ctx.fillRect(-1,-8.2,2,2.2);
   // weapon arm (in front), head, face
-  drawWeapon(o.weapon||CF.weapon||SF.weapon, kick, skin);
+  if(F && rank) pd('M-4,-2.4 H4','',1.6,metal);   // hem
+  if(F && rank>=F.plate[1]) both(()=>{ ell(6,-13.6,4+rank*0.25,3); inked(F.plate[0],1.3); if(rank>1){ ell(6,-14,1.5,1.2); ctx.fillStyle=metal; ctx.fill(); } });   // shoulders
+  if(t.cls.length>2) for(const i of [-2,-1,0,1,2]) dot(i*3.1,-14+Math.abs(i)*0.5,2.4,i%2?'#efe8da':'#fffdf6',1);   // Champions and Legends: a fur mantle
+  drawWeapon(o.weapon||SF.weapon, kick, skin, o.weapon?null:F, rank);
   if(SPECIES_ART[t.sp]?.ear==='pointy'){ ctx.beginPath(); ctx.moveTo(-5,-21); ctx.lineTo(-11.5,-25); ctx.lineTo(-5.5,-18); ctx.closePath(); inked(skin,1.4);
     ctx.beginPath(); ctx.moveTo(5,-21); ctx.lineTo(11.5,-25); ctx.lineTo(5.5,-18); ctx.closePath(); inked(skin,1.4); }
   else if(SPECIES_ART[t.sp]?.ear==='round'){ circle(-7,-19.5,2.6); inked(skin,1.3); circle(7,-19.5,2.6); inked(skin,1.3); }
   circle(0,-20,7.2); inked(skin,1.8);
   ctx.fillStyle='rgba(0,0,0,0.13)'; ctx.beginPath(); ctx.arc(0,-20,6.2,-0.9,1.9); ctx.fill();
-  if(L.style!=='bald' && CF.hat!=='helm'){ ctx.beginPath(); ctx.arc(0,-21,7.6,Math.PI*1.02,Math.PI*1.98); ctx.quadraticCurveTo(3,-23.5,-1,-22.2); ctx.quadraticCurveTo(-5,-24,-7.6,-20.5); ctx.closePath(); inked(hair,1.6); }
+  if(L.style!=='bald' && F?.cover!=='all'){ ctx.beginPath(); ctx.arc(0,-21,7.6,Math.PI*1.02,Math.PI*1.98); ctx.quadraticCurveTo(3,-23.5,-1,-22.2); ctx.quadraticCurveTo(-5,-24,-7.6,-20.5); ctx.closePath(); inked(hair,1.6); }
   if(L.style==='braids'){ for(const s of [-1,1]){ ell(s*7,-14.5,1.8,3.2); inked(hair,1.2); } }
   ctx.fillStyle=MAP_INK; ell(1.2,-19.5,1.1,1.5); ctx.fill(); ell(4.6,-19.5,1.1,1.5); ctx.fill();
   if(SF.beard){ ctx.beginPath(); ctx.moveTo(-5.5,-18); ctx.quadraticCurveTo(-4,-9,2.5,-9.5); ctx.quadraticCurveTo(7.5,-11,6.8,-17.5); ctx.quadraticCurveTo(2,-15,-5.5,-18); ctx.closePath(); inked(hair,1.4); }
   else { ctx.strokeStyle=MAP_INK; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(3,-16.5,1.8,0.3,Math.PI-0.3); ctx.stroke(); }
-  drawHat(CF.hat);
+  if(F) F.hat(rank,metal,L.cloak);
   ctx.restore();
   const rk=t.rank|0, RC=rankOf(t).color;
-  if(marks && rk===ASCENSION.length-1){   // the transformation: a crown of light above the head
-    const hy=y+3-size*31, gl=reducedMotion()?0.5:0.4+Math.sin(S.time*4)*0.15;
-    ctx.save(); ctx.globalAlpha=gl; ctx.fillStyle='#fff3b0'; ell(x,hy,11,4.2); ctx.fill(); ctx.restore();
-    ctx.strokeStyle=RC; ctx.lineWidth=2; ell(x,hy,8,2.6); ctx.stroke();
-    for(const dx of [-5,0,5]){ ctx.beginPath(); ctx.moveTo(x+dx-1.6,hy-1); ctx.lineTo(x+dx,hy-(dx?4.5:6)); ctx.lineTo(x+dx+1.6,hy-1); ctx.closePath(); inked(RC,1); } }
   if(!o.bare && !rk) for(let i=0;i<t.level;i++) star5(x-(t.level-1)*4+i*8,y+17,3.4,'#ffd84a');
   else if(!o.bare){   // ascended: one star per rank in the rank colour, then the level
     const w=rk*7+13, x0=x-w/2;
@@ -281,89 +269,54 @@ function drawHero(t, sel, o={}){
     const px=x-13*f; ctx.strokeStyle=MAP_INK; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(px,y+4); ctx.lineTo(px,y-30); ctx.stroke();
     const wv=Math.sin(S.time*5)*1.5; ctx.beginPath(); ctx.moveTo(px,y-30); ctx.lineTo(px-11*f,y-26+wv); ctx.lineTo(px,y-22); ctx.closePath();
     inked(hasBadge(t,'crown')?'#ffd84a':(t.cls[0]?CLASSES[t.cls[0]].color:'#c0392b'),1.4); }
-  if(marks && hasBadge(t,'crown')){ const cy=y-34*size-4;   // Legend: a small gold crown above the head
+  if(marks && hasBadge(t,'crown')){ const cy=y-(F?.top||34)*size-4;   // Legend: a small gold crown above the head
     ctx.beginPath(); ctx.moveTo(x-6,cy+4); ctx.lineTo(x-6,cy-2); ctx.lineTo(x-3,cy+1); ctx.lineTo(x,cy-4); ctx.lineTo(x+3,cy+1); ctx.lineTo(x+6,cy-2); ctx.lineTo(x+6,cy+4); ctx.closePath(); inked('#ffd84a',1.4); }
   ctx.restore();
 }
 function star5(x,y,r,fill){ ctx.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, rr=i%2?r*0.45:r; ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr); } ctx.closePath(); inked(fill,1.1); }
-function drawWeapon(w, kick, skin){
-  const sw=kick*0.6;   // swing on attack
-  ctx.save(); ctx.translate(7,-10); ctx.rotate(-0.25-sw);
+function drawWeapon(w, kick, skin, F, rank){   // F = the class look whose weapon this is (FIG); w = a plain item by name
+  ctx.save(); ctx.translate(8,-10); ctx.rotate(0.22+kick*0.7);   // tips forward on attack
   const stick=(len,col)=>{ ctx.beginPath(); ctx.roundRect(-1.2,-len,2.4,len+4,1); inked(col,1.2); };
-  if(w==='sword'){ ctx.beginPath(); ctx.moveTo(-1.6,-3); ctx.lineTo(-1.6,-17); ctx.lineTo(0,-20); ctx.lineTo(1.6,-17); ctx.lineTo(1.6,-3); ctx.closePath(); inked('#dfe6ee',1.2); ctx.fillStyle='#e7c25a'; ctx.fillRect(-4,-3.5,8,2); ctx.strokeRect(-4,-3.5,8,2); }
-  else if(w==='staff'){ stick(20,'#7a5230'); circle(0,-21,3.2); inked('#ff9f40',1.3); ctx.fillStyle='#fff2b0'; circle(-0.8,-21.8,1.1); ctx.fill(); }
-  else if(w==='branch'){ stick(19,'#6b4a26'); for(const s of [-1,1]){ ell(s*3,-18,3,1.6,s*0.6); inked('#6dbb54',1); } }
-  else if(w==='orb'){ ctx.globalAlpha=0.35+0.3*kick; ctx.fillStyle='#c77dff'; circle(0,-4,6+kick*3); ctx.fill(); ctx.globalAlpha=1; circle(0,-4,3); inked('#e9c2ff',1.2); }
-  else if(w==='mace'){ stick(14,'#7a5230'); circle(0,-15,3.4); inked('#e7c25a',1.3); }
+  if(F) FIG_ARM[F.arm](rank, RANK_METAL[rank], F.blade||(F.arm==='orb'?kick:undefined));
   else if(w==='bow'){ ctx.strokeStyle=MAP_INK; ctx.lineWidth=2.6; ctx.beginPath(); ctx.arc(-3,-8,9,-1.1,1.1); ctx.stroke(); ctx.strokeStyle='#a0703a'; ctx.lineWidth=1.4; ctx.stroke();
     ctx.strokeStyle='#f1e6cf'; ctx.lineWidth=0.7; ctx.beginPath(); ctx.moveTo(-3+9*Math.cos(-1.1),-8+9*Math.sin(-1.1)); ctx.lineTo(-3+9*Math.cos(1.1),-8+9*Math.sin(1.1)); ctx.stroke(); }
   else if(w==='axe'){ stick(14,'#7a5230'); ctx.beginPath(); ctx.moveTo(0,-14); ctx.quadraticCurveTo(7,-16,6,-9); ctx.quadraticCurveTo(3,-11,0,-10); ctx.closePath(); inked('#cfd6de',1.2); }
-  else if(w==='mug'){ ctx.rotate(0.25+sw*0.4); ctx.beginPath(); ctx.arc(3.2,-5,2.6,-1.4,1.4); ctx.strokeStyle=MAP_INK; ctx.lineWidth=2.4; ctx.stroke(); ctx.strokeStyle='#c9a36a'; ctx.lineWidth=1.1; ctx.stroke();
+  else if(w==='mug'){ ctx.rotate(-0.22-kick*1.05); ctx.beginPath(); ctx.arc(3.2,-5,2.6,-1.4,1.4); ctx.strokeStyle=MAP_INK; ctx.lineWidth=2.4; ctx.stroke(); ctx.strokeStyle='#c9a36a'; ctx.lineWidth=1.1; ctx.stroke();
     ctx.beginPath(); ctx.roundRect(-3.2,-9,6.4,8.5,1.2); inked('#b98a4e',1.2); ctx.fillStyle='#7a5230'; ctx.fillRect(-3.2,-3.4,6.4,1.2);
     ell(0,-9.2,3.9,1.9); inked('#fff6dc',1); circle(-1.6,-10.4,1.3); inked('#fff6dc',0.8); }   // tavern ale
   else if(w==='sling'){ ctx.strokeStyle=MAP_INK; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,-8); ctx.stroke(); circle(0,-9,2); inked('#8a6a46',1); }
   else { stick(18,'#7a5230'); ctx.beginPath(); ctx.moveTo(-2,-14); ctx.lineTo(0,-20); ctx.lineTo(2,-14); ctx.closePath(); inked('#cfd6de',1.1); }   // spear
   ctx.restore();
-  circle(7,-10,2.2); inked(skin,1.1);
+  circle(8,-10,2.2); inked(skin,1.1);
 }
-function drawHat(h){
-  if(h==='wizard'){ ell(0,-25.5,10,2.8); inked('#3b3f9e',1.5); ctx.beginPath(); ctx.moveTo(-6,-26); ctx.quadraticCurveTo(-2,-33,1,-38); ctx.quadraticCurveTo(5,-40,8,-37); ctx.quadraticCurveTo(4,-35,4.5,-31); ctx.lineTo(6,-26); ctx.closePath(); inked('#3b3f9e',1.5);
-    ctx.fillStyle='#e7c25a'; ctx.fillRect(-5.6,-28,11.4,2); }
-  else if(h==='helm'){ ctx.beginPath(); ctx.arc(0,-21,8,Math.PI,0); ctx.lineTo(8,-19); ctx.lineTo(-8,-19); ctx.closePath(); inked('#a3adb8',1.6);
-    ctx.fillStyle='#d8dee5'; ctx.fillRect(-5,-26,3,2); ctx.beginPath(); ctx.moveTo(-1,-29); ctx.quadraticCurveTo(-8,-35,-11,-30); ctx.quadraticCurveTo(-6,-31,-2,-27); ctx.closePath(); inked('#c0392b',1.2); }
-  else if(h==='antlers'){ ctx.strokeStyle=MAP_INK; ctx.lineWidth=3; const d=()=>{ ctx.beginPath(); ctx.moveTo(-3,-26); ctx.lineTo(-6,-33); ctx.moveTo(-4.6,-30); ctx.lineTo(-9,-31); ctx.moveTo(3,-26); ctx.lineTo(6,-33); ctx.moveTo(4.6,-30); ctx.lineTo(9,-31); ctx.stroke(); };
-    d(); ctx.strokeStyle='#e2cfa6'; ctx.lineWidth=1.5; d(); for(const s of [-1,0,1]){ ell(s*4,-26.5,2.4,1.4,s*0.5); inked('#6dbb54',0.9); } }
-  else if(h==='circlet'){ ctx.strokeStyle='#d6dbe6'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.arc(0,-19,7,Math.PI*1.15,Math.PI*1.85); ctx.stroke(); ctx.fillStyle='#e3b8ff'; circle(0,-26,1.6); ctx.fill(); }
-  else if(h==='halo'){ ctx.strokeStyle='rgba(255,224,102,0.9)'; ctx.lineWidth=2; ell(0,-31,7,2.2); ctx.stroke(); }
-}
-
 // ---- enemies: chibi walkers, facing their direction of travel ----
 function drawEnemy(e){
-  const U=UNIT_ART[e.role==='boss'?bossFoe():G.faction]||UNIT_ART.goblins, r=e.r, boss=e.role==='boss', tiny=e.role==='swarm';
+  const r=e.r, boss=e.role==='boss';   // the figure itself is in foes.js
   if(e.lx!==undefined && Math.abs(e.x-e.lx)>0.05) e.face=e.x<e.lx?-1:1; e.lx=e.x;
-  const bob=Math.abs(Math.sin(e.d*0.22))*r*0.18, step=Math.sin(e.d*0.22), lw=tiny?1.2:1.4+r*0.04;
+  const bob=Math.abs(Math.sin(e.d*0.22))*r*0.18, step=Math.sin(e.d*0.22);
   ctx.fillStyle='rgba(0,0,0,0.3)'; ell(e.x,e.y+r*0.55,r*0.9,r*0.32); ctx.fill();
   if(e.slowT>0){ ell(e.x,e.y+r*0.5,r*1.05,r*0.4); ctx.fillStyle='rgba(140,220,255,0.55)'; ctx.fill(); }
   if(e.rootT>0){ ctx.strokeStyle='#3f8f32'; ctx.lineWidth=2.2; for(const o of [-0.7,0,0.7]){ ctx.beginPath(); ctx.moveTo(e.x+o*r,e.y+r*0.6);
     ctx.quadraticCurveTo(e.x+o*r+4,e.y,e.x+o*r-2,e.y-r*0.4); ctx.stroke(); } }
   ctx.save(); ctx.translate(e.x,e.y+r*0.45-bob); ctx.scale(1.2*(e.face||1),1.2);
-  const col=e.color, s=r/10;
-  if(boss){ ctx.beginPath(); ctx.moveTo(-6*s,-13*s); ctx.quadraticCurveTo(-11*s,-4*s,-9*s,2*s); ctx.lineTo(6*s,2*s); ctx.quadraticCurveTo(4*s,-6*s,4*s,-13*s); ctx.closePath(); inked('#7a1f1f',lw); }
-  if(U.wings?.includes(e.role)){ for(const sd of [-1,1]){ ctx.beginPath(); ctx.moveTo(-1*s,-11*s); ctx.quadraticCurveTo(-8*s,-22*s+step*3*s,-15*s,-14*s); ctx.quadraticCurveTo(-9*s,-12*s,-3*s,-7*s); ctx.closePath(); inked(shade(col,-0.25),lw); ctx.scale(-1,1); } }
-  // legs, body, arms
-  ctx.fillStyle=MAP_INK; ctx.fillRect(-4*s+step*1.5*s,-3*s,3*s,4*s); ctx.fillRect(1*s-step*1.5*s,-3*s,3*s,4*s);
-  ell(0,-7*s,6.5*s,6*s); inked(tiny?col:U.tunic,lw);
-  if(e.armor){ ell(-4.5*s,-11*s,3.4*s,2.4*s); inked('#9aa3ad',lw*0.8); ell(4.5*s,-11*s,3.4*s,2.4*s); inked('#9aa3ad',lw*0.8); }
-  if(e.role==='tank'||boss){ ctx.save(); ctx.translate(6*s,-8*s); ctx.rotate(0.5+step*0.2);
-    ctx.beginPath(); ctx.moveTo(-1.2*s,0); ctx.lineTo(-2.4*s,-11*s); ctx.quadraticCurveTo(0,-14*s,2.4*s,-11*s); ctx.lineTo(1.2*s,0); ctx.closePath(); inked(boss?'#5a5f6a':'#7a5230',lw*0.9); ctx.restore(); }
-  // head
-  const hy=-16*s, hr=tiny?6*s:5.8*s;
-  if(U.ears){ for(const sd of [-1,1]){ ctx.beginPath(); ctx.moveTo(sd*hr*0.7,hy-1*s); ctx.lineTo(sd*hr*1.9,hy-3.5*s); ctx.lineTo(sd*hr*0.8,hy+2*s); ctx.closePath(); inked(col,lw*0.8); } }
-  if(U.horns){ for(const sd of [-1,1]){ ctx.beginPath(); ctx.moveTo(sd*2*s,hy-hr*0.8); ctx.quadraticCurveTo(sd*4*s,hy-hr*1.6,sd*6*s,hy-hr*1.5); ctx.lineTo(sd*4*s,hy-hr*0.6); ctx.closePath(); inked('#e8dcc0',lw*0.7); } }
-  circle(0,hy,hr); inked(col,lw);
-  if(U.snout){ ell(hr*0.75,hy+1.4*s,hr*0.6,hr*0.42); inked(col,lw*0.9); ctx.fillStyle=MAP_INK; circle(hr*1.1,hy+0.8*s,0.6*s); ctx.fill(); }
-  ctx.fillStyle='rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.arc(0,hy,hr*0.85,-1,1.6); ctx.fill();
-  const ex=hr*0.15, ey=hy-0.4*s;
-  if(U.hollow){ ctx.fillStyle=MAP_INK; ell(ex-1.6*s,ey,1.6*s,1.9*s); ctx.fill(); ell(ex+2.4*s,ey,1.6*s,1.9*s); ctx.fill();
-    ctx.fillStyle=U.eye; circle(ex-1.6*s,ey,0.7*s); ctx.fill(); circle(ex+2.4*s,ey,0.7*s); ctx.fill(); }
-  else { ctx.fillStyle=U.eye; ell(ex-1.6*s,ey,1.4*s,1.5*s); ctx.fill(); ell(ex+2.4*s,ey,1.4*s,1.5*s); ctx.fill();
-    ctx.fillStyle=MAP_INK; circle(ex-1.1*s,ey+0.2*s,0.7*s); ctx.fill(); circle(ex+2.9*s,ey+0.2*s,0.7*s); ctx.fill();
-    ctx.strokeStyle=MAP_INK; ctx.lineWidth=lw*0.8; ctx.beginPath(); ctx.moveTo(ex-3*s,ey-2.4*s); ctx.lineTo(ex,ey-1.4*s); ctx.moveTo(ex+1*s,ey-1.4*s); ctx.lineTo(ex+3.8*s,ey-2.4*s); ctx.stroke(); }
-  if(boss){ ctx.beginPath(); ctx.moveTo(-4*s,hy-hr*0.7); ctx.lineTo(-4.5*s,hy-hr*1.5); ctx.lineTo(-2*s,hy-hr*1.1); ctx.lineTo(0,hy-hr*1.7); ctx.lineTo(2*s,hy-hr*1.1); ctx.lineTo(4.5*s,hy-hr*1.5); ctx.lineTo(4*s,hy-hr*0.7); ctx.closePath(); inked('#ffd27a',lw*0.8); }
+  ctx.scale(r/10,r/10); drawFoe(boss?bossLook():G.faction, e.role, e.color, step, boss);
   ctx.restore();
   if(e.slowT>0){ ctx.fillStyle='#e8fbff'; for(const o of [-0.6,0.7]){ const cx=e.x+o*r, cy=e.y-r*0.6; ctx.beginPath(); ctx.moveTo(cx,cy-3); ctx.lineTo(cx+1.6,cy); ctx.lineTo(cx,cy+3); ctx.lineTo(cx-1.6,cy); ctx.closePath(); ctx.fill(); } }
-  if(e.hp<e.maxHp){ const w=Math.max(16,r*2), y=e.y-r*1.85-6, fr=Math.max(0,e.hp/e.maxHp);
+  if(e.hp<e.maxHp){ const w=Math.max(16,r*2), y=e.y+r*(0.45-foeTall(e.role))-7, fr=Math.max(0,e.hp/e.maxHp);
     ctx.fillStyle=MAP_INK; ctx.fillRect(e.x-w/2-1,y-1,w+2,5); ctx.fillStyle='#5a1010'; ctx.fillRect(e.x-w/2,y,w,3);
     ctx.fillStyle=fr>0.5?'#7ddc3a':fr>0.25?'#f0c030':'#e8503a'; ctx.fillRect(e.x-w/2,y,w*fr,3); }
 }
 
 // A foe as a small picture (data URL) for the DOM: the wave strip and the scout report. Bigger foes look bigger.
-const UNIT_PX = { swarm:8.4, scout:10, grunt:10.6, tank:11.4, boss:11.1 }, unitImgs = {};
+const UNIT_PX = { swarm:25, scout:31, grunt:32, tank:37, boss:37 }, unitImgs = {};   // height in a 40 px box
 function unitImg(role){
-  const key=(role==='boss'?bossFoe():G.faction)+role; if(unitImgs[key]) return unitImgs[key];
-  const u=unitDef(role), c=document.createElement('canvas'), N=40, k=(UNIT_PX[role]||9)/u.r, keep=ctx; c.width=c.height=N*4;
-  ctx=c.getContext('2d'); ctx.scale(4*k,4*k);
-  try{ drawEnemy({role, r:u.r, color:u.color, armor:u.armor||0, d:0, x:N/2/k-(role==='tank'||role==='boss'?u.r*0.25:0), y:(N-5)/k-u.r*0.45, face:1}); } finally { ctx=keep; }
+  const look=role==='boss'?bossLook():G.faction, key=look+role; if(unitImgs[key]) return unitImgs[key];
+  const N=160, sheet=document.createElement('canvas'), c=document.createElement('canvas'), keep=ctx; sheet.width=sheet.height=N*2; c.width=c.height=N;
+  ctx=sheet.getContext('2d',{willReadFrequently:true}); ctx.translate(N,N*1.75); ctx.scale(4.8,4.8);
+  try{ drawFoe(look,role,unitDef(role).color,0,role==='boss'); } finally { ctx=keep; }
+  const px=sheet.getContext('2d').getImageData(0,0,N*2,N*2).data; let l=N*2, r=0, t=N*2, b=0;   // trim to the figure, then fit the box; low, wide foes sit higher, clear of the count
+  for(let y=0;y<N*2;y+=2) for(let x=0;x<N*2;x+=2) if(px[(y*N*2+x)*4+3]>90){ l=Math.min(l,x); r=Math.max(r,x+2); t=Math.min(t,y); b=Math.max(b,y+2); }
+  const k=Math.min((UNIT_PX[role]||32)*4/(b-t),(N-4)/(r-l)), w=(r-l)*k, h=(b-t)*k; c.getContext('2d').drawImage(sheet,l,t,r-l,b-t,(N-w)/2,N-4-h-Math.max(0,120-h)*0.45,w,h);
   return unitImgs[key]=c.toDataURL();
 }
 function drawWings(e){   // flapping wings behind a flyer
@@ -391,7 +344,7 @@ function drawTraitMarks(e){
     ctx.beginPath(); ctx.moveTo(x,y-14); ctx.lineTo(x+11,y+6); ctx.lineTo(x-11,y+6); ctx.closePath(); inked(k>0.5?'#ffd23a':'#ff7a2a',2);
     ctx.font='900 13px "Arial Black",Impact,sans-serif'; ctx.textAlign='center'; ctx.fillStyle=MAP_INK; ctx.fillText('!',x,y+4); }
   if(e.dashT>0){ ctx.strokeStyle='rgba(255,255,255,.7)'; ctx.lineWidth=2; for(const o of [-6,0,6]){ ctx.beginPath(); ctx.moveTo(e.x-(e.face||1)*(e.r+4),e.y+o); ctx.lineTo(e.x-(e.face||1)*(e.r+16),e.y+o); ctx.stroke(); } }
-  if(e.shield>0){ const a=0.25+0.5*e.shield/e.maxShield; circle(e.x,e.y-e.r*0.3,e.r*1.35);
+  if(e.shield>0){ const a=0.25+0.5*e.shield/e.maxShield; circle(e.x,e.y+e.r*(0.45-foeTall(e.role)*0.48),e.r*Math.max(1.5,foeTall(e.role)*0.56));
     ctx.fillStyle=`rgba(120,190,255,${a*0.35})`; ctx.fill(); ctx.strokeStyle=`rgba(150,210,255,${a})`; ctx.lineWidth=2; ctx.stroke(); }
   const icons=(e.traits||[]).filter(k=>k==='healer'||k==='split'||k==='raider');
   if(icons.length){ ctx.font='bold 10px sans-serif'; ctx.textAlign='center';

@@ -240,11 +240,11 @@ const TIP_SECS = 9;
 // Each pays more gold (kills and wave clears, x(1+gold)). Effects: hpMul, speedMul, rangeMul (heroes), regen (share of
 // max HP healed per second), twinBoss (boss waves bring a second boss). Campaign only. Read with mut().
 const MUTATORS = {
-  hardy:     { name:'Hardy foes',     icon:'shield',  blurb:'Foes have 20% more HP.',                  hpMul:1.2,     gold:0.15 },
-  march:     { name:'Forced march',   icon:'compass', blurb:'Foes move 12% faster.',                   speedMul:1.12, gold:0.15 },
-  nightfall: { name:'Nightfall',      icon:'eye',     blurb:'Heroes see 10% less far.',                rangeMul:0.9,  gold:0.15 },
-  regen:     { name:'Regeneration',   icon:'leaf',    blurb:'Foes heal 1.5% of their HP each second.', regen:0.015,   gold:0.2 },
-  twin:      { name:'Twin warlords',  icon:'swords',  blurb:'Boss waves bring a second boss.',         twinBoss:true, gold:0.2 },
+  hardy:     { name:'Hardy foes', color:'#7d8798', foe:'tank',     icon:'shield',  blurb:'Foes have 20% more HP.',                  hpMul:1.2,     gold:0.15 },
+  march:     { name:'Forced march', color:'#c98a3a', foe:'scout',   icon:'compass', blurb:'Foes move 12% faster.',                   speedMul:1.12, gold:0.15 },
+  nightfall: { name:'Nightfall', color:'#3a3f7a', foe:'grunt',      icon:'eye',     blurb:'Heroes see 10% less far.',                rangeMul:0.9,  gold:0.15 },
+  regen:     { name:'Regeneration', color:'#4f8a45', foe:'swarm',   icon:'leaf',    blurb:'Foes heal 1.5% of their HP each second.', regen:0.015,   gold:0.2 },
+  twin:      { name:'Twin warlords', color:'#a03a2a', foe:'boss',  icon:'swords',  blurb:'Boss waves bring a second boss.',         twinBoss:true, gold:0.2 },
 };
 const mut = () => (!G.side && G.phase>=2 && MUTATORS[G.mutator]) || {};
 const TUT_BAR = { y0:6, h:30 };   // prompt strip at the top of the visible map; its ✕ skips the tutorial
@@ -364,11 +364,11 @@ const GIFT = { rallyR:90, near:0.4, markFor:3, blows:4, boss:0.4, rest:1.5, agai
 
 // Picked at Lv3. Each class brings a damage type and an effect.
 const CLASSES = {
-  fighter:  { name:'Fighter',  dtype:'physical',  hpMul:1.5, color:'#e05a5a', rateMul:0.7,               guard:true, blurb:'Strikes 30% faster. 50% more HP; foes attack Fighters first.' },
-  wizard:   { name:'Wizard',   dtype:'fire',      hpMul:0.9, color:'#ff9f40', rateMul:1.6, dmgMul:1.9, splash:55, blurb:'Slow fire bolts that splash.' },
-  druid:    { name:'Druid',    dtype:'cold',      hpMul:1.1, color:'#5ad1ff', slow:0.5,                  blurb:'Frost slows enemies by 50%.' },
-  sorcerer: { name:'Sorcerer', dtype:'lightning', hpMul:0.9, color:'#c77dff', rateMul:1.4, dmgMul:1.2, chain:3, blurb:'Lightning jumps to 3 more enemies.' },
-  cleric:   { name:'Cleric',   dtype:'radiant',   hpMul:1.1, color:'#ffe066', aura:{r:80, dmg:0.15},     blurb:'Radiant. Heroes within 80 deal +15% damage and heal.' },
+  fighter:  { name:'Fighter',  dtype:'physical', pick:'Strikes fast and draws fire',  hpMul:1.5, color:'#e05a5a', rateMul:0.7,               guard:true, blurb:'Strikes 30% faster. 50% more HP; foes attack Fighters first.' },
+  wizard:   { name:'Wizard',   dtype:'fire', pick:'Slow fire bolts that splash',      hpMul:0.9, color:'#ff9f40', rateMul:1.6, dmgMul:1.9, splash:55, blurb:'Slow fire bolts that splash.' },
+  druid:    { name:'Druid',    dtype:'cold', pick:'Frost slows foes by half',      hpMul:1.1, color:'#5ad1ff', slow:0.5,                  blurb:'Frost slows enemies by 50%.' },
+  sorcerer: { name:'Sorcerer', dtype:'lightning', pick:'Lightning jumps to 3 more foes', hpMul:0.9, color:'#c77dff', rateMul:1.4, dmgMul:1.2, chain:3, blurb:'Lightning jumps to 3 more enemies.' },
+  cleric:   { name:'Cleric',   dtype:'radiant', pick:'Makes allies stronger and heals',   hpMul:1.1, color:'#ffe066', aura:{r:80, dmg:0.15},     blurb:'Radiant. Heroes within 80 deal +15% damage and heal.' },
 };
 
 // Damage types: an icon beside every colour so nothing depends on colour alone (sheet, class pick, wave preview, map badges).
@@ -773,7 +773,7 @@ const ASCENSION = [
   { name:'Adept',     cap:10, sigils:2,  gold:250, mul:1.05, color:'#6fb3e0' },
   { name:'Exalted',   cap:14, sigils:4,  gold:600, mul:1.10, color:'#6fcf7a' },
   { name:'Mythic',    cap:18, sigils:7,  gold:1200, mul:1.15, color:'#b98ae8' },
-  { name:'Ascendant', cap:22, sigils:10, gold:2400, mul:1.25, color:'#ffd84a', form:'Transformed: a golden aura and a crown of light.' },
+  { name:'Ascendant', cap:22, sigils:10, gold:2400, mul:1.25, color:'#ffd84a', form:'Transformed: a golden aura and a ring of light.' },
 ];
 const MAX_LEVEL = ASCENSION[ASCENSION.length-1].cap;
 const SIGIL_GAIN = { region:2, laurel:2, stronghold:3 };   // per region cleared, per Heroic laurel, extra for a stronghold

@@ -43,12 +43,14 @@ const SKYLINES = {
 
 // Boss portraits: busts in a 200x200 box, faces to the viewer, drawn with the hero portraits' ink line. By faction.
 const mirrored = s => s+`<g transform="translate(200 0) scale(-1 1)">${s}</g>`;
+// `A` = the colours of the hobgoblin, so a named one can differ (BOSS_LOOKS in foes.js).
+const HOB = { cape:'#7a1f1f', iron:'#59606c', light:'#8d96a3', horn:'#e8dcc0', gold:'#e7c25a', collar:'#8a6a48', crest:'#c0302a', extra:'', top:'' };
 const BOSS_ART = {
-  goblins: () => { const P=svgP, E=svgE, L=svgL, sk='#d9583b', dk='#a83c26', li='#f07f55', fe='#59606c', fl='#8d96a3', W=4; return `
-    ${P('M22 200C16 150 34 112 62 100L138 100C166 112 184 150 178 200Z','#7a1f1f',W)}
-    ${mirrored(P('M84 132C62 118 34 122 20 146C10 166 10 186 12 200L74 200Z',fe,W)+L('M22 158C34 146 54 142 70 146',fl,4)+P('M26 146L4 118L42 132Z','#e8dcc0',3.4)+P('M48 130L36 98L64 124Z','#e8dcc0',3.4)+E(34,176,4,4,'#e7c25a',2.4)+E(54,164,4,4,'#e7c25a',2.4))}
-    ${P('M62 200L68 146L132 146L138 200Z','#3a2a20',W)}${P('M84 166L100 158L116 166L112 192L100 200L88 192Z','#e7c25a',3.4)}${E(100,177,7,7,'#c0302a',2.8)}
-    ${mirrored(P('M66 128C56 134 50 146 54 158L66 152L70 164L82 154L92 164L100 154L100 126Z','#8a6a48',3.6)+L('M66 142L72 150M82 140L86 150','#5e452c',2.4))}
+  goblins: (A=HOB) => { const P=svgP, E=svgE, L=svgL, sk='#d9583b', dk='#a83c26', li='#f07f55', fe=A.iron, fl=A.light, W=4; return `
+    ${P('M22 200C16 150 34 112 62 100L138 100C166 112 184 150 178 200Z',A.cape,W)}
+    ${A.extra}${mirrored(P('M84 132C62 118 34 122 20 146C10 166 10 186 12 200L74 200Z',fe,W)+L('M22 158C34 146 54 142 70 146',fl,4)+P('M26 146L4 118L42 132Z',A.horn,3.4)+P('M48 130L36 98L64 124Z',A.horn,3.4)+E(34,176,4,4,A.gold,2.4)+E(54,164,4,4,A.gold,2.4))}
+    ${P('M62 200L68 146L132 146L138 200Z','#3a2a20',W)}${P('M84 166L100 158L116 166L112 192L100 200L88 192Z',A.gold,3.4)}${E(100,177,7,7,'#c0302a',2.8)}
+    ${mirrored(P('M66 128C56 134 50 146 54 158L66 152L70 164L82 154L92 164L100 154L100 126Z',A.collar,3.6)+L('M66 142L72 150M82 140L86 150','#5e452c',2.4))}
     ${mirrored(P('M56 84L6 54C10 80 24 102 56 108Z',sk,W)+P('M50 88L20 68C26 84 36 94 50 100Z',dk,2)+`<circle cx="25" cy="86" r="7" fill="none" stroke="#e7c25a" stroke-width="3.4"/>`)}
     ${P('M100 34C68 34 52 54 52 82C52 104 56 120 68 134C78 145 90 149 100 149C110 149 122 145 132 134C144 120 148 104 148 82C148 54 132 34 100 34Z',sk,W)}
     <path d="M118 38C138 46 146 62 146 82C146 104 142 120 131 132C122 142 112 146 104 147C126 128 132 76 118 38Z" fill="${dk}" opacity=".7"/>
@@ -58,8 +60,8 @@ const BOSS_ART = {
     ${mirrored(P('M62 80C68 72 84 74 92 86C84 94 68 94 62 80Z','#ffe14a',3.2)+`<ellipse cx="79" cy="84" rx="3.6" ry="6" fill="${INK}"/>`+P('M54 70C66 62 86 68 98 84L95 90C82 78 68 76 57 80Z',dk,3.2))}
     ${L('M126 58L134 78M131 92L136 106','#ffc0a0',3.2)}
     ${P('M50 66C48 36 72 20 100 20C128 20 152 36 150 66C138 54 120 50 100 50C80 50 62 54 50 66Z',fe,W)}${L('M60 50C70 36 84 30 98 29',fl,5)}${P('M92 22L108 22L112 66L100 78L88 66Z',fl,3.4)}
-    ${mirrored(P('M54 54C34 52 20 36 22 8C32 26 46 32 66 32Z','#e8dcc0',W)+L('M30 28L38 22M40 40L48 32','#b09a70',2.6)+E(66,48,3.4,3.4,'#e7c25a',2.2))}
-    ${P('M92 24C82 8 92 -2 108 2C124 -2 140 8 146 24C132 16 124 18 108 26Z','#c0302a',3.4)}`; },
+    ${mirrored(P('M54 54C34 52 20 36 22 8C32 26 46 32 66 32Z',A.horn,W)+L('M30 28L38 22M40 40L48 32','#b09a70',2.6)+E(66,48,3.4,3.4,A.gold,2.2))}
+    ${A.top||P('M92 24C82 8 92 -2 108 2C124 -2 140 8 146 24C132 16 124 18 108 26Z',A.crest,3.4)}`; },
   undead: () => { const P=svgP, E=svgE, L=svgL, sk='#a9bccf', dk='#6f84a0', cl='#2a2c40', cd='#1a1b2b', W=4; return `
     ${P('M14 200C16 146 40 104 64 88C70 40 84 22 100 22C116 22 130 40 136 88C160 104 184 146 186 200Z',cd,W)}
     ${mirrored(P('M88 140C58 126 30 136 20 158C12 176 12 190 14 200L82 200Z',cl,W)+P('M22 156C40 136 62 134 82 144L78 158C60 150 42 154 30 170Z','#7d8798',3.4)+P('M36 146L26 118L50 138Z','#a9b2c0',3)+P('M58 138L56 112L70 138Z','#a9b2c0',3)+L('M34 184L30 200M52 176L50 200','#14152a',3))}
@@ -88,6 +90,11 @@ const BOSS_ART = {
     ${P('M100 12L108 34L100 44L92 34ZM100 38L107 54L100 64L93 54ZM100 60L106 72L100 82L94 72Z',be,3)}
     ${mirrored(L('M76 48C80 44 84 44 87 48M68 58C71 55 75 55 77 58',dk,2.8))}`; },
 };
+// The Count of Cinders: the same hobgoblin in burnt plate, a noble's high collar, a crest and horn tips on fire.
+const flameB = (x,y,k) => `<g transform="translate(${x} ${y}) scale(${k})">${svgP('M0 -40C10 -24 24 -16 20 4C17 18 -17 18 -20 4C-22 -8 -12 -12 -10 -24C-4 -20 -4 -30 0 -40Z','#ff7a1f',3.4/k)}<path d="M1 -16C8 -6 13 0 10 7C6 14 -8 14 -11 6C-12 -2 -4 -4 1 -16Z" fill="#ffe06a"/></g>`;
+BOSS_ART.cinders = () => BOSS_ART.goblins({ cape:'#3a0f1a', iron:'#3b323d', light:'#ff9a3c', horn:'#54423a', gold:'#ffb24d', collar:'#2a2028',
+  extra: mirrored(svgP('M78 150L30 44C16 74 14 108 34 140L70 170Z','#a82a2a',4)+svgL('M34 60C26 84 28 108 42 132','#ffb24d',3)),
+  top: flameB(100,24,0.92)+mirrored(flameB(23,12,0.42))+[[30,40],[172,62],[16,96],[186,118],[150,14]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="#ffb24d"/>`).join('') });
 const bossSVG = k => `<svg xmlns="http://www.w3.org/2000/svg" width="816" height="660" viewBox="-36 -20 272 220" aria-hidden="true">${(BOSS_ART[k]||BOSS_ART.goblins)()}</svg>`;
 
 
@@ -110,7 +117,7 @@ function openScene(){
   const known=sceneLast===G.faction, k=known?SCENE.again:1, n=mut().twinBoss?2:1;   // a foe you just fought gets a shorter scene
   sceneLast=G.faction;
   const tM=SCENE.place*k, tB=tM+SCENE.march*k, tS=tB+SCENE.boss*k, end=tS+SCENE.stand*k;
-  const img=new Image(); img.src='data:image/svg+xml;utf8,'+encodeURIComponent(bossSVG(bossFoe()));
+  const img=new Image(); img.src='data:image/svg+xml;utf8,'+encodeURIComponent(bossSVG(bossLook()));
   const fresh=Object.entries(TRAITS).filter(([id,t])=>t.from>=g0 && t.from<=g1 && !P.seen[id]).map(([,t])=>t);
   scene={ S, calm, tM, tB, tS, end, T:0, done:{}, snd:[], line:0, lineAt:tB, lines:sceneLines(), img, n, gap:Math.max(22,50-g0*0.45), L:null };
   const where=X?(X.mode==='daily'?'Daily quest':`Expedition · Leg ${X.leg+1} of ${X.order.length}`):`Phase ${G.phase} · Region ${i+1} of ${REGIONS.length}`;
@@ -182,7 +189,7 @@ function sceneLayers(w,h,dpr,M,camp){   // camp = the horizon of a night camp (0
   return { back, front, w, h, dpr, V };
 }
 function sceneFoe(role,x,y,tall,d){   // a foe standing at (x,y), about `tall` px high, facing the way the horde marches
-  const u=unitDef(role), k=tall/(2.75*u.r);
+  const u=unitDef(role), k=tall*1.12/(foeTall(role)*u.r);
   ctx.save(); ctx.translate(x,y); ctx.scale(k,k); drawEnemy({role, r:u.r, color:u.color, armor:u.armor||0, d, x:0, y:-u.r*0.45, face:-1}); ctx.restore();
 }
 function sceneDraw(){

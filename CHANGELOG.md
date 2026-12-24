@@ -6,6 +6,12 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Heroes look like what they have earned.** Gear grows at every Ascension rank, on the portrait and on the map: a plain helmet becomes a plumed one, then winged, then crowned. The card's frame grows with it. A hero's face, hair, skin and cloak never change.
+- **All ten multiclasses have their own look**, the same whichever class came first: a hooded Ranger with a bow, a Paladin in a winged helmet, a Hexwarden with a witch's hat and lantern. Champions and Legends add a fur mantle.
+- **Every hero carries their weapon in the portrait**, and each class has its own expression.
+- **Every foe has its own body.** The Wolf Rider rides a wolf, the Crawling Claw is a hand, the Guard Drake walks on four legs.
+- **Bosses on the map match the boss in the scenes.** The Young Red Dragon is now a dragon. The Count of Cinders has burning armor of his own.
+- **Class picks and phase decrees are picture cards**, like the ability picks: your own hero in each class's gear, and the foe each decree changes.
 - **The story tells you when a new hero can join.** The party limit still starts at 4 and grows by one at regions 3, 5, 7 and 9, up to 8.
   - At the campfire before each of those maps, the camp crew brings word of a hooded stranger who asks to join. You choose their species on the next map, and at the next campfire they take the hood off.
   - On the new map, a strip says a new hero wants to join and the party count lights up, until you post them, tap the strip or start the first wave. This also shows with Story scenes off.
@@ -72,6 +78,9 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - A run in progress is safe: the region you are in keeps its road, heroes and forts until you finish it, and the next region is a new one. Daily quest and Expedition keep the first maps.
 
 ### Changed
+- Menus use one set of 10 text sizes and 4 corner sizes instead of 31 and 15.
+- A hero's transformation at Ascendant is a ring of light behind the head, so it no longer hides the headgear.
+- Bosses and big foes stand taller on the map. Their hit area, speed and HP are unchanged.
 - **The ability pick is now up to four picture cards** instead of a list that could pass ten rows. Each card has a picture, whose ability it is, a name and one short line.
   - Two cards come from the hero's species and two from its class. The card you take is replaced by a new one at the next pick.
   - A multiclass hero still sees four: one per species and class in turn, starting with those it has learned least from.
