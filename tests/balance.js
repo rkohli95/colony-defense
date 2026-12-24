@@ -56,7 +56,7 @@ async function play(name, regions, seed) {
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForTimeout(150);
-  await page.evaluate(() => { P.tutorial = 999; saveProfile(); settings.scenes = false; });
+  await page.evaluate(() => { P.tutorial = 999; P.lessons = { merge: 1, ascend: 1 }; saveProfile(); settings.scenes = false; });
   await page.click('#hPlay');
   await page.click('#card .face');   // the bots post whom they like, so the main character is dropped and their cost returned
   await page.click('#card .opt[data-k="goblins"]');

@@ -23,7 +23,7 @@ async function open({ width = 420, height = 860, storage = null, scenes = false 
 // Start a fresh campaign vs. goblins, past the tavern, the hero pick and the faction pick. Tutorial off unless asked.
 // hero = a species to play as; without it the run has no main character, so a test can post anyone with the full starting gold.
 async function newRun(page, { tutorial = false, hero = null } = {}) {
-  await page.evaluate(tut => { if (!tut) { P.tutorial = 999; saveProfile(); } }, tutorial);
+  await page.evaluate(tut => { if (!tut) { P.tutorial = 999; P.lessons = { merge: 1, ascend: 1 }; saveProfile(); } }, tutorial);
   await page.click('#hPlay');
   await page.click(`#card .face[data-sp="${hero || 'human'}"]`);
   if (!hero) await page.evaluate(() => { const end = beginStory; beginStory = () => { G.mc = null; S.gold = S.start.gold += placeCost('human'); beginStory = end; end(); }; });

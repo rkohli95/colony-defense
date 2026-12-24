@@ -20,8 +20,8 @@ run('tips', async ({ page }) => {
   check(r.camp === 'camp', 'the first Camp visit shows the research tip');
   check(r.faded === null, `a tip fades on its own`);
   check(r.saved && r.saved.skill && r.saved.camp, 'seen tips live in the saved profile');
-  const tapped = await page.evaluate(() => { P.tips.sigil = 0; S.tip = null; emit('sigils', { n: 2 }); return !!S.tip; });
-  check(tapped, 'earning sigils shows the sigil tip');
+  const tapped = await page.evaluate(() => { S.tip = null; S.wave = 1; const t = S.towers[0]; t.level = 6; G.sigils = 2; S.gold = 999; P.tips = { move: 1 }; emit('clear'); return S.tip?.k === 'rankup'; });
+  check(tapped, 'a hero who can ascend shows the Ascend tip after a wave');
   const { tapWorld } = require('./lib');
   await page.evaluate(() => { draw(); });
   const y = await page.evaluate(() => tutY() + 10);

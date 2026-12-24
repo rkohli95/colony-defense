@@ -640,7 +640,7 @@ function draw(){
   else if(S.state==='play'){ drawSkillBubbles(sel); drawHeroBadges(); }
   drawFx();
   drawPanHints(); drawPowers();
-  drawTutorial();
+  drawTutorial(); drawLesson();
   const showResult=S.result && (S.state==='cleared'||S.state==='world'||S.state==='done');
   if(S.banner>0 && !showResult) drawBanner(R);
   if(showResult) drawResult(S.result);

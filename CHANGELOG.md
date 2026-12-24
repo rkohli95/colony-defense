@@ -19,6 +19,14 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - Halfling: Lucky Streak (more repeat crits, then x2.5 crits) and Dirty Tricks (damage to slowed or stopped foes, then finishing the weak).
 - **Eight species abilities**, two per species, listed first at every ability pick: War Cry, Quick Study, Long Shot, Star Arrows, Earthshaker, Old Grudge, Hot Streak, Cheap Shot.
 - **Merging two species blends them.** The lead keeps its species, gift and board. The other's gift comes along in a weaker form ("Dwarf blood"), its species abilities can be learned, and any route it had begun stays open. The merge card shows what comes along, so who leads now matters.
+- **Two practice lessons, about a minute each: Multiclassing and Ascension.** You do the real thing on a practice road, with your own heroes' faces, at campaign rules and prices. Nothing there touches your campaign, and it does not spoil a codex page.
+  - A coach card under the top bar says what to do, lights up what to tap, and stays in view over the sheet and the merge card.
+  - Multiclassing: train the second hero to the level a merge asks for, drag one onto the other, then watch one hero do both jobs.
+  - Ascension: see what the next rank asks for, earn sigils, ascend, train past the old cap, and spend Insight on Potential.
+  - Each lesson ends with four rules for making the most of it, such as "The new levels are the prize": Adept gives +5% damage, and the four levels it opens give +48%.
+  - The campaign offers each one once, after a wave: Multiclassing when two of your heroes could merge, Ascension when you hold sigils and a hero is at its cap (or from region 3).
+  - Any time: **Advice** in the tavern, or **How it works** on the Growth tab and in the Multiclass list. From the campaign it also names your own next step, such as "Train Aria (Lv4) to Lv5, then drag Bram onto Aria".
+- Two new tips: a hero can ascend, and a hero has Insight to spend. Potential had no tip at all before.
 - **Your heroes answer the villain.** After the scene before each map, the view turns to your side of the road. The hero who has earned the most since the last map rises where the boss stood, says something about it, and shows what is new: rank, class, multiclass, abilities, Potential, levels, a boss they felled. The rest of the party stands around them. Tap a face to bring that hero forward. It is skipped when nobody has anything new.
 - **Upgrades you can see in every scene.** Heroes now carry what they have earned: each class fills the air with its own power (embers, frost, lightning, holy light, steel sparks; a multiclass hero has both), rank lifts a column of light, and Potential nodes light up as an arc over the head. It shows in the new scene, when a hero faces the boss, at the campfire and in the opening of each phase.
 - **A scene for a hero's first class**, with a line for each species and class (20 in all). Tap to skip.
@@ -54,6 +62,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 - **Potential board:** the two shared routes now depend on the species: Human Might and Swiftness, Elf Reach and Fortune, Dwarf Might and Reach, Halfling Fortune and Swiftness (before: all four for everyone). Runs in progress keep every node they bought, and any route already begun stays open to its end. Heroes merged before this update carry no second gift, because their save doesn't say who joined them.
 - **Foe HP growth 1.009 -> 1.011 per wave** (campaign only): +6% at the end of region 4, +17% at the end of region 10. It offsets the new gifts; without it, a party built around one hero walked through Phase 1.
 - Support in the battle stats also counts damage added by Human rallies and Elf marks.
+- The Growth tab's next-rank card shows the hero's DPS at the new level cap, not just the rank's own +5% to +25%, so what a rank is worth is plain. No balance change.
 - Story parts: the Captain is always the main character (was the most renowned hero). Companions take the Shield, Recruit and Sworn parts in the order they join, and a multiclass companion is always the Sworn.
 - Campfire: companions speak to you, so your main character only speaks up there when they are alone.
 - Settings > Arrival scenes is now **Story scenes**. Off plays without story, campfires or choices, so also without their Insight and effects.
@@ -232,6 +241,8 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - The **Retry region** snapshot (heroes and gold on entering the region) is saved too, so a retry after a reload still brings your heroes back.
 
 ### Fixed
+- The sigil tip was lost: it fired on the same event as the Heroic tip, which took its place, and marching on wiped whatever was left. Its replacement shows between waves.
+- The sheet's preview of a Cleric's next level counted the Cleric's own blessing.
 - **Text no longer runs out of its box or off the screen on phones.**
   - The cleared card shows the region's full name with "Region cleared!" above it; long names such as Emberforge Undercity used to run past both edges. Longer lines on the card shrink to fit.
   - The region intro wraps its rule text and centres on the part of the map you can see (Drowned Temple, Stormspire Heights and Sunscorch Dunes were cut at both sides).
