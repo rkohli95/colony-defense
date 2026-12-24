@@ -200,6 +200,14 @@
   #card.sheet>*{flex:none}
   #card.sheet #shBody{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 -6px;padding:0 6px 4px}
   #card.sheet>.row{margin-top:8px}
+  /* the party's faces: one tap to another hero; sideways moves are swipes, so the browser only keeps up and down */
+  #card.sheet,#card.sheet #shBody{touch-action:pan-y}
+  #shWho{display:flex;justify-content:center;gap:5px;margin:-4px 14px 8px}
+  #shWho button{position:relative;flex:1 1 0;min-width:0;max-width:42px;min-height:0;height:44px;padding:0;border:0;background:none;box-shadow:none;display:flex;align-items:center;opacity:.62}
+  #shWho svg{display:block;width:100%;height:auto;border-radius:var(--r1)}
+  #shWho .sel{opacity:1} #shWho .sel svg{box-sizing:border-box;border:2.5px solid #ffd27a}
+  #shWho b{position:absolute;left:50%;bottom:0;transform:translateX(-50%);min-width:14px;padding:0 3px;border-radius:999px;background:#1a0f07;color:#ffd27a;font-size:var(--t0);line-height:14px;text-align:center}
+  #shWho .dotNew{position:absolute;right:0;top:0;width:9px;height:9px;box-sizing:border-box;border-radius:50%;background:#ff7b54;border:1.5px solid #1a0f07}
   #card.sheet>.row button{min-width:0;padding:5px 3px}
   #ptWrap{position:relative;flex:none;padding-bottom:9px}
   #ptWrap .plate{position:absolute;left:50%;bottom:0;transform:translateX(-50%);padding:1px 9px 2px;border:2px solid #120c06;border-radius:999px;background:#3a2414;box-shadow:inset 0 0 0 1.5px var(--rc);color:#e8d3a0;font-size:var(--t1);white-space:nowrap}

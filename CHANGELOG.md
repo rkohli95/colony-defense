@@ -6,6 +6,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Move between heroes without leaving the character sheet.** Swipe the sheet left or right, tap a face in the new row at the top, or use the arrow keys on a computer. The open tab and the scroll position stay, so the same numbers line up from hero to hero. Each face shows the hero's level, and a dot when they can ascend or unlock a Potential node.
 - **Champions (three classes) and Legends (four or five) have looks of their own**, on the portrait, on the map and in the scenes. No stats change.
   - The third class adds its weapon in the other hand and its own shoulders, such as crystal spikes for a Sorcerer.
   - A Legend also gets a golden sunburst with one gem per class, and something great behind them: angel wings, crystal wings, tree boughs, a fan of swords or a ring of stars.
