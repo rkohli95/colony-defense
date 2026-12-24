@@ -6,6 +6,9 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **The story tells you when a new hero can join.** The party limit still starts at 4 and grows by one at regions 3, 5, 7 and 9, up to 8.
+  - At the campfire before each of those maps, the camp crew brings word of a hooded stranger who asks to join. You choose their species on the next map, and at the next campfire they take the hood off.
+  - On the new map, a strip says a new hero wants to join and the party count lights up, until you post them, tap the strip or start the first wave. This also shows with Story scenes off.
 - **Playtest stats reader** (for whoever runs the playtest, nothing changes in the game): `node tests/playtest.js <files>` reads the files players export from Settings > Play stats, and prints lives left, retries and causes of loss per region next to the balance harness targets.
 - **Six new abilities**, so every species and class has three of its own and none is open to everyone.
   - Druid, Entangle: every 4th hit holds a foe for 0.35 s (bosses 0.14 s).

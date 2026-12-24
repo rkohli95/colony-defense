@@ -793,7 +793,7 @@ function mapTap(ev){
   if(S.paused || ev.button===2) return;   // right-click is cancel (contextmenu below)
   const [x,y]=toWorld(ev), t=towerAt(x,y);
   if(tutStep() && y>=tutY() && y<=tutY()+TUT_BAR.h){ if(x>=W-56) tutSkip(); return; }
-  if(tipShowing() && y>=tutY() && y<=tutY()+TUT_BAR.h){ S.tip=null; return; }   // tap a tip to dismiss it
+  if(tipShowing() && y>=tutY() && y<=tutY()+TUT_BAR.h){ if(S.tip) S.tip=null; else S.slotSeen=true; return; }   // tap a tip to dismiss it
   const pk=Object.keys(POWERS).find((k,i)=>{ const [bx,by]=powerSlot(i); return dist(x,y,bx,by)<=POWER_BTN_R+4; });
   if(pk){ const p=POWERS[pk];
     if(S.aim===pk){ S.aim=null; S.aimAt=null; return msg(`${p.name} cancelled`); }
@@ -935,7 +935,7 @@ function updateUI(){
   setRich2($('region'),`${X?(X.mode==='daily'?'{scroll}':X.mode==='lesson'?'{book}':'{compass}'):''}${lessonOn()?'Practice':n1}`,lessonOn()?'road':`${n2} ${X?(X.order?`${X.leg+1}/${X.order.length}`:''):`${S.regionIdx+1}/${REGIONS.length}`}`);
   $('lives').textContent=Math.max(0,S.lives); $('livesW').classList.toggle('low',S.lives<=LOW_LIVES);
   $('gold').textContent=shortNum(S.gold);
-  const full=partyFull(); $('party').textContent=`${S.towers.length}/${partyCap()}`; $('partyW').classList.toggle('full',full);
+  const full=partyFull(); $('party').textContent=`${S.towers.length}/${partyCap()}`; $('partyW').classList.toggle('full',full); $('partyW').classList.toggle('room',!!slotOpen());
   for(const [k,b] of Object.entries(buildBtns)){
     const on=S.placing && G.build===k;
     b.classList.toggle('sel',on);
