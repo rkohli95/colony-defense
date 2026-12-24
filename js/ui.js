@@ -145,7 +145,7 @@ const CLASS_ART = {
     },
     headgear: p => {
       const st='#a3adb8', top=p.cy-p.ry, l=60-p.rx-3, r=60+p.rx+3, rim=p.eyeY-7;
-      return svgP(`M60,${top-14} C${54},${top-24} ${44},${top-22} ${40},${top-30} C${52},${top-30} ${62},${top-26} ${64},${top-14}Z`,'#c0392b',2)
+      return (p.r?svgP(`M60,${top-14} C${54},${top-24} ${44},${top-22} ${40},${top-30} C${52},${top-30} ${62},${top-26} ${64},${top-14}Z`,'#c0392b',2):'')
         + svgP(`M${l},${rim} C${l},${top-16} ${r},${top-16} ${r},${rim}Z`,st)
         + `<path d="M${60+2},${top-12} C${r-2},${top-10} ${r},${rim-8} ${r},${rim}L${60+6},${rim}Z" fill="${shade(st,-0.25)}"/>`
         + svgL(`M${l+6},${top+2} Q${l+9},${top-6} ${60-6},${top-10}`,'#fff',2,'opacity=".55"')
@@ -153,8 +153,7 @@ const CLASS_ART = {
         + svgP(`M57.6,${rim-3} L62.4,${rim-3} L61.6,${p.eyeY+8} L60,${p.eyeY+9.5} L58.4,${p.eyeY+8}Z`,shade(st,-0.08),1.8)
         + [l+5,60-10,60+10,r-5].map(x=>`<circle cx="${x}" cy="${rim-1.4}" r="1" fill="${shade(st,0.5)}"/>`).join('');
     },
-    accessory: p => [-1,1].map(s=>{ const x=60+s*p.sh*.72, y=p.bodyTop+12;
-      return `<g>${svgE(x,y,12.5,9,'#a3adb8')}${svgL(`M${x-10},${y+2} Q${x},${y-4} ${x+10},${y+2}`,'#6c7680',1.3)}${svgL(`M${x-11},${y+5.5} Q${x},${y} ${x+11},${y+5.5}`,'#6c7680',1.3)}${svgL(`M${x-7},${y-5} Q${x-2},${y-8} ${x+3},${y-7.5}`,'#fff',1.6,'opacity=".6"')}</g>`; }).join(''),
+    accessory: p => '',     // pauldrons grow with rank: GEAR.fighter in gear.js
   },
   wizard: {
     glyph:'<path d="M0,-5.4 C2.6,-2.2 3.8,0 3.4,2.2 C3,4.4 1.2,5.3 0,5.3 C-1.2,5.3 -3.2,4.4 -3.4,2.1 C-3.6,0 -1.8,-1 -1.2,-3 C-0.5,-1.6 0.3,-1.1 0.9,-0.6 C1.1,-2.2 0.6,-3.6 0,-5.4Z"/>',
@@ -162,9 +161,9 @@ const CLASS_ART = {
     outfit: p => {
       const robe='#3b3f9e', y=p.bodyTop;
       return svgP(`M${60-p.sh},121 C${60-p.sh},${y+10} ${60-p.sh*.5},${y} 60,${y} C${60+p.sh*.5},${y} ${60+p.sh},${y+10} ${60+p.sh},121Z`,robe)
-        + svgP(`M50,${y+1} L60,${y+18} L70,${y+1} L66,${y-1} L60,${y+10} L54,${y-1}Z`,'#e7c25a',1.6)
-        + svgL(`M60,${y+18} L60,121`,'#e7c25a',2.4)
-        + star4(46,y+24,3,'#ffd98a') + star4(73,y+30,2.2,'#ffd98a');
+        + svgP(`M50,${y+1} L60,${y+18} L70,${y+1} L66,${y-1} L60,${y+10} L54,${y-1}Z`,p.m,1.6)
+        + svgL(`M60,${y+18} L60,121`,p.m,2.4)
+        + (p.r?star4(46,y+24,3,'#ffd98a') + star4(73,y+30,2.2,'#ffd98a'):'');
     },
     headgear: p => {
       const hat='#3b3f9e', top=p.cy-p.ry, b=top+7, w=p.rx+15;
@@ -172,8 +171,8 @@ const CLASS_ART = {
         + `<path d="M${60-w+3},${b+1} Q60,${b+9} ${60+w-3},${b+1} Q60,${b+5} ${60-w+3},${b+1}Z" fill="${shade(hat,-0.35)}"/>`
         + svgP(`M${60-p.rx+1},${b+1} C${60-p.rx+3},${b-14} ${52},${b-24} ${60},${b-34} C${64},${b-39} ${74},${b-40} ${82},${b-33} C${74},${b-32} ${70},${b-28} ${70},${b-20} C${70},${b-12} ${60+p.rx-2},${b-8} ${60+p.rx-1},${b+1} Q60,${b+4} ${60-p.rx+1},${b+1}Z`,hat)
         + `<path d="M${64},${b-26} C${70},${b-30} ${70},${b-12} ${60+p.rx-2},${b-4} L${60+p.rx-1},${b+1} Q${66},${b+3} ${64},${b+3}Z" fill="${shade(hat,-0.3)}"/>`
-        + svgP(`M${60-p.rx+1.5},${b-5} Q60,${b-2} ${60+p.rx-1.5},${b-5} L${60+p.rx-1},${b+1} Q60,${b+4} ${60-p.rx+1},${b+1}Z`,'#e7c25a',1.8)
-        + star4(54,b-16,3.4,'#ffd98a') + star4(62,b-27,2,'#ffd98a')
+        + svgP(`M${60-p.rx+1.5},${b-5} Q60,${b-2} ${60+p.rx-1.5},${b-5} L${60+p.rx-1},${b+1} Q60,${b+4} ${60-p.rx+1},${b+1}Z`,p.m,1.8)
+        + (p.r?star4(54,b-16,3.4,'#ffd98a') + star4(62,b-27,2,'#ffd98a'):svgP(`M50,${b-22} l9,-3 2,8 -9,2Z`,'#5a5fb8',1.3))
         + svgL(`M${60-p.rx+6},${b-10} Q${56},${b-22} ${60},${b-30}`,'#fff',1.6,'opacity=".35"');
     },
     accessory: p => { const y=p.bodyTop;   // tall mage collar behind the neck
@@ -191,10 +190,10 @@ const CLASS_ART = {
         + svgL(`M54,${y+12} L66,${y+20} M66,${y+12} L54,${y+20} M54,${y+24} L66,${y+32} M66,${y+24} L54,${y+32}`,'#c9a46a',1.3);
     },
     headgear: p => {
-      const top=p.cy-p.ry, ant=s=>{ const x=60+s*(p.rx*.55);
-        const d=`M${x},${top+4} C${x+s*2},${top-8} ${x+s*8},${top-14} ${x+s*14},${top-22} M${x+s*4},${top-8} L${x+s*-1},${top-16} M${x+s*9},${top-14} L${x+s*16},${top-12}`;
-        return svgL(d,INK,5.6)+svgL(d,'#d9c39a',3)+svgL(`M${x+s*1},${top-2} C${x+s*3},${top-8} ${x+s*7},${top-13} ${x+s*12},${top-20}`,'#fff4dc',1,'opacity=".7"'); };
-      let h=ant(-1)+ant(1);
+      const top=p.cy-p.ry, k=[0.6,0.95,1.1,1.2,1.3][p.r], horn=p.r>3?'#d8f6ff':'#d9c39a', ant=s=>{ const x=60+s*(p.rx*.55);
+        const d=`M${x},${top+4} C${x+s*2*k},${top-8*k} ${x+s*8*k},${top-14*k} ${x+s*14*k},${top-22*k} M${x+s*4*k},${top-8*k} L${x-s*k},${top-16*k}${p.r?` M${x+s*9*k},${top-14*k} L${x+s*16*k},${top-12*k}`:''}${p.r>1?` M${x+s*12*k},${top-19*k} L${x+s*19*k},${top-22*k}`:''}`;
+        return svgL(d,INK,5.6)+svgL(d,horn,3); };
+      let h=ant(-1)+ant(1); if(p.r>3) h=`<g filter="url(#${p.id}glow)">${h}</g>`;
       for(let i=0;i<=8;i++){ const a=Math.PI*(1.06+i*0.11), x=60+Math.cos(a)*(p.rx+1.5), y=p.cy-3+Math.sin(a)*(p.ry+1.5);
         h+=leaf(x,y,9,a*180/Math.PI+(i%2?60:120),i%2?'#5fae4a':'#8cc950',1.3); }
       return h + `<circle cx="60" cy="${top-1}" r="2.6" fill="#e86a8a" stroke="${INK}" stroke-width="1.2"/>`;
@@ -212,7 +211,7 @@ const CLASS_ART = {
         + svgL(`M60,${y+20} L60,121`,'#c77dff',1.4,'opacity=".7"');
     },
     headgear: p => { const y=p.cy-p.ry*0.62;   // silver circlet with a glowing gem
-      return svgL(`M${60-p.rx+1},${y+4} Q60,${y-5} ${60+p.rx-1},${y+4}`,INK,4.4)+svgL(`M${60-p.rx+1},${y+4} Q60,${y-5} ${60+p.rx-1},${y+4}`,'#d6dbe6',2.2)
+      return svgL(`M${60-p.rx+1},${y+4} Q60,${y-5} ${60+p.rx-1},${y+4}`,INK,4.4)+svgL(`M${60-p.rx+1},${y+4} Q60,${y-5} ${60+p.rx-1},${y+4}`,p.r?p.m:'#6a4a8a',p.r?2.4:3)
         + `<g filter="url(#${p.id}glow)">${svgP(`M60,${y-6} L63.5,${y-1} L60,${y+3.5} L56.5,${y-1}Z`,'#c77dff',1.4)}</g>`
         + svgL(`M58.6,${y-3} L60,${y-4.6}`,'#fff',1); },
     accessory: p => '',     // glowing eyes (see portraitSVG: p.glowEyes)
@@ -229,9 +228,9 @@ const CLASS_ART = {
         + svgL(`M${60-12.6},${y+6} L${60-13.6},121 M${60+12.6},${y+6} L${60+13.6},121`,'#d9b24a',2.4);
     },
     headgear: p => { const y=p.cy-p.ry*0.6;   // gold circlet with a sun gem
-      return svgL(`M${60-p.rx+1},${y+4} Q60,${y-5} ${60+p.rx-1},${y+4}`,INK,4.6)+svgL(`M${60-p.rx+1},${y+4} Q60,${y-5} ${60+p.rx-1},${y+4}`,'#e7c25a',2.4)
-        + `<circle cx="60" cy="${y-1}" r="3.6" fill="#fff1b0" stroke="${INK}" stroke-width="1.4"/>`
-        + svgL(`M60,${y-6.8} V${y-5.4} M55,${y-3.4} L56,${y-2.7} M65,${y-3.4} L64,${y-2.7}`,'#e7c25a',1.4); },
+      return svgL(`M${60-p.rx+1},${y+4} Q60,${y-5} ${60+p.rx-1},${y+4}`,INK,4.6)+svgL(`M${60-p.rx+1},${y+4} Q60,${y-5} ${60+p.rx-1},${y+4}`,p.r?p.m:'#e8dcc0',2.6)
+        + `<circle cx="60" cy="${y-1}" r="${p.r?3.6:2.6}" fill="${p.r?'#fff1b0':'#d9b24a'}" stroke="${INK}" stroke-width="1.4"/>`
+        + svgL(`M60,${y-6.8} V${y-5.4} M55,${y-3.4} L56,${y-2.7} M65,${y-3.4} L64,${y-2.7}`,p.m,p.r?1.4:0); },
     accessory: p => { const y=p.bodyTop+20;   // holy symbol pendant
       return svgL(`M52,${p.bodyTop+2} Q60,${y-2} 68,${p.bodyTop+2}`,'#d9b24a',1.2)
         + `<circle cx="60" cy="${y}" r="5" fill="#e7c25a" stroke="${INK}" stroke-width="1.6"/>`
@@ -243,6 +242,14 @@ const PLAIN_OUTFIT = p => { const y=p.bodyTop;   // unclassed recruit: simple tu
     + svgP(`M53,${y+1} L60,${y+14} L67,${y+1}`,shade('#8a6a46',-0.25),1.6)
     + svgL(`M57,${y+6} L63,${y+9} M63,${y+6} L57,${y+9}`,'#e9d8b0',1); };
 
+// Mix two hex colours: k = 0 all a .. 1 all b.
+const mixHex = (a,b,k) => '#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
+// The card's inner border shows rank: a plain line, then trim, corner pieces, gems, and a full gold frame.
+function cardFrame(r){ const m=RANK_METAL[r], c=ASCENSION[r].color;
+  if(!r) return '<rect x="3.5" y="3.5" width="113" height="113" rx="11.5" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="1"/>';
+  let s=`<rect x="3.6" y="3.6" width="112.8" height="112.8" rx="11.4" fill="none" stroke="${INK}" stroke-width="${2+r*0.5}"/><rect x="3.6" y="3.6" width="112.8" height="112.8" rx="11.4" fill="none" stroke="${m}" stroke-width="${0.8+r*0.4}"/>`;
+  if(r>1) for(const [x,y,a] of [[0,0,0],[120,0,90],[120,120,180],[0,120,270]]) s+=`<g transform="translate(${x} ${y}) rotate(${a})">${svgP(`M2,${15+r*2} L2,13 Q2,2 13,2 L${15+r*2},2 L${11+r},7 Q7.5,7.5 7,${11+r}Z`,m,1.4)}${r>2?gemAt(8,8,2.8,c,1):''}</g>`;
+  return s; }
 let portraitUid=0;
 // Returns an <svg> string. t needs sp, cls and look; it is not modified.
 function portraitSVG(t,bust){   // bust: a cut-out, without the badge behind and around it
@@ -250,16 +257,18 @@ function portraitSVG(t,bust){   // bust: a cut-out, without the badge behind and
   const id='pt'+(++portraitUid), cx=60, {cy,rx,ry,jaw,sh}=A;
   const skin=L.skin, skinS=shade(skin,-0.2), hair=t.mark==='aged'?'#c9c6c0':L.hair, hairS=shade(hair,-0.3), hairH=shade(hair,0.35);
   const eyeY=cy+ry*0.1, top=cy-ry, chin=cy+ry, bodyTop=chin+7, glowEyes=cls.includes('sorcerer');
-  const p={id,cy,rx,ry,sh,eyeY,bodyTop,skin,hair};
+  const rk=Math.min(ASCENSION.length-1, t.rank|0), gear=gearOf(t), duo=cls.length>1&&gear?.outfit, pair=duo?lookPair(t).split('+'):[], mood=MOODS[gear?.mood]||MOODS.plain;
+  const p={id,cy,rx,ry,sh,eyeY,bodyTop,skin,hair,cloak:L.cloak,r:rk,m:RANK_METAL[rk],gem:cls.length?CLASSES[cls[0]].color:'#c9a24a'};
+  const dull=c=>rk||!cls.length?c:mixHex(c,'#8a8278',0.45);   // a Novice's card is plain
   const accent=cls.length?CLASSES[cls[0]].color:SPECIES[t.sp].color, accent2=cls.length>1?CLASSES[cls[1]].color:accent;
   const face=`M${cx},${top} C${cx+rx*.6},${top} ${cx+rx},${cy-ry*.6} ${cx+rx},${cy-ry*.05} C${cx+rx},${cy+ry*.45} ${cx+rx*jaw},${chin} ${cx},${chin} C${cx-rx*jaw},${chin} ${cx-rx},${cy+ry*.45} ${cx-rx},${cy-ry*.05} C${cx-rx},${cy-ry*.6} ${cx-rx*.6},${top} ${cx},${top}Z`;
   const body=`M${cx-sh},121 C${cx-sh},${bodyTop+10} ${cx-sh*.5},${bodyTop} ${cx},${bodyTop} C${cx+sh*.5},${bodyTop} ${cx+sh},${bodyTop+10} ${cx+sh},121Z`;
   const style=L.style, hasHair=style!=='bald', capY=eyeY-3, longSide=style==='long'?eyeY+9:capY;
-  const helm=cls[0]==='fighter', hat=cls[0]==='wizard';
+  const cover=duo?gear.cover:cls[0]==='fighter'?'helm':cls[0]==='wizard'?'hat':'', helm=cover==='helm', hat=cover==='hat';
   let s='';
 
   // defs: badge gradient, halo, glow, clips
-  s+=`<defs><radialGradient id="${id}bg" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="${shade(accent,-0.35)}"/><stop offset=".55" stop-color="${shade(accent,-0.7)}"/><stop offset="1" stop-color="#0d0906"/></radialGradient>
+  s+=`<defs><radialGradient id="${id}bg" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="${shade(dull(accent),[-0.45,-0.35,-0.25,-0.15,-0.05][rk])}"/><stop offset=".55" stop-color="${shade(dull(accent),[-0.72,-0.68,-0.62,-0.56,-0.5][rk])}"/><stop offset="1" stop-color="#0d0906"/></radialGradient>
     <linearGradient id="${id}rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${accent}"/><stop offset="1" stop-color="${accent2}"/></linearGradient>
     <radialGradient id="${id}halo"><stop offset=".55" stop-color="#ffe7a0" stop-opacity=".55"/><stop offset="1" stop-color="#ffe7a0" stop-opacity="0"/></radialGradient>
     <filter id="${id}glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
@@ -268,25 +277,29 @@ function portraitSVG(t,bust){   // bust: a cut-out, without the badge behind and
     <clipPath id="${id}body"><path d="${body}"/></clipPath></defs><g clip-path="url(#${id}frame)">`;
 
   // badge background: gradient, sunburst, class backdrops
-  s+=`<rect width="120" height="120" fill="url(#${id}bg)"/><g fill="#fff" opacity=".045">`;
+  s+=`<rect width="120" height="120" fill="url(#${id}bg)"/><g fill="${rk>2?ASCENSION[rk].color:'#fff'}" opacity="${[0,0.045,0.07,0.12,0.12][rk]}">`;
   for(let i=0;i<12;i++) s+=`<path transform="rotate(${i*30} 60 52)" d="M60,52 L52,-40 L68,-40Z"/>`;
   s+='</g>';
   if(bust) s=s.slice(0,s.indexOf('<rect width="120" height="120" fill')); else
   for(const k of cls) s+=CLASS_ART[k]?.back(p)||'';
-  const rk=Math.min(ASCENSION.length-1, t.rank|0);   // ascension: a glow behind the head that grows with rank; rays when transformed
+    // ascension: a glow behind the head that grows with rank; rays when transformed
   if(rk){ const c=ASCENSION[rk].color;
     if(rk===ASCENSION.length-1){ s+=`<g fill="${c}" opacity=".35">`; for(let i=0;i<16;i++) s+=`<path transform="rotate(${i*22.5} 60 ${cy})" d="M60,${cy} L56,${cy-70} L64,${cy-70}Z"/>`; s+='</g>'; }
     s+=`<circle cx="60" cy="${cy}" r="${rx+10+rk*4}" fill="${c}" opacity="${0.12+rk*0.06}"/><circle cx="60" cy="${cy}" r="${rx+8+rk*4}" fill="none" stroke="${c}" stroke-width="${1+rk*0.5}" opacity=".7"/>`; }
+
+  if(gear?.behind) s+=gear.behind(p);
+  if(gear?.arm) s+=gear.arm(p);
 
   // hair, back layer
   if(style==='long') s+=svgP(`M${cx-rx-2},${cy-ry*.3} C${cx-rx-10},${cy+ry*.5} ${cx-rx-5},${chin+8} ${cx-rx-12},${chin+22} Q${cx},${chin+28} ${cx+rx+12},${chin+22} C${cx+rx+5},${chin+8} ${cx+rx+10},${cy+ry*.5} ${cx+rx+2},${cy-ry*.3} C${cx+rx+2},${top-8} ${cx-rx-2},${top-8} ${cx-rx-2},${cy-ry*.3}Z`,hair)
     + svgL(`M${cx-rx-4},${cy} C${cx-rx-7},${chin} ${cx-rx-6},${chin+10} ${cx-rx-9},${chin+18} M${cx+rx+4},${cy} C${cx+rx+7},${chin} ${cx+rx+6},${chin+10} ${cx+rx+9},${chin+18}`,hairS,1.3);
 
   // body: wizard collar sits behind the shoulders, then outfit, cel shadow, cloak, accessories
-  for(const k of cls) if(CLASS_ART[k]?.accessoryBehind) s+=CLASS_ART[k].accessory(p);
+  const worn=duo?cls.filter(k=>!pair.includes(k)):cls;   // a multiclass look replaces the pieces of its two classes
+  for(const k of worn) if(CLASS_ART[k]?.accessoryBehind) s+=CLASS_ART[k].accessory(p);
   s+=svgP(`M${cx-7},${chin-8} L${cx-7.5},${bodyTop+6} L${cx+7.5},${bodyTop+6} L${cx+7},${chin-8}Z`,skin,2);
   s+=`<path d="M${cx-7},${chin-4} Q${cx},${chin+6} ${cx+7},${chin-4} L${cx+7},${chin+2} Q${cx},${chin+9} ${cx-7},${chin+2}Z" fill="${skinS}"/>`;
-  s+=(prim?prim.outfit(p):PLAIN_OUTFIT(p));
+  s+=duo?gear.outfit(p):prim?prim.outfit(p):PLAIN_OUTFIT(p);
   s+=`<g clip-path="url(#${id}body)"><path d="M${cx+sh*.35},${bodyTop} L130,${bodyTop} L130,121 L${cx+sh*.5},121Z" fill="#000" opacity=".16"/></g>`;
   const ck=L.cloak, ckS=shade(ck,-0.3);
   for(const sd of [-1,1]){ const o=cx+sd*(sh+3);
@@ -294,7 +307,9 @@ function portraitSVG(t,bust){   // bust: a cut-out, without the badge behind and
     s+=svgL(`M${cx+sd*(sh*.7)},${bodyTop+12} Q${cx+sd*(sh*.65)},${bodyTop+30} ${cx+sd*(sh*.72)},121`,sd<0?ckS:shade(ck,-0.5),1.4); }
   s+=svgL(`M${cx-11},${bodyTop+7} Q${cx},${bodyTop+12} ${cx+11},${bodyTop+7}`,'#c9a24a',1.4);
   for(const sd of [-1,1]) s+=`<circle cx="${cx+sd*11}" cy="${bodyTop+6.5}" r="3" fill="#e7c25a" stroke="${INK}" stroke-width="1.4"/>`;
-  for(const k of cls) if(CLASS_ART[k] && !CLASS_ART[k].accessoryBehind) s+=CLASS_ART[k].accessory(p);
+  for(const k of worn) if(CLASS_ART[k] && !CLASS_ART[k].accessoryBehind) s+=CLASS_ART[k].accessory(p);
+  if(cls.length>2) s+=furMantle(p,'#efe8da','#fffdf6');   // Champions and Legends
+  if(gear?.body) s+=gear.body(p);
 
   // braids hang in front of the shoulders
   if(style==='braids') for(const sd of [-1,1]){ const bx=cx+sd*(rx-1);
@@ -328,7 +343,7 @@ function portraitSVG(t,bust){   // bust: a cut-out, without the badge behind and
       + svgL(`M${ex-4.8},${eyeY-0.6} Q${ex},${eyeY-ery-2.4} ${ex+4.8},${eyeY-0.6}`,INK,2.3)
       + svgL(`M${ex+sd*4.4},${eyeY-1.4} L${ex+sd*6.3},${eyeY-3.4}`,INK,1.5) + '</g>';
     const bw=A.brow, by=eyeY-(A.almond?8:9);
-    s+=svgL(`M${ex-sd*4.6},${by+1.4} Q${ex+sd*0.5},${by-2.4} ${ex+sd*5},${by-0.4}`,hasHair||A.beard?shade(hair,-0.15):shade(skin,-0.35),bw); }
+    s+=svgL(`M${ex-sd*4.6},${by+mood.brow[0]} Q${ex+sd*0.5},${by-2.4+(mood.brow[0]+mood.brow[1]-1)*.4} ${ex+sd*5},${by+mood.brow[1]}`,hasHair||A.beard?shade(hair,-0.15):shade(skin,-0.35),bw); }
 
   if(t.mark==='gold') s+=`<circle cx="${cx-dx+0.4}" cy="${eyeY+0.5}" r="3.4" fill="#ffc21a" filter="url(#${id}glow)"/><ellipse cx="${cx-dx+0.4}" cy="${eyeY+0.5}" rx=".9" ry="3" fill="${INK}"/>`;   // marks left by the stories
   if(t.mark==='aged') s+=svgL(`M${cx-rx*.7},${eyeY+5} l3,2 M${cx+rx*.7},${eyeY+5} l-3,2 M${cx-6},${cy-ry*.42} h12`,shade(skin,-0.35),1);
@@ -345,7 +360,10 @@ function portraitSVG(t,bust){   // bust: a cut-out, without the badge behind and
   if(A.nose==='big') s+=svgE(cx,ny+1.5,5.4,4.4,shade(skin,-0.06),1.6)+`<ellipse cx="${cx-1.8}" cy="${ny}" rx="1.6" ry="1.1" fill="#fff" opacity=".45"/>`;
   else if(A.nose==='button') s+=`<ellipse cx="${cx}" cy="${ny+2.4}" rx="2.6" ry="1.9" fill="${shade(skin,-0.16)}"/><circle cx="${cx-0.8}" cy="${ny+1.8}" r=".7" fill="#fff" opacity=".5"/>`;
   else s+=svgL(`M${cx+0.4},${ny-1} Q${cx+3},${ny+3.6} ${cx-0.6},${ny+4.4}`,shade(skin,-0.38),A.nose==='fine'?1.2:1.5);
-  s+=svgP(`M${cx-5},${my} Q${cx},${my+1.2} ${cx+5},${my-0.4} Q${cx+0.5},${my+6.5} ${cx-5},${my}Z`,'#7a2c26',1.5)
+  if(mood.mouth==='smile') s+=svgL(`M${cx-5},${my+0.6} Q${cx},${my+5} ${cx+5},${my+0.6}`,'#5a1f1a',2)+svgL(`M${cx-2},${my+5} H${cx+2}`,shade(skin,-0.25),1.2);
+  else if(mood.mouth==='smirk') s+=svgP(`M${cx-4},${my+2} Q${cx+1},${my+2.6} ${cx+6},${my-1.4} Q${cx+4},${my+5.4} ${cx-4},${my+2}Z`,'#fff',1.6);
+  else if(mood.mouth==='grin') s+=svgP(`M${cx-6},${my-0.4} Q${cx},${my+1.6} ${cx+6},${my-0.4} Q${cx+4.6},${my+6} ${cx},${my+6} Q${cx-4.6},${my+6} ${cx-6},${my-0.4}Z`,'#fff',1.6)+svgL(`M${cx-5},${my+2.8} Q${cx},${my+4} ${cx+5},${my+2.8}`,'#8a7a70',0.9);
+  else s+=svgP(`M${cx-5},${my} Q${cx},${my+1.2} ${cx+5},${my-0.4} Q${cx+0.5},${my+6.5} ${cx-5},${my}Z`,'#7a2c26',1.5)
     + `<path d="M${cx-3.8},${my+0.8} Q${cx},${my+1.7} ${cx+3.8},${my+0.3} L${cx+3.2},${my+1.9} Q${cx},${my+2.9} ${cx-3.2},${my+2.2}Z" fill="#fff"/>`
     + `<ellipse cx="${cx+0.4}" cy="${my+3.7}" rx="2" ry="1" fill="#e0706a"/>`;
   if(A.beard) s+=svgP(`M${cx},${ny+6.4} C${cx-4},${ny+4.4} ${cx-9},${ny+5} ${cx-12},${ny+10} C${cx-8},${ny+8.6} ${cx-4},${ny+9.4} ${cx},${ny+8.6} C${cx+4},${ny+9.4} ${cx+8},${ny+8.6} ${cx+12},${ny+10} C${cx+9},${ny+5} ${cx+4},${ny+4.4} ${cx},${ny+6.4}Z`,hair,1.6);
@@ -364,7 +382,7 @@ function portraitSVG(t,bust){   // bust: a cut-out, without the badge behind and
     s+=svgL(`M${cx-rx*.75},${top+3} Q${cx-rx*.45},${top-4.5} ${cx-rx*.05},${top-5}`,hairH,2.2,'opacity=".75"');
   } else if(!hasHair && !helm && !hat) s+=`<ellipse cx="${cx-rx*.35}" cy="${top+5}" rx="6" ry="3" fill="#fff" opacity=".35" transform="rotate(-20 ${cx-rx*.35} ${top+5})"/>`;
 
-  if(prim) s+=prim.headgear(p);
+  if(duo) s+=gear.head(p); else if(prim){ s+=prim.headgear(p); if(gear?.head) s+=gear.head(p); }
 
   // class emblems, bottom-left (one badge per class)
   if(!bust) cls.forEach((k,i)=>{ const bx=13+i*15, by=107;
@@ -375,7 +393,7 @@ function portraitSVG(t,bust){   // bust: a cut-out, without the badge behind and
     for(const sd of [-1,1]) for(let i=0;i<4;i++){ const a=(0.35+i*0.32), lx=cx+sd*Math.cos(a)*(rx+4), ly=top+10-Math.sin(a)*12+i*4;
       s+=`<ellipse cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" rx="5" ry="2.4" transform="rotate(${sd*(30+i*25)} ${lx.toFixed(1)} ${ly.toFixed(1)})" fill="#e7c25a" stroke="${INK}" stroke-width="1.2"/>`; } }
   s+=bust?'</g>':`</g><rect x="1" y="1" width="118" height="118" rx="13.5" fill="none" stroke="url(#${id}rim)" stroke-width="2" opacity=".85"/>`
-    + `<rect x="3.5" y="3.5" width="113" height="113" rx="11.5" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="1"/>`;
+    + cardFrame(rk);
   return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${L.name}">${s}</svg>`;
 }
 

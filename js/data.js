@@ -773,7 +773,7 @@ const ASCENSION = [
   { name:'Adept',     cap:10, sigils:2,  gold:250, mul:1.05, color:'#6fb3e0' },
   { name:'Exalted',   cap:14, sigils:4,  gold:600, mul:1.10, color:'#6fcf7a' },
   { name:'Mythic',    cap:18, sigils:7,  gold:1200, mul:1.15, color:'#b98ae8' },
-  { name:'Ascendant', cap:22, sigils:10, gold:2400, mul:1.25, color:'#ffd84a', form:'Transformed: a golden aura and a crown of light.' },
+  { name:'Ascendant', cap:22, sigils:10, gold:2400, mul:1.25, color:'#ffd84a', form:'Transformed: a golden aura and a ring of light.' },
 ];
 const MAX_LEVEL = ASCENSION[ASCENSION.length-1].cap;
 const SIGIL_GAIN = { region:2, laurel:2, stronghold:3 };   // per region cleared, per Heroic laurel, extra for a stronghold

@@ -1184,7 +1184,7 @@ on('fuse', d=>{ const k=codexKey(d.t.cls); if(!k || !newPage(d.t.cls)) return;
   S.fx.push({k:'txt',x:d.t.x,y:d.t.y-46,s:`{book} New codex page! +${CODEX_REWARD}{coin}`,c:'#ffd27a',t:2.2,m:2.2});
   msg(`{book} Codex: ${className(d.t.cls)} discovered! "${CODEX_LORE[k]}" +${CODEX_REWARD}{coin}`); });   // the merge scene plays its sounds
 on('bossPhase', d=>{ sfx('boss'); shake('boss');
-  S.fx.push({k:'txt',x:d.e.x,y:d.e.y-d.e.r*2.6,s:`"${d.ph.say}"`,c:'#ff9a6a',t:BOSS_WARN+0.6,m:BOSS_WARN+0.6});
+  S.fx.push({k:'txt',x:d.e.x,y:d.e.y-d.e.r*4.9,s:`"${d.ph.say}"`,c:'#ff9a6a',t:BOSS_WARN+0.6,m:BOSS_WARN+0.6});
   msg(`${bossName()}: "${d.ph.say}"`); });
 on('bossAct', ()=>sfx('flameStrike'));
 on('foeShot', ()=>sfx('foeShot'));

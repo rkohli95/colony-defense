@@ -6,6 +6,11 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Heroes look like what they have earned.** Gear grows at every Ascension rank, on the portrait and on the map: a plain helmet becomes a plumed one, then winged, then crowned. The card's frame grows with it. A hero's face, hair, skin and cloak never change.
+- **All ten multiclasses have their own look**, the same whichever class came first: a hooded Ranger with a bow, a Paladin in a winged helmet, a Hexwarden with a witch's hat and lantern. Champions and Legends add a fur mantle.
+- **Every hero carries their weapon in the portrait**, and each class has its own expression.
+- **Every foe has its own body.** The Wolf Rider rides a wolf, the Crawling Claw is a hand, the Guard Drake walks on four legs.
+- **Bosses on the map match the boss in the scenes.** The Young Red Dragon is now a dragon. The Count of Cinders has burning armor of his own.
 - **Six new abilities**, so every species and class has three of its own and none is open to everyone.
   - Druid, Entangle: every 4th hit holds a foe for 0.35 s (bosses 0.14 s).
   - Sorcerer, Quickened Spell: attacks 20% faster.
