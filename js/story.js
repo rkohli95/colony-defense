@@ -109,7 +109,17 @@ const storyTok = t => { const g=G.story||{c:{}}, nm=k=>castHero(k)?.look.name||(
   const V={ captain:nm('captain'), shield:nm('shield'), recruit:nm('recruit'), sworn:nm('sworn'), guard:nm('guard'), burnt:nm('burnt'), second:(h||w)?.with?.[0]||nm('shield'), pet:g.pet||'The hatchling', lost:g.lost||'mother',
     villain:STORIES[g.id]?.villain.name, region:S.region.name, foe:faction().name, downs:times(castHero('shield')?.downs|0), downsHere:times(S.downed?.[h?.uid]|0) };
   return t.replace(/\[(\w+)\]/g,(m,k)=>V[k]??m); };
+// The stranger who asks to join (NEWCOMERS): a hooded figure with a lantern, on a night tile or cut out (bare).
+const hoodSVG = bare => `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 200 200" aria-hidden="true">${bare?'':'<rect width="200" height="200" rx="18" fill="#26305a"/><circle cx="152" cy="42" r="17" fill="#f4e7b8"/>'}
+<g stroke="#1a0f07" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M22 200C24 152 52 128 100 128s76 24 78 72z" fill="#4d5a78"/><path d="M100 18c-42 8-60 50-54 92 4 24 26 36 54 36s50-12 54-36c6-42-12-84-54-92z" fill="#61708f"/>
+<path d="M100 48c-24 6-34 30-32 56 2 18 16 27 32 27s30-9 32-27c2-26-8-50-32-56z" fill="#170f1c"/><path d="M100 18c12 8 16 18 15 30M58 146c8 16 12 34 12 54M142 146c-8 16-12 34-12 54" fill="none" stroke-width="4"/><circle cx="100" cy="149" r="8" fill="#ffd24a"/>
+<path d="M34 128v14" fill="none"/><path d="M20 142h28l4 34H16z" fill="#ffcf5a"/><path d="M14 176h40v9H14zM18 134h32v8H18z" fill="#6b4426"/></g><path d="M34 150c7 8 8 20 0 22-8-2-7-14 0-22z" fill="#fff6d0"/>
+<g fill="#ffe9a8"><ellipse cx="87" cy="96" rx="5.5" ry="7"/><ellipse cx="113" cy="96" rx="5.5" ry="7"/></g></svg>`;
+let hoodImg=null;
+const hoodCut = () => { if(!hoodImg){ hoodImg=new Image(); hoodImg.src='data:image/svg+xml;utf8,'+encodeURIComponent(hoodSVG(true)); } return hoodImg.complete&&hoodImg.naturalWidth?hoodImg:null; };
 function speaker(who){   // { name, art, hero, kind }
+  if(who.hood) return { name:'A stranger in a hood', svg:hoodSVG(), kind:'npc' };
+  if(who.crew){ const o=CREW[who.crew]; return { name:`${o.name}, ${o.title}`, art:o.art, kind:'npc' }; }
   const s=STORIES[G.story?.id]; if(who.sp) return { name:who.look.name, hero:who, kind:'hero' };
   if(who==='n') return { kind:'nar' };
   if(PARTS[who]){ const k=PARTS[who], t=castHero(k)||(CREW[k]?null:mcLook()), o=CREW[k]||CREW.shield; return t?{ name:t.look.name, hero:t, kind:'hero' }:{ name:`${o.name}, ${o.title}`, art:o.art, kind:'hero' }; }
@@ -118,7 +128,7 @@ function speaker(who){   // { name, art, hero, kind }
   const o=s.npcs[who]||{}, c=mcLook(); if(o.lost) return { name:`${c?.look.name||'The Captain'}'s ${G.story.lost||'mother'}`, art:{ sp:c?.sp||'human', cls:[], look:{ ...(c?.look||CREW.shield.art.look), hair:'#cfc8be', style:'long', cloak:'#7a8a9a' } }, kind:'npc' };
   return { ...o, kind:typeof o.art==='string'&&o.art.startsWith('crest')&&who!=='nib'?'foe':'npc' };
 }
-const speakerArt = o => o.hero ? portraitSVG(o.hero) : !o.art ? '' : typeof o.art!=='string' ? portraitSVG({...o.art, look:{...o.art.look, name:esc(o.name)}}) : o.art.startsWith('crest:') ? factionCrest(o.art.slice(6)) : bossSVG(o.art);
+const speakerArt = o => o.svg || (o.hero ? portraitSVG(o.hero) : !o.art ? '' : typeof o.art!=='string' ? portraitSVG({...o.art, look:{...o.art.look, name:esc(o.name)}}) : o.art.startsWith('crest:') ? factionCrest(o.art.slice(6)) : bossSVG(o.art));
 function storyLines(text){   // a block of lines, conditions applied: [{who, text} | {pick} | {star}]
   return text.split('\n').flatMap(l=>{ const [,c,rest]=/^(?:\(([^)]+)\) )?(.*)$/.exec(l); if(!condOk(c)) return [];
     if(rest[0]==='@') return [{pick:rest.slice(1)}]; if(rest[0]==='*') return [{star:rest.slice(1)}];
@@ -150,13 +160,21 @@ function openTalk(after){
   if(s){ const L=LEADS[G.story.id], own=L[G.mc?.sp]; items.unshift(...newFaces());
     if(own && i===L.at) items.push(...storyLines(own[1])); if(own && i===REGIONS.length-1) items.push(...storyLines(own[2])); }
   if(!big && !(s && i===REGIONS.length-1)) items.push(...fireside());
+  items.push(...newcomer());   // last, so it is what you march on with
   talk={ S, after, items, T:0, at:0, cur:null, hero:null, calm:reducedMotion(), L:null };
   $('tkTitle').innerHTML=`<div class="mgKick">${s?esc(s.name):'By the fire'}</div><small>${S.region.name}</small>`;
   document.activeElement?.blur?.(); $('talk').classList.remove('hidden'); S.paused=true; talkNext(); talkDraw();
 }
+function newcomer(){   // the party limit grows on the next map: somebody has come to ask for the place
+  const cap=newSlot(taleAt()+1), o=NEWCOMERS[cap-PARTY.base-1]; if(!o) return []; hoodCut();
+  return [{who:{crew:o.crew}, text:o.news}, {who:{hood:true}, text:o.hello, note:`{flag} Room for ${cap} heroes on the next map. You choose who joins.`}];
+}
 function newFaces(){   // companions who have just taken a part: the first gets a full welcome, the rest a word
   const L=['shield','recruit','sworn'].map(k=>[k,castHero(k)]).filter(([,t])=>t && t.met===false); for(const [,t] of L) t.met=true;
-  return L.flatMap(([k,t],i)=>[{who:t, text:ARRIVALS[t.sp]}, ...(i?[]:[{who:'n', text:SEATS[k]}])]);
+  return L.flatMap(([k,t],i)=>[{who:t, text:ARRIVALS[t.sp]}, ...(i?[]:[{who:'n', text:SEATS[k]}])]).concat(unhooded());
+}
+function unhooded(){   // the hero who took the new place on this map, if they did not just get a welcome
+  const t=newSlot() && S.towers.find(t=>t.met===false && S.joined?.includes(t.uid)); if(!t) return []; t.met=true; return [{who:t, text:HOODS_OFF[t.sp]}];
 }
 // The opening of a story: your own hero, large, before anything else happens. The first of a campaign asks for a name and tells
 // where they come from. Same box and taps as the campfire; introDraw() paints it.
@@ -190,8 +208,8 @@ function talkNext(){
   endTalk();
 }
 function talkSay(x){
-  const m=talk, o=speaker(x.who); m.cur=o; m.hero=o.hero||null; const own=x.who.sp?x.who:null; if(own!==m.own){ m.own=own; m.ownAt=m.T; } m.crew=!o.hero&&CREW[PARTS[x.who]]?'crew:'+PARTS[x.who]:null; const text=storyTok(x.text);
-  $('tkBox').className=o.kind; $('tkFace').innerHTML=speakerArt(o); $('tkName').textContent=o.name||''; $('tkName').dataset.role=o.hero?.level?heroRole(o.hero):''; $('tkText').textContent=text; $('tkPick').innerHTML='';
+  const m=talk, o=speaker(x.who); m.cur=o; m.hero=o.hero||null; const own=x.who.sp||x.who.hood?x.who:null; if(own!==m.own){ m.own=own; m.ownAt=m.T; } m.crew=!o.hero&&CREW[PARTS[x.who]]?'crew:'+PARTS[x.who]:null; const text=storyTok(x.text);
+  $('tkBox').className=o.kind; $('tkFace').innerHTML=speakerArt(o); $('tkName').textContent=o.name||''; $('tkName').dataset.role=o.hero?.level?heroRole(o.hero):''; $('tkText').textContent=text; $('tkPick').innerHTML=x.note?`<p class="tkNote">${rich(x.note)}</p>`:''; if(x.note) sfx('star');
   $('tkTap').textContent=x.ask?'':m.items.length?'Tap to go on':m.intro?'Tap to set out':m.after?'Tap to march on':'Tap to break camp';
   if(x.ask) talkOptions(x.ask.map(([label,,pay])=>({label, note:pay==='hero'?`${x.who.look.name} +${INSIGHT.talk}{orb}`:`Everyone +${INSIGHT.talkAll}{orb}`})),i=>{ const [,reply,pay]=x.ask[i];
     if(pay==='hero') gainInsight(x.who,INSIGHT.talk); else for(const t of S.towers) gainInsight(t,INSIGHT.talkAll);
@@ -263,7 +281,8 @@ function talkDraw(){
   g.setTransform(dpr,0,0,dpr,0,0); g.globalAlpha=1; g.drawImage(m.L.night,0,0,w,h);
   const R=Math.min(w*0.62,300)*(1+(m.calm?0:Math.sin(T*7)*0.02+Math.sin(T*11.3)*0.015)), gl=g.createRadialGradient(w/2,fy,8,w/2,fy,R); gl.addColorStop(0,'rgba(255,170,70,.62)'); gl.addColorStop(0.5,'rgba(255,120,40,.2)'); gl.addColorStop(1,'rgba(255,110,40,0)');
   const glow=y=>{ g.save(); g.beginPath(); g.rect(0,y,w,h); g.clip(); g.globalCompositeOperation='lighter'; g.fillStyle=gl; g.fillRect(0,0,w,h); g.restore(); };
-  if(m.own){ glow(0); const H=Math.min(h*0.37,w*0.76,(h*(campRise(h)+0.035)-62)/1.2), up=m.calm?1:backOut(clamp01((m.T-m.ownAt)/0.5)); drawChampion(g,m.own,w/2,h*campRise(h)+h*0.035,H,m.calm?2:m.T,up); g.drawImage(m.L.ground,0,0,w,h); glow(h*campRise(h)+6); }   // a moment of their own: the hero who speaks, large, against the night
+  if(m.own){ glow(0); const H=Math.min(h*0.37,w*0.76,(h*(campRise(h)+0.035)-62)/1.2), up=m.calm?1:backOut(clamp01((m.T-m.ownAt)/0.5)); const foot=h*campRise(h)+h*0.035, b=m.own.hood&&hoodCut();
+    if(!m.own.hood) drawChampion(g,m.own,w/2,foot,H,m.calm?2:m.T,up); else if(b) g.drawImage(b,w/2-H/2,foot-H*up,H,H); g.drawImage(m.L.ground,0,0,w,h); glow(h*campRise(h)+6); }   // a moment of their own: the hero who speaks, large, against the night
   else { g.drawImage(m.L.ground,0,0,w,h); glow(0); }
   ctx=g; try{
     const seat=P0.map((t,i)=>{ const side=i%2?1:-1, r=Math.floor(i/2), rows=Math.ceil(P0.length/2), sp=Math.min(62,(w/2-34)/Math.max(1,rows)); return { t, x:w/2+side*(44+r*sp), y:fy-14+(r%2?-26:8)+r*3, f:-side }; }).sort((a,b)=>a.y-b.y);
