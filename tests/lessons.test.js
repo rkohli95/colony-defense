@@ -18,6 +18,8 @@ run('lessons', async ({ page }) => {
   await page.evaluate(() => { S.selected = S.towers[0]; }); await page.waitForTimeout(50);
   await page.click('#bFuse'); await page.click('#mcHow');
   check(await page.evaluate(() => /Train .* to Lv5, then drag/.test($('card').textContent)), 'the guide names your own next step');
+  check(await page.evaluate(() => { const [a, b] = S.towers, was = [a.level, b.level, b.ins, b.pot]; a.level = b.level = 5; b.ins = 20; const open = LESSONS.merge.next(); b.pot = { hammer: 1 }; const merge = LESSONS.merge.next(); [a.level, b.level, b.ins, b.pot] = was;
+    return /Open Hammer or Stonewall/.test(open) && !/Open/.test(merge); }), 'and says to open a species path on the helper before the merge');
   await page.click('#gPlay'); await page.waitForTimeout(50);
   check(await page.evaluate(() => lessonOn() && G.side.a.look.name === G.mc.look.name && G.side.a.sp === 'elf' && $('bWave').disabled), 'the practice hero wears your hero\'s face, and the wave waits its turn');
   check(await page.evaluate(() => !!document.querySelector('#bUp.coachAt')), 'the coach lights up Train');

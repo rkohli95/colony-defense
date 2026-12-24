@@ -23,9 +23,10 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - A coach card under the top bar says what to do, lights up what to tap, and stays in view over the sheet and the merge card.
   - Multiclassing: train the second hero to the level a merge asks for, drag one onto the other, then watch one hero do both jobs.
   - Ascension: see what the next rank asks for, earn sigils, ascend, train past the old cap, and spend Insight on Potential.
-  - Each lesson ends with four rules for making the most of it, such as "The new levels are the prize": Adept gives +5% damage, and the four levels it opens give +48%.
+  - Each lesson ends with a few rules for making the most of it, such as "The new levels are the prize": Adept gives +5% damage, and the four levels it opens give +48%.
   - The campaign offers each one once, after a wave: Multiclassing when two of your heroes could merge, Ascension when you hold sigils and a hero is at its cap (or from region 3).
   - Any time: **Advice** in the tavern, or **How it works** on the Growth tab and in the Multiclass list. From the campaign it also names your own next step, such as "Train Aria (Lv4) to Lv5, then drag Bram onto Aria".
+  - The Multiclassing guide covers who should lead: the lead's species, gift and paths stay, and a path the helper has opened comes along. If your helper has the Insight for one, it says so before you merge.
 - Two new tips: a hero can ascend, and a hero has Insight to spend. Potential had no tip at all before.
 - **Your heroes answer the villain.** After the scene before each map, the view turns to your side of the road. The hero who has earned the most since the last map rises where the boss stood, says something about it, and shows what is new: rank, class, multiclass, abilities, Potential, levels, a boss they felled. The rest of the party stands around them. Tap a face to bring that hero forward. It is skipped when nobody has anything new.
 - **Upgrades you can see in every scene.** Heroes now carry what they have earned: each class fills the air with its own power (embers, frost, lightning, holy light, steel sparks; a multiclass hero has both), rank lifts a column of light, and Potential nodes light up as an arc over the head. It shows in the new scene, when a hero faces the boss, at the campfire and in the opening of each phase.
