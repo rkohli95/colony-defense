@@ -78,7 +78,7 @@ function regaliaFront(g,t,x,foot,h,T,on=1){
 }
 // A hero's bust with everything they have earned, standing behind the ridge at `foot`. up = 0..1, how far they have risen. arc = false leaves out the Potential pips, where there is no room.
 function drawChampion(g,t,x,foot,h,T,up=1,arc=true){
-  const b=heroBust(t,h), on=clamp01(up); regaliaBack(g,t,x,foot,h,T,on,arc); if(b) g.drawImage(b,x-h/2,foot-h*up,h,h); regaliaFront(g,t,x,foot,h,T,on);
+  const b=heroBust(t,h), on=clamp01(up); regaliaBack(g,t,x,foot,h,T,on,arc); if(b){ const bw=h*b.width/b.height; g.drawImage(b,x-bw/2,foot-h*up,bw,h); } regaliaFront(g,t,x,foot,h,T,on);
 }
 
 // ---- the muster: your heroes answer the foe ----
@@ -138,7 +138,7 @@ function musterDraw(){
   const gr=cols.map(col=>{ const a=g.createRadialGradient(0,0,0,0,0,R); a.addColorStop(0,'#ffe9b0'); a.addColorStop(0.3,col); a.addColorStop(1,col+'00'); return a; });
   for(let i=0;i<16;i++){ const a=i/16*Math.PI*2-T*0.06, d=Math.PI/16*(i%2?0.7:0.4); g.globalAlpha=0.42*lit; g.fillStyle=gr[i%gr.length]; g.beginPath(); g.moveTo(0,0); g.arc(0,0,R*(0.3+0.7*easeOut(lit)),a-d,a+d); g.fill(); } g.restore();
   const side=m.party.filter(o=>o!==t).slice(0,4);   // the others, a step behind
-  side.map((o,i)=>({o,i})).reverse().forEach(({o,i})=>{ const s=i%2?1:-1, far=i>1, k=bh*(far?0.5:0.64), r=m.calm?1:backOut(clamp01((T-0.25-i*0.1)/0.5)), b=heroBust(o,k,MUSTER.dim); if(b) g.drawImage(b,w/2+s*Math.min(w*(far?0.43:0.31),bh*(far?0.86:0.62))-k/2,foot-k*r,k,k); });
+  side.map((o,i)=>({o,i})).reverse().forEach(({o,i})=>{ const s=i%2?1:-1, far=i>1, k=bh*(far?0.5:0.64), r=m.calm?1:backOut(clamp01((T-0.25-i*0.1)/0.5)), b=heroBust(o,k,MUSTER.dim); if(!b) return; const bw=k*b.width/b.height; g.drawImage(b,w/2+s*Math.min(w*(far?0.43:0.31),bh*(far?0.86:0.62))-bw/2,foot-k*r,bw,k); });
   const br=m.calm?0:Math.sin(T*1.7)*0.006; drawChampion(g,t,w/2,foot,bh*(1+br),m.calm?2:T,up);
   mirror(m.L.front,72*pan);
   ctx=g; try{

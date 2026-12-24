@@ -252,13 +252,14 @@ function cardFrame(r){ const m=RANK_METAL[r], c=ASCENSION[r].color;
   return s; }
 let portraitUid=0;
 // Returns an <svg> string. t needs sp, cls and look; it is not modified.
-function portraitSVG(t,bust){   // bust: a cut-out, without the badge behind and around it
+function portraitSVG(t,bust){   // bust: true = a cut-out, without the badge behind and around it (a Legend's is twice as wide); 'wide' = the wide picture on the sheet
   const A=SPECIES_ART[t.sp]||SPECIES_ART.human, L=t.look, cls=t.cls||[], prim=CLASS_ART[cls[0]];
   const id='pt'+(++portraitUid), cx=60, {cy,rx,ry,jaw,sh}=A;
   const skin=L.skin, skinS=shade(skin,-0.2), hair=t.mark==='aged'?'#c9c6c0':L.hair, hairS=shade(hair,-0.3), hairH=shade(hair,0.35);
   const eyeY=cy+ry*0.1, top=cy-ry, chin=cy+ry, bodyTop=chin+7, glowEyes=cls.includes('sorcerer');
   const rk=Math.min(ASCENSION.length-1, t.rank|0), gear=gearOf(t), duo=cls.length>1&&gear?.outfit, pair=duo?lookPair(t).split('+'):[], mood=MOODS[gear?.mood]||MOODS.plain;
-  const p={id,cy,rx,ry,sh,eyeY,bodyTop,skin,hair,cloak:L.cloak,r:rk,m:RANK_METAL[rk],gem:cls.length?CLASSES[cls[0]].color:'#c9a24a'};
+  const extra=joined(t), legend=cls.length>3, wide=bust==='wide'||bust&&legend;   // third class: weapon and shoulders; the ones after it: what rises behind
+  const p={id,off:extra.length>0,cy,rx,ry,sh,eyeY,bodyTop,skin,hair,cloak:L.cloak,r:rk,m:RANK_METAL[rk],gem:cls.length?CLASSES[cls[0]].color:'#c9a24a'};
   const dull=c=>rk||!cls.length?c:mixHex(c,'#8a8278',0.45);   // a Novice's card is plain
   const accent=cls.length?CLASSES[cls[0]].color:SPECIES[t.sp].color, accent2=cls.length>1?CLASSES[cls[1]].color:accent;
   const face=`M${cx},${top} C${cx+rx*.6},${top} ${cx+rx},${cy-ry*.6} ${cx+rx},${cy-ry*.05} C${cx+rx},${cy+ry*.45} ${cx+rx*jaw},${chin} ${cx},${chin} C${cx-rx*jaw},${chin} ${cx-rx},${cy+ry*.45} ${cx-rx},${cy-ry*.05} C${cx-rx},${cy-ry*.6} ${cx-rx*.6},${top} ${cx},${top}Z`;
@@ -272,30 +273,33 @@ function portraitSVG(t,bust){   // bust: a cut-out, without the badge behind and
     <linearGradient id="${id}rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${accent}"/><stop offset="1" stop-color="${accent2}"/></linearGradient>
     <radialGradient id="${id}halo"><stop offset=".55" stop-color="#ffe7a0" stop-opacity=".55"/><stop offset="1" stop-color="#ffe7a0" stop-opacity="0"/></radialGradient>
     <filter id="${id}glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-    <clipPath id="${id}frame"><rect width="120" height="120" rx="14"/></clipPath>
+    <clipPath id="${id}frame"><rect ${wide?'x="-60" width="240"':'width="120"'} height="120" rx="14"/></clipPath>
     <clipPath id="${id}face"><path d="${face}"/></clipPath>
     <clipPath id="${id}body"><path d="${body}"/></clipPath></defs><g clip-path="url(#${id}frame)">`;
 
+  const bare=s.length;
   // badge background: gradient, sunburst, class backdrops
-  s+=`<rect width="120" height="120" fill="url(#${id}bg)"/><g fill="${rk>2?ASCENSION[rk].color:'#fff'}" opacity="${[0,0.045,0.07,0.12,0.12][rk]}">`;
-  for(let i=0;i<12;i++) s+=`<path transform="rotate(${i*30} 60 52)" d="M60,52 L52,-40 L68,-40Z"/>`;
+  s+=`<rect ${wide?'x="-60" width="240"':'width="120"'} height="120" fill="url(#${id}bg)"/><g fill="${rk>2?ASCENSION[rk].color:'#fff'}" opacity="${[0,0.045,0.07,0.12,0.12][rk]}">`;
+  for(let i=0;i<12;i++) s+=`<path transform="rotate(${i*30} 60 52)" d="M60,52 L${wide?44:52},${wide?-110:-40} L${wide?76:68},${wide?-110:-40}Z"/>`;
   s+='</g>';
-  if(bust) s=s.slice(0,s.indexOf('<rect width="120" height="120" fill')); else
+  if(bust && bust!=='wide') s=s.slice(0,bare); else if(!extra.length)
   for(const k of cls) s+=CLASS_ART[k]?.back(p)||'';
     // ascension: a glow behind the head that grows with rank; rays when transformed
   if(rk){ const c=ASCENSION[rk].color;
     if(rk===ASCENSION.length-1){ s+=`<g fill="${c}" opacity=".35">`; for(let i=0;i<16;i++) s+=`<path transform="rotate(${i*22.5} 60 ${cy})" d="M60,${cy} L56,${cy-70} L64,${cy-70}Z"/>`; s+='</g>'; }
     s+=`<circle cx="60" cy="${cy}" r="${rx+10+rk*4}" fill="${c}" opacity="${0.12+rk*0.06}"/><circle cx="60" cy="${cy}" r="${rx+8+rk*4}" fill="none" stroke="${c}" stroke-width="${1+rk*0.5}" opacity=".7"/>`; }
 
-  if(gear?.behind) s+=gear.behind(p);
+  if(legend){ for(const k of extra.slice(1).reverse()) s+=REGALIA[k].back(p); s+=nimbus(p,cls); }
+  if(gear?.behind && !legend) s+=gear.behind(p);
   if(gear?.arm) s+=gear.arm(p);
+  if(extra.length) s+=`<g transform="translate(120 0) scale(-1 1)">${ARMS[REGALIA[extra[0]].off](p)}</g>`;
 
   // hair, back layer
   if(style==='long') s+=svgP(`M${cx-rx-2},${cy-ry*.3} C${cx-rx-10},${cy+ry*.5} ${cx-rx-5},${chin+8} ${cx-rx-12},${chin+22} Q${cx},${chin+28} ${cx+rx+12},${chin+22} C${cx+rx+5},${chin+8} ${cx+rx+10},${cy+ry*.5} ${cx+rx+2},${cy-ry*.3} C${cx+rx+2},${top-8} ${cx-rx-2},${top-8} ${cx-rx-2},${cy-ry*.3}Z`,hair)
     + svgL(`M${cx-rx-4},${cy} C${cx-rx-7},${chin} ${cx-rx-6},${chin+10} ${cx-rx-9},${chin+18} M${cx+rx+4},${cy} C${cx+rx+7},${chin} ${cx+rx+6},${chin+10} ${cx+rx+9},${chin+18}`,hairS,1.3);
 
   // body: wizard collar sits behind the shoulders, then outfit, cel shadow, cloak, accessories
-  const worn=duo?cls.filter(k=>!pair.includes(k)):cls;   // a multiclass look replaces the pieces of its two classes
+  const worn=duo?cls.filter(k=>!pair.includes(k)&&!REGALIA[k]):cls;   // a multiclass look replaces the pieces of its two classes, REGALIA those of the rest
   for(const k of worn) if(CLASS_ART[k]?.accessoryBehind) s+=CLASS_ART[k].accessory(p);
   s+=svgP(`M${cx-7},${chin-8} L${cx-7.5},${bodyTop+6} L${cx+7.5},${bodyTop+6} L${cx+7},${chin-8}Z`,skin,2);
   s+=`<path d="M${cx-7},${chin-4} Q${cx},${chin+6} ${cx+7},${chin-4} L${cx+7},${chin+2} Q${cx},${chin+9} ${cx-7},${chin+2}Z" fill="${skinS}"/>`;
@@ -310,6 +314,7 @@ function portraitSVG(t,bust){   // bust: a cut-out, without the badge behind and
   for(const k of worn) if(CLASS_ART[k] && !CLASS_ART[k].accessoryBehind) s+=CLASS_ART[k].accessory(p);
   if(cls.length>2) s+=furMantle(p,'#efe8da','#fffdf6');   // Champions and Legends
   if(gear?.body) s+=gear.body(p);
+  if(extra.length) s+=REGALIA[extra[0]].shoulders(p);
 
   // braids hang in front of the shoulders
   if(style==='braids') for(const sd of [-1,1]){ const bx=cx+sd*(rx-1);
@@ -394,7 +399,7 @@ function portraitSVG(t,bust){   // bust: a cut-out, without the badge behind and
       s+=`<ellipse cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" rx="5" ry="2.4" transform="rotate(${sd*(30+i*25)} ${lx.toFixed(1)} ${ly.toFixed(1)})" fill="#e7c25a" stroke="${INK}" stroke-width="1.2"/>`; } }
   s+=bust?'</g>':`</g><rect x="1" y="1" width="118" height="118" rx="13.5" fill="none" stroke="url(#${id}rim)" stroke-width="2" opacity=".85"/>`
     + cardFrame(rk);
-  return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${L.name}">${s}</svg>`;
+  return `<svg viewBox="${wide?'-60 0 240 120':'0 0 120 120'}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${L.name}">${s}</svg>`;
 }
 
 // ===================== MODALS =====================
@@ -579,7 +584,12 @@ function openSheet(t, focus){
         ${!nd?`<div class="buy full">${ic('check')}</div>`:lock?`<div class="buy shut">${ic('lock')}<small>${ASCENSION[n].name}</small></div>`
           :`<button class="buy${can?' can':''}" data-r="${r}"${can?'':' disabled'} aria-label="Unlock ${R.name} ${n+1}: ${esc(nd.blurb)}">${can?'Unlock':`${t.ins|0}/${c}`}<small>${can?c:'Insight'}${can?ic('orb'):''}</small></button>`}</div>`; }).join('')}</div>
     <div class="hint" id="potTip">${potReady(t)?`Each unlock is permanent for ${esc(t.look.name)}.`:`Heroes earn Insight by fighting: kills (+${INSIGHT.kill}), bosses (+${INSIGHT.boss}), waves (+${INSIGHT.wave}), regions (+${INSIGHT.region}).`}</div>`;
-  const lookPane=`
+  const extra=joined(t), pair=lookPair(t), regalia=extra.length?`
+    <div id="regalia" aria-label="${esc(t.look.name)} in full regalia"></div><div class="regRows">
+      <div style="--rc:${CLASSES[pair.split('+')[0]].color}"><b>${MULTICLASS_NAMES[pair]}</b><span>outfit and headgear</span></div>
+      ${extra.map((k,i)=>`<div style="--rc:${CLASSES[k].color}"><b>${CLASSES[k].name}</b><span>${REGALIA[k][i?'crown':'gain']}</span></div>`).join('')}</div>
+    ${t.cls.length<Object.keys(CLASSES).length?`<div class="hint">${t.cls.length===3?`A fourth class makes a ${MULTI_4}, with something greater behind them.`:'The fifth class adds its own on top.'}</div>`:''}`:'';
+  const lookPane=`${regalia}
     <div class="lbl">Skin</div>${sw('skin',LOOKS.skin)}
     <div class="lbl">Hair</div>${sw('hair',LOOKS.hair)}
     <div class="lbl">Hair style</div><div class="sw" id="styles">${LOOKS.style.map(s=>`<button data-v="${s}" class="${t.look.style===s?'sel':''}">${s}</button>`).join('')}</div>
@@ -591,7 +601,7 @@ function openSheet(t, focus){
     ${legends.length&&!(t.renown>0)?`<div class="lbl">Take up a legend's name (Hall of Legends)</div><div class="sw" id="legends">${legends.map(([u,L])=>
       `<button data-u="${u}">${L.name} · ${L.renown} ${ic('medal')}</button>`).join('')}</div>`:''}`;
   openModal(`
-    <div class="sheetTop"><div id="ptWrap" style="--rc:${rk.color}"><div id="portrait"></div><div class="plate"><b id="shDps">${dps(st).toFixed(0)}</b> DPS</div></div>
+    <div class="sheetTop"><div id="ptWrap" style="--rc:${rk.color}"><div id="portrait"></div>${extra.length?`<button id="shWide" aria-label="See the full look">${ic('eye')}</button>`:''}<div class="plate"><b id="shDps">${dps(st).toFixed(0)}</b> DPS</div></div>
       <div style="flex:1;min-width:0"><input id="nm" maxlength="16" value="${t.look.name}">
       <div class="shName">${isMC(t)?ic('flag'):''}${towerName(t)}${isMC(t)?' · Your hero':''}</div>
       <div class="pips">${pips}<span class="lv">Lv${t.level}/${cap}</span></div>
@@ -605,7 +615,8 @@ function openSheet(t, focus){
   const tabs=()=>{ $('card').querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('sel',b.dataset.tab===sheetTab));
     $('paneStats').classList.toggle('hidden',sheetTab!=='stats'); $('paneGrowth').classList.toggle('hidden',sheetTab!=='growth'); $('paneLook').classList.toggle('hidden',sheetTab!=='look'); };
   $('card').querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ sheetTab=b.dataset.tab; tabs(); $('shBody').scrollTop=0; }); tabs(); $('shBody').scrollTop=keep;
-  const redraw=()=>{ $('portrait').innerHTML=portraitSVG(t); }; redraw();
+  const redraw=()=>{ $('portrait').innerHTML=portraitSVG(t); if($('regalia')) $('regalia').innerHTML=portraitSVG(t,'wide'); }; redraw();
+  if($('shWide')) $('shWide').onclick=()=>{ sheetTab='look'; tabs(); $('shBody').scrollTop=0; };
   $('nm').oninput=e=>{ t.look.name=e.target.value.trim()||t.look.name; };
   $('card').querySelectorAll('.sw[data-key]').forEach(row=>row.querySelectorAll('span[data-v]').forEach(s=>s.onclick=()=>{
     t.look[row.dataset.key]=s.dataset.v;
