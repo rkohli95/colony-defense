@@ -429,6 +429,17 @@
   #scTap{font-size:14px;font-weight:bold;color:#ffd27a}
   @media (max-height:640px){ #scSay p{font-size:16px} #scSay b,#scFoes span,#scNew{font-size:12px} #scParty small{font-size:12px;margin-top:2px} }
   #scene .tight{gap:2px} .tight #scSay p{font-size:15px;line-height:1.15} .tight #scParty small{display:none} .tight #scNew span{padding:1px 9px} .tight #scParty i{max-width:40px;max-height:40px}
+  /* the muster (heroes.js): your heroes answer the foe, with what they have earned */
+  #muster{position:absolute;inset:0;z-index:9;overflow:hidden;cursor:pointer;background:#120904;color:#f1e6cf;text-align:center} #muCv{width:100%;height:100%;display:block}
+  #muTitle{position:absolute;left:8px;right:8px;top:max(10px,env(safe-area-inset-top))} #muTitle .scPlace{font-size:clamp(24px,7.4vw,40px)} #muTitle .mgKick{text-shadow:0 0 5px #1a0f07,0 0 5px #1a0f07,0 0 5px #1a0f07}
+  #muLow{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px}
+  #muName b{display:block;font-size:26px;line-height:1.1;color:#fff3d6;text-shadow:0 0 5px #1a0f07,0 0 5px #1a0f07;overflow-wrap:anywhere} #muName b i{font-size:13px;font-style:normal;vertical-align:middle;padding:1px 8px;border-radius:9px;background:#e7c25a;color:#2a1608} #muName small{font-size:16px;font-weight:bold} #muName b,#muName small{-webkit-text-stroke:4px #1a0f07;paint-order:stroke fill} #muName b i{-webkit-text-stroke:0}
+  #muNews{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:min(100% - 16px,520px)} #muNews span{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:10px;border:2px solid #1a0f07;background:#3a2716;font-size:14px;color:#e8d3a0} #muNews .now{border-color:#e7c25a;color:#fff3d6;background:#4a2f1a}
+  #muSay{margin:0;width:min(100% - 24px,520px);font-size:19px;line-height:1.25;font-style:italic;color:#fff3d6}
+  #muRow{display:flex;justify-content:center;gap:6px} #muRow:empty{display:none} #muRow button{position:relative;padding:0;min-height:0;min-width:0;border:0;background:none;box-shadow:none;transition:transform .2s;opacity:.75} #muRow button.on{opacity:1;transform:translateY(-4px) scale(1.1)} #muRow svg{width:100%;height:100%;display:block}
+  #muTap{font-size:14px;font-weight:bold;color:#ffd27a}
+  #muLow.tight{gap:2px} #muLow.tight #muName b{font-size:20px} #muLow.tight #muName small{font-size:14px} #muLow.tight #muNews span{padding:1px 8px;font-size:12px} #muLow.tight #muNews span:nth-child(n+4){display:none} #muLow.tight #muSay{font-size:15px;line-height:1.15} #muLow.tight #muRow button{max-width:38px;max-height:38px}
+  #tkName[data-role]:not(:empty)::after{content:attr(data-role);margin-left:7px;font-size:13px;font-weight:normal;color:#e8d3a0}
   /* campfire talk after a region: talkDraw() paints the canvas, story.js writes the box */
   #talk{position:absolute;inset:0;z-index:9;overflow:hidden;cursor:pointer;background:#120904;color:#f1e6cf} #tkCv{width:100%;height:100%;display:block}
   #tkTitle{position:absolute;left:70px;right:70px;top:max(12px,env(safe-area-inset-top));text-align:center;text-shadow:0 0 6px #0a0612,0 0 6px #0a0612} #tkTitle small{font-size:14px;font-style:italic;color:#e8d3a0}
@@ -529,6 +540,8 @@
   <div id="scene" class="hidden" role="dialog" aria-label="A new region"><div id="scShake"><canvas id="scCv"></canvas></div>
     <div id="scTitle"></div><div id="scBoss"></div>
     <div id="scLow"><div id="scFoes"></div><div id="scNew"></div><div id="scSay"></div><div id="scParty"></div><div id="scTap"></div></div></div>
+  <div id="muster" class="hidden" role="dialog" aria-label="Your heroes"><canvas id="muCv"></canvas><div id="muTitle"></div>
+    <div id="muLow"><div id="muName"></div><div id="muNews"></div><p id="muSay"></p><div id="muRow"></div><div id="muTap">Tap to defend</div></div></div>
   <div id="talk" class="hidden" role="dialog" aria-label="Campfire"><canvas id="tkCv"></canvas><div id="tkTitle"></div><button id="tkSkip">Skip</button>
     <div id="tkBox"><div id="tkFace"></div><div id="tkWords" aria-live="polite"><b id="tkName"></b><p id="tkText"></p></div><div id="tkPick"></div><div id="tkTap"></div></div></div>
   <div id="modal" class="hidden"><div id="frame"><div id="card"></div><button id="mX" class="hidden" aria-label="Close"></button></div></div>
@@ -540,6 +553,7 @@
 <script src="js/render.js"></script>
 <script src="js/tavern.js"></script>
 <script src="js/scene.js"></script>
+<script src="js/heroes.js"></script>
 <script src="js/story.js"></script>
 <script src="js/lessons.js"></script>
 <script src="js/ui.js"></script>
