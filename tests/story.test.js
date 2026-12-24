@@ -43,6 +43,10 @@ const { open, newRun, check } = require('./lib');
     check(!(await talking()), 'the stars are shown before the campfire');
     await page.evaluate(() => { S.result.t = 5; S.selected = null; talkStep(0.1); });
     check(await talking() && await page.evaluate(() => S.paused), 'then the campfire opens over the paused map');
+    const feet = await page.evaluate(() => { const draw = drawHero, el = $('talk'), out = [];
+      for (const [w, h] of [[393, 795], [375, 560], [320, 480]]) { el.style.cssText = `inset:auto;left:0;top:0;width:${w}px;height:${h}px`; const Y = []; drawHero = (...a) => { Y.push(ctx.getTransform().f / Math.min(2, devicePixelRatio || 1)); draw(...a); }; talkDraw(); out.push(Y.length > 1 && Math.min(...Y) > h * (campRise(h) + 0.028) + 8 && campY(h) + 14 < h - 182); }
+      drawHero = draw; el.style.cssText = ''; talkDraw(); return out; });
+    check(feet.every(Boolean), 'everyone round the fire stands on the ground, and the box leaves the fire in view');
     const ins = await page.evaluate(() => { while (!talk.pick) { talk.T += 1; talkTap(); } return { sum: S.towers.reduce((a, t) => a + (t.ins || 0), 0), n: $('tkPick').children.length, who: $('tkName').textContent, me: talk.hero.ins || 0 }; });
     check(ins.n === 2 && ['Mira', 'Durna', 'Pip'].includes(ins.who), 'a companion asks you something and you have two answers');
     await page.evaluate(() => { talk.T = talk.at; $('tkPick').children[0].click(); }); check(await page.evaluate(() => !!talk.pick), 'a double tap does not answer for you');
