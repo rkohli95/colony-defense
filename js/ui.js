@@ -89,7 +89,8 @@ function openHall(){
 }
 $('hHall').onclick=openHall;
 $('hNewGame').onclick=confirmNewGame;
-$('hHow').onclick=()=>openModal(`<h2>${ic('mug')}Barkeep's Advice</h2><div class="rumor">${esc(home.rumor||pick(TAVERN_RUMORS))}</div>${royalDecree()?`<div class="decree">${ic('castle')}<span><small>By order of the King</small>${esc(royalDecree())}</span></div>`:''}
+$('hHow').onclick=()=>{ openModal(`<h2>${ic('mug')}Barkeep's Advice</h2><div class="rumor">${esc(home.rumor||pick(TAVERN_RUMORS))}</div>${royalDecree()?`<div class="decree">${ic('castle')}<span><small>By order of the King</small>${esc(royalDecree())}</span></div>`:''}
+  <div class="row lessons">${Object.entries(LESSONS).map(([k,L])=>`<button class="lesson" data-k="${k}">${ic(L.icon)}${L.name}<small class="bsub">${P.lessons[k]===2?`${ic('check')}practised`:'practice, 1 minute'}</small></button>`).join('')}</div>
   <p>Pick a species below the map and tap anywhere off the road to post a hero. Start the wave when ready.</p>
   <p>Select a hero and <b>Train</b> it. At Lv3 it takes a class; at Lv5 and Lv6 it learns an ability (${ic('star')} on the button).</p>
   <p>Two classed heroes of Lv${MERGE_RULES[2].level} standing close can <b>Multiclass</b> into one hero who keeps both trades, and then some. Each new combination fills a page of the <b>${ic('book')} Codex</b> and pays a reward. A third class needs both heroes at Lv${MERGE_RULES[3].level}, a fourth Lv${MERGE_RULES[4].level}, a fifth Lv${MERGE_RULES[5].level}, and each costs more gold.</p>
@@ -97,8 +98,9 @@ $('hHow').onclick=()=>openModal(`<h2>${ic('mug')}Barkeep's Advice</h2><div class
   <p>Your own spells sit bottom-left: tap ${ic('leaf')} <b>Entangle</b> or ${ic('fire')} <b>Flame Strike</b>, then tap the road to cast.</p>
   <p>Tap a selected hero, or <b>Sheet</b>, to see their character sheet and change their look.</p>
   <div class="row"><button id="hHowClose" class="pri">Back to my ale</button></div>`,'parch',{close:true});
+  $('card').querySelectorAll('.lesson').forEach(b=>b.onclick=()=>openGuide(b.dataset.k,{back:$('hHow').onclick})); };
 $('card').addEventListener('click',e=>{ if(e.target.id==='hHowClose') closeModal(); });
-$('bHome').onclick=()=>G.side?leaveSide():showHome();   // leaving a side mode returns to the campaign
+$('bHome').onclick=()=>lessonOn()?leaveLesson():G.side?leaveSide():showHome();   // leaving a side mode returns to the campaign
 
 // ===================== PORTRAITS =====================
 // Character sheet portrait: a layered cartoon bust drawn as inline SVG in a 120x120 box.
@@ -483,7 +485,7 @@ function openSheet(t, focus){
   const sw=(key,cols)=>`<div class="sw" data-key="${key}">${cols.map(c=>`<span style="background:${c}" data-v="${c}" class="${t.look[key]===c?'on':''}"></span>`).join('')}</div>`;
   const dts=t.cls.length?[...new Set(t.cls.map(k=>CLASSES[k].dtype))]:['physical'];
   const cap=levelCap(t), rk=rankOf(t), nx=nextRank(t), lo=(t.rank|0)?ASCENSION[(t.rank|0)-1].cap+1:1;
-  const up=t.level<cap?towerStats({...t, level:t.level+1}):null;
+  const up=t.level<cap?towerStats({...t, level:t.level+1, skip:[t]}):null;   // skip: a Cleric's copy must not bless itself
   const tile=(label,val,sub='')=>`<div class="tile"><small>${label}</small><b>${val}</b>${sub?`<i>${sub}</i>`:''}</div>`;
   const pips=Array.from({length:cap-lo+1},(_,i)=>{ const l=lo+i, u=UNLOCKS[l];
     return `<span class="pip${l<=t.level?' on':''}" title="Lv${l}${u?': '+u+' pick':''}">${u==='class'?ic('fleur'):u==='ability'?ic('star'):l}</span>`; }).join('');
@@ -527,16 +529,16 @@ function openSheet(t, focus){
     <div class="sec">Trait</div><div class="li"><span>${sp.trait}</span></div>
     ${(t.deeds||[]).length?`<div class="sec">Their story</div><div class="deeds">${t.with?.length?`<div>${ic('rings')}<span>Carries ${esc(t.with.join(', '))}</span></div>`:''}${t.deeds.map(d=>`<div${d.burn?' class="burnt"':''}>${ic(DEEDS[d.k].icon)}<span>${esc(deedText(d))}${d.by?`<small>as ${esc(d.by)} tells it</small>`:''}</span></div>`).join('')}${t.downs?`<div>${ic('stun')}<span>Knocked down ${times(t.downs)}</span></div>`:''}</div>`:''}`;
   const needs=ascNeeds(t), miss=needs.find(n=>n.have<n.need), ready=ascReady(t);
-  const needTxt=G.side?'Campaign heroes only':!miss?'':miss.k==='level'?`Train ${miss.need-miss.have} more level${miss.need-miss.have>1?'s':''} first`:`Needs ${miss.need-miss.have} more ${ic(miss.icon)}`;
+  const needTxt=flatRules()?'Campaign heroes only':!miss?'':miss.k==='level'?`Train ${miss.need-miss.have} more level${miss.need-miss.have>1?'s':''} first`:`Needs ${miss.need-miss.have} more ${ic(miss.icon)}`;
   const gain=(label,a,b)=>`<div class="gain"><small>${label}</small><span>${a}</span><i></i><b>${b}</b></div>`;
   const growthPane=`
     <div class="asc">
       <div class="ranks">${ASCENSION.map((r,i)=>`<div class="rk${i<(t.rank|0)?' done':i===(t.rank|0)?' now':i===(t.rank|0)+1?' next':''}" style="--rc:${r.color}"><span>${i<=(t.rank|0)?ic('star'):ic('lock')}</span><b>${r.name}</b></div>`).join('')}</div>
-      ${nx?`<div class="ascCard" style="--rc:${nx.color}"><div class="ascT">Next rank: <b>${nx.name}</b></div>
-        <div class="gains">${gain('Level cap',cap,nx.cap)}${gain('DPS',dps(st).toFixed(0),(dps(st)*nx.mul/(rk.mul||1)).toFixed(0))}${gain('Path nodes',potOpen(t),potOpen(t)+1)}</div>
+      ${nx?`<div class="ascCard" style="--rc:${nx.color}"><div class="ascT">Next rank: <b>${nx.name}</b>${G.side?'':`<button id="shHow">How it works</button>`}</div>
+        <div class="gains">${gain('Level cap',cap,nx.cap)}${gain(`DPS at Lv${nx.cap}`,dps(st).toFixed(0),dps(towerStats({...t, rank:(t.rank|0)+1, level:nx.cap, skip:[t]})).toFixed(0))}${gain('Path nodes',potOpen(t),potOpen(t)+1)}</div>
         <div class="needs">${needs.map(n=>`<div class="need${n.have>=n.need?' ok':''}"><span>${ic(n.icon)}${n.name}</span><div class="bar"><i style="width:${Math.min(100,n.have/n.need*100)}%"></i></div><em>${n.have>=n.need&&n.k!=='level'?n.need:`${n.have}/${n.need}`}</em>${n.have>=n.need?ic('check'):'<u></u>'}</div>`).join('')}</div>
         <button id="shAscend"${ready?' class="pri"':' class="wait" disabled'}>${ready?`${ic('sigil')}Ascend to ${nx.name}`:needTxt}</button>
-        ${!G.side&&(G.sigils|0)<nx.sigils?`<div class="hint">Earn sigils by clearing regions (+${SIGIL_GAIN.region}), Heroic laurels (+${SIGIL_GAIN.laurel}) and strongholds (+${SIGIL_GAIN.stronghold}).</div>`:''}</div>`
+        ${!flatRules()&&(G.sigils|0)<nx.sigils?`<div class="hint">Earn sigils by clearing regions (+${SIGIL_GAIN.region}), Heroic laurels (+${SIGIL_GAIN.laurel}) and strongholds (+${SIGIL_GAIN.stronghold}).</div>`:''}</div>`
       :`<div class="ascCard" style="--rc:${rk.color}"><div class="ascT"><b>${rk.name}</b>, the highest rank</div><div class="hint">${rk.form||''}</div></div>`}</div>
     <div class="sec potH"><span>Potential</span><span class="ins">${ic('orb')}<b>${t.ins|0}</b> Insight</span></div>
     <div class="pot">${Object.entries(POTENTIAL).map(([r,R])=>{ const n=t.pot?.[r]||0, nd=R.nodes[n], lock=n>=potOpen(t), c=POTENTIAL_COST[n], can=nd&&!lock&&(t.ins|0)>=c;
@@ -584,10 +586,12 @@ function openSheet(t, focus){
     $('styles').querySelectorAll('button').forEach(o=>o.classList.toggle('sel',o===b)); redraw(); });
   $('shTrain').onclick=()=>{ const lv=t.level, was=dps(towerStats(t)); train(t); if(t.level===lv || !$('shClose')) return;
     openSheet(t); sheetGain(t,was); sheetSparks($('ptWrap'),'#ffd27a',t.level>=cap?30:14); $('card').querySelectorAll('.pip')[t.level-lo]?.classList.add('pop'); };   // a class or ability pick replaces the sheet
+  if($('shHow')) $('shHow').onclick=()=>openGuide('ascend',{back:()=>openSheet(t,'asc')});
   if($('shBattle')) $('shBattle').onclick=()=>openBattle('r',()=>openSheet(t));
   $('shAim').onclick=()=>{ $('bAim').onclick(); openSheet(t); };
   $('card').querySelectorAll('button.swap').forEach(b=>b.onclick=()=>chooseAbility(t,b.dataset.ab));
   if($('shAscend')) $('shAscend').onclick=()=>{ if(ascend(t)) openSheet(t,'asc'); };   // the scene plays over the redrawn sheet
+  emit('sheet',{t});
   if(focus) (focus==='pot'?$('card').querySelector('.pot'):$('shAscend'))?.scrollIntoView({block:'nearest'});
   $('card').querySelectorAll('.pot button.buy').forEach(b=>b.onclick=()=>{   // one tap unlocks; the pause stops a double tap buying two
     if(performance.now()-nodeAt<280) return;
@@ -816,16 +820,17 @@ function openPartners(t){
     const why=!inReach(t,o)&&mergeFit(t,o)?'Too far apart until the wave ends':!mergeFit(t,o)?`Needs Lv${mergeLevel(t,o)}: ${[t,o].filter(h=>h.level<mergeLevel(t,o)).map(h=>`${esc(h.look.name)} is Lv${h.level}`).join(', ')}`:`Needs ${c-Math.floor(S.gold)} more ${ic('coin')}`;
     return {o,ok,d,why,c}; }).sort((a,b)=>b.ok-a.ok||b.d-a.d);
   openModal(`<h2>${ic('rings')}Multiclass</h2><div class="sub">Who should ${esc(t.look.name)} the ${towerName(t)} join with? The new hero keeps the classes and abilities of both.</div>
-    ${rows.map((r,i)=>`<button class="opt mcRow${r.ok?'':' no'}" data-i="${i}"><span class="pv">${portraitSVG(r.o)}</span><b>${className(fusedCls(t,r.o))}</b>${P.codex[codexKey(fusedCls(t,r.o))]?'':' <em>New</em>'}
+    ${rows.map((r,i)=>`<button class="opt mcRow${r.ok?'':' no'}" data-i="${i}"><span class="pv">${portraitSVG(r.o)}</span><b>${className(fusedCls(t,r.o))}</b>${newPage(fusedCls(t,r.o))?' <em>New</em>':''}
       <small>with ${esc(r.o.look.name)}, ${towerName(r.o)} Lv${r.o.level}</small><small class="st">${r.ok?`${ic('check')}Ready · ${r.d.toFixed(0)} DPS · ${r.c}${ic('coin')}`:`${ic('lock')}${r.why}`}</small></button>`).join('')||`<div class="li dim"><span>Nobody here brings ${esc(t.look.name)} a new class yet. Post another hero and train it to Lv3 to pick one.</span></div>`}
     ${rest&&rows.length?`<div class="hint">${rest} other${rest>1?'s have':' has'} no class yet, or no new class to add.</div>`:''}
-    <div class="hint">On the map, you can also drag one hero onto another.</div>`,'',{close:true});
+    <div class="hint">On the map, you can also drag one hero onto another.</div>${G.side?'':`<div class="row"><button id="mcHow">How it works</button></div>`}`,'',{close:true});
+  if($('mcHow')) $('mcHow').onclick=()=>openGuide('merge',{back:()=>openPartners(t)});
   $('card').querySelectorAll('.mcRow').forEach(b=>b.onclick=()=>openMergeCard(t,rows[+b.dataset.i].o,{back:()=>openPartners(t)}));
 }
 // The preview before a merge. a and b are the two heroes, lead the one whose name, species and look stay (tap to change);
 // spot = where the new hero stands (default: the lead's place); back = what the close button does.
 function openMergeCard(a,b,o={}){
-  const mc=isMC(a)||isMC(b), lead=mc?(isMC(a)?a:b):o.lead||a, other=lead===a?b:a, cls=fusedCls(a,b), before=dps(towerStats(a))+dps(towerStats(b));
+  const mc=isMC(a)||isMC(b), lead=mc?(isMC(a)?a:b):o.lead||(lessonOn()?G.side.a:a), other=lead===a?b:a, cls=fusedCls(a,b), before=dps(towerStats(a))+dps(towerStats(b));
   const make=(x,y)=>{ const h=fusedHero(x,y); if(o.spot) [h.x,h.y]=o.spot; return {h, st:towerStats(h)}; };
   const {h,st}=make(lead,other), pk=MULTICLASS_PERKS[perkOf(h)], fx=fxText(st), cost=fuseCost(a,b), lv=mergeLevel(a,b);
   const needs=[{icon:'star',name:'Level',have:Math.min(a.level,b.level),need:lv},{icon:'coin',name:'Gold',have:Math.floor(S.gold),need:cost}];
@@ -836,7 +841,7 @@ function openMergeCard(a,b,o={}){
   openModal(`<h2>${ic('rings')}Multiclass</h2>
     <div class="mcPair">${side(a,b)}<span>+</span>${side(b,a)}</div>
     <div class="hint">${mc?`${esc(lead.look.name)} is your main character, and keeps name, species and look.`:'Tap a hero to lead. The lead keeps name, species and look.'}</div>
-    <div class="ascCard mcOut" style="--rc:#ffd27a"><div class="ascT"><b>${className(cls)}</b>${P.codex[codexKey(cls)]?'':' <em>New page</em>'}</div>
+    <div class="ascCard mcOut" style="--rc:#ffd27a"><div class="ascT"><b>${className(cls)}</b>${newPage(cls)?' <em>New page</em>':''}</div>
       <div class="mgCls">${cls.map(k=>`<span style="background:${CLASSES[k].color}">${CLASSES[k].name}</span>`).join('')}</div>
       <div class="gains">${gain('DPS, both now',before.toFixed(0),dps(st).toFixed(0))}${gain('Range',towerStats(lead).range|0,st.range|0)}</div>
       ${pk?`<div class="hint">${ic('star')}<b>${pk.name}</b>: ${pk.blurb}</div>`:''}${fx?`<div class="hint">${fx}</div>`:''}
@@ -910,7 +915,7 @@ function sheetButton(t){   // the selected hero's face, with a dot when the Grow
 }
 function updateUI(){
   const [n1,n2]=wmSplit(S.region.name), X=G.side;   // the region's full name on two lines; the phase is on the realm map
-  setRich2($('region'),`${X?(X.mode==='daily'?'{scroll}':'{compass}'):''}${n1}`,`${n2} ${X?(X.order?`${X.leg+1}/${X.order.length}`:''):`${S.regionIdx+1}/${REGIONS.length}`}`);
+  setRich2($('region'),`${X?(X.mode==='daily'?'{scroll}':X.mode==='lesson'?'{book}':'{compass}'):''}${lessonOn()?'Practice':n1}`,lessonOn()?'road':`${n2} ${X?(X.order?`${X.leg+1}/${X.order.length}`:''):`${S.regionIdx+1}/${REGIONS.length}`}`);
   $('lives').textContent=Math.max(0,S.lives); $('livesW').classList.toggle('low',S.lives<=LOW_LIVES);
   $('gold').textContent=shortNum(S.gold);
   const full=partyFull(); $('party').textContent=`${S.towers.length}/${partyCap()}`; $('partyW').classList.toggle('full',full);
@@ -924,7 +929,7 @@ function updateUI(){
   }
   const t=S.selected, bu=$('bUp'), bf=$('bFuse'), bs=$('bSell'), bw=$('bWave');
   const atCap=t&&t.level>=levelCap(t);
-  const nxt=t&&atCap&&!G.side&&nextRank(t), rdy=nxt&&ascReady(t), un=t&&UNLOCKS[t.level+1], mates=t?partnersOf(t).length:0, full5=t&&t.cls.length>=Object.keys(CLASSES).length;
+  const nxt=t&&atCap&&!flatRules()&&nextRank(t), rdy=nxt&&ascReady(t), un=t&&UNLOCKS[t.level+1], mates=t?partnersOf(t).length:0, full5=t&&t.cls.length>=Object.keys(CLASSES).length;
   bu.disabled=!t||(atCap&&!nxt);
   const lack=nxt&&!rdy&&ascNeeds(t).find(n=>n.have<n.need);
   setRich2(bu,!t?'Train':nxt?'{sigil}Ascend':atCap?'Max level':'Train',!t?'':rdy?`${nxt.sigils}{sigil} ${nxt.gold}{coin}`:nxt?`{lock}${shortNum(lack.need-lack.have)}{${lack.icon}} short`:atCap?'':`${upCost(t)}{coin}${un?'{star}':''}`);
@@ -956,7 +961,7 @@ function updateUI(){
   const ts=tutStep(), tel=ts&&ts.point.el;
   for(const id of ['bWave','bUp','bFuse']) $(id).classList.toggle('tut',id===tel);
   for(const b of Object.values(buildBtns)) b.classList.toggle('tut',tel==='build' && !S.placing);
-  renderNext(); renderTrack();
+  renderNext(); renderTrack(); lessonUi();
 }
 
 // ===================== MERGE SCENE =====================
