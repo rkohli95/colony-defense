@@ -15,7 +15,7 @@ run('threat', async ({ page }) => {
   check(r.flyers.k === 'flying' && r.flyers.n === 2, 'two flyers make flyers the threat');
   check(r.boss.k === 'boss', 'a boss wave names the boss');
   check(r.tank.k === 'tank', 'a tank-heavy wave names the tanks');
-  check(/2 invisible foes · Elves, Clerics or Keen Eye see them/.test(r.strip), `the strip names threat and counter (${r.strip})`);
+  check(/2 invisible foes · Elves, Clerics or True Sight see them/.test(r.strip), `the strip names threat and counter (${r.strip})`);
   const b = await page.evaluate(async () => {
     const out = {}; S.wave = 7; S.nextQueue = [{ role: 'grunt', traits: ['shield'] }, { role: 'boss', traits: [] }]; renderNext();
     out.boss = $('next').classList.contains('boss'); out.first = $('next').querySelector('.foe').title; out.imgs = $('next').querySelectorAll('.foe img').length; out.h = $('next').offsetHeight;

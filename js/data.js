@@ -267,7 +267,7 @@ const BATTLE_STATS = {
 const AAR_TIPS = {
   fog:       'Foes in the fog can only be targeted by heroes that see invisible foes: post an Elf, or a hero in a Cleric aura, beside the fog.',
   flying:    'Flyers ignore the road and fly straight to the exit. Post heroes along that line; Elves hit flyers 50% harder.',
-  invisible: 'Invisible foes can only be targeted by Elves, Clerics, heroes in a Cleric aura and Keen Eye.',
+  invisible: 'Invisible foes can only be targeted by Elves, Clerics, heroes in a Cleric aura and True Sight.',
   shield:    'Shields soak damage first. Sorcerer lightning and Dwarves break them twice as fast.',
   raider:    'Raiders shoot heroes. Post a Fighter in front, a Cleric beside the party, or set a hero to target Raiders.',
   healer:    'Healers keep the pack alive. Set a hero to target Strong, or splash the pack with a Wizard.',
@@ -281,7 +281,7 @@ const AAR_TIPS = {
 const THREAT_COUNTER = {
   boss:      'save Flame Strike and skills for it',
   flying:    'Elves on the flight line',
-  invisible: 'Elves, Clerics or Keen Eye see them',
+  invisible: 'Elves, Clerics or True Sight see them',
   shield:    'Sorcerers and Dwarves break shields',
   raider:    'Fighters up front, a Cleric to heal',
   healer:    'target Strong or splash the pack',
@@ -461,30 +461,38 @@ const CODEX_LORE = {
 };
 const codexKey = cls => cls.length===2 ? cls.join('+') : cls.length===3 ? 'champion' : cls.length>3 ? 'legend' : null;
 
-// Picked at Lv5, Lv6 and Lv12. cls:null = any class, sp = one species. mul multiplies an existing stat, add adds to it.
+// Picked at Lv5, Lv6 and Lv12. Every ability belongs to one class (cls) or one species (sp), three each, and nobody else is
+// offered it (abilityOffer() deals the cards). mul multiplies an existing stat, add adds to it; pictures are in ABILITY_ART.
+// Blurbs go on the cards: one short line, 38 characters at most.
+const ABILITY_CARDS = 4;   // most cards on one pick
 const ABILITIES = {
-  extraAttack: { name:'Extra Attack',      cls:'fighter',  blurb:'Attack 25% faster.',            mul:{rate:0.75} },
-  greatWeapon: { name:'Great Weapon',      cls:'fighter',  blurb:'+40% damage, 10% slower.',      mul:{dmg:1.4, rate:1.1} },
-  fireball:    { name:'Fireball',          cls:'wizard',   blurb:'Splash radius +50%.',           mul:{splash:1.5} },
-  evocation:   { name:'Empowered Evocation',cls:'wizard',  blurb:'+30% damage.',                  mul:{dmg:1.3} },
-  deepFreeze:  { name:'Deep Freeze',       cls:'druid',    blurb:'Slow 50% -> 70%.',              mul:{slow:0.6} },
-  iceStorm:    { name:'Ice Storm',         cls:'druid',    blurb:'Shots splash in a 35 radius.',  add:{splash:35} },
-  twinned:     { name:'Twinned Spell',     cls:'sorcerer', blurb:'Chains to 2 more enemies.',     add:{chain:2} },
-  overchannel: { name:'Overchannel',       cls:'sorcerer', blurb:'+35% damage.',                  mul:{dmg:1.35} },
-  bless:       { name:'Bless',             cls:'cleric',   blurb:'Aura +10% damage, +30% radius.',add:{auraDmg:0.1}, mul:{auraR:1.3} },
-  guidingBolt: { name:'Guiding Bolt',      cls:'cleric',   blurb:'+50% damage.',                  mul:{dmg:1.5} },
-  sharpshooter:{ name:'Sharpshooter',      cls:null,       blurb:'Range +25%.',                   mul:{range:1.25} },
-  toughness:   { name:'Toughness',         cls:null,       blurb:'+40% HP.',                      mul:{hp:1.4} },
-  keenEye:     { name:'Keen Eye',          cls:null,       blurb:'+10% crit chance; sees invisible foes.', add:{crit:0.1}, sees:true },
-  // Species abilities (sp): offered to that species only, and to a merged hero for its own species and its kin's.
-  warCry:      { name:'War Cry',           sp:'human',     blurb:'Nearby heroes attack 6% faster on top, 25% further out.', add:{rally:0.06}, mul:{rallyR:1.25} },
-  quickStudy:  { name:'Quick Study',       sp:'human',     blurb:'Skills charge 35% faster.',     add:{study:0.35} },
-  longShot:    { name:'Long Shot',         sp:'elf',       blurb:'+10% range, +15% damage at the edge of it.', add:{far:0.15}, mul:{range:1.1} },
-  starArrow:   { name:'Star Arrows',       sp:'elf',       blurb:'Foes it hits take 6% more damage from every hero for 3 s.', add:{mark:0.06} },
-  earthshaker: { name:'Earthshaker',       sp:'dwarf',     blurb:'Its stagger hits every foe within 35 and lasts 0.1 s longer.', add:{stun:0.1, quake:35} },
-  grudge:      { name:'Old Grudge',        sp:'dwarf',     blurb:'+25% HP. Foes that strike it take half a blow back.', add:{thorns:0.5}, mul:{hp:1.25} },
-  hotStreak:   { name:'Hot Streak',        sp:'halfling',  blurb:'+5% crit; crits strike again 20% more often.', add:{crit:0.05, again:0.2} },
-  cheapShot:   { name:'Cheap Shot',        sp:'halfling',  blurb:'+20% damage to slowed, rooted or staggered foes.', add:{exploit:0.2} },
+  extraAttack: { name:'Extra Attack',      cls:'fighter',  blurb:'Attacks 25% faster',              mul:{rate:0.75} },
+  greatWeapon: { name:'Great Weapon',      cls:'fighter',  blurb:'+40% damage, 10% slower',         mul:{dmg:1.4, rate:1.1} },
+  toughness:   { name:'Toughness',         cls:'fighter',  blurb:'+40% HP',                         mul:{hp:1.4} },
+  fireball:    { name:'Fireball',          cls:'wizard',   blurb:'Splash reaches 50% wider',        mul:{splash:1.5} },
+  evocation:   { name:'Evocation',         cls:'wizard',   blurb:'+30% damage',                     mul:{dmg:1.3} },
+  keenEye:     { name:'True Sight',        cls:'wizard',   blurb:'+10% crit, sees invisible foes',  add:{crit:0.1}, sees:true },
+  deepFreeze:  { name:'Deep Freeze',       cls:'druid',    blurb:'Slows 70% instead of 50%',        mul:{slow:0.6} },
+  iceStorm:    { name:'Ice Storm',         cls:'druid',    blurb:'Every shot splashes',             add:{splash:35} },
+  entangle:    { name:'Entangle',          cls:'druid',    blurb:'Every 4th hit holds a foe still', add:{stun:0.35} },
+  twinned:     { name:'Twinned Spell',     cls:'sorcerer', blurb:'Jumps to 2 more foes',            add:{chain:2} },
+  overchannel: { name:'Overchannel',       cls:'sorcerer', blurb:'+35% damage',                     mul:{dmg:1.35} },
+  quickened:   { name:'Quickened Spell',   cls:'sorcerer', blurb:'Attacks 20% faster',              mul:{rate:0.8} },
+  bless:       { name:'Bless',             cls:'cleric',   blurb:'Aura +10% damage, 30% wider',     add:{auraDmg:0.1}, mul:{auraR:1.3} },
+  guidingBolt: { name:'Guiding Bolt',      cls:'cleric',   blurb:'+50% damage',                     mul:{dmg:1.5} },
+  shieldFaith: { name:'Shield of Faith',   cls:'cleric',   blurb:'Takes 35% less damage',           add:{ward:0.35} },
+  warCry:      { name:'War Cry',           sp:'human',     blurb:'Rally +6% speed, 25% wider',      add:{rally:0.06}, mul:{rallyR:1.25} },
+  quickStudy:  { name:'Quick Study',       sp:'human',     blurb:'Skills charge 35% faster',        add:{study:0.35} },
+  sharpshooter:{ name:'Sharpshooter',      sp:'human',     blurb:'+25% range',                      mul:{range:1.25} },
+  longShot:    { name:'Long Shot',         sp:'elf',       blurb:'+10% range, +15% far damage',     add:{far:0.15}, mul:{range:1.1} },
+  starArrow:   { name:'Star Arrows',       sp:'elf',       blurb:'Foes hit take 6% more from all',  add:{mark:0.06} },
+  ambush:      { name:'Ambush',            sp:'elf',       blurb:'+75% damage to unhurt foes',      add:{opener:0.75} },
+  earthshaker: { name:'Earthshaker',       sp:'dwarf',     blurb:'Stagger hits all foes nearby',    add:{stun:0.1, quake:35} },
+  grudge:      { name:'Old Grudge',        sp:'dwarf',     blurb:'+25% HP, strikes back when hit',  add:{thorns:0.5}, mul:{hp:1.25} },
+  hammerfall:  { name:'Hammerfall',        sp:'dwarf',     blurb:'+15% crit, crits deal x2.5',      add:{crit:0.15, critX:0.5} },
+  hotStreak:   { name:'Hot Streak',        sp:'halfling',  blurb:'+5% crit, crits repeat more',     add:{crit:0.05, again:0.2} },
+  cheapShot:   { name:'Cheap Shot',        sp:'halfling',  blurb:'+20% to slowed or held foes',     add:{exploit:0.2} },
+  finisher:    { name:'Finishing Touch',   sp:'halfling',  blurb:'Fells foes under 8% HP, not bosses', add:{finish:0.08} },
 };
 
 // Enemy factions (player picks one per world phase). Roles: scout, grunt, tank, swarm, boss.
@@ -571,7 +579,7 @@ const TRAITS = {
   split:     { name:'Splitter',  icon:'burst',  from:21, roles:['tank'],          chance:0.5,  splitInto:2,
                blurb:'Bursts into 2 swarm enemies when it falls. Splash cleans up.' },
   invisible: { name:'Invisible', icon:'eye', from:25, roles:['scout','grunt'], chance:0.15,
-               blurb:'Unseen. Only Elves, Keen Eye, Clerics and heroes in a Cleric aura can target it.' },
+               blurb:'Unseen. Only Elves, True Sight, Clerics and heroes in a Cleric aura can target it.' },
 };
 const hasTrait = (e,k) => e.traits && e.traits.includes(k);
 // Terrain (F22): features that make one legal spot better than another. Each region lists them in `terrain` as circles
@@ -593,7 +601,7 @@ const HAZARD_KINDS = { pond:{name:'the pond', fill:'#3d7fa8'}, crevasse:{name:'t
 // SIGIL_GAIN.stronghold, toughens the foes beyond it (STRONGHOLD_HP) and lets the player pick who marches next. The last
 // region must be one. mods (optional) = mul / add on towerStats fields for every hero there, like abilities.
 // hazards (F16): blocks = ellipses heroes can't stand in (kind: HAZARD_KINDS); fog = circles over the road where
-// enemies can only be targeted by heroes that see invisible foes (Elves, Keen Eye, Cleric aura); slides = during a
+// enemies can only be targeted by heroes that see invisible foes (Elves, True Sight, Cleric aura); slides = during a
 // wave, every `every` s a rockslide is telegraphed for `warn` s on one of `spots`, then stuns heroes within r for `stun` s
 // (look and wording from SLIDE_KINDS, `kind` defaults to rock). fogTint = the fog's r,g,b.
 const SLIDE_KINDS = { rock:{ say:'Rockslide!', c:'#9aa6ad', bed:'110,120,130', bit:'#8a96a0' }, crystal:{ say:'Falling crystals!', c:'#b9a0f0', bed:'110,120,190', bit:'#b9a0f0' },

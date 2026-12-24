@@ -1200,8 +1200,20 @@ window.addEventListener('keydown', audioUnlock, true);
 $('bMute').onclick=()=>openSettings();
 
 // Picks that were open when the game was closed: class at Lv3, abilities at their unlock levels.
-// Every ability a hero could take now, in table order (F25: picks are never random).
-const abilityPool = t => Object.keys(ABILITIES).filter(k=>!t.abil.includes(k) && (!ABILITIES[k].cls || t.cls.includes(ABILITIES[k].cls)) && (!ABILITIES[k].sp || t.sp===ABILITIES[k].sp || !!t.kin?.includes(ABILITIES[k].sp)));
+// Every ability a hero could learn, in table order: those of its species, its kin's and its classes that it doesn't have.
+const abilitySrc = k => ABILITIES[k].sp||ABILITIES[k].cls;
+const abilityPool = t => Object.keys(ABILITIES).filter(k=>!t.abil.includes(k) && [t.sp,...(t.kin||[]),...t.cls].includes(abilitySrc(k)));
+// The cards of one pick, ABILITY_CARDS at most and never random (F25): half from the hero's species, half from its classes, and
+// either half fills up from the other when it runs short. A merged hero gets one card per species and class in turn, starting with
+// those it has learned least from. A swap leaves a place for the ability it replaces, whose own species or class comes first.
+function abilityOffer(t, swap){
+  const pool=abilityPool(t), from=swap&&abilitySrc(swap), known=k=>k===from?-1:t.abil.filter(a=>abilitySrc(a)===k).length;
+  const deal=ks=>{ const L=ks.map(k=>({n:known(k), cards:pool.filter(a=>abilitySrc(a)===k)})).sort((a,b)=>a.n-b.n);
+    return [0,1,2,3].flatMap(i=>L.map(g=>g.cards[i]).filter(Boolean)); };
+  const sp=deal([t.sp,...(t.kin||[])]), cl=deal(t.cls), size=ABILITY_CARDS-(swap?1:0), half=ABILITY_CARDS/2;
+  const a=Math.min(sp.length, Math.max(half-(swap&&ABILITIES[swap].sp?1:0), size-cl.length));
+  return [...sp.slice(0,a), ...cl.slice(0,size-a)];
+}
 const canRespec = t => !S.waveActive && abilityPool(t).length>0;   // free swaps between waves
 const abilityUnlocks = lv => Object.entries(UNLOCKS).filter(([l,u])=>u==='ability' && +l<=lv).length;
 function pendingPick(){

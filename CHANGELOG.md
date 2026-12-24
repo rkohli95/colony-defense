@@ -6,6 +6,14 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Six new abilities**, so every species and class has three of its own and none is open to everyone.
+  - Druid, Entangle: every 4th hit holds a foe for 0.35 s (bosses 0.14 s).
+  - Sorcerer, Quickened Spell: attacks 20% faster.
+  - Cleric, Shield of Faith: takes 35% less damage.
+  - Elf, Ambush: +75% damage to unhurt foes.
+  - Dwarf, Hammerfall: +15% crit, and crits deal x2.5 instead of x2.
+  - Halfling, Finishing Touch: foes left under 8% HP fall (not bosses).
+- **A picture for every ability**, 27 in all, on the pick and beside the ability on the hero sheet.
 - **Every species plays its own way.** Each one has a gift from level 1, shown when you pick a hero and on the sheet.
   - Human: nearby heroes attack 8% faster (a dashed ring shows how far). Stand them in the middle of the party.
   - Elf: up to +25% damage at the edge of its range. Stand them back from the road.
@@ -60,6 +68,12 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - A run in progress is safe: the region you are in keeps its road, heroes and forts until you finish it, and the next region is a new one. Daily quest and Expedition keep the first maps.
 
 ### Changed
+- **The ability pick is now up to four picture cards** instead of a list that could pass ten rows. Each card has a picture, whose ability it is, a name and one short line.
+  - Two cards come from the hero's species and two from its class. The card you take is replaced by a new one at the next pick.
+  - A multiclass hero still sees four: one per species and class in turn, starting with those it has learned least from.
+  - Swapping shows the current ability beside three others.
+- The three abilities that everyone could learn now have an owner: Sharpshooter is Human, Toughness is Fighter, and Keen Eye is Wizard and is now called True Sight. Their numbers are the same. Heroes who already have one keep it until you swap it away.
+- Empowered Evocation is now called Evocation.
 - **Potential board:** the two shared routes now depend on the species: Human Might and Swiftness, Elf Reach and Fortune, Dwarf Might and Reach, Halfling Fortune and Swiftness (before: all four for everyone). Runs in progress keep every node they bought, and any route already begun stays open to its end. Heroes merged before this update carry no second gift, because their save doesn't say who joined them.
 - **Foe HP growth 1.009 -> 1.011 per wave** (campaign only): +6% at the end of region 4, +17% at the end of region 10. It offsets the new gifts; without it, a party built around one hero walked through Phase 1.
 - Support in the battle stats also counts damage added by Human rallies and Elf marks.
