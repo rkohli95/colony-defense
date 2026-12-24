@@ -6,6 +6,7 @@
 // up; CI runs it as its own step (about 2 min). Change PROFILES / BANDS here, never the game, to tune the bots.
 const path = require('path');
 const { chromium } = require('playwright');
+const TARGETS = require('./targets');
 const URL = 'file://' + path.resolve(process.env.GAME || path.join(__dirname, '..', 'index.html'));   // GAME=path/index.html tries a tuned copy (copy the js/ folder with it)
 const SEEDS = process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : [1234, 77, 9001, 1, 2];
 // A band must hold on 4 of 5 seeds: about 1 run in 24 the typical bot loses Phase 1 region 3 to plain bad luck (seed 77).
@@ -28,10 +29,10 @@ const PROFILES = {
 const BANDS = [
   { id: 'lazy-falls',     profile: 'lazy',    enforce: true,  why: 'lazy bot gets stuck (4 losses on one region) by region 8',
     test: r => r.stuck && r.stuck.n <= 8 },
-  { id: 'typical-lives',  profile: 'typical', enforce: false, why: 'typical bot averages 10-16 lives left per region',
-    test: r => r.avgLives >= 10 && r.avgLives <= 16 },
-  { id: 'typical-clears', profile: 'typical', enforce: true,  why: 'typical bot (never multiclasses) clears regions 1-3 with at most 2 retries per region',
-    test: r => r.rows.filter(w => w.n <= 3).length === 3 && r.rows.filter(w => w.n <= 3).every(w => w.retries <= 2) },
+  { id: 'typical-lives',  profile: 'typical', enforce: false, why: `typical bot averages ${TARGETS.lives.join('-')} lives left per region`,
+    test: r => r.avgLives >= TARGETS.lives[0] && r.avgLives <= TARGETS.lives[1] },
+  { id: 'typical-clears', profile: 'typical', enforce: true,  why: `typical bot (never multiclasses) clears regions 1-${TARGETS.retryRegions} with at most ${TARGETS.retries} retries per region`,
+    test: r => { const first = r.rows.filter(w => w.n <= TARGETS.retryRegions); return first.length === TARGETS.retryRegions && first.every(w => w.retries <= TARGETS.retries); } },
   { id: 'needs-multiclass', profile: 'typical', enforce: true,  why: 'a player who never multiclasses gets stuck between region 4 and the end of Phase 1',
     test: r => r.stuck && r.stuck.n >= 4 && r.stuck.n <= 10 },
   { id: 'typical-gold',   profile: 'typical', enforce: true,  why: 'typical bot leaves every region with under 1,500 gold unspent',

@@ -74,7 +74,7 @@ A scripted bot that never casts powers, fires skills, multiclasses or changes ta
 - [x] F31 Fewer meters: Ravi chose to keep renown and Insight separate (2026-12-21); the map HUD already shows only party, lives and gold, so nothing changed
 - [x] F32 Character sheet in three tabs (Stats, Growth, Look)
 - [x] F33 Just-in-time tips for late systems
-- [x] F34 Local play stats (export as JSON) and a playtest kit
+- [x] F34 Local play stats (export as JSON) and a playtest kit; `tests/playtest.js` reads the exports next to the harness targets
 
 ## M7: Foundations
 - [x] F35 CI on every pull request (tests + balance harness)

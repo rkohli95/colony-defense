@@ -6,6 +6,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Playtest stats reader** (for whoever runs the playtest, nothing changes in the game): `node tests/playtest.js <files>` reads the files players export from Settings > Play stats, and prints lives left, retries and causes of loss per region next to the balance harness targets.
 - **Six new abilities**, so every species and class has three of its own and none is open to everyone.
   - Druid, Entangle: every 4th hit holds a foe for 0.35 s (bosses 0.14 s).
   - Sorcerer, Quickened Spell: attacks 20% faster.

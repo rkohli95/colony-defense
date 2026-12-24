@@ -32,4 +32,10 @@ Ask, in this order, and write down their words:
 ## Collect the stats
 On their device: **Settings > Play stats > Export**, then **Copy** or **Download**. Stats stay on the device until they do this; nothing is sent anywhere. Save each file as `playtest-<name>-<date>.json`.
 
-Compare against the harness: typical bot targets are 10 to 16 lives per region and at most 2 retries per region in regions 1-8.
+Then read them all at once, one file per player (their latest):
+
+```
+node tests/playtest.js playtest-*.json
+```
+
+It prints lives left, retries and causes of loss per region, for everyone together and for each player, next to the balance harness targets: 10 to 16 lives per region, and at most 2 retries per region in Phase 1 regions 1-3 (`tests/targets.js`). Past region 3 there is no retry target, because players who never multiclass are meant to get stuck there.
