@@ -438,34 +438,6 @@
   #mgTap{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));text-align:center;font-size:var(--t4);color:#e8d3a0;pointer-events:none}
   @media (max-height:640px){ .mgWho{display:none} .mgCls{margin:5px 0} .mgPerk,.mgNew{margin-top:6px;padding:4px 11px;font-size:var(--t3)} }
   body.bigText .mgPerk,body.bigText .mgNew,body.bigText .mgDps small,body.bigText #mgTap{font-size:var(--t6)}
-  /* arrival scene: positions and timing come from sceneDraw() */
-  #scene{position:absolute;inset:0;z-index:9;overflow:hidden;cursor:pointer;background:#120904;color:#f1e6cf;text-align:center}
-  #scShake{position:absolute;inset:0;transform:translate(var(--sx,0),var(--sy,0)) scale(var(--sk,1))} #scCv{width:100%;height:100%;display:block}
-  #scTitle{position:absolute;left:8px;right:8px;top:var(--sceneTop);transform-origin:50% 0}
-  .scPlace,.scNm{font-weight:900;line-height:1.05;color:#fff3d6;-webkit-text-stroke:.11em #2a1608;paint-order:stroke fill;text-shadow:0 .05em 0 #2a1608,0 0 10px rgba(0,0,0,.45)}
-  .scPlace{font-size:clamp(34px,11vw,56px)} #scTitle .mgKick{font-size:var(--t5);transform-origin:50% 100%} #scTitle .scSub{transform-origin:50% 0}
-  .scSub{font-size:var(--t7);font-weight:bold;color:#ffb27a;text-shadow:0 0 5px #1a0f07,0 0 5px #1a0f07,0 0 5px #1a0f07}
-  #scBoss{position:absolute;left:8px;right:8px} .scNm{font-size:clamp(25px,7.6vw,42px)}
-  .scFac{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;font-size:var(--t6);font-weight:bold;color:#ffdf9a;-webkit-text-stroke:3px #2a1608;paint-order:stroke fill} .scFac i{width:28px;height:28px} .scFac svg{display:block;width:100%;height:100%}
-  #scLow{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px}
-  #scFoes{display:flex;width:min(100% - 16px,600px)} #scFoes span{flex:1 1 0;min-width:0;padding:0 3px;font-size:var(--t3);font-weight:bold;line-height:1.1;text-shadow:0 0 4px #1a0f07,0 0 4px #1a0f07,0 0 4px #1a0f07}
-  #scNew{font-size:var(--t3)} #scNew span{display:inline-block;padding:3px 11px;border-radius:var(--r3);border:2px solid #2a1608;background:linear-gradient(#c0502e,#8a2e1a);color:#fff3d6} #scNew b{color:#ffd27a;margin-right:7px}
-  #scSay{width:min(100% - 24px,520px)} #scSay p{margin:0;font-size:var(--t8);font-style:italic;line-height:1.25;color:#fff3d6;text-shadow:0 0 5px #1a0f07,0 0 5px #1a0f07} #scSay b{display:block;font-size:var(--t3);font-style:normal;color:#ff9a6a} #scSay.hero b{color:#a9e08a} #scSay .nar{font-size:var(--t6);color:#e8d3a0}
-  #scParty>div{display:flex;justify-content:center;gap:6px} #scParty i{display:block;transition:transform .2s} #scParty i.on{transform:translateY(-6px) scale(1.12)} #scParty svg{width:100%;height:100%;display:block} #scParty small{display:block;font-size:var(--t4);margin-top:4px;padding:0 12px;color:#e8d3a0}
-  #scTap{font-size:var(--t4);font-weight:bold;color:#ffd27a}
-  @media (max-height:640px){ #scSay p{font-size:var(--t6)} #scSay b,#scFoes span,#scNew{font-size:var(--t2)} #scParty small{font-size:var(--t2);margin-top:2px} }
-  #scene .tight{gap:2px} .tight #scSay p{font-size:var(--t5);line-height:1.15} .tight #scParty small{display:none} .tight #scNew span{padding:1px 9px} .tight #scParty i{max-width:40px;max-height:40px}
-  /* the muster (heroes.js): your heroes answer the foe, with what they have earned */
-  #muster{position:absolute;inset:0;z-index:9;overflow:hidden;cursor:pointer;background:#120904;color:#f1e6cf;text-align:center} #muCv{width:100%;height:100%;display:block}
-  #muTitle{position:absolute;left:8px;right:8px;top:var(--sceneTop)} #muTitle .scPlace{font-size:clamp(24px,7.4vw,40px)}
-  #muLow{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px}
-  #muName b{display:block;font-size:var(--t8);line-height:1.1;color:#fff3d6;text-shadow:0 0 5px #1a0f07,0 0 5px #1a0f07;overflow-wrap:anywhere} #muName b i{font-size:var(--t3);font-style:normal;vertical-align:middle;padding:1px 8px;border-radius:var(--r2);background:#e7c25a;color:#2a1608} #muName small{font-size:var(--t6);font-weight:bold} #muName b,#muName small{-webkit-text-stroke:3px #1a0f07;paint-order:stroke fill} #muName b i{-webkit-text-stroke:0}
-  #muNews{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:min(100% - 16px,520px)} #muNews span{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:var(--r3);border:2px solid #1a0f07;background:#3a2716;font-size:var(--t4);color:#e8d3a0} #muNews .now{border-color:#e7c25a;color:#fff3d6;background:#4a2f1a}
-  #muSay{margin:0;width:min(100% - 24px,520px);font-size:var(--t7);line-height:1.25;font-style:italic;color:#fff3d6}
-  #muRow{display:flex;justify-content:center;gap:6px} #muRow:empty{display:none} #muRow button{position:relative;padding:0;min-height:0;min-width:0;border:0;background:none;box-shadow:none;transition:transform .2s;opacity:.75} #muRow button.on{opacity:1;transform:translateY(-4px) scale(1.1)} #muRow svg{width:100%;height:100%;display:block}
-  #muTap{font-size:var(--t4);font-weight:bold;color:#ffd27a}
-  #muLow.tight{gap:2px} #muLow.tight #muName b{font-size:var(--t7)} #muLow.tight #muName small{font-size:var(--t4)} #muLow.tight #muNews span{padding:1px 8px;font-size:var(--t2)} #muLow.tight #muNews span:nth-child(n+4){display:none} #muLow.tight #muSay{font-size:var(--t5);line-height:1.15} #muLow.tight #muRow button{max-width:38px;max-height:38px}
-  #tkName[data-role]:not(:empty)::after{content:attr(data-role);margin-left:7px;font-size:var(--t3);font-weight:normal;color:#e8d3a0}
   /* story panels after a region: panels.js paints the canvas and writes the bubbles */
   @font-face{font-family:'Grenze Gotisch';src:url(assets/GrenzeGotisch.ttf);font-weight:100 900;font-display:swap}
   #panels{position:absolute;inset:0;z-index:9;overflow:hidden;cursor:pointer;background:#120904} #pnCv{width:100%;height:100%;display:block}
@@ -477,21 +449,16 @@
   .bub.foe{background:#3a1018;color:#ffe9cf;border-color:#12060a} .bub.foe b{color:#ffa06a} .bub.foe .tail path{fill:#3a1018;stroke:#12060a} .bub.nar{border-radius:var(--r1);background:#2a1a14;color:#f6e3bb;border-color:#d9b36a;font-style:italic;max-width:min(86%,400px);text-align:center} .bub.npc b{color:#2a5f86}
   .pnFace{flex:none;width:58px;height:58px;border-radius:50%;overflow:hidden;border:3px solid #1c1016;background:#241015} .pnFace svg{width:100%;height:100%;display:block}
   .bub.low{max-width:min(54%,300px)} #pnTap{pointer-events:none}
+  /* what a scene knows about the foe or the hero, and the cards that answer a question: both stand at the foot of the picture */
+  #pnInfo{position:absolute;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 26px);transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(100% - 20px,520px);padding:9px 16px;display:flex;align-items:center;gap:12px;pointer-events:none;border:2px solid #d9a24a;border-radius:var(--r2);background:rgba(22,11,16,.9);color:#f6e3bb;text-align:center} #pnInfo.hidden{display:none}
+  #pnInfo .crest{flex:none;width:46px;height:46px} #pnInfo .crest svg{display:block;width:100%;height:100%} #pnInfo b{display:block;font-size:var(--t7);line-height:1.15;color:#fff3d2;overflow-wrap:anywhere} #pnInfo b em{font-size:var(--t3);font-style:normal;vertical-align:middle;padding:1px 8px;border-radius:var(--r2);background:#e7c25a;color:#2a1608} #pnInfo small{display:block;font-size:var(--t4);color:#ffcf8a} #pnInfo p{margin:0;font-size:var(--t5);font-weight:bold;color:#ffd27a}
+  #pnInfo .new{display:block;margin-top:5px;font-size:var(--t4);color:#fff3d6} #pnInfo .new b{display:inline;font-size:var(--t4);color:#ff9a6a;margin-right:7px} .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:6px} .chips span{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:var(--r3);background:rgba(255,227,168,.1);font-size:var(--t4);color:#d9c39a} .chips .now{background:rgba(231,194,90,.24);color:#fff3d6}
+  #pnPick{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(100% - 20px,520px);max-height:74%;overflow-y:auto;box-sizing:border-box;padding:3px;cursor:default} #pnPick:empty{display:none} #pnPick h3{margin:0 0 9px;padding:9px 14px;font-size:var(--t7);line-height:1.25;text-align:center;color:#ffe2a0;background:rgba(22,11,16,.88);border:2px solid #d9a24a;border-radius:var(--r2)}
+  #pnPick>div{display:grid;grid-template-columns:minmax(0,1fr);gap:8px} #pnPick>div.two{grid-template-columns:repeat(2,minmax(0,1fr))} #pnPick>div button{display:flex;align-items:center;gap:10px;min-height:52px;padding:7px 14px;text-align:left;white-space:normal;font-size:var(--t6);line-height:1.2;color:#22130c;text-shadow:none;border:3px solid #1c1016;border-radius:18px 15px 20px 14px / 16px 19px 14px 18px;background:#fdf1d6;box-shadow:3px 4px 0 rgba(18,7,16,.5);animation:bubIn .22s} #pnPick>div button:active{transform:translate(2px,3px);box-shadow:none;background:#ffe2a0} #pnPick small{display:block;margin-top:2px;font-size:var(--t3);font-weight:normal;color:#7a3a1c;line-height:1.3} #pnPick .pv{flex:none;width:44px;height:44px} #pnPick .pv svg{display:block;width:100%;height:100%} #pnPick b{overflow-wrap:anywhere}
+  #pnPick form{display:flex;gap:8px;margin-top:8px} #pnPick form button{min-width:0;padding:7px 12px} #pnPick input{flex:1;min-width:0;font:inherit;font-size:var(--t6);padding:8px 12px;border-radius:var(--r2);border:3px solid #1c1016;background:#fff8e6;color:#22130c} body.calm #pnPick button{animation:none} body.bigText #pnPick small,body.bigText #pnInfo small,body.bigText .chips span{font-size:var(--t5)}
+  @media (max-height:450px){ #pnPick{max-height:60%} }
+  @media (max-height:660px){ #pnPick .pv{width:32px;height:32px} #pnPick>div{gap:5px} #pnPick>div button{min-height:44px;padding:4px 10px;font-size:var(--t5)} #pnPick h3{margin-bottom:6px;padding:5px 10px;font-size:var(--t6)} #pnInfo{padding:5px 11px} #pnInfo b{font-size:var(--t6)} #pnInfo small,#pnInfo .new,#pnInfo .new b,.chips span{font-size:var(--t3)} #pnInfo .crest{width:34px;height:34px} }
   body.bigText .bub p{font-size:var(--t7)} body.calm .bub{animation:none} @keyframes bubIn{from{transform:scale(.6);opacity:0}} @media (max-height:600px){ .bub{padding:5px 11px 6px} .bub p{font-size:var(--t5);line-height:1.2} .pnFace{width:44px;height:44px} }
-  /* campfire talk after a region: talkDraw() paints the canvas, story.js writes the box */
-  #talk{position:absolute;inset:0;z-index:9;overflow:hidden;cursor:pointer;background:#120904;color:#f1e6cf} #tkCv{width:100%;height:100%;display:block}
-  #tkTitle{position:absolute;left:70px;right:70px;top:var(--sceneTop);text-align:center;text-shadow:0 0 6px #0a0612,0 0 6px #0a0612} #tkTitle small{font-size:var(--t5);font-style:italic;color:#fff3d6}
-  #tkSkip{position:absolute;right:10px;top:var(--sceneTop);min-height:40px;padding:6px 12px;font-size:var(--t4)}
-  #tkBox{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(100% - 20px,560px);box-sizing:border-box;max-height:56%;min-height:170px;overflow-y:auto;padding:14px 14px 10px;display:grid;grid-template-columns:auto 1fr;gap:4px 13px;align-content:start;border:3px solid #1a0f07;border-radius:var(--r4);background:linear-gradient(#4a2f1a,#2e1b0e);box-shadow:inset 0 0 0 2px #8a6136,0 8px 0 rgba(0,0,0,.35)}
-  #tkFace{width:84px;height:84px} #tkFace svg{width:100%;height:100%;display:block} #tkFace:empty{display:none} #tkBox.foe #tkFace svg{border-radius:var(--r3);background:#1d0f12}
-  #tkWords{min-width:0} #tkName{display:block;font-size:var(--t5);color:#a9e08a;margin-bottom:2px;overflow-wrap:anywhere} #tkName:empty{display:none} #tkBox.foe #tkName{color:#ff9a6a} #tkBox.npc #tkName{color:#8fd0ff}
-  #tkText{margin:0;font-size:var(--t7);line-height:1.35;color:#fff3d6;overflow-wrap:break-word} #tkBox.nar #tkText{font-style:italic;color:#ecd9ae} #tkBox.nar #tkWords,#tkBox.ask #tkWords{grid-column:1/-1} #tkBox.ask{align-content:center} #tkBox.ask #tkText{text-align:center;font-weight:bold;color:#ffd27a;margin-bottom:4px}
-  #tkPick{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;cursor:default} #tkPick:empty{display:none} .tkNote{margin:4px 0 0;padding:7px 10px;border-radius:var(--r2);background:rgba(255,210,74,.14);color:#ffd27a;font-size:var(--t5);font-weight:bold;text-align:center;cursor:pointer} #tkPick>button{display:flex;align-items:center;gap:10px;min-height:48px;padding:7px 12px;text-align:left;white-space:normal;font-size:var(--t6)} #tkPick small{display:block;font-size:var(--t3);font-weight:normal;color:#e8d3a0;line-height:1.3} #tkPick .pv{flex:none;width:44px;height:44px} #tkPick .pv svg{width:100%;height:100%;display:block}
-  #tkPick form{display:flex;gap:8px} #tkPick form button{min-width:0;padding:7px 8px} #tkPick input{flex:1;min-width:0;font:inherit;font-size:var(--t6);padding:8px 11px;border-radius:var(--r2);border:2px solid #1a0f07;background:#fff3d6;color:#2a1608}
-  #tkTap{grid-column:1/-1;text-align:right;font-size:var(--t4);font-weight:bold;color:#ffd27a} #tkTap:empty{display:none}
-  #tkBox.tight{padding:9px 11px 8px;gap:3px 10px} .tight #tkFace{width:60px;height:60px} .tight #tkText{font-size:var(--t6);line-height:1.28} .tight #tkPick{gap:5px} .tight #tkPick>button{min-height:44px;padding:4px 10px;font-size:var(--t5)} .tight #tkPick .pv{width:36px;height:36px}
-  body.bigText #tkText{font-size:calc(var(--t7) + 2px)} body.bigText .tight #tkText{font-size:calc(var(--t6) + 1px)} body.bigText #tkPick small{font-size:var(--t5)}
-  #tkTitle .scPlace{font-size:var(--t9);line-height:1.1;overflow-wrap:anywhere} 
   .faces{display:grid;grid-template-columns:1fr 1fr;gap:10px} #card .opt.face{margin:0;padding:8px 8px 9px;display:flex;flex-direction:column;align-items:center;text-align:center;border-left:3px solid var(--sc)} #card .opt.face:before{display:none} #card .opt.face b{font-size:var(--t7);margin-top:5px} .face small{font-size:var(--t4)} .fcArt{width:min(100%,130px);display:block} .fcArt svg{width:100%;height:auto;display:block}
   @media (max-height:600px){ .fcArt{width:96px} #card .opt.face b{font-size:var(--t6);margin-top:2px} }
   /* ability cards: a picture, a name and one line, two by two */
@@ -509,7 +476,6 @@
   .tale p{font-style:italic;line-height:1.4;margin:6px 0} .tale .cast{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:8px 0} .tale .cast .mcH{opacity:1;transform:none} .tale .cast .mcH small{color:inherit;opacity:.75}
   .deeds>div{display:flex;align-items:center;gap:7px;padding:3px 0;font-size:var(--t4)} .deeds small{display:block;font-style:italic;opacity:.75} .deeds .burnt>span{text-decoration:line-through;opacity:.55} .deeds .burnt:has(small)>span{text-decoration:none;opacity:1}
   .decree{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:9px 12px;border:2px solid #8a6136;border-radius:var(--r2);background:#fff6da;color:#3a2310;font-weight:bold;text-align:left} .decree small{display:block;font-weight:normal;font-style:italic}
-  body.bigText #scFoes span,body.bigText #scNew,body.bigText #scSay b{font-size:var(--t4)} body.bigText #scParty small,body.bigText #scTap{font-size:var(--t6)}
   /* tavern home screen */
   #home{position:absolute;inset:0;z-index:6;background:#24150b;overflow:hidden}
   #hcv{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -602,20 +568,14 @@
     </div>
   </div>
   <div id="merge" class="hidden" role="dialog" aria-label="Multiclass"><div id="mgShake"><canvas id="mgCv"></canvas><div id="mgA"></div><div id="mgB"></div><div id="mgHero"></div><div id="mgText"></div></div><div id="mgFlash"></div><div id="mgTap">Tap to continue</div></div>
-  <div id="scene" class="hidden" role="dialog" aria-label="A new region"><div id="scShake"><canvas id="scCv"></canvas></div>
-    <div id="scTitle"></div><div id="scBoss"></div>
-    <div id="scLow"><div id="scFoes"></div><div id="scNew"></div><div id="scSay"></div><div id="scParty"></div><div id="scTap"></div></div></div>
-  <div id="muster" class="hidden" role="dialog" aria-label="Your heroes"><canvas id="muCv"></canvas><div id="muTitle"></div>
-    <div id="muLow"><div id="muName"></div><div id="muNews"></div><p id="muSay"></p><div id="muRow"></div><div id="muTap">Tap to defend</div></div></div>
-  <div id="panels" class="hidden" role="dialog" aria-label="Story"><canvas id="pnCv"></canvas><div id="pnDots" aria-hidden="true"></div><button id="pnSkip">Skip</button><div id="pnSay" aria-live="polite"></div><div id="pnTap"></div></div>
-  <div id="talk" class="hidden" role="dialog" aria-label="Campfire"><canvas id="tkCv"></canvas><div id="tkTitle"></div><button id="tkSkip">Skip</button>
-    <div id="tkBox"><div id="tkFace"></div><div id="tkWords" aria-live="polite"><b id="tkName"></b><p id="tkText"></p></div><div id="tkPick"></div><div id="tkTap"></div></div></div>
+  <div id="panels" class="hidden" role="dialog" aria-label="Story"><canvas id="pnCv"></canvas><div id="pnDots" aria-hidden="true"></div><button id="pnSkip">Skip</button><div id="pnInfo" class="hidden"></div><div id="pnSay" aria-live="polite"></div><div id="pnTap"></div><div id="pnPick"></div></div>
   <div id="modal" class="hidden"><div id="frame"><div id="card"></div><button id="mX" class="hidden" aria-label="Close"></button></div></div>
 </div>
 
 <script src="js/data.js"></script>
 <script src="js/ability-art.js"></script>
 <script src="js/stories.js"></script>
+<script src="js/hearts.js"></script>
 <script src="js/greetings.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/render.js"></script>
@@ -626,6 +586,7 @@
 <script src="js/story.js"></script>
 <script src="js/panel-lines.js"></script>
 <script src="js/panel-art.js"></script>
+<script src="js/panel-scenes.js"></script>
 <script src="js/panels.js"></script>
 <script src="js/lessons.js"></script>
 <script src="js/gear.js"></script>

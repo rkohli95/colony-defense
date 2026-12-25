@@ -1,5 +1,5 @@
 // Party cap (F23): posting stops at partyCap(), the HUD shows it, and the cap grows with regions cleared.
-const { run, open, newRun, tapWorld, check } = require('./lib');
+const { run, open, newRun, tapWorld, check, films } = require('./lib');
 
 run('party', async ({ page }) => {
   await newRun(page);
@@ -27,14 +27,14 @@ run('party', async ({ page }) => {
   await at(2);
   check(await page.evaluate(() => { G.build = 'elf'; for (let y = 120; y < 640 && S.towers.length < 5; y += 30) for (let x = 40; x < 450 && S.towers.length < 5; x += 30) tryPlace(x, y); return S.towers.length === 5 && !slotOpen(); }), 'and so does posting the hero');
 }).then(async () => {
-  // the story: a stranger at the campfire before, the hood off at the campfire after
+  // the story: a stranger at the edge of the light before, the hood off at the campfire after
   const { browser, page, errors } = await open({ width: 390, height: 740, scenes: true });
   try {
-    await newRun(page, { hero: 'elf' });
+    await newRun(page, { hero: 'elf' }); await films(page);
     const s = await page.evaluate(() => {
-      talk = null; $('talk').classList.add('hidden'); if (scene) closeScene(); P.tutorial = 999;
+      dropFilm(); P.tutorial = 999;
       const fill = n => { S.gold = 99999; for (let y = 120; y < 640 && S.towers.length < n; y += 30) for (let x = 40; x < 450 && S.towers.length < n; x += 30) { G.build = ['elf', 'human', 'dwarf', 'halfling'][S.towers.length % 4]; tryPlace(x, y); } };
-      const camp = () => { S.state = 'cleared'; G.told = ''; openTalk(); const out = []; for (let n = 0; talk && n < 60; n++) { out.push({ who: $('tkName').textContent, text: $('tkText').textContent, note: $('tkPick').querySelector('.tkNote')?.textContent || '' }); talk.T += 1; const b = $('tkPick').querySelector('button'); b ? b.click() : talkTap(); } return out; };
+      const camp = () => { S.state = 'cleared'; G.told = ''; openPanels(); return readFilm().map(([who, text, , kind, note]) => ({ who, text, kind, note })); };
       const strangers = {}, news = {}; let off = null; fill(4);
       for (let i = 0; i < 10; i++) { if (i) { S.state = 'cleared'; loadRegion(i, carryOver()); beginStory(); fill(partyCap()); } const L = camp(), h = L.findIndex(l => /hood/.test(l.who)); if (h >= 0) { strangers[i] = { ...L[h], last: h === L.length - 1 }; news[i] = L[h - 1].who; } if (i === 2) off = L.some(l => l.text === HOODS_OFF[S.towers[4].sp]); }
       const words = [...NEWCOMERS.flatMap(o => [o.news, o.hello]), ...Object.values(HOODS_OFF)].filter(t => t.split(/\s+/).length > 18);

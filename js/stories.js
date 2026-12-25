@@ -3,7 +3,7 @@
 // One story runs one phase. The foe picked at the start of the phase decides which: its next unfinished story, lightest first
 // (the order of this table). `dark` 1..9 is the intended intensity: goblins light, undead darker, dragons darkest.
 //   villain    who speaks as `v`; art = a boss portrait (faction id), a crest, or a hero spec {sp, cls, look} (see NPC_LOOK)
-//   npcs       other speakers, by the letter or word used in the lines
+//   npcs       other speakers, by the letter or word used in the lines; fig = how they are painted when they sit in a scene (FIGS)
 //   bosses     the boss of each region; the last one is the story's final boss, whatever army is on the road
 //   join       said at regions 5 and 8 when the player picked another army: why it marches for this villain
 //   so         the story so far, for the journal and for anyone who joins at region 5 or 8
@@ -21,8 +21,8 @@ const NPC_LOOK = (skin,hair,style,cloak,eyes) => ({ skin, hair, style, cloak, ey
 const STORIES = {
 // ---------------------------------------------------------------- goblins: adventure
 nib: { foe:'goblins', dark:1, name:'King Nib the First', icon:'castle', hook:'A goblin stole the crown. By law, he is now king.',
-  villain:{ name:'Marshal Vosk', art:'goblins' },
-  npcs:{ nib:{ name:'King Nib', art:'crest:goblins' }, tam:{ name:'Old Tamsel, chamberlain', art:{ sp:'human', cls:[], look:NPC_LOOK('#e8c39e','#d8d4cc','short','#5a3a6a','#5a6a7a') } } },
+  villain:{ name:'Marshal Vosk', art:'goblins', fig:'vosk' },
+  npcs:{ nib:{ name:'King Nib', art:'crest:goblins', fig:'nib' }, tam:{ name:'Old Tamsel, chamberlain', art:{ sp:'human', cls:[], look:NPC_LOOK('#e8c39e','#d8d4cc','short','#5a3a6a','#5a6a7a') } } },
   bosses:['The Baroness of the Grove','The Duke of Ice','The Earl of Fog','The Count of Cinders','The Admiral of the Coast','The Viscount of Sand','The Marquess of the Deep','The Lord of Crystal','The Baron of the Heights','Marshal Vosk'],
   join:'n: The royal treasury has hired new soldiers. The [foe] march under a very small crown.',
   so:['A goblin called Nib stole the crown, so by law he is king. Marshal Vosk rules through him and hands the forts to his own captains.',
@@ -92,8 +92,8 @@ nib: Can I still come to the tavern?` } ],
   rumors:[['','"The King was in last night. Bit the barman, said sorry, tipped well."']] },
 
 treaty: { foe:'goblins', dark:2, name:'The Wildwood Treaty', icon:'scroll', hook:'The horde has a legal claim to the land. The Watch signed it.',
-  villain:{ name:'Oska Tallow', art:'goblins' },
-  npcs:{ d:{ name:'Oska\'s daughter', art:'crest:goblins' }, off:{ name:'Crown officer', art:{ sp:'human', cls:['fighter'], look:NPC_LOOK('#e8b88a','#3a2a1c','short','#1f4f8a','#4a6a8a') } } },
+  villain:{ name:'Oska Tallow', art:'goblins', fig:'oska' },
+  npcs:{ d:{ name:'Oska\'s daughter', art:'crest:goblins', fig:'osd' }, off:{ name:'Crown officer', art:{ sp:'human', cls:['fighter'], look:NPC_LOOK('#e8b88a','#3a2a1c','short','#1f4f8a','#4a6a8a') } } },
   bosses:['Chief Hobb Quickthumb','Chief Marrow of the Snows','Chief Lantern-Eye','Chief Coalbiter','Chief Salt Nan','Chief Dry Tom','Chief Eel','Chief Glass Annie','Chief High Wen','Oska Tallow'],
   join:'n: Oska has found others the crown cheated. The [foe] have brought papers of their own.',
   so:['The goblin clans fought for the realm and were promised the Wildwood. They never got it. Oska Tallow has the treaty, and the Watch signed it.',
@@ -160,7 +160,7 @@ d: I'll see you in twenty years.` } } } },
   finish:()=>{}, rumors:[['sign=a','"Goblin banners in the Wildwood now. Best jam in the realm, too."'],['sign=b','"Oska\'s girl was in. Paid in full, drank nothing, and counted the years on her fingers."']] },
 
 foundling: { foe:'goblins', dark:3, name:'The Foundling', icon:'fire', hook:'The warlord grew up in the Watch, one bunk from you.',
-  villain:{ name:'Wick', art:'goblins' }, npcs:{ old:{ name:'The old commander', art:{ sp:'dwarf', cls:['fighter'], look:NPC_LOOK('#d9a066','#c8c8c8','braids','#4a4a5a','#5a5a5a') } } },
+  villain:{ name:'Wick', art:'goblins', fig:'wick' }, npcs:{ pim:{ name:'Pim', art:'crest:goblins', fig:'pim' }, old:{ name:'The old commander', art:{ sp:'dwarf', cls:['fighter'], look:NPC_LOOK('#d9a066','#c8c8c8','braids','#4a4a5a','#5a5a5a') } } },
   bosses:['Harl the Unclaimed','Sister Knock','Bent Tobias','The Twins','Shoreless Jon','Mags No-Name','Deepwater Pell','Little Ox','Vane of the Ledge','Wick'],
   join:'n: Wick takes in anyone who was ever shut out. Tonight the [foe] sit at his fire.',
   so:['The Watch raised a hobgoblin foundling named Wick, one bunk from [captain]. He vanished the night Frostpeak burned. Now he leads the horde.',
@@ -235,7 +235,7 @@ s: That's what the commander thought.` } } } },
 
 // ---------------------------------------------------------------- undead: grief and dread
 rollcall: { foe:'undead', dark:4, name:'The Last Roll Call', icon:'book', hook:'The first Warden died at her post. She is still holding it.',
-  villain:{ name:'Edda Marrok', art:'undead' }, npcs:{},
+  villain:{ name:'Edda Marrok', art:'undead', fig:'edda' }, npcs:{ per:{ name:'Perrin, the drummer', art:'crest:undead', fig:'perrin' } },
   bosses:['Warden Ashby of the Grove','Warden Corr of the Pass','Warden Lisle of the Moor','Warden Brandt of the Forge','Warden Teague of the Coast','Warden Amari of the Dunes','Warden Sorrel of the Temple','Warden Quist of the Hollow','Warden Hale of the Spire','Edda Marrok, First Warden'],
   join:'n: Edda\'s oath calls up whoever once fought on this road. The [foe] have come to stand their turn.',
   so:['Edda Marrok, the first Warden, swore to hold the road until relieved. She died waiting. Each dusk she reads the roll, and the dead answer.',
@@ -309,7 +309,7 @@ r: That's what they said last time.` } } } },
   rumors:[['','"They read the roll at dusk now, up at the Watch. Edda Marrok\'s name comes first. Everybody answers."']] },
 
 nights: { foe:'undead', dark:5, name:'Ten Nights', icon:'hourglass', hook:'A dead king steals daylight. Your lantern burns memories.',
-  villain:{ name:'King Aldous Vane', art:'undead' }, npcs:{},
+  villain:{ name:'King Aldous Vane', art:'undead', fig:'aldous' }, npcs:{ ada:{ name:'Ada, as he remembers her', art:'crest:undead', fig:'elin' } },
   bosses:['Sir Osric, Keeper of Six Bells','Dame Hollis, Keeper of Seven','Sir Penn, Keeper of Eight','Dame Ruth, Keeper of Nine','Sir Cole, Keeper of Ten','Dame Iris, Keeper of Eleven','Sir Wynn, Keeper of Noon','Dame Alder, Keeper of One','Sir Lorne, Keeper of Two','King Aldous Vane'],
   join:'n: Aldous pays his soldiers in stolen daylight. The [foe] have come to warm their hands.',
   so:['King Aldous died one hour before his rescuers came. He steals daylight to live that hour again. Your lantern holds the last true dawn, and it burns memories.',
@@ -376,8 +376,8 @@ n: Nobody can quite look at [burnt].` , o:{} },
   rumors:[['','"Bank the fire and bar the door... Everyone sings it now. Nobody\'s sure who wrote it. Somebody\'s always sure."']] },
 
 welcome: { foe:'undead', dark:6, name:'The Welcome Dead', icon:'mug', hook:'The dead come home politely. Their families open the door.',
-  villain:{ name:'Ilsabet Corr', art:{ sp:'human', cls:['cleric'], look:NPC_LOOK('#d8d2cc','#e8e4dc','long','#3a4a4a','#9fd8e8') } },
-  npcs:{ l:{ lost:true }, vil:{ name:'A villager', art:{ sp:'halfling', cls:[], look:NPC_LOOK('#e8b88a','#8a5a2c','short','#6a4a2a','#5a3a1e') } } },
+  villain:{ name:'Ilsabet Corr', art:{ sp:'human', cls:['cleric'], look:NPC_LOOK('#d8d2cc','#e8e4dc','long','#3a4a4a','#9fd8e8') }, fig:'ilsa' },
+  npcs:{ rob:{ name:'Robin, who had a kite', art:'crest:undead', fig:'robin' }, l:{ lost:true }, vil:{ name:'A villager', art:{ sp:'halfling', cls:[], look:NPC_LOOK('#e8b88a','#8a5a2c','short','#6a4a2a','#5a3a1e') } } },
   bosses:['The Miller\'s Husband','The Captain\'s Daughter','Old Doctor Finch','The Smith\'s Two Sons','The Lighthouse Keeper','Grandmother Sand','The Drowned Choir','The Boy with the Kite','The Bride of Stormspire','Ilsabet Corr'],
   join:'n: Ilsabet has brought back someone they loved, too. The [foe] march to keep them.',
   so:['Ilsabet Corr is bringing the dead home. They are kind, and nobody wants them gone. But each one lives on years taken from its family.',
@@ -450,8 +450,8 @@ n: They keep the watch while others sleep. [captain]'s hands have begun to shake
 
 // ---------------------------------------------------------------- dragons: the darkest road
 hatchling: { foe:'dragonkin', dark:7, name:'The Hatchling', icon:'orb', hook:'You are raising a dragon. The cult shows what it could become.',
-  villain:{ name:'Mother Sear', art:{ sp:'human', cls:['sorcerer'], look:NPC_LOOK('#c98a5e','#2b2118','long','#8a1f1a','#e87030') } },
-  npcs:{ pet:{ pet:true, art:'crest:dragonkin' }, kar:{ name:'Karrath', art:'dragonkin' } },
+  villain:{ name:'Mother Sear', art:{ sp:'human', cls:['sorcerer'], look:NPC_LOOK('#c98a5e','#2b2118','long','#8a1f1a','#e87030') }, fig:'sear' },
+  npcs:{ pet:{ pet:true, art:'crest:dragonkin', fig:'pet' }, kar:{ name:'Karrath', art:'dragonkin', fig:'karrath' } },
   bosses:['Cinder, from the Pit','Scab, from the Pit','Hush, from the Pit','Rivet, from the Pit','Gull, from the Pit','Thorn, from the Pit','Eel, from the Pit','Splinter, from the Pit','Tatter, from the Pit','Karrath the Red'],
   join:'n: Mother Sear has put a price on the hatchling. The [foe] have come to collect.',
   so:['You saved a dragon egg from Mother Sear, who raises dragons in a pit and feeds only the ones that win. In the Emberforge it hatched.',
@@ -525,8 +525,8 @@ n: The towns hear about the shepherd, and prices go up.` } } } },
   finish:g=>{ g.keep=g.pet; }, rumors:[['chain=b','"Mind the little dragon. It\'ll have your boot, but it brings it back."'],['!chain=b','"Mind the little dragon. Friendly enough. Just don\'t touch its neck."']] },
 
 tithe: { foe:'dragonkin', dark:8, name:'The Ash Tithe', icon:'coin', hook:'Each town gives a tenth of its people to a dragon no one has seen.',
-  villain:{ name:'Corvane Pell', art:{ sp:'human', cls:['wizard'], look:NPC_LOOK('#efd3b5','#4a4a4a','short','#3a3a4a','#6a7a8a') } },
-  npcs:{ eld:{ name:'The reeve of Millbrook', art:{ sp:'human', cls:[], look:NPC_LOOK('#d9a878','#b0aca4','short','#7a5a2a','#5a4a3a') } } },
+  villain:{ name:'Corvane Pell', art:{ sp:'human', cls:['wizard'], look:NPC_LOOK('#efd3b5','#4a4a4a','short','#3a3a4a','#6a7a8a') }, fig:'pell' },
+  npcs:{ kid:{ name:'Scathe\'s last child', art:'crest:dragonkin', fig:'brat' }, eld:{ name:'The reeve of Millbrook', art:{ sp:'human', cls:[], look:NPC_LOOK('#d9a878','#b0aca4','short','#7a5a2a','#5a4a3a') } } },
   bosses:['First Collector','Second Collector','Third Collector','Fourth Collector','Fifth Collector','Sixth Collector','Seventh Collector','Eighth Collector','Ninth Collector','Scathe\'s Last Child'],
   join:'n: Pell has called in every debt he holds. The [foe] are working theirs off.',
   so:['Each autumn every town sends the dragon Scathe a tenth of its grain, its silver and its people. Corvane Pell keeps the books. One village refused.',
@@ -610,7 +610,7 @@ n: Nobody speaks of it afterwards.` } } } },
   finish:()=>{}, rumors:[['pell=a','"Pell\'s trial is still going. They\'re up to the fourteenth year. He has to stand for each one."'],['pell=b','"We don\'t talk about what happened to Pell. Another drink?"']] },
 
 chosen: { foe:'dragonkin', dark:9, name:'The Chosen', icon:'eye', hook:'The cult kneels to one of your own heroes.',
-  villain:{ name:'Omber', art:'dragonkin' }, npcs:{},
+  villain:{ name:'Omber', art:'dragonkin', fig:'omber' }, npcs:{ tom:{ name:'Tomas, who was Chosen', art:'crest:dragonkin', fig:'tomas' } },
   bosses:['Tomas, who was Chosen','Ilse, who was Chosen','Old Peter, who was Chosen','Wen, who was Chosen','Sabine, who was Chosen','Little Ro, who was Chosen','Brother Anselm, who was Chosen','Kit, who was Chosen','Maud, who was Chosen','Omber'],
   join:'n: Omber has promised each of them a chosen one of their own. The [foe] have come to kneel.',
   so:['The cult says [captain] will rise in place of Omber, the dying dragon. Every dragon on this road was once a person the cult called chosen.',
@@ -889,7 +889,7 @@ const HOODS_OFF = {
 };
 
 // ===================== HEROES STEP FORWARD =====================
-// RALLY: what a hero says in the muster (heroes.js), by the biggest thing they have earned since the last map; `any` is by species.
+// RALLY: what a hero says on a new map (openScene), by the biggest thing they have earned since the last map; `any` is by species.
 // [second] = the name of a hero merged into them, [boss] = the boss they face. CALLINGS: said on taking a first class, by class and species.
 const RALLY = {
   rank:['I was good at this yesterday. Watch me today.','They\'ll need a bigger [boss].','I climbed a long way to stand on this road.'],

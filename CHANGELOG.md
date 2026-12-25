@@ -6,6 +6,11 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Every story scene between regions is now a painting.** The old campfire screen, the arrival scene and the hero line-up are gone. One film takes you from the last wave to the next map: the road you held, the fire, a close scene, the enemy, who holds the next land, and your answer. A new campaign and the last gate of each story have paintings of their own.
+- **Friendships.** One companion per phase becomes your friend, over five evenings on a wall under a moon that fills as you get to know each other. Each species has its own story, and it remembers what you answered.
+- **The villain at home.** After regions 1, 3, 5, 7 and 9 you see the villain of the story by their own small light, with the one person they trust. The shadow on the wall behind them is what they lost. 45 scenes, five for each of the nine stories.
+- Every story has its own final scene, with the villain in it, in the light of that story: a warm morning, a cold one or a burning one.
+- Story choices are cards at the foot of the painting. Skip goes to the next choice, never past it.
 - Story panels after every region: four animated pictures (the road you held, the campfire, the hero who grew most, the enemy ahead) with your own heroes, the region you were in and the foe you face. Speech bubbles carry the campaign story, and what is said follows how it went (nobody passed, a narrow win, who fell, who felled the boss) and who is in the party. Lines already heard wait their turn, so a campaign hardly repeats itself. The caption ("Nobody passed.") stands on a dark plate of its own at the top, and bubbles keep clear of everybody's head. Tap to go on, or Skip. The campfire's choices follow the panels, as before. Off with the Story scenes setting.
 - **Move between heroes without leaving the character sheet.** Swipe the sheet left or right, tap a face in the new row at the top, or use the arrow keys on a computer. The open tab and the scroll position stay, so the same numbers line up from hero to hero. Each face shows the hero's level, and a dot when they can ascend or unlock a Potential node.
 - **Hero plate in the bottom bar.** Selecting a hero shows its level, name, class and DPS in large type, in place of the small line of text. Messages cover it for a few seconds, then it comes back.
@@ -56,7 +61,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - Any time: **Advice** in the tavern, or **How it works** on the Growth tab and in the Multiclass list. From the campaign it also names your own next step, such as "Train Aria (Lv4) to Lv5, then drag Bram onto Aria".
   - The Multiclassing guide covers who should lead: the lead's species, gift and paths stay, and a path the helper has opened comes along. If your helper has the Insight for one, it says so before you merge.
 - Two new tips: a hero can ascend, and a hero has Insight to spend. Potential had no tip at all before.
-- **Your heroes answer the villain.** After the scene before each map, the view turns to your side of the road. The hero who has earned the most since the last map rises where the boss stood, says something about it, and shows what is new: rank, class, multiclass, abilities, Potential, levels, a boss they felled. The rest of the party stands around them. Tap a face to bring that hero forward. It is skipped when nobody has anything new.
+- **Your heroes answer the villain.** After the scene before each map, the view turns to your side of the road. The hero who has earned the most since the last map rises where the boss stood, says something about it, and shows what is new: rank, class, multiclass, abilities, Potential, levels, a boss they felled. The rest of the party stands around them. It is skipped when nobody has anything new.
 - **Upgrades you can see in every scene.** Heroes now carry what they have earned: each class fills the air with its own power (embers, frost, lightning, holy light, steel sparks; a multiclass hero has both), rank lifts a column of light, and Potential nodes light up as an arc over the head. It shows in the new scene, when a hero faces the boss, at the campfire and in the opening of each phase.
 - **A scene for a hero's first class**, with a line for each species and class (20 in all). Tap to skip.
 - **Campfire moments of their own.** The hero who speaks to you rises large against the night. Three new talks: after a new rank, a first class, and a new ability or Potential node. Speakers show their rank, class and level by their name, and the figures round the fire show rank auras and crowns.
@@ -88,6 +93,8 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - A run in progress is safe: the region you are in keeps its road, heroes and forts until you finish it, and the next region is a new one. Daily quest and Expedition keep the first maps.
 
 ### Changed
+- After a region with a friendship scene, the companion's question comes there instead of at the campfire. The Insight is the same (8 for that hero or 3 for everyone).
+- On a new map the hero who has earned the most steps forward by themselves. Tapping a face to bring somebody else forward is gone with the old screen.
 - Campfire talk in all nine campaign stories sounds more like people talking: heroes answer, tease and interrupt each other. The plots and choices are the same.
 - **The whole map is always on screen.** No more scrolling: on phones the map is drawn a little smaller so all of it fits, and the land around it (ground, trees and the road running on) fills the space at the sides. Roads, ranges and difficulty are unchanged.
   - Power buttons, prompts, floating words and the cleared card keep their size, and tap targets on heroes, skills and marks grow to make up for the smaller map.

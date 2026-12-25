@@ -54,4 +54,18 @@ async function run(name, fn) {
   finally { await ctx.browser.close(); }
 }
 
-module.exports = { open, newRun, tapWorld, sim, check, run, URL };
+// Story films without the painting: readFilm(choose) in the page plays the open film to its end and returns [name, text, has a face or a
+// head in the picture, kind of panel] per line, and ['*', 'answer | answer', 1, kind] per question. choose(buttons, last line) picks an answer.
+async function films(page) {
+  await page.evaluate(() => {
+    panelPrep = p => { if (p && !p.quiet) { p.quiet = true; p.art = { ...PA.panel(p.kind, p.d), draw() {} }; } if (p && !p.art) p.quiet = false; return !p || p.quiet || panelPrep(p); };
+    window.readFilm = (choose = () => 0) => { const out = []; let at = '', n = 0;
+      while (panels && n++ < 600) { const m = panels; if (!m.ready) panelStep(0); m.T += 1; const p = m.list[m.i], l = p.lines[m.line];
+        if (l && at !== m.i + ':' + m.line) { at = m.i + ':' + m.line; out.push([l.nar ? '' : l.name, l.text, !!(l.voice || l.big || p.art.heads[l.below ? 'below' : l.uid]), p.kind, l.note || '']); }
+        if (m.ask) { const B = [...$('pnPick').querySelectorAll('button[data-i]')]; out.push(['*', B.map(b => b.textContent).join(' | '), true, p.kind, '']); B[Math.min(B.length - 1, choose(B, l?.text || ''))].click(); } else panelTap(); }
+      if (panels) out.push(['!', 'never ends', false, '', '']); return out; };
+    window.dropFilm = () => { panels = null; $('panels').classList.add('hidden'); $('pnPick').innerHTML = $('pnSay').innerHTML = ''; S.paused = false; };
+  });
+}
+
+module.exports = { films, open, newRun, tapWorld, sim, check, run, URL };
