@@ -42,7 +42,9 @@ const { open, newRun, check } = require('./lib');
     await page.evaluate(() => { S.state = 'cleared'; S.result = { t: 0, reg: 0 }; talkStep(0.1); });
     check(!(await talking()), 'the stars are shown before the campfire');
     await page.evaluate(() => { S.result.t = 5; S.selected = null; talkStep(0.1); });
-    check(await talking() && await page.evaluate(() => S.paused), 'then the campfire opens over the paused map');
+    check(await page.evaluate(() => !!panels && S.paused && !$('panels').classList.contains('hidden')), 'then the story panels open over the paused map');
+    await page.evaluate(() => { const L = talkItems; $('pnSkip').click(); talk = null; openTalk(null, L()); talk.at = -9; });   // the whole campfire in the box, as the reader below expects
+    check(await talking() && await page.evaluate(() => S.paused), 'and the campfire after them');
     const feet = await page.evaluate(() => { const draw = drawHero, el = $('talk'), out = [];
       for (const [w, h] of [[393, 795], [375, 560], [320, 480]]) { el.style.cssText = `inset:auto;left:0;top:0;width:${w}px;height:${h}px`; const Y = []; drawHero = (...a) => { Y.push(ctx.getTransform().f / Math.min(2, devicePixelRatio || 1)); draw(...a); }; talkDraw(); out.push(Y.length > 1 && Math.min(...Y) > h * (campRise(h) + 0.028) + 8 && campY(h) + 14 < h - 182); }
       drawHero = draw; el.style.cssText = ''; talkDraw(); return out; });
@@ -58,7 +60,7 @@ const { open, newRun, check } = require('./lib');
     check(!(await talking()) && await page.evaluate(() => { talkStep(9); S.result.t = 99; talkStep(9); return !talk; }), 'it does not come back');
 
     // March on goes through a campfire that was not read yet
-    await page.evaluate(() => { G.told = ''; marchOn(); }); check(await talking(), 'March on stops at the campfire first');
+    await page.evaluate(() => { G.told = ''; marchOn(); if (panels) $('pnSkip').click(); }); check(await talking(), 'March on stops at the campfire first');
     await page.evaluate(() => read(() => 1)); check(await page.evaluate(() => S.regionIdx === 1 && !!scene), 'and then marches');
     await page.evaluate(() => closeScene());
 
