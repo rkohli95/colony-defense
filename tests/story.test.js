@@ -113,10 +113,15 @@ const { open, newRun, check, films } = require('./lib');
     check(voice.length === 0, 'each species has its own words, and nobody jokes in a dark place ' + voice.join('\n'));
 
     // the Captain's own question goes on from phase to phase, and the last story is not forgotten
-    const gate = await page.evaluate(() => { S.towers = []; G.phase = 1; deal('treaty'); stage(0); party(3); const o = [G.story.gate, !!G.story.last]; const at = i => { stage(i); return talkItems().map(x => x.text).join('|'); };
+    const gate = await page.evaluate(() => { S.towers = []; G.phase = 1; deal('treaty'); stage(0); party(3); const o = [G.story.gate, !!G.story.last]; const at = i => { stage(i); return talkItems().map(x => x.late ? storyLines(x.late).map(l => l.text).join() : x.text).join('|'); };
       o.push(at(2).includes('cut out the name'), at(8).includes('gate book')); G.story.p.sign = 'b'; o.push(at(9).includes('Oska Tallow. Turned away.')); G.story.done = true; G.phase = 2; stage(0); beginStory(); G.story = cleanStory(JSON.parse(JSON.stringify(G.story))); o.push(G.story.gate, G.story.last.id);
       openIntro(() => {}); const t = panels.list[0].feed.map(x => x.text).join('|'); dropFilm(); o.push(t.includes('numbered: one'), t.includes('One more cook')); o.push(at(2).includes('Odo. It was you')); G.phase = 1; return o.join(); });
     check(gate === '0,false,true,true,true,1,treaty,true,true,true', 'the question of the gate runs on through the phases, and the last ending is remembered ' + gate);
+
+    // a line that depends on a choice made in the same film hears the choice
+    const now = await page.evaluate(() => { S.towers = []; G.phase = 1; deal('treaty'); stage(0); party(3); const film = (i, way) => { stage(i); S.state = i === 9 ? 'world' : 'cleared'; G.told = ''; delete G.story.p[i === 9 ? 'sign' : 'grain']; G.story.done = false; openPanels(); return readFilm(() => way).map(l => l[1]).join('|'); };
+      return [film(6, 0).includes('then they fed us'), film(6, 1).includes('home hungry'), film(9, 0).includes('Twenty years late'), film(9, 1).includes('Turned away.')].join(); });
+    check(now === 'true,true,true,true', 'the villain at home and the gate book know what you have just chosen ' + now);
 
     // a friendship: one companion per phase, five parts, and what you answered comes back
     const fr = await page.evaluate(() => { const o = {}; S.towers = []; deal('nib'); stage(0); party(4); G.mc = null; adoptMC(); G.heart = null; const f = []; for (const i of [1, 3, 5, 7, 9]) { stage(i); S.state = 'cleared'; G.told = ''; const p = buildPanels().find(p => p.kind === 'hearts'); f.push([p.d.party[1].uid, p.d.n]); p.open(); p.lines.find(l => l.took)?.took(i === 1 ? 0 : 1); if (i === 3) { o.again = buildPanels().find(p => p.kind === 'hearts').d.n; G.heart = cleanHeart(G.heart); saveGame(); const w = JSON.stringify(G.heart); G.started = false; loadSave(); o.saved = JSON.stringify(G.heart) === w || w + JSON.stringify(G.heart); } }

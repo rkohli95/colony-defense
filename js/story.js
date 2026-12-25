@@ -158,7 +158,7 @@ function talkItems(heart){   // everything to be said at this fire, in order. he
   const K=s&&GATE_LINK[G.story.id], gate=!s?'':i===GATE_AT?GATE[G.story.gate|0]?.clue:i===GATE_WHY?K.why:last?K.entry:'';   // the Captain's own question
   if(s){ const L=LEADS[G.story.id], own=L[G.mc?.sp]; items.unshift(...newFaces());
     if(own && i===L.at) items.push(...storyLines(own[1])); if(own && last) items.push(...storyLines(own[2]));
-    if(gate) items.push(...storyLines(gate)); }
+    if(gate) items.push(...(last?[{late:gate}]:storyLines(gate))); }
   if(!big && !heart && !gate && !(s && last)) items.push(...fireside());
   return items;
 }

@@ -79,7 +79,7 @@ function buildPanels(keep){
     const grow=friend?chat(turn(pr,4),{ c:friend, m:star }):[{ uid:star.uid, name:star.look.name, text:rallyLine(star) }]; if(friend) used.push(saidKey(pr)); for(const l of grow) if(friend&&l.uid===friend.uid) l.below=true;
     add('rose',{ lines:grow, d:{ party:T, friend }, open:()=>seenHero(star) }); }   // the stand on the next map brings somebody else forward
   const vig=s&&!f.over&&i%2===0&&VIGILS[G.story.id][i/2], v=s&&!f.over&&PANEL_VILLAIN[G.story.id], how=f.clean?'clean':f.close?'close':'some';
-  if(vig){ const seats=[who('v'),...(vig.with?[who(vig.with)]:[])]; add('vigil',{ word:vig.cap, lines:storyLines(vig.say).map(l=>({ ...lineOf(l,seats), dark:true })), d:{ v:seats[0], x:seats.slice(1) } }); }
+  if(vig){ const seats=[who('v'),...(vig.with?[who(vig.with)]:[])]; add('vigil',{ word:vig.cap, feed:[{late:vig.say}], seats, dark:true, d:{ v:seats[0], x:seats.slice(1) } }); }
   else if(T.length){ const they=[];   // the villain answers how you did, somebody answers back, and somebody else looks at the road
     if(v){ const first=!heard([v[how]]), [line,back]=(first?v[how]:v.road[(i-1)/2|0]||v[how]).split(' | '), c=cast(null); if(first) used.push(saidKey([v[how]]));
       they.push({ foe:true, big:true, voice:s.villain.art===f.foe?'':speakerArt({...s.villain}), name:s.villain.name, text:panelTok(line,f,c) }); they.push(...chat(c[back[0]]?back:'c'+back.slice(1),c)); }
@@ -140,11 +140,12 @@ const holdFor = t => Math.max(PANEL_TIME.min,PANEL_TIME.base+PANEL_TIME.perChar*
 function panelOn(){   // the next line of this panel, or a question. false = nothing more to say here
   const m=panels, p=m.list[m.i]; if(m.line<p.lines.length-1){ panelSay(m.line+1); return true; }
   while(p.feed?.length){ const x=p.feed.shift(), K=x.pick&&STORIES[G.story.id].picks[x.pick], was=x.pick&&G.story.p[x.pick];
+    if(x.late){ p.feed.unshift(...storyLines(x.late)); continue; }   // read only now: it may depend on a choice made earlier in this film
     if(x.name){ askName(p); return true; }
     if(x.star){ p.feed.unshift(...starLines(x.star)); continue; }
     if(x.pick){ if(was!==undefined){ p.feed.unshift(...storyLines(K.o[was]?.say||K.say||'')); continue; }   // chosen before the game was closed
       if(K.hero && !S.towers.length) continue; askPick(p,x.pick,K); return true; }
-    p.lines.push(lineOf(x,p.seats||[])); panelSay(p.lines.length-1); return true; }
+    p.lines.push({ ...lineOf(x,p.seats||[]), ...(p.dark?{dark:true}:{}) }); panelSay(p.lines.length-1); return true; }
   return false;
 }
 function panelSay(n){ const m=panels, p=m.list[m.i], l=p.lines[n]; m.line=n; m.at=m.T; if(!l) return; if(l.uid&&!l.elf&&[mcLook(),...S.towers].find(t=>t?.uid===l.uid)?.sp==='elf'){ l.text=elvish(l.text); l.elf=1; } if(!m.calm) sfx(l.note?'star':'tick');
