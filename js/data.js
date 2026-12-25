@@ -247,8 +247,8 @@ const MUTATORS = {
   twin:      { name:'Twin warlords', color:'#a03a2a', foe:'boss',  icon:'swords',  blurb:'Boss waves bring a second boss.',         twinBoss:true, gold:0.2 },
 };
 const mut = () => (!G.side && G.phase>=2 && MUTATORS[G.mutator]) || {};
-const TUT_BAR = { y0:6, h:30 };   // prompt strip at the top of the visible map; its ✕ skips the tutorial
-const tutY = () => Math.max(0,view.top||0)+TUT_BAR.y0;
+const TUT_BAR = { y0:6, h:30 };   // prompt strip at the top of the screen; its ✕ skips the tutorial. Both grow with view.k
+const tutY = () => view.top+TUT_BAR.y0*view.k, tutH = () => TUT_BAR.h*view.k;
 
 // Battle stats: what each hero contributed, one column per entry. credit(hero, key, n) in sim.js does the counting, and a
 // column shows only once somebody has a number in it, so a new stat (healing, damage taken) is one entry here plus its
@@ -304,7 +304,7 @@ function threatOf(q){
 }
 const STAR_RULES = [ {lives:18, stars:3}, {lives:10, stars:2}, {lives:1, stars:1} ];
 const HEROIC = { lives:5, hpMult:1.3 };
-const POWER_BTN_R = 22, powerSlot = i => [(view.left||0)+34+i*56, Math.min(H,view.bot||H)-34];   // stays on screen when the map is panned
+const POWER_BTN_R = 22, powerR = () => POWER_BTN_R*view.k, powerSlot = i => [view.left+(34+i*56)*view.k, view.bot-34*view.k];   // in the corner of the screen, partly beside the map
 
 // Who a hero shoots among enemies in range. score(enemy, hero): the highest score is the target. Order = cycle order.
 const TARGETING = {
@@ -391,7 +391,7 @@ const SKILLS = {
   cleric:   { name:'Mass Cure',       icon:'cross', need:40, lives:2,                heal:0.5, blurb:'Restores 2 lives and heals every hero by half. Fallen heroes stand up.' },
 };
 const HERO_BADGE = { dx:-27, dy:-6, gap:23, r:10 };   // 'ready to ascend' and 'can multiclass' marks beside a hero
-const DRAG = { slop:8, lift:26, snap:40, merge:32, edge:44, pan:300 };   // dragging heroes: px before a press is a drag, px a hero floats above a finger, world units it snaps to legal ground / reaches a merge partner, px from the screen edge that scroll the map and how fast (px/s)
+const DRAG = { slop:8, lift:26, snap:40, merge:32 };   // dragging heroes: px before a press is a drag, px a hero floats above a finger, world units it snaps to legal ground / reaches a merge partner
 const SKILL_BUBBLE = { dy:-54, gap:26, r:12 };   // where skill bubbles sit over a hero, and their tap size
 
 // Keys are class ids sorted alphabetically and joined with '+'.
