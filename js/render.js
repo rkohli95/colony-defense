@@ -1,32 +1,25 @@
 // Warden's Watch: map drawing (canvas view, map art, figures, effects).
 // ===================== DRAW =====================
 const cv=$('cv'); let ctx=cv.getContext('2d');
-let view={s:1,ox:0,oy:0,dpr:1,minOy:0,minOx:0};
-// On phones the map always fills the screen with no letterbox wood (F28). A short, wide screen fills the width and
-// crops at most VIEW_MAX_CROP of the height; a tall one fills the height and crops at most VIEW_MAX_SIDE of the width.
-// The cropped part is reached by dragging the map (or the mouse wheel). Desktop fits the whole map.
-const VIEW_MAX_CROP = 0.34, VIEW_MAX_SIDE = 0.18;
+let view={s:1,ox:0,oy:0,w:W,h:H,dpr:1,k:1,left:0,right:W,top:0,bot:H};
+// The whole map is always on screen, never cropped and never scrolled. It is as large as the canvas allows and centred;
+// what is left over at the sides (or above and below) shows the land around the map, see terrainLayer().
+// view.left / right / top / bot = the visible area in world units, that land included. view.k = how much larger than the
+// map its controls, prompts and cards are drawn, so they keep the size in px they would have on a map as wide as the screen.
+const VIEW_UI = { s:0.82, max:2 };   // px per world unit that controls are designed for (a 393 px wide phone), and the most they grow
 function resize(){
   const r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
   cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
-  const fit=Math.min(r.width/W, r.height/H), fill=r.width/W, tall=Math.min(r.height/H, fill/(1-VIEW_MAX_SIDE));
-  const phone=innerWidth<=520 || !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
-  const s=!phone ? fit : H*fill>=r.height ? (H*fill-r.height<=VIEW_MAX_CROP*H*fill ? fill : fit) : tall;
-  const minOy=Math.min(0,r.height-H*s), minOx=Math.min(0,r.width-W*s);
-  const keepY=view.minOy<0 && minOy<0 ? view.oy/view.minOy : 0.5, keepX=view.minOx<0 && minOx<0 ? view.ox/view.minOx : 0.5;   // keep the pan across resizes
-  view={s, ox:minOx<0?minOx*keepX:(r.width-W*s)/2, oy:minOy<0?minOy*keepY:(r.height-H*s)/2, minOy, minOx, h:r.height, w:r.width, dpr};
-  panTo(view.oy, view.ox);
+  const s=Math.max(0.01,Math.min(r.width/W, r.height/H)), ox=(r.width-W*s)/2, oy=(r.height-H*s)/2;
+  view={s, ox, oy, w:r.width, h:r.height, dpr, k:Math.max(1,Math.min(VIEW_UI.max, Math.min(VIEW_UI.s,r.width/W)/s)),
+    left:-ox/s, right:W+ox/s, top:-oy/s, bot:H+oy/s, cw:cv.clientWidth, ch:cv.clientHeight};
 }
-function panTo(oy, ox=view.ox){
-  if(view.minOy<0) view.oy=Math.max(view.minOy,Math.min(0,oy));
-  if(view.minOx<0) view.ox=Math.max(view.minOx,Math.min(0,ox));
-  view.top=-view.oy/view.s; view.bot=(view.h-view.oy)/view.s;
-  view.left=Math.max(0,-view.ox/view.s); view.right=Math.min(W,(view.w-view.ox)/view.s);
-}
+// The bar below can change height without a window resize: keep the map fitted to what is left.
+function fitView(){ if(cv.clientWidth && (cv.clientWidth!==view.cw || cv.clientHeight!==view.ch)) resize(); }
+function dim(a){ ctx.fillStyle=`rgba(0,0,0,${a})`; ctx.fillRect(view.left,view.top,view.right-view.left,view.bot-view.top); }   // darken everything on screen
 cv.addEventListener('pointermove',ev=>{ if(S.aim) S.aimAt=toWorld(ev); if(S.placing||S.fortPlacing||S.moveMode) S.hover=toWorld(ev); });
 cv.addEventListener('pointerleave',()=>{ S.hover=null; });
 function toWorld(ev){ const r=cv.getBoundingClientRect(); return [(ev.clientX-r.left-view.ox)/view.s, (ev.clientY-r.top-view.oy)/view.s]; }
-function strokePath(){ ctx.beginPath(); S.path.pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.stroke(); }
 function circle(x,y,r){ ctx.beginPath(); ctx.arc(x,y,r,0,7); }
 
 // ===================== MAP ART =====================
@@ -82,19 +75,34 @@ function paintTerrain(){   // F22 features: hills, shrines, thickets
       ctx.strokeStyle='rgba(20,30,15,.5)'; ctx.lineWidth=1.2; for(let i=0;i<6;i++){ const a=R()*7; ctx.beginPath(); ctx.moveTo(Math.cos(a)*4,Math.sin(a)*4); ctx.lineTo(Math.cos(a)*f.r*0.9,Math.sin(a)*f.r*0.7); ctx.stroke(); } }
     ctx.restore(); }
 }
+// The land around the map: the ground, road and props carry on past its edge, in shade, so it reads as out of bounds.
+// `max` caps it for an odd window, such as a very flat one. Its width depends on the screen, so the layer remembers its margins and is painted again only when more is needed.
+const RIM = { step:40, spare:10, max:1000, shade:0.05, bands:7, band:4, props:70 };   // margins grow in steps; darkness per band; props tried per map's worth of land
+const rimNeed = v => Math.min(RIM.max,Math.ceil((Math.max(0,v)+RIM.spare)/RIM.step)*RIM.step);
+function rimPath(o=0){ const {mx,my}=S.terrain||{mx:0,my:0}; ctx.beginPath(); ctx.rect(-mx,-my,W+2*mx,H+2*my); ctx.rect(-o,-o,W+2*o,H+2*o); }   // everything further than o outside the map (fill it 'evenodd')
+// The road's two ends, carried on straight to the end of the painted land.
+function roadEnds(len){
+  const p=S.path.pts, out=([x1,y1],[x2,y2])=>{ const l=Math.hypot(x1-x2,y1-y2); return {x1,y1,x2:x1+(x1-x2)/l*len,y2:y1+(y1-y2)/l*len,len}; };
+  return [out(p[0],p[1]), out(p[p.length-1],p[p.length-2])];
+}
 function terrainLayer(){
-  if(S.terrain) return S.terrain;
-  const c=document.createElement('canvas'); c.width=W*2; c.height=H*2;
-  const main=ctx; ctx=c.getContext('2d'); ctx.scale(2,2);   // reuse the drawing helpers on the offscreen canvas
-  const A=regionArt(S.region), R=rng(mapSeed()*7919+3);
+  const mx=Math.max(rimNeed(-view.left),S.terrain?.mx||0), my=Math.max(rimNeed(-view.top),S.terrain?.my||0);
+  if(S.terrain && S.terrain.mx===mx && S.terrain.my===my) return S.terrain;
+  const c=document.createElement('canvas'); c.width=(W+2*mx)*2; c.height=(H+2*my)*2; c.mx=mx; c.my=my; S.terrain=c;
+  const main=ctx; ctx=c.getContext('2d'); ctx.scale(2,2); ctx.translate(mx,my);   // reuse the drawing helpers on the offscreen canvas
+  const A=regionArt(S.region), R=rng(mapSeed()*7919+3), Q=rng(mapSeed()*6151+5);   // Q rolls the land around, so the map itself looks the same on every screen
+  const ends=roadEnds(mx+my+60), onRoad=(x,y,pad)=>onPath(x,y,pad)||ends.some(s=>distToSeg(x,y,s)<pad);
+  const inMap=()=>[R()*W,R()*H], inRim=()=>{ let x,y; do{ x=Q()*(W+2*mx)-mx; y=Q()*(H+2*my)-my; }while(x>0&&x<W&&y>0&&y<H); return [x,y]; };
+  const rimSize=(W+2*mx)*(H+2*my)/(W*H)-1, lands=[[1,R,inMap],[rimSize,Q,inRim]];   // [size in maps, dice, a random point]
+  const strokeRoad=()=>{ const p=S.path.pts, [a,b]=ends; ctx.beginPath(); ctx.moveTo(a.x2,a.y2); for(const q of p) ctx.lineTo(...q); ctx.lineTo(b.x2,b.y2); ctx.stroke(); };
   ctx.lineCap='round'; ctx.lineJoin='round';
-  ctx.fillStyle=A.grass; ctx.fillRect(0,0,W,H);
-  for(let i=0;i<240;i++){ ctx.globalAlpha=0.18+R()*0.2; ctx.fillStyle=R()<0.5?A.light:A.dark;
-    ell(R()*W,R()*H,12+R()*34,8+R()*22,R()*3); ctx.fill(); }
+  ctx.fillStyle=A.grass; ctx.fillRect(-mx,-my,W+2*mx,H+2*my);
+  for(const [n,R,at] of lands) for(let i=0;i<240*n;i++){ ctx.globalAlpha=0.18+R()*0.2; ctx.fillStyle=R()<0.5?A.light:A.dark;
+    ell(...at(),12+R()*34,8+R()*22,R()*3); ctx.fill(); }
   ctx.globalAlpha=1;
-  for(let i=0;i<700;i++){ const x=R()*W, y=R()*H, h=3+R()*3; ctx.strokeStyle=R()<0.6?A.dark:A.light; ctx.lineWidth=1.2;
+  for(const [n,R,at] of lands) for(let i=0;i<700*n;i++){ const [x,y]=at(), h=3+R()*3; ctx.strokeStyle=R()<0.6?A.dark:A.light; ctx.lineWidth=1.2;
     ctx.beginPath(); ctx.moveTo(x-2,y-h); ctx.lineTo(x,y); ctx.lineTo(x+2,y-h*0.9); ctx.stroke(); }
-  for(let i=0;i<90;i++){ const x=R()*W, y=R()*H; if(onPath(x,y,26)) continue;
+  for(const [n,R,at] of lands) for(let i=0;i<90*n;i++){ const [x,y]=at(); if(onRoad(x,y,26)) continue;
     if(A.bits==='flowers'){ ctx.fillStyle=['#fff6d8','#ffd84a','#ff9ab0'][i%3]; for(let k=0;k<4;k++){ circle(x+Math.cos(k*1.57)*1.6,y+Math.sin(k*1.57)*1.6,1.4); ctx.fill(); } ctx.fillStyle='#e0a020'; circle(x,y,0.9); ctx.fill(); }
     else if(A.bits==='snow'){ ctx.fillStyle='#ffffff'; ell(x,y,5+R()*8,2.5+R()*3); ctx.fill(); ctx.fillStyle='rgba(120,150,175,.35)'; ell(x+1,y+1.5,4+R()*6,1.2); ctx.fill(); }
     else if(A.bits==='mushrooms' && i%2){ ctx.fillStyle='#e8dcc8'; ctx.fillRect(x-0.8,y-1,1.6,3); ell(x,y-1.5,3,2); inked(i%4===1?'#b94a6a':'#7ac0b0',1); }
@@ -106,13 +114,15 @@ function terrainLayer(){
       for(let k=0;k<3;k++) ctx.lineTo(x+(R()-0.5)*22,y+(R()-0.5)*14); ctx.stroke(); }
   }
   // road: shadow, ink edge, dirt, worn centre, speckles and pebbles (or cobbles), then grassy lips
-  ctx.save(); ctx.translate(0,3); ctx.strokeStyle='rgba(0,0,0,0.25)'; ctx.lineWidth=56; strokePath(); ctx.restore();
-  ctx.strokeStyle=A.edge; ctx.lineWidth=52; strokePath();
-  ctx.strokeStyle=A.roadDark; ctx.lineWidth=48; strokePath();
-  ctx.strokeStyle=A.road; ctx.lineWidth=40; strokePath();
-  ctx.globalAlpha=0.35; ctx.strokeStyle=shade(A.road,0.25); ctx.lineWidth=20; strokePath(); ctx.globalAlpha=1;
-  for(let d=0; d<S.path.total; d+=A.cobble?9:6){
-    const [x,y]=posAt(d), [x2,y2]=posAt(Math.min(S.path.total,d+1)), a=Math.atan2(y2-y,x2-x), nx=-Math.sin(a), ny=Math.cos(a);
+  ctx.save(); ctx.translate(0,3); ctx.strokeStyle='rgba(0,0,0,0.25)'; ctx.lineWidth=56; strokeRoad(); ctx.restore();
+  ctx.strokeStyle=A.edge; ctx.lineWidth=52; strokeRoad();
+  ctx.strokeStyle=A.roadDark; ctx.lineWidth=48; strokeRoad();
+  ctx.strokeStyle=A.road; ctx.lineWidth=40; strokeRoad();
+  ctx.globalAlpha=0.35; ctx.strokeStyle=shade(A.road,0.25); ctx.lineWidth=20; strokeRoad(); ctx.globalAlpha=1;
+  const along=function*(step){   // [x, y, direction, dice] every `step` along the road, then along its two ends
+    for(let d=0; d<S.path.total; d+=step){ const [x,y]=posAt(d), [x2,y2]=posAt(Math.min(S.path.total,d+1)); yield [x,y,Math.atan2(y2-y,x2-x),R]; }
+    for(const e of ends){ const a=Math.atan2(e.y2-e.y1,e.x2-e.x1); for(let d=step; d<e.len; d+=step) yield [e.x1+Math.cos(a)*d,e.y1+Math.sin(a)*d,a,Q]; } };
+  for(const [x,y,a,R] of along(A.cobble?9:6)){ const nx=-Math.sin(a), ny=Math.cos(a);
     if(A.cobble){ for(let o=-16;o<=16;o+=8){ const j=(R()-0.5)*2, px=x+nx*(o+j), py=y+ny*(o+j);
         ctx.save(); ctx.translate(px,py); ctx.rotate(a); ctx.beginPath(); ctx.roundRect(-3.6,-3.4,7.2,6.8,2);
         ctx.fillStyle=shade(A.road,(R()-0.5)*0.25); ctx.fill(); ctx.strokeStyle=A.roadDark; ctx.lineWidth=1; ctx.stroke(); ctx.restore(); } continue; }
@@ -120,10 +130,9 @@ function terrainLayer(){
       circle(x+nx*o,y+ny*o,0.8+R()*0.9); ctx.fill(); ctx.globalAlpha=1; }
     if(R()<0.12){ const o=(R()-0.5)*30; ell(x+nx*o,y+ny*o,1.8+R()*1.6,1.3+R()); inked(shade(A.road,-0.15),0.9); }
   }
-  for(let d=0; d<S.path.total; d+=5) for(const sd of [-1,1]){
-    const [x,y]=posAt(d), [x2,y2]=posAt(Math.min(S.path.total,d+1)), a=Math.atan2(y2-y,x2-x);
+  for(const [x,y,a,R] of along(5)) for(const sd of [-1,1]){
     const px=x-Math.sin(a)*sd*25, py=y+Math.cos(a)*sd*25;
-    if(onPath(px,py,23)) continue;
+    if(onRoad(px,py,23)) continue;
     ctx.fillStyle=A.grass; circle(px,py,3+R()*2.5); ctx.fill();
     ctx.fillStyle=A.light; circle(px-0.8,py-1,1.4); ctx.fill();
   }
@@ -132,12 +141,15 @@ function terrainLayer(){
   // extra bushes and stones (cosmetic only), then the region props, back to front
   const deco=[];
   for(let i=0;i<60 && deco.length<26;i++){ const x=R()*W, y=R()*H; if(onPath(x,y,44) || blockAt(x,y,12) || terrainAt(x,y,12)) continue; deco.push({x,y,s:0.45+R()*0.3,p:R()*6,bush:R()<0.6}); }
+  const wild=[]; for(let i=0;i<RIM.props*rimSize;i++){ const [x,y]=inRim(), s=0.6+Q()*0.6; if(onRoad(x,y,46) || (x>-12*s&&x<W+12*s&&y>-8*s&&y<H+20*s)) continue; wild.push({x,y,s,p:Q()*6,bush:Q()<0.75}); }   // clear of the map, so nothing hides its edge
+  deco.push(...wild.sort((a,b)=>a.y-b.y));
   for(const p of deco) drawProp(p.bush && S.region.prop!=='brazier'?S.region.prop:'stone',p,A);
   for(const p of [...S.props].sort((a,b)=>a.y-b.y)) drawProp(S.region.prop,p,A);
   const v=ctx.createRadialGradient(W/2,H/2,H*0.35,W/2,H/2,H*0.75); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,0.35)');
-  ctx.fillStyle=v; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=v; ctx.fillRect(-mx,-my,W+2*mx,H+2*my);
+  ctx.fillStyle=`rgba(12,8,16,${RIM.shade})`; for(let i=0;i<RIM.bands;i++){ rimPath(i*RIM.band); ctx.fill('evenodd'); }   // a soft step into the shade
   ctx=main;
-  return S.terrain=c;
+  return c;
 }
 
 // Props: bushy tree clusters, boulders, dead trees, stones; braziers are baked here and their flame is animated live.
@@ -359,8 +371,8 @@ function comicWord(x,y,word,col){   // throttled so the screen never floods
   if(S.time-(S.lastComic??-9)<0.35) return; S.lastComic=S.time;
   S.fx.push({k:'comic',x:x+(Math.random()-0.5)*10,y:y-10,s:word,c:col,rot:(Math.random()-0.5)*0.4,t:0.75,m:0.75});
 }
-// Centre x for a label of width w, moved in from the edge so none of it is cut off. A label whose owner is panned out of view stays with it.
-const keepX = (x,w) => x<view.left-10||x>view.right+10 ? x : Math.max(view.left+w/2+6,Math.min(view.right-w/2-6,x));
+// Centre x for a label of width w, moved in from the edge so none of it is cut off.
+const keepX = (x,w) => Math.max(view.left+w/2+6,Math.min(view.right-w/2-6,x));
 function drawFx(){
   for(const f of S.fx){
     const a=Math.max(0,f.t/f.m), p=1-a;
@@ -402,7 +414,7 @@ function drawFx(){
     const a=Math.max(0,f.t/f.m), pop=f.k==='comic'&&!reducedMotion()?1+0.5*Math.max(0,(a-0.8)/0.2):1;
     ctx.save(); ctx.globalAlpha=Math.min(1,a*2);
     ctx.font=f.k==='comic'?'900 15px "Arial Black",Impact,sans-serif':'900 12px "Arial Black",Impact,sans-serif';
-    ctx.translate(f.k==='comic'?f.x:keepX(f.x,richW(f.s)),f.y); ctx.rotate(f.rot||0); ctx.scale(pop,pop);
+    const k=f.k==='comic'?1:view.k; ctx.translate(f.k==='comic'?f.x:keepX(f.x,richW(f.s)*k),f.y); ctx.rotate(f.rot||0); ctx.scale(pop*k,pop*k);
     if(f.k==='comic'){ const w=ctx.measureText(plain(f.s)).width/2+8; ctx.beginPath();
       for(let i=0;i<16;i++){ const an=i/16*Math.PI*2, rr=i%2?0.72:1; ctx.lineTo(Math.cos(an)*w*rr,Math.sin(an)*13*rr); } ctx.closePath(); inked(f.c,1.6); }
     fillRich(f.s,0,1,f.k==='comic'?'#fff':f.c,4);
@@ -410,26 +422,12 @@ function drawFx(){
   }
   ctx.textBaseline='alphabetic';
 }
-function drawPanHints(){   // chevrons on an edge with more map beyond it
-  const a=0.55+0.2*Math.sin(S.time*3);
-  if(view.minOx<0) for(const [edge,x,dir] of [[view.left>2,view.left,1],[view.right<W-2,view.right,-1]]){ if(!edge) continue;
-    const g=ctx.createLinearGradient(x,0,x+dir*20,0); g.addColorStop(0,'rgba(20,12,6,.5)'); g.addColorStop(1,'rgba(20,12,6,0)');
-    ctx.fillStyle=g; ctx.fillRect(dir>0?x:x-20,0,20,H);
-    ctx.globalAlpha=a; ctx.strokeStyle='#ffe9b8'; ctx.lineWidth=3; ctx.beginPath(); const cx=x+dir*8, cy=(view.top+view.bot)/2;
-    ctx.moveTo(cx+dir*5,cy-10); ctx.lineTo(cx-dir*3,cy); ctx.lineTo(cx+dir*5,cy+10); ctx.stroke(); ctx.globalAlpha=1; }
-  if(view.minOy>=0) return;
-  for(const [edge,y,dir] of [[view.top>2,view.top,1],[view.bot<H-2,view.bot,-1]]){ if(!edge) continue;
-    const g=ctx.createLinearGradient(0,y,0,y+dir*26); g.addColorStop(0,'rgba(20,12,6,.55)'); g.addColorStop(1,'rgba(20,12,6,0)');
-    ctx.fillStyle=g; ctx.fillRect(0,dir>0?y:y-26,W,26);
-    ctx.globalAlpha=a; ctx.strokeStyle='#ffe9b8'; ctx.lineWidth=3; ctx.beginPath();
-    const cx=W/2+(dir>0?0:0), cy=y+dir*10; ctx.moveTo(cx-10,cy+dir*5); ctx.lineTo(cx,cy-dir*3); ctx.lineTo(cx+10,cy+dir*5); ctx.stroke(); ctx.globalAlpha=1; }
-}
 function drawPowers(){
   if(S.aim && S.aimAt){ const p=POWERS[S.aim], [x,y]=S.aimAt;
     ctx.setLineDash([6,5]); circle(x,y,p.r); ctx.fillStyle=p.color+'33'; ctx.fill(); ctx.strokeStyle=p.color; ctx.lineWidth=2.5; ctx.stroke(); ctx.setLineDash([]); }
   ctx.textAlign='center'; ctx.textBaseline='middle';
   if(S.noPowers) return ctx.textBaseline='alphabetic';
-  Object.entries(POWERS).forEach(([k,p],i)=>{ const [x,y]=powerSlot(i), cd=S.cd[k], ready=cd<=0, aiming=S.aim===k;
+  Object.entries(POWERS).forEach(([k,p],i)=>{ const [px,py]=powerSlot(i), x=0, y=0, cd=S.cd[k], ready=cd<=0, aiming=S.aim===k; ctx.save(); ctx.translate(px,py); ctx.scale(view.k,view.k);
     if(aiming){ circle(x,y,POWER_BTN_R+5); ctx.fillStyle='rgba(255,210,122,.35)'; ctx.fill(); }
     circle(x,y,POWER_BTN_R); inked(ready?'#4f3a22':'#2a2016',aiming?3:2.2);
     circle(x,y,POWER_BTN_R-4); ctx.strokeStyle=ready?p.color:'#5a4a38'; ctx.lineWidth=2.5; ctx.stroke();
@@ -437,15 +435,15 @@ function drawPowers(){
     if(!ready){ ctx.beginPath(); ctx.moveTo(x,y); ctx.arc(x,y,POWER_BTN_R-4,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,cd/powerCd(k))); ctx.closePath();
       ctx.fillStyle='rgba(0,0,0,.45)'; ctx.fill();
       ctx.font='900 12px "Arial Black",Impact,sans-serif'; ctx.strokeStyle=MAP_INK; ctx.lineWidth=3.5; ctx.strokeText(Math.ceil(cd),x,y+1); ctx.fillStyle='#fff3d6'; ctx.fillText(Math.ceil(cd),x,y+1); }
-  });
+    ctx.restore(); });
   ctx.textBaseline='alphabetic';
 }
-const RESULT_Y = H*0.36, resultBottom = Rs => RESULT_Y-58+(Rs?.seal?172:150);   // the cleared card, in world units
+const RESULT_Y = H*0.36, resultBottom = Rs => RESULT_Y+(-58+(Rs?.seal?172:150))*view.k;   // the cleared card, in world units
 const RESULT_TEXT = 276;   // widest a line on the 300-wide card may be
 const NEXT_DELAY = 1.2;   // real seconds (the card's clock runs at game speed) the big button waits after a clear, so a tap meant for the map can't march you on
 function drawResult(Rs){   // star rating card after a region clear
   const y=RESULT_Y, a=Math.min(1,Rs.t*3);
-  ctx.globalAlpha=a; ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.fillRect(0,0,W,H);
+  ctx.globalAlpha=a; dim(0.3); ctx.save(); ctx.translate(W/2,y); ctx.scale(view.k,view.k); ctx.translate(-W/2,-y);
   ctx.beginPath(); ctx.roundRect(W/2-150,y-68,300,Rs.seal?182:160,14); inked('#f0dcae',3);
   ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
   const side=Rs.heroic?'Heroic victory!':Rs.daily?'Daily quest cleared!':Rs.expedition?(Rs.last?'Expedition complete!':`Leg ${G.side.leg+1} cleared!`):'', title=side||S.region.name;
@@ -465,7 +463,7 @@ function drawResult(Rs){   // star rating card after a region clear
     if(Rs.seal){ const t=`Phase ${G.phase} sealed! +${PHASE_SEAL} research points at Camp`; fitFont(t,['bold {n}px Georgia',12],RESULT_TEXT); ctx.fillStyle='#8a3a12'; ctx.fillText(t,W/2,y+96); ctx.fillStyle='#6b4a2e'; }
     if(canHeroic()){ const t=`{swords} Heroic: ${HEROIC.lives} lives, enemies +${Math.round((HEROIC.hpMult-1)*100)}% HP, for a laurel`; fitFont(t,['italic {n}px Georgia',12],RESULT_TEXT); fillRich(t,W/2,y+74,'#6b4a2e'); }
   }
-  ctx.textBaseline='alphabetic'; ctx.globalAlpha=1;
+  ctx.restore(); ctx.textBaseline='alphabetic'; ctx.globalAlpha=1;
 }
 function drawD20(f){   // a natural 20 tumbles up and lands on a crit
   const a=Math.max(0,f.t/f.m), land=reducedMotion()?0:Math.max(0,(a-0.55)/0.45);   // 1 -> 0 while it tumbles, then rests
@@ -476,8 +474,8 @@ function drawD20(f){   // a natural 20 tumbles up and lands on a crit
   ctx.restore();
 }
 function drawBanner(R){   // parchment ribbon for the region title
-  const a=Math.min(1,S.banner), y=H/2-10, cx=(view.left+view.right)/2, maxW=view.right-view.left-24;   // centred on what the phone shows, not on the whole map
-  ctx.globalAlpha=a; ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.fillRect(0,0,W,H);
+  const a=Math.min(1,S.banner), y=H/2-10, cx=W/2, maxW=(view.right-view.left)/view.k-24;
+  ctx.globalAlpha=a; dim(0.35); ctx.save(); ctx.translate(cx,y); ctx.scale(view.k,view.k); ctx.translate(-cx,-y);
   for(const s of [-1,1]){ ctx.beginPath(); ctx.moveTo(cx+s*150,y-18); ctx.lineTo(cx+s*200,y-14); ctx.lineTo(cx+s*186,y+6); ctx.lineTo(cx+s*200,y+26); ctx.lineTo(cx+s*150,y+22); ctx.closePath(); inked('#b8925a',2.5); }
   ctx.beginPath(); ctx.moveTo(cx-165,y-26); ctx.quadraticCurveTo(cx,y-36,cx+165,y-26); ctx.lineTo(cx+165,y+18); ctx.quadraticCurveTo(cx,y+8,cx-165,y+18); ctx.closePath(); inked('#f0dcae',2.5);
   ctx.textAlign='center'; ctx.lineJoin='round'; fitFont(R.name,['900 {n}px Georgia',24],300);
@@ -490,23 +488,25 @@ function drawBanner(R){   // parchment ribbon for the region title
   line(`${G.side?(G.side.mode==='daily'?'{scroll} Daily quest':'{compass} Expedition'):'Phase '+G.phase} · vs. ${faction().name}`,'#ffd27a');
   const best=!G.side&&P.stars[regionKey()], lau=!G.side&&P.laurels[regionKey()];
   if(S.heroic||best) line(S.heroic?'{swords} Heroic challenge':`Best ${starText(best)}${lau?' {medal}':''}`,'#ffd27a');
-  ctx.globalAlpha=1;
+  ctx.restore(); ctx.globalAlpha=1;
 }
 
 // ---- moving heroes ----
 // Ground a hero can't stand on, as a red wash: painted small once per hero and layout, then stretched over the map.
+const BLOCKED_WASH='rgba(190,30,20,.42)';
 let blockedC=null, blockedKey='';
 function blockedLayer(self){
   const others=S.towers.filter(t=>t!==self && !(self && mergeAdds(self,t))), key=[S.region.name,S.map,self?.uid,self?.cls,...S.towers.map(t=>`${t.x|0},${t.y|0}`)].join('|');
   if(key===blockedKey && blockedC) return blockedC; blockedKey=key;
-  const q=5, c=blockedC||=document.createElement('canvas'); c.width=W/q; c.height=H/q; const g=c.getContext('2d'); g.fillStyle='rgba(190,30,20,.42)';
+  const q=5, c=blockedC||=document.createElement('canvas'); c.width=W/q; c.height=H/q; const g=c.getContext('2d'); g.fillStyle=BLOCKED_WASH;
   for(let y=q/2;y<H;y+=q) for(let x=q/2;x<W;x+=q)
     if(onPath(x,y,30) || blockAt(x,y,10) || thicketAt(x,y,6) || others.some(t=>dist(x,y,t.x,t.y)<32)) g.fillRect((x/q)|0,(y/q)|0,1,1);
   return c;
 }
 function drawTag(x,y,text,hot){   // a small name plate on the map, kept on screen
-  ctx.textAlign='center'; ctx.font='bold 12px Georgia'; const w=richW(text)+14, lx=keepX(x,w);
-  ctx.beginPath(); ctx.roundRect(lx-w/2,y-9,w,18,6); inked(hot?'#ffd27a':'rgba(12,10,7,.88)',1.5); fillRich(text,lx,y+4,hot?'#2a1608':'#ffd27a');
+  ctx.textAlign='center'; ctx.font='bold 12px Georgia'; const w=richW(text)+14, lx=keepX(x,w*view.k);
+  ctx.save(); ctx.translate(lx,y); ctx.scale(view.k,view.k);
+  ctx.beginPath(); ctx.roundRect(-w/2,-9,w,18,6); inked(hot?'#ffd27a':'rgba(12,10,7,.88)',1.5); fillRich(text,0,4,hot?'#2a1608':'#ffd27a'); ctx.restore();
 }
 // Where hero t would stand: its range from there, green if it may.
 function drawStand(t,[x,y],ok){
@@ -539,20 +539,24 @@ function drawDragOver(D){   // partner names, sparks to the one under the hero, 
   if(over) drawTag(over.x,Math.min(over.y,D.y)-66,mergeFit(t,over)?`{rings}Release: ${className(fusedCls(t,over))}`:`{lock}${className(fusedCls(t,over))} needs Lv${mergeLevel(t,over)}`,mergeFit(t,over));
 }
 
+// Foes step out of the shade around the map and back into it, so none pops up on the open road.
+const EDGE_FADE = 34;
+const edgeFade = e => clamp01(Math.min(e.d+4,e.len-e.d+4)/EDGE_FADE);
+
 function draw(){
   ctx.setTransform(1,0,0,1,0,0);
-  ctx.clearRect(0,0,cv.width,cv.height);   // letterbox shows the tavern floorboards behind the canvas
+  ctx.clearRect(0,0,cv.width,cv.height);
   ctx.setTransform(view.dpr*view.s,0,0,view.dpr*view.s,view.dpr*view.ox,view.dpr*view.oy);
-  ctx.save(); ctx.beginPath(); ctx.rect(0,0,W,H); ctx.clip();
+  ctx.save();
   if(S.shake>0){ const k=S.shakeAmp*Math.min(1,S.shake/0.15); ctx.translate((Math.random()-0.5)*2*k,(Math.random()-0.5)*2*k); }
   const R=S.region;
-  ctx.drawImage(terrainLayer(),0,0,W,H);
+  const land=terrainLayer(); ctx.drawImage(land,-land.mx,-land.my,W+2*land.mx,H+2*land.my);
   ctx.lineCap='round'; ctx.lineJoin='round';
   drawBrazierFlames();
 
   // selection / multiclass helpers
   const sel=S.selected, D=S.drag, lifting=D&&D.kind==='move';
-  if(lifting || S.placing || (S.moveMode&&sel)) ctx.drawImage(blockedLayer(D?D.t:S.moveMode?sel:null),0,0,W,H);
+  if(lifting || S.placing || (S.moveMode&&sel)) { ctx.drawImage(blockedLayer(D?D.t:S.moveMode?sel:null),0,0,W,H); rimPath(); ctx.fillStyle=BLOCKED_WASH; ctx.fill('evenodd'); }
   if(D) drawDragUnder(D);
   else if(S.moveMode && sel && S.hover){ const p=snapSpot(...S.hover,sel); drawStand(sel,p||S.hover,!!p); }
   if(sel && !D){
@@ -584,7 +588,7 @@ function draw(){
       if(a.t.surgeT>0){ ctx.globalAlpha=0.5+Math.sin(S.time*14)*0.2; ctx.strokeStyle=CLASSES.fighter.color; ctx.lineWidth=3; ell(a.t.x,a.t.y+8,24,11); ctx.stroke(); ctx.globalAlpha=1; }
       if(a.t.stunT>0) drawIc('stun',a.t.x,a.t.y-46+Math.sin(S.time*6)*2,16);
       continue; }
-    const e=a.e, inv=hasTrait(e,'invisible'); if(inv) ctx.globalAlpha=0.35;
+    const e=a.e; ctx.globalAlpha=(hasTrait(e,'invisible')?0.35:1)*edgeFade(e);
     if(hasTrait(e,'flying')) drawWings(e);
     drawEnemy(e); drawTraitMarks(e); ctx.globalAlpha=1;
     if(e.stunT>0) drawIc('stun',e.x,e.y-e.r-9,13); else if(e.markT>0) drawIc('sparkle',e.x,e.y-e.r-9,10); }
@@ -595,7 +599,7 @@ function draw(){
   else if(S.moveMode && sel && S.hover){ const p=snapSpot(...S.hover,sel); if(p) drawStandTag(sel,p); }
   else if(S.state==='play'){ drawSkillBubbles(sel); drawHeroBadges(); }
   drawFx();
-  drawPanHints(); drawPowers();
+  drawPowers();
   drawTutorial(); drawLesson();
   const showResult=S.result && (S.state==='cleared'||S.state==='world'||S.state==='done');
   if(S.banner>0 && !showResult) drawBanner(R);

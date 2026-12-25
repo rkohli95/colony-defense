@@ -77,13 +77,12 @@ const card = page => page.evaluate(() => $('modal').classList.contains('hidden')
     if (errors.length) throw new Error(errors.join(' | '));
   } finally { await browser.close(); }
 
-  // a phone with real touch events: the held hero floats above the finger, and the map scrolls when held near its edge
+  // a phone with real touch events: the held hero floats above the finger, the map stays put, and the lowest ground is in reach
   const { chromium } = require('playwright'), { URL } = require('./lib');
   browser = await chromium.launch();
   try {
     page = await browser.newPage({ viewport: { width: 393, height: 640 }, hasTouch: true, isMobile: true }); const errs = []; page.on('pageerror', e => errs.push(String(e)));
     await page.goto(URL); await page.evaluate(() => { settings.scenes = false; }); await newRun(page); await setup(page);
-    await page.evaluate(() => { panTo(0); });
     const cdp = await page.context().newCDPSession(page), touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1] }] : [] });
     let p = await at(page, 200, 180), q = await at(page, 260, 230);
     await touch('touchStart', p); for (let i = 1; i <= 5; i++) await touch('touchMove', [p[0] + (q[0] - p[0]) * i / 5, p[1] + (q[1] - p[1]) * i / 5]);
@@ -94,9 +93,9 @@ const card = page => page.evaluate(() => $('modal').classList.contains('hidden')
     p = await at(page, moved.x, moved.y); const low = await page.evaluate(() => cv.getBoundingClientRect().bottom - 12);
     await touch('touchStart', p); await touch('touchMove', [p[0], p[1] + 30]); await touch('touchMove', [p[0], low]);
     await page.waitForTimeout(500);
-    const pan = await page.evaluate(() => ({ oy: view.oy, min: view.minOy, y: S.drag?.y })); await touch('touchEnd');
-    check(pan.min < 0 && pan.oy < -10, `touch: holding a hero near the edge scrolls the map (${Math.round(pan.oy)} px)`);
-    await page.evaluate(() => { S.towers = []; S.selected = null; S.gold = 999; panTo(0); }); await page.waitForTimeout(60);
+    const oy = await page.evaluate(() => view.oy); await touch('touchMove', [p[0], low + 32]); await page.waitForTimeout(80); const y = await page.evaluate(() => S.drag?.y); await touch('touchEnd');
+    check(oy === await page.evaluate(() => view.oy) && y > 690, `touch: a held hero reaches the bottom of the map (${Math.round(y)} of 720) and the map stays put`);
+    await page.evaluate(() => { S.towers = []; S.selected = null; S.gold = 999; }); await page.waitForTimeout(60);
     const b = await page.evaluate(() => { const r = $('build').children[0].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); q = await at(page, 240, 210);
     await touch('touchStart', b); for (let i = 1; i <= 6; i++) await touch('touchMove', [b[0] + (q[0] - b[0]) * i / 6, b[1] + (q[1] - b[1]) * i / 6]); await touch('touchEnd');
     check((await heroes(page)).length === 1, 'touch: a card dragged onto the map posts the hero');
