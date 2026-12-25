@@ -100,8 +100,8 @@ const SIZES = [[390, 660, false], [375, 600, false], [430, 760, false], [360, 78
       await look('hero bar ascend', () => { T.late(3); S.selected = S.towers[4]; S.selected.level = 18; S.selected.rank = 3; }, '#wrap', 0);
       await look('hero bar train', () => { T.late(3); S.selected = S.towers[4]; S.selected.level = 11; S.selected.rank = 3; }, '#wrap', 0);
       await look('hero bar heroic', () => { T.late(3); S.selected = S.towers[4]; S.state = 'cleared'; P.stars[regionKey()] = 3; }, '#wrap', 0);
-      await look('fuse labels at the edges', () => { T.late(3); S.towers.forEach((t, i) => { t.x = 40 + i % 2 * 40; t.y = 100 + i * 20; t.cls = [i % 2 ? 'druid' : 'sorcerer']; }); const t = S.towers[0]; S.selected = t; S.drag = { t, kind: 'move', x: 60, y: 300, spot: [60, 300], over: null }; view.ox = 0; panTo(view.oy, 0); }, null, 0);
-      await look('drag onto a partner', () => { T.late(3); const [t, o] = [S.towers[4], S.towers[5]]; o.x = 30; o.level = 1; S.selected = t; S.drag = { t, kind: 'move', x: 34, y: 338, spot: null, over: o }; view.ox = 0; panTo(view.oy, 0); }, null, 0);
+      await look('fuse labels at the edges', () => { T.late(3); S.towers.forEach((t, i) => { t.x = 40 + i % 2 * 40; t.y = 100 + i * 20; t.cls = [i % 2 ? 'druid' : 'sorcerer']; }); const t = S.towers[0]; S.selected = t; S.drag = { t, kind: 'move', x: 60, y: 300, spot: [60, 300], over: null }; }, null, 0);
+      await look('drag onto a partner', () => { T.late(3); const [t, o] = [S.towers[4], S.towers[5]]; o.x = 30; o.level = 1; S.selected = t; S.drag = { t, kind: 'move', x: 34, y: 338, spot: null, over: o }; }, null, 0);
       await page.evaluate(() => { S.drag = null; });
       await look('forts row', () => { T.late(9); G.fortRow = true; }, '#wrap', 0);
       await look('forts cancel', () => { S.fortPlacing = 'barricade'; }, '#wrap', 0);

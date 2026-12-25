@@ -489,19 +489,21 @@ function drawSkillBubbles(sel){
       ctx.globalAlpha=1; } }
   ctx.textBaseline='alphabetic';
 }
+// The mark closest to a tap, or null. The reach grows with view.k, so small maps stay easy to tap.
+const nearestMark = (list,x,y,r) => list.map(b=>({...b, off:dist(x,y,b.x,b.y)})).filter(b=>b.off<=r*view.k).sort((a,b)=>a.off-b.off)[0]||null;
 // Marks beside a hero that is ready to grow, shown between waves; a tap opens the matching screen.
 function heroBadges(t){
   if(S.waveActive || S.state!=='play' || S.drag || S.moveMode) return [];
   return [...(ascReady(t)?[{k:'asc',icon:'sigil'}]:[]), ...(partnersOf(t).length?[{k:'fuse',icon:'rings'}]:[])]
     .map((b,i)=>({...b, t, x:t.x+HERO_BADGE.dx, y:t.y+HERO_BADGE.dy-i*HERO_BADGE.gap}));
 }
-const badgeAt = (x,y) => S.towers.flatMap(heroBadges).find(b=>dist(x,y,b.x,b.y)<=HERO_BADGE.r+3)||null;
+const badgeAt = (x,y) => nearestMark(S.towers.flatMap(heroBadges),x,y,HERO_BADGE.r+3);
 function drawHeroBadges(){
   for(const t of S.towers) for(const b of heroBadges(t)){ const p=reducedMotion()?0.5:0.5+0.5*Math.sin(S.time*4);
     circle(b.x,b.y,HERO_BADGE.r+3+p*2); ctx.fillStyle='rgba(255,210,122,.4)'; ctx.fill();
     circle(b.x,b.y,HERO_BADGE.r); inked(b.k==='asc'?'#4a2f7a':'#8a3a12',2); drawIc(b.icon,b.x,b.y,14); }
 }
-const bubbleAt = (x,y) => { for(const t of S.towers) if(!(t.downT>0)) for(const b of skillBubbles(t)) if(b.ready && dist(x,y,b.x,b.y)<=SKILL_BUBBLE.r+6) return {t,k:b.k}; return null; };
+const bubbleAt = (x,y) => nearestMark(S.towers.flatMap(t=>t.downT>0?[]:skillBubbles(t).filter(b=>b.ready).map(b=>({...b,t}))),x,y,SKILL_BUBBLE.r+6);
 
 function burst(x,y,c,n){
   for(let i=0;i<n;i++){ const a=Math.random()*6.28, v=40+Math.random()*90;
@@ -1068,12 +1070,12 @@ function drawTutorial(){
   if(st.point.power!==undefined) [px,py]=powerSlot(st.point.power);
   if(px!==null){ ctx.strokeStyle='#ffd27a'; ctx.lineWidth=3; circle(px,py,24+pulse*6); ctx.stroke();
     const ay=py-40-pulse*8; ctx.beginPath(); ctx.moveTo(px,ay+14); ctx.lineTo(px-9,ay); ctx.lineTo(px-3,ay); ctx.lineTo(px-3,ay-12); ctx.lineTo(px+3,ay-12); ctx.lineTo(px+3,ay); ctx.lineTo(px+9,ay); ctx.closePath(); inked('#ffd27a',2); }
-  const y0=tutY(), h=TUT_BAR.h, L=(view.left||0)+12, Rr=(view.right||W)-12; ctx.beginPath(); ctx.roundRect(L,y0,Rr-L,h,8); inked('#f0dcae',2.5);
+  const k=view.k, y0=tutY(), h=tutH(), L=view.left+12*k, Rr=view.right-12*k; ctx.beginPath(); ctx.roundRect(L,y0,Rr-L,h,8*k); inked('#f0dcae',2.5*k);
   ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#5a2e12';
   let fs=14; const plain=st.text.replace(/\{\w+\}/g,'');   // shrink long lines to fit the strip (icons ~1.2em each)
-  do { ctx.font=`bold ${fs}px Georgia`; } while(fs>9 && ctx.measureText(plain).width+(st.text.match(/\{\w+\}/g)||[]).length*fs*1.2>Rr-L-44 && fs--);
-  fillRich(st.text,(L+Rr)/2-8,y0+h/2+1,'#5a2e12');
-  drawIc('close',Rr-18,y0+h/2,16);
+  do { ctx.font=`bold ${fs*k}px Georgia`; } while(fs>9 && ctx.measureText(plain).width+(st.text.match(/\{\w+\}/g)||[]).length*fs*k*1.2>Rr-L-44*k && fs--);
+  fillRich(st.text,(L+Rr)/2-8*k,y0+h/2+1,'#5a2e12');
+  drawIc('close',Rr-18*k,y0+h/2,16*k);
   ctx.textBaseline='alphabetic';
 }
 const tipShowing = () => !tutStep() && !!stripTip();

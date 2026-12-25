@@ -771,8 +771,8 @@ function renderPlate(t){
 let drag=null;
 const mapFree = () => !S.paused && !S.placing && !S.fortPlacing && !S.aim;
 function grabAt(x,y){   // the hero under a press, unless a button on the map is on top of it
-  if(!mapFree() || !['play','cleared','world'].includes(S.state) || Object.keys(POWERS).some((k,i)=>{ const [bx,by]=powerSlot(i); return dist(x,y,bx,by)<=POWER_BTN_R+4; })) return null;
-  if((tutStep()||tipShowing()) && y>=tutY() && y<=tutY()+TUT_BAR.h) return null;
+  if(!mapFree() || !['play','cleared','world'].includes(S.state) || Object.keys(POWERS).some((k,i)=>{ const [bx,by]=powerSlot(i); return dist(x,y,bx,by)<=powerR()+4*view.k; })) return null;
+  if((tutStep()||tipShowing()) && y>=tutY() && y<=tutY()+tutH()) return null;
   return towerAt(x,y);
 }
 function startDrag(){
@@ -800,22 +800,13 @@ function endDrag(){
   if(D.spot) return moveHero(D.t,D.spot);
   msg(D.kind==='merge'?'Heroes move between waves':`${D.t.look.name} can't stand there and stays put`);
 }
-const edgePan = {x:0, y:0};   // last pointer place while something is held
-function dragStep(dt){   // each frame: scroll the map while something is held near its edge
-  if(S.drag && (S.paused || (S.waveActive && S.drag.kind==='move'))) S.drag=null;   // a wave or a card came in between
-  const held=S.drag||(cardDrag?.on&&S.placing); if(!held || (S.drag && !drag) || (view.minOy>=0 && view.minOx>=0)) return;
-  const r=cv.getBoundingClientRect(), {x,y}=edgePan, push=(p,a,b)=>p<a+DRAG.edge?Math.min(1,(a+DRAG.edge-p)/DRAG.edge):p>b-DRAG.edge?-Math.min(1,(p-b+DRAG.edge)/DRAG.edge):0;
-  if(y>r.bottom+50 || !S.drag && y>r.bottom) return;
-  const px=push(x,r.left,r.right), py=push(y,r.top,r.bottom); if(!px && !py) return;
-  panTo(view.oy+py*DRAG.pan*dt, view.ox+px*DRAG.pan*dt); if(S.drag) dragTo(x,y); else cardTo(x,y);
-}
+function dragCheck(){ if(S.drag && (S.paused || (S.waveActive && S.drag.kind==='move'))) S.drag=null; }   // each frame: a wave or a card came in between
 cv.addEventListener('pointerdown',ev=>{ if(ev.button===2 || !ev.isPrimary) return; const [x,y]=toWorld(ev), hero=grabAt(x,y);
-  drag={x:ev.clientX, y:ev.clientY, ox:view.ox, oy:view.oy, moved:false, ev, hero, gx:hero?hero.x-x:0, gy:hero?hero.y-y:0, touch:ev.pointerType!=='mouse'}; try{ cv.setPointerCapture(ev.pointerId); }catch(e){} });
+  drag={x:ev.clientX, y:ev.clientY, moved:false, ev, hero, gx:hero?hero.x-x:0, gy:hero?hero.y-y:0, touch:ev.pointerType!=='mouse'}; try{ cv.setPointerCapture(ev.pointerId); }catch(e){} });
 cv.addEventListener('pointermove',ev=>{ if(!drag || !ev.isPrimary) return;
   const dx=ev.clientX-drag.x, dy=ev.clientY-drag.y, first=!drag.moved && Math.hypot(dx,dy)>DRAG.slop; if(first) drag.moved=true;
   if(first && drag.hero) drag.held=startDrag();
-  if(drag.held){ edgePan.x=ev.clientX; edgePan.y=ev.clientY; if(S.drag) dragTo(ev.clientX,ev.clientY); }
-  else if(drag.moved && (view.minOy<0 || view.minOx<0)) panTo(drag.oy+dy, drag.ox+dx); });
+  if(drag.held && S.drag) dragTo(ev.clientX,ev.clientY); });
 window.addEventListener('pointerup',ev=>{ if(!ev.isPrimary) return; const d=drag; drag=null; if(d?.held) return endDrag(); if(d && !d.moved && ev.target===cv) mapTap(d.ev); });
 cv.addEventListener('pointercancel',()=>{ drag=null; S.drag=null; });
 // Dragging a hero card from the bar onto the map posts it there.
@@ -824,18 +815,17 @@ const overMap = ev => { const r=cv.getBoundingClientRect(); return ev.clientX>=r
 window.addEventListener('pointermove',ev=>{ const c=cardDrag; if(!c || !ev.isPrimary) return;
   if(!c.on){ if(Math.hypot(ev.clientX-c.x,ev.clientY-c.y)<=DRAG.slop) return; if(!(S.placing && G.build===c.k) && !pickCard(c.k)){ cardDrag=null; return; } c.on=true; }
   if(!S.placing){ cardDrag=null; return; }
-  edgePan.x=ev.clientX; edgePan.y=ev.clientY; if(overMap(ev)) cardTo(ev.clientX,ev.clientY); else S.hover=null; });
+  if(overMap(ev)) cardTo(ev.clientX,ev.clientY); else S.hover=null; });
 window.addEventListener('pointerup',ev=>{ const c=cardDrag; if(!c || !ev.isPrimary) return; cardDrag=null;
   if(!c.on || !S.placing || S.state!=='play' || !overMap(ev) || !S.hover) return;
   if(tryPlace(...S.hover)) S.placing=false; S.hover=null; });
 window.addEventListener('pointercancel',()=>{ if(cardDrag?.on) cancelMode(true); cardDrag=null; });
-cv.addEventListener('wheel',ev=>{ if(view.minOy<0||view.minOx<0){ ev.preventDefault(); panTo(view.oy-ev.deltaY, view.ox-ev.deltaX); } },{passive:false});
 function mapTap(ev){
   if(S.paused || ev.button===2) return;   // right-click is cancel (contextmenu below)
   const [x,y]=toWorld(ev), t=towerAt(x,y);
-  if(tutStep() && y>=tutY() && y<=tutY()+TUT_BAR.h){ if(x>=W-56) tutSkip(); return; }
-  if(tipShowing() && y>=tutY() && y<=tutY()+TUT_BAR.h){ if(S.tip) S.tip=null; else S.slotSeen=true; return; }   // tap a tip to dismiss it
-  const pk=Object.keys(POWERS).find((k,i)=>{ const [bx,by]=powerSlot(i); return dist(x,y,bx,by)<=POWER_BTN_R+4; });
+  if(tutStep() && y>=tutY() && y<=tutY()+tutH()){ if(x>=view.right-56*view.k) tutSkip(); return; }
+  if(tipShowing() && y>=tutY() && y<=tutY()+tutH()){ if(S.tip) S.tip=null; else S.slotSeen=true; return; }   // tap a tip to dismiss it
+  const pk=Object.keys(POWERS).find((k,i)=>{ const [bx,by]=powerSlot(i); return dist(x,y,bx,by)<=powerR()+4*view.k; });
   if(pk){ const p=POWERS[pk];
     if(S.aim===pk){ S.aim=null; S.aimAt=null; return msg(`${p.name} cancelled`); }
     if(S.state!=='play') return;
@@ -961,8 +951,8 @@ function updateNextButton(){
   const [lbl,sub]=S.state==='cleared'?['{play}March on',`to ${REGIONS[S.regionIdx+1].name}`]:S.state==='world'?[`{play}Begin Phase ${G.phase+1}`,'new roads, harder foes']
     :G.side?.mode==='expedition'&&!G.side.done?['{play}March on',`to ${REGIONS[G.side.order[G.side.leg+1]].name}`]:['{mug}Back to the tavern',''];
   setRich2(b,lbl,sub);
-  const w=Math.min(300*view.s,view.w-24), h=b.offsetHeight, x=Math.max(12,Math.min(view.w-w-12,view.ox+W/2*view.s-w/2));
-  const y=Math.max(8,Math.min(view.h-h-12,view.oy+(resultBottom(S.result)+12)*view.s));   // stays on screen when the map is panned
+  const w=Math.min(300*view.k*view.s,view.w-24), h=b.offsetHeight, x=Math.max(12,Math.min(view.w-w-12,view.ox+W/2*view.s-w/2));
+  const y=Math.max(8,Math.min(view.h-h-12,view.oy+(resultBottom(S.result)+12)*view.s));
   b.style.width=w+'px'; b.style.left=cv.offsetLeft+x+'px'; b.style.top=cv.offsetTop+y+'px';
 }
 const LOW_LIVES = 5;   // the lives plate turns red: one more boss ends it
@@ -1202,8 +1192,8 @@ function simAdvance(realDt){
 function frame(now){
   const dt=(now-last)/1000; last=now;
   if(G.home) drawTavern(now);
-  else { if(!S.paused) simAdvance(dt); draw(); }
-  dragStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt)));
+  else { if(!S.paused) simAdvance(dt); fitView(); draw(); }
+  dragCheck();
   mergeStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); sceneStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); musterStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); talkStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt)));
   updateUI();
   requestAnimationFrame(frame);
