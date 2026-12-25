@@ -767,7 +767,7 @@ function hydrate(d){
   S.afterClear=ac?{ gold:num(ac.gold,0,1e9,0), sigils:num(ac.sigils,0,1e6,G.sigils)|0, towers:heroes(ac.towers) }:null;
   if(S.heroic && S.state==='play') S.lives=Math.min(S.lives,HEROIC.lives);
   adoptMC(); S.nextQueue=rollNext();
-  msg(`Welcome back. ${S.region.name}, wave ${S.wave}/${WAVES_PER_REGION}.`);
+  msg(`${S.region.name}, wave ${S.wave}/${WAVES_PER_REGION}.`);
   G.started=true;
 }
 function loadSave(){   // true if a saved run was restored
@@ -787,7 +787,7 @@ function loadSave(){   // true if a saved run was restored
 // ===================== PROFILE (forever) =====================
 // Kept apart from the run save: survives New campaign. Stars and laurels by "phase:region".
 const PROFILE_KEY = 'wardens-watch:profile';
-const P = (()=>{ const d={v:1, realm:REALM_V3, stars:{}, laurels:{}, seen:{}, codex:{}, tutorial:0, tips:{}, lessons:{}, roster:{}, research:{}, seals:{}, tales:{}, daily:{best:{}, streak:0, bestStreak:0, last:null}, expedition:{best:0, runs:0, wins:0}, stats:{since:null, regions:{}}};
+const P = (()=>{ const d={v:1, realm:REALM_V3, stars:{}, laurels:{}, seen:{}, codex:{}, tutorial:0, tips:{}, lessons:{}, roster:{}, research:{}, seals:{}, tales:{}, daily:{best:{}, streak:0, bestStreak:0, last:null}, expedition:{best:0, runs:0, wins:0}, stats:{since:null, regions:{}}, greet:cleanGreet()};
   try{ const o=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');
     if(o && o.v===1 && o.realm!==REALM_V3){   // profile from the 4-region realm: move "phase:region" keys to the new realm
       const move=m=>Object.fromEntries(Object.entries(m||{}).map(([k,v])=>{ const q=/^(H?)(\d+):(\d+)$/.exec(k); return [q?q[1]+grownRealm(+q[2],+q[3]).join(':'):k, v]; }));
@@ -798,7 +798,7 @@ const P = (()=>{ const d={v:1, realm:REALM_V3, stars:{}, laurels:{}, seen:{}, co
       research:Object.fromEntries(Object.entries(o.research||{}).filter(([k,v])=>RESEARCH[k]&&Number.isInteger(v)&&v>0)
         .map(([k,v])=>[k,Math.min(v,RESEARCH[k].cost.length)])), seals:{...(o.seals||{})},
       tales:Object.fromEntries(Object.entries(o.tales&&typeof o.tales==='object'?o.tales:{}).filter(([k,v])=>STORIES[k]&&v&&typeof v==='object').map(([k,v])=>[k,{n:v.n|0, p:v.p&&typeof v.p==='object'?{...v.p}:{}, ...(typeof v.keep==='string'?{keep:v.keep.slice(0,60)}:{})}])),
-      expedition:{best:o.expedition?.best|0, runs:o.expedition?.runs|0, wins:o.expedition?.wins|0},
+      greet:cleanGreet(o.greet), expedition:{best:o.expedition?.best|0, runs:o.expedition?.runs|0, wins:o.expedition?.wins|0},
       stats:{since:typeof o.stats?.since==='string'?o.stats.since:null, regions:o.stats?.regions&&typeof o.stats.regions==='object'?{...o.stats.regions}:{}},
       daily:{best:{...(o.daily?.best||{})}, streak:o.daily?.streak|0, bestStreak:o.daily?.bestStreak|0, last:typeof o.daily?.last==='string'?o.daily.last:null}, tutorial:Number.isInteger(o.tutorial)?o.tutorial:999}; }catch(e){}   // profiles from before the tutorial = returning players
   return d; })();
