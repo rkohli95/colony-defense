@@ -84,6 +84,10 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - A run in progress is safe: the region you are in keeps its road, heroes and forts until you finish it, and the next region is a new one. Daily quest and Expedition keep the first maps.
 
 ### Changed
+- **The whole map is always on screen.** No more scrolling: on phones the map is drawn a little smaller so all of it fits, and the land around it (ground, trees and the road running on) fills the space at the sides. Roads, ranges and difficulty are unchanged.
+  - Power buttons, prompts, floating words and the cleared card keep their size, and tap targets on heroes, skills and marks grow to make up for the smaller map.
+  - The land around the map is shaded, and turns red with the other forbidden ground while you place a hero.
+  - Foes step out of the shade at the edge of the map instead of popping up.
 - Menus use one set of 10 text sizes and 4 corner sizes instead of 31 and 15.
 - A hero's transformation at Ascendant is a ring of light behind the head, so it no longer hides the headgear.
 - Bosses and big foes stand taller on the map. Their hit area, speed and HP are unchanged.
