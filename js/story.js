@@ -22,7 +22,7 @@ const storiesOf = f => Object.keys(STORIES).filter(k=>STORIES[k].foe===f);   // 
 const nextStory = f => storiesOf(f).reduce((a,k)=>(P.tales[k]?.n|0)<(P.tales[a]?.n|0)?k:a);   // the first one read least often
 function beginStory(){   // on arrival: a new phase (or a run from before stories) gets its story
   if(G.side || !settings.scenes || (G.story && G.story.phase===G.phase)) return;
-  G.story={ id:nextStory(G.faction), phase:G.phase, from:S.regionIdx, c:{}, p:{}, fx:[] }; saveGame();
+  const was=G.story; G.story={ id:nextStory(G.faction), phase:G.phase, from:S.regionIdx, c:{}, p:{}, fx:[], gate:was?Math.min(GATE.length,(was.gate|0)+1):0, ...(was?.done?{last:{ id:was.id, p:{...was.p} }}:{}) }; saveGame();   // the gate and the last story go on into this one
 }
 // The final boss is the story's own, whatever army is on the road.
 const bossFoe = () => { const s=storyNow(); return s && S.regionIdx===REGIONS.length-1 ? s.foe : G.faction; };
@@ -96,8 +96,9 @@ function storyBreath(e){
 }
 function cleanStory(d){   // from a save
   if(!d || typeof d!=='object' || !Object.hasOwn(STORIES,d.id)) return null; const o=v=>v&&typeof v==='object'?v:{}, str=(v,n)=>typeof v==='string'?v.slice(0,n):undefined, K=STORIES[d.id].picks;
-  return { id:d.id, phase:num(d.phase,1,999,1)|0, from:num(d.from,0,REGIONS.length-1,0)|0, c:Object.fromEntries(Object.entries(o(d.c)).filter(([k,v])=>Object.values(PARTS).includes(k)&&typeof v==='string')),
-    p:Object.fromEntries(Object.entries(o(d.p)).filter(([k,v])=>Object.hasOwn(K,k)&&typeof v==='string').map(([k,v])=>[k,v.slice(0,24)])),
+  const picksOf=(p,K)=>Object.fromEntries(Object.entries(o(p)).filter(([k,v])=>Object.hasOwn(K,k)&&typeof v==='string').map(([k,v])=>[k,v.slice(0,24)])), last=d.last&&Object.hasOwn(STORIES,d.last.id)?{ id:d.last.id, p:picksOf(d.last.p,STORIES[d.last.id].picks) }:null;
+  return { id:d.id, phase:num(d.phase,1,999,1)|0, gate:num(d.gate,0,GATE.length,0)|0, ...(last?{last}:{}), from:num(d.from,0,REGIONS.length-1,0)|0, c:Object.fromEntries(Object.entries(o(d.c)).filter(([k,v])=>Object.values(PARTS).includes(k)&&typeof v==='string')),
+    p:picksOf(d.p,K),
     fx:(Array.isArray(d.fx)?d.fx:[]).slice(0,12).map(f=>({ at:num(f?.at,0,1e5,0)|0, n:num(f?.n,1,10,1)|0, hp:num(f?.hp,0.5,2,1), forts:num(f?.forts,0.2,3,1), range:num(f?.range,0.5,2,1), lives:num(f?.lives,-10,20,0)|0, breath:num(f?.breath,0,3,0)|0 })),
     ...Object.fromEntries([['pet',16],['lost',16],['decree',60]].map(([k,n])=>[k,str(d[k],n)]).filter(([,v])=>v)), ...(d.done?{done:true}:{}) };
 }
@@ -130,7 +131,7 @@ const speakerArt = o => o.svg || (o.hero ? portraitSVG(o.hero) : !o.art ? '' : t
 function storyLines(text,p){   // a block of lines, conditions applied: [{who, text} | {pick} | {star}]; p = what to check them against, if not this story's picks
   return text.split('\n').filter(Boolean).flatMap(l=>{ const [,c,rest]=/^(?:\(([^)]+)\) )?(.*)$/.exec(l); if(!condOk(c,p)) return [];
     if(rest[0]==='@') return [{pick:rest.slice(1)}]; if(rest[0]==='*') return [{star:rest.slice(1)}];
-    const i=rest.indexOf(': '); return [{who:rest.slice(0,i), text:rest.slice(i+2)}]; });
+    const i=rest.indexOf(': '), who=rest.slice(0,i); return [{who:who==='odo'?{crew:'shield'}:who, text:rest.slice(i+2)}]; });
 }
 function storyIn(){   // lines for the arrival scene, or null
   const s=storyNow(), g=G.story, i=S.regionIdx; if(!s) return null; castParty();
@@ -144,19 +145,21 @@ function storyIn(){   // lines for the arrival scene, or null
 const talkKey = () => String(taleAt());
 const talkDue = () => !G.side && settings.scenes && !S.heroic && (S.state==='cleared'||S.state==='world') && G.told!==talkKey() && (storyNow()||S.towers.length>0);
 function firesideFacts(t){ const top=battleSummary('r').rows[0]; return { downs:S.downed?.[t.uid]|0, fused:!!S.fusedBy?.includes(t.uid), boss:S.bossBy===t.uid, lives:S.lives,
-  isNew:taleAt()>0 && !!S.joined?.includes(t.uid), top:top?.t===t && (top.v.dmg||0)>0, n:S.towers.length, up:grown(t) }; }
+  isNew:taleAt()>0 && !!S.joined?.includes(t.uid), top:top?.t===t && (top.v.dmg||0)>0, n:S.towers.length, up:grown(t), grim:!!storyNow()?.road[S.regionIdx].grim }; }
 function fireside(){   // the hero with the most to say; not the one who spoke last time, if there is a choice
   const mc=mcHero(), T=S.towers.length>1?S.towers.filter(t=>t!==mc):S.towers;   // the main character is you: the others talk to you
   const L=T.map(t=>({t, i:FIRESIDE.findIndex(f=>f.when(firesideFacts(t)))})).filter(o=>T.length<2 || o.t.uid!==G.spoke);
   if(!L.length) return []; const lo=Math.min(...L.map(o=>o.i)), {t}=pick(L.filter(o=>o.i===lo)), f=FIRESIDE[lo];
-  return [{ who:t, text:pick(f.say), soft:true, ask:f.ask }];
+  return [{ who:t, text:Array.isArray(f.say)?pick(f.say):f.say[t.sp]||f.say.human, soft:true, ask:f.ask }];
 }
 function talkItems(heart){   // everything to be said at this fire, in order. heart = a talk with a friend follows (heartNow()), so nobody else asks anything
   const s=storyNow(), i=S.regionIdx; if(s) castParty();
-  const items=s?storyLines(s.road[i].out):[], big=items.some(x=>x.pick && G.story.p[x.pick]===undefined);
+  const items=s?storyLines(s.road[i].out):[], big=items.some(x=>x.pick && G.story.p[x.pick]===undefined), last=i===REGIONS.length-1;
+  const K=s&&GATE_LINK[G.story.id], gate=!s?'':i===GATE_AT?GATE[G.story.gate|0]?.clue:i===GATE_WHY?K.why:last?K.entry:'';   // the Captain's own question
   if(s){ const L=LEADS[G.story.id], own=L[G.mc?.sp]; items.unshift(...newFaces());
-    if(own && i===L.at) items.push(...storyLines(own[1])); if(own && i===REGIONS.length-1) items.push(...storyLines(own[2])); }
-  if(!big && !heart && !(s && i===REGIONS.length-1)) items.push(...fireside());
+    if(own && i===L.at) items.push(...storyLines(own[1])); if(own && last) items.push(...storyLines(own[2]));
+    if(gate) items.push(...storyLines(gate)); }
+  if(!big && !heart && !gate && !(s && last)) items.push(...fireside());
   return items;
 }
 function newcomer(){   // the party limit grows on the next map: somebody has come to ask for the place

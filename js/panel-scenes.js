@@ -2,7 +2,7 @@
 // stand, the opening and the ending. Loaded after panel-art.js; the words are in panel-lines.js and hearts.js, the flow in panels.js.
 // ===================== PANEL SCENES =====================
 // Every scene is (d, beats) => { prep, draw, heads }, like the four in panel-art.js. The staging carries the story:
-//   hearts   the two sit closer, under a fuller moon, each time (d.n = 0..4); the last time, the sun comes up
+//   hearts   the two sit closer, under a fuller moon, each time (d.n = 0..4); the last time, the sun comes up. d.far = they have fallen out: further apart
 //   vigil    the villain's own small light. Your heroes' shadows show what they are becoming; a villain's shadow shows what they lost (LOST)
 // FIGS: people of the stories who are not heroes, in the terms of kit(). goblin / tusk = their head, ghost = half there, draw = painted by hand.
 const FIGS = {
@@ -50,7 +50,7 @@ const stars=(c,n,h,sd=8)=>{ const s=seeded(sd); for(let i=0;i<n;i++) disc(c,s()*
 const rays=(c,x,y,n,L,col,a,t,wd=.5,floor)=>{ c.save(); if(floor){ c.beginPath(); c.rect(-200,-200,W+400,floor+200); c.clip(); } c.translate(x,y); c.globalCompositeOperation='screen'; const g=c.createRadialGradient(0,0,0,0,0,L); g.addColorStop(0,col); g.addColorStop(1,col+'00'); c.fillStyle=g; c.globalAlpha*=a; for(let i=0;i<n;i++){ const b=i/n*6.283+t, d=Math.PI/n*wd*(i%2?1.3:.7); c.beginPath(); c.moveTo(0,0); c.arc(0,0,L,b-d,b+d); c.fill(); } c.restore(); };
 
 // ---- two friends on a wall ----
-function hearts(d,Tm){ const A=d.land.art, V=vista(d.land), L={}, heads={}, prep=[], n=d.n, dawn=n>3, [a,b]=d.party, gap=[300,262,222,186,150][n], cx=540, y=1392;
+function hearts(d,Tm){ const A=d.land.art, V=vista(d.land), L={}, heads={}, prep=[], n=d.n, dawn=n>3, [a,b]=d.party, gap=d.far?[300,262,330,300,250][n]:[300,262,222,186,150][n], cx=540, y=1392;
   const s0=dawn?tone(V.sky[0],'#3a5a8a',.6):tone(V.sky[0],'#0b1230',.8), s1=dawn?'#ffb46a':tone(V.sky[1],'#3a4a86',.72), s2=dawn?'#ffe2a0':tone(V.sky[1],'#8a86b8',.62), MY=dawn?1010:650, MR=dawn?250:232;
   prep.push(()=>{ L.sky=cv(); sky(L.sky,ramp([[0,tone(s0,'#050816',.4)],[.35,s0],[.68,s1],[.84,s2],[1,s2]]),{seed:71+n,h:1300,ang:.16,n:2700,len:200,wd:34}); if(!dawn) stars(L.sky,90,900,n+4); },
     ()=>{ const l=L.sky, m=cv(); disc(m,cx,MY,MR,dawn?'#fff0b8':'#f3ead0'); m.globalCompositeOperation='source-atop'; brush(m,{x:cx-MR,y:MY-MR,w:2*MR,h:2*MR,n:420,len:70,wd:20,a:.5,seed:5,jit:7,ang:(x,y)=>Math.atan2(y-MY,x-cx)+1.57,col:(x,y)=>mix(hex(dawn?'#fff8d8':'#fbf4dc'),hex(dawn?'#ffc46a':'#c3bcae'),clamp(fbm(x/70,y/70,3)*1.5-.35))});
