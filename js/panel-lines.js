@@ -33,7 +33,7 @@ const PANEL_TIME = {
 // LENGTH: three bubbles at most, 16 words a bubble. Heroes can be anyone: no gender, and no species except where the row is keyed by it.
 const PANEL_WORDS = {
   held:[[f=>f.grim===2,'Nobody spoke.'],[f=>f.clean,'Nobody passed.'],[f=>f.close,'You barely held.'],[()=>true,'You held.']],
-  healed:[[f=>f.joined,'You made room.'],[f=>f.downs>0||f.close,'You healed.'],[()=>true,'You rested.']],
+  healed:[[f=>f.joined,'You made room.'],[f=>f.grim&&!f.over,'Nobody slept.'],[f=>f.downs>0||f.close,'You healed.'],[()=>true,'You rested.']],
   rose:[[f=>f.news==='fused'&&f.star.cls.length===2,'Two became one.'],[f=>f.news==='rank','You rose.'],[()=>true,'You grew.']],
   stranger:[[()=>true,'Somebody came.']],
   they:[[f=>f.over,'It is over.'],[f=>f.news==='fused','They became many.'],[()=>true,'So did they.']],
