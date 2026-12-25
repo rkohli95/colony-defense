@@ -215,7 +215,7 @@ function drawBrazierFlames(){
 }
 
 // ---- heroes: a stone post with the hero standing on it, facing the last target ----
-// o.bare: no post, class bands or level stars (tavern patrons); o.weapon overrides the held item; o.kick sets the attack pose
+// o.bare: no post, class bands or level plaque (tavern patrons); o.weapon overrides the held item; o.kick sets the attack pose
 // o.size replaces the species scale; o.marks keeps the rank aura and crowns on a bare figure (the player's heroes in the tavern)
 function drawHero(t, sel, o={}){
   const L=t.look, F=figOf(t), rank=Math.min(ASCENSION.length-1,t.rank|0), metal=RANK_METAL[rank], SF=SPECIES_FIG[t.sp]||SPECIES_FIG.human, multi=t.cls.length>1;
@@ -269,13 +269,7 @@ function drawHero(t, sel, o={}){
   else { ctx.strokeStyle=MAP_INK; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(3,-16.5,1.8,0.3,Math.PI-0.3); ctx.stroke(); }
   if(F) F.hat(rank,metal,L.cloak);
   ctx.restore();
-  const rk=t.rank|0, RC=rankOf(t).color;
-  if(!o.bare && !rk) for(let i=0;i<t.level;i++) star5(x-(t.level-1)*4+i*8,y+17,3.4,'#ffd84a');
-  else if(!o.bare){   // ascended: one star per rank in the rank colour, then the level
-    const w=rk*7+13, x0=x-w/2;
-    for(let i=0;i<rk;i++) star5(x0+3.5+i*7,y+17,3.4,RC);
-    ctx.font='bold 9px sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.lineWidth=2.5; ctx.strokeStyle=MAP_INK;
-    ctx.strokeText(t.level,x0+rk*7+1,y+17.5); ctx.fillStyle=RC; ctx.fillText(t.level,x0+rk*7+1,y+17.5); }
+  if(!o.bare){ const k=view.k||1; ctx.save(); ctx.translate(x,Math.min(y+11+7*k,y+(view.bot-t.y)/1.3-8*k)); ctx.scale(k,k); drawLevel(t); ctx.restore(); }   // keeps its size in px on small maps, and stays above the bottom edge
   if(!o.bare && settings.icons && t.cls.length){   // damage-type badges, so damage type never depends on colour alone
     const ds=[...new Set(t.cls.map(c=>CLASSES[c].dtype))]; ctx.font='8px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     ds.forEach((d,i)=>{ const bx=x+17, by=y-2-i*11; circle(bx,by,5.6); inked('#f0dcae',1.1); drawIc(DTYPES[d].icon,bx,by,8.5); });
@@ -287,6 +281,13 @@ function drawHero(t, sel, o={}){
   if(marks && hasBadge(t,'crown')){ const cy=y-(F?.top||34)*size-4;   // Legend: a small gold crown above the head
     ctx.beginPath(); ctx.moveTo(x-6,cy+4); ctx.lineTo(x-6,cy-2); ctx.lineTo(x-3,cy+1); ctx.lineTo(x,cy-4); ctx.lineTo(x+3,cy+1); ctx.lineTo(x+6,cy-2); ctx.lineTo(x+6,cy+4); ctx.closePath(); inked('#ffd84a',1.4); }
   ctx.restore();
+}
+function drawLevel(t){   // the level on a small plaque around (0,0), after one star per Ascension rank, in the rank colour
+  const rk=t.rank|0, col=rk?rankOf(t).color:'#ffd84a', n=String(t.level);
+  ctx.font='900 12.5px Arial,Helvetica,sans-serif'; const tw=ctx.measureText(n).width, w=Math.max(16,tw+8+rk*5.6), x0=-w/2;
+  ctx.beginPath(); ctx.roundRect(x0,-7,w,14,4.5); ctx.fillStyle='#2a1608'; ctx.fill(); ctx.strokeStyle=MAP_INK; ctx.lineWidth=3; ctx.stroke(); ctx.strokeStyle=col; ctx.lineWidth=1.3; ctx.stroke();
+  for(let i=0;i<rk;i++) star5(x0+5.8+i*5.6,0.2,3.1,col);
+  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff'; ctx.fillText(n,rk?x0+w-4-tw/2:0,0.9); ctx.textBaseline='alphabetic';
 }
 function star5(x,y,r,fill){ ctx.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, rr=i%2?r*0.45:r; ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr); } ctx.closePath(); inked(fill,1.1); }
 function drawWeapon(w, kick, skin, F, rank){   // F = the class look whose weapon this is (FIG); w = a plain item by name
@@ -339,9 +340,9 @@ function drawWings(e){   // flapping wings behind a flyer
   for(const s of [-1,1]){ ctx.save(); ctx.translate(e.x+s*r*0.5,e.y-r*0.3); ctx.rotate(s*(0.5+f));
     ell(s*r*0.7,-r*0.3,r*0.8,r*0.38); inked('#f4f0e6',1.2); ctx.restore(); }
 }
-// A wounded hero's HP bar, under its stars. A fallen hero lies on its side while a ring counts down to standing up.
+// A wounded hero's HP bar, under its level. A fallen hero lies on its side while a ring counts down to standing up.
 function drawHeroHp(t){
-  if(!(t.hurt>0)) return; const fr=Math.max(0,1-t.hurt/heroHp(t)), w=34, x=t.x-w/2, y=t.y+29;
+  if(!(t.hurt>0)) return; const fr=Math.max(0,1-t.hurt/heroHp(t)), w=34, x=t.x-w/2, y=t.y+16.5+18.2*view.k;
   ctx.fillStyle=MAP_INK; ctx.fillRect(x-1.5,y-1.5,w+3,7); ctx.fillStyle='#5a1010'; ctx.fillRect(x,y,w,4);
   ctx.fillStyle=S.time-(t.hurtAt??-9)<0.12?'#ffffff':fr>0.5?'#5fc3f0':fr>0.25?'#f0c030':'#e8503a'; ctx.fillRect(x,y,w*fr,4);
 }

@@ -747,7 +747,7 @@ function cancelMode(quiet){
 refreshBuildCosts();
 $('bUp').onclick=()=>{ if(S.selected) train(S.selected); };
 $('bMore').onclick=()=>{ S.more=true; };   // the selected hero's less-used actions (F28)
-$('bLess').onclick=()=>{ S.more=false; cancelMode(true); };
+$('bLess').onclick=()=>{ S.more=false; S.sellArm=null; cancelMode(true); };
 $('bDesel').onclick=()=>{ cancelMode(true); S.selected=null; msg('Pick a hero card to post a hero, or tap a hero to train it'); };
 $('bFuse').onclick=()=>{ if(S.selected) openPartners(S.selected); };
 $('bSheet').onclick=()=>{ if(S.selected) openSheet(S.selected); };
@@ -771,13 +771,27 @@ $('bMove').onclick=()=>{ if(!S.selected||S.waveActive) return;
   msg(S.moveMode?`Tap where ${S.selected.look.name} should stand. You can also drag any hero.`:'Move cancelled'); };
 $('bAim').onclick=()=>{ const t=S.selected; if(!t) return;
   const ks=Object.keys(TARGETING); t.target=ks[(ks.indexOf(t.target)+1)%ks.length];
-  msg(`${t.look.name} now targets ${TARGETING[t.target].name}: ${TARGETING[t.target].blurb}`); saveGame(); };
+  aimSaid=performance.now()+3000; msgUntil=0; saveGame(); };   // the plate says what the choice means
 $('bSpeed').onclick=()=>{ G.speed=G.speed===1?2:G.speed===2?3:1; };
 
-function describe(t){
-  const st=towerStats(t), fx=fxText(st);
-  const ter=(st.terrain||[]).map(k=>`${TERRAIN_KINDS[k].name} (${TERRAIN_KINDS[k].blurb})`).join(', ');
-  msg(`${t.look.name} · ${towerName(t)} Lv${t.level} · ${dps(st).toFixed(0)} DPS · range ${st.range|0}${fx?' · '+fx:''}${ter?' · on '+ter:''}`);
+// The selected hero's plate, in place of the message line: level, name and class, DPS, and the target button beside it.
+// A message covers it for as long as it takes to read, or for as long as the mode it explains lasts.
+let aimSaid=0;
+function describe(t){ msgUntil=0; }
+function renderPlate(t){
+  const put=(id,h)=>{ const e=$(id); if(e._h!==h){ e._h=h; e.innerHTML=h; } };
+  const now=performance.now(), row=$('msgRow'), say=!t || now<msgUntil || S.moveMode || !!S.drag || !!S.aim || (S.more && S.sellArm===t);
+  $('msg').classList.toggle('hidden',!say); $('plate').classList.toggle('hidden',say); $('bAim').classList.toggle('hidden',!t);
+  const k=say&&t?$('msg').textContent:''; if(row._k!==k){ row._k=k; row.classList.remove('wide'); if(k && $('msg').offsetHeight>34) row.classList.add('wide'); }   // a long message borrows the target button's room
+  if(!t) return;
+  const tg=TARGETING[t.target]||TARGETING.first, lv=$('plLv'), told=now<aimSaid, key=`${t.uid}|${t.level}`;
+  put('bAim',`${ic('target')}<span><small>Attacks</small>${tg.name}</span>`);
+  if(say) return;
+  if(lv._k!==key){ lv.classList.toggle('up',!!lv._k && lv._k.split('|')[0]===t.uid); lv._k=key; lv.innerHTML=`<small>Lv</small>${t.level}`; }
+  lv.style.setProperty('--rc',(t.rank|0)?rankOf(t).color:'#ffd84a');
+  $('plWho').classList.toggle('say',told);
+  put('plWho',`<b>${esc(t.look.name)}</b><small>${told?tg.blurb:towerName(t)}</small>`);
+  put('plDps',`<b>${shortNum(Math.round(dps(towerStats(t))))}</b><small>DPS</small>`);
 }
 
 // A tap acts on release. A press that moves more than DRAG.slop px is a drag: on a hero it picks the hero up (S.drag),
@@ -1003,9 +1017,9 @@ function updateUI(){
   bf.classList.toggle('hot',mates>0);
   $('bSheet').disabled=!t; if(t) sheetButton(t);
   if(S.waveActive) S.moveMode=false;
-  $('bAim').disabled=!t; setRich($('bAim'),`{target}${t?(TARGETING[t.target]||TARGETING.first).name:'Target'}`);
   $('bMove').disabled=!t||S.waveActive; setRich2($('bMove'),S.moveMode?'Cancel':'{move}Move',S.moveMode?'':S.waveActive?'after wave':'or drag'); $('bMove').classList.toggle('sel',!!S.moveMode);
   if(S.sellArm && S.sellArm!==t) S.sellArm=null;
+  renderPlate(t);
   bs.disabled=!t; setRich2(bs,!t?'Dismiss':S.sellArm===t?'Confirm':'Dismiss',t?`+${sellVal(t)}{coin}`:'');
   bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly();
   const h=canHeroic(); $('bHeroic').classList.toggle('hidden',!h); $('bDesel').classList.toggle('hidden',!t);

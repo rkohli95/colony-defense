@@ -45,8 +45,9 @@ const seen = () => { const r = cv.getBoundingClientRect(), L = S.terrain; return
     const fits = id => page.evaluate(id => new Promise(r => setTimeout(() => r($(id).offsetWidth > 0 && $(id).scrollWidth <= $(id).clientWidth + 1), 60)), id);
     await page.evaluate(() => { S.towers[0].level = 2; S.selected = S.towers[0]; });
     check(await fits('bUp') && await fits('bFuse') && await fits('bMove'), 'Train (with its cost), Multiclass and Move fit one line');
+    check(await fits('bAim'), 'who the hero attacks first is on the main bar');
     await page.click('#bMore');
-    check(await fits('bAim') && await fits('bSell'), 'More: Target and Dismiss fit one line');
+    check(await fits('bSell'), 'More: Dismiss fits one line');
     await page.click('#bLess');
     check(await page.evaluate(() => new Promise(r => setTimeout(() => r(!$('heroRow').classList.contains('hidden')), 60))), 'Back returns to the main hero actions');
     const h = await page.evaluate(() => $('panel').getBoundingClientRect().height + $('hud').getBoundingClientRect().height + $('next').getBoundingClientRect().height);
