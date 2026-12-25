@@ -419,7 +419,7 @@ function newCampaign(){   // your hero, then the foe. Nothing is reset until a f
   chooseHero(mc=>chooseFaction(()=>{ const f=G.faction;
     if(G.started) syncRoster();   // the heroes of an abandoned run go to the Hall
     clearSave(); G.saveNote='';
-    G.phase=1; G.sigils=0; G.started=false; G.needFaction=false; G.mutator=null; G.needMutator=false; G.story=null; G.told=''; G.mc=mc; G.build=mc.sp; G.faction=f; loadRegion(0); leaveHome();
+    G.phase=1; G.sigils=0; G.started=false; G.needFaction=false; G.mutator=null; G.needMutator=false; G.story=null; G.told=''; G.said={}; G.mc=mc; G.build=mc.sp; G.faction=f; loadRegion(0); leaveHome();
     S.gold-=placeCost(mc.sp); S.start.gold=S.gold;   // your hero's cost comes out of the starting gold, as if posted first
     G.started=true; S.banner=3; msg(`${S.region.name}: ${S.region.desc}`); saveGame(); arrive(); }, newCampaign), closeModal);
 }

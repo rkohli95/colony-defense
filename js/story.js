@@ -154,16 +154,20 @@ function fireside(){   // the hero with the most to say; not the one who spoke l
   if(!L.length) return []; const lo=Math.min(...L.map(o=>o.i)), {t}=pick(L.filter(o=>o.i===lo)), f=FIRESIDE[lo];
   return [{ who:t, text:pick(f.say), soft:true, ask:f.ask }];
 }
-function openTalk(after){
-  const s=storyNow(), i=S.regionIdx; cancelMode(true); if(s) castParty();
+function talkItems(){   // everything to be said at this fire, in order
+  const s=storyNow(), i=S.regionIdx; if(s) castParty();
   const items=s?storyLines(s.road[i].out):[], big=items.some(x=>x.pick && G.story.p[x.pick]===undefined);
   if(s){ const L=LEADS[G.story.id], own=L[G.mc?.sp]; items.unshift(...newFaces());
     if(own && i===L.at) items.push(...storyLines(own[1])); if(own && i===REGIONS.length-1) items.push(...storyLines(own[2])); }
   if(!big && !(s && i===REGIONS.length-1)) items.push(...fireside());
   items.push(...newcomer());   // last, so it is what you march on with
+  return items;
+}
+function openTalk(after,items=talkItems()){   // the story panels (panels.js) pass what is left for the box
+  const s=storyNow(); cancelMode(true);
   talk={ S, after, items, T:0, at:0, cur:null, hero:null, calm:reducedMotion(), L:null };
   $('tkTitle').innerHTML=`<div class="mgKick">${s?esc(s.name):'By the fire'}</div><small>${S.region.name}</small>`;
-  document.activeElement?.blur?.(); $('talk').classList.remove('hidden'); S.paused=true; talkNext(); talkDraw();
+  document.activeElement?.blur?.(); $('talk').classList.remove('hidden'); S.paused=true; talkNext(); if(talk) talkDraw();
 }
 function newcomer(){   // the party limit grows on the next map: somebody has come to ask for the place
   const cap=newSlot(taleAt()+1), o=NEWCOMERS[cap-PARTY.base-1]; if(!o) return []; hoodCut();
@@ -261,7 +265,7 @@ window.addEventListener('keydown',ev=>{ if(!talk || ev.target.tagName==='INPUT' 
   if([' ','Enter'].includes(ev.key)){ ev.preventDefault(); if(!ev.repeat) talkTap(); } else if(ev.key==='Escape') talkSkip(); },true);
 const TALK_WAIT = 2.6;   // seconds after the stars before the campfire opens by itself
 function talkStep(dt){
-  if(!talk){ if(S.result?.t>TALK_WAIT && !S.paused && !G.home && !scene && !merge && !muster && !S.selected && !S.drag && talkDue()) openTalk(); return; }
+  if(!talk){ if(S.result?.t>TALK_WAIT && !S.paused && !G.home && !scene && !merge && !muster && !S.selected && !S.drag && !panels && talkDue()) openPanels(); return; }
   if(talk.S!==S){ talk=null; $('talk').classList.add('hidden'); return; }
   talk.T+=dt; talkDraw();
 }

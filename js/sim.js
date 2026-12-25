@@ -615,7 +615,7 @@ function renderTrack(){
 }
 
 // ===================== STATE =====================
-const G = { mc:null, story:null, told:'', spoke:'', mutator:null, needMutator:false, sigils:0, phase:1, faction:'goblins', speed:1, build:'human', started:false, home:false, needFaction:false, saveNote:'' };   // persists across regions
+const G = { mc:null, story:null, told:'', said:{}, spoke:'', mutator:null, needMutator:false, sigils:0, phase:1, faction:'goblins', speed:1, build:'human', started:false, home:false, needFaction:false, saveNote:'' };   // persists across regions
 let S = {};
 // carry = {gold, towers} from the previous region (or the retry snapshot). Heroes keep their spot
 // if it's legal on the new map, otherwise they're nudged to the nearest legal spot; Move repositions them.
@@ -698,7 +698,7 @@ const MIGRATIONS = {
 const STATES = ['play','lost','cleared','world'];
 function serialize(){
   return { v:SAVE_VERSION, savedAt:Date.now(),
-    G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction, sigils:G.sigils|0, mutator:G.mutator||null, needMutator:!!G.needMutator, mc:mcData(), story:G.story, told:G.told, spoke:G.spoke },
+    G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction, sigils:G.sigils|0, mutator:G.mutator||null, needMutator:!!G.needMutator, mc:mcData(), story:G.story, told:G.told, said:G.said, spoke:G.spoke },
     S:{ regionIdx:S.regionIdx, map:S.map, wave:S.wave, lives:S.lives, breath:S.breath|0, gold:Math.floor(S.gold), state:S.state,
         towers:S.towers.map(saveTower), field:cleanTally(S.field.tally?.r),
         forts:S.forts.map(f=>({k:f.k, x:f.x, y:f.y, d:f.d, cost:f.cost, uses:f.uses, hp:f.hp, maxHp:f.maxHp})),
@@ -730,7 +730,7 @@ function hydrate(d){
   G.needFaction=!!g.needFaction;
   G.mutator=MUTATORS[g.mutator]?g.mutator:null; G.needMutator=!!g.needMutator || (G.phase>=2 && !G.mutator);
   G.sigils=num(g.sigils,0,1e6,0)|0;
-  G.mc=cleanMC(g.mc); G.story=cleanStory(g.story); G.told=typeof g.told==='string'?g.told.slice(0,8):''; G.spoke=typeof g.spoke==='string'?g.spoke.slice(0,24):'';
+  G.mc=cleanMC(g.mc); G.story=cleanStory(g.story); G.said={}; for(const [k,n] of Object.entries(g.said||{}).slice(0,300)) if(/^[a-z]{1,14}$/i.test(k)&&n>0) G.said[k]=n|0; G.told=typeof g.told==='string'?g.told.slice(0,8):''; G.spoke=typeof g.spoke==='string'?g.spoke.slice(0,24):'';
   // G.started is still false here, so this doesn't save. A save from before the remixed maps has no `map`: it finishes its
   // region on the first roads (map 0), with heroes and forts where they stood, and the next region uses its phase's map.
   loadRegion(num(s.regionIdx,0,REGIONS.length-1,0)|0, null, num(s.map,0,MAPS.length-1,0)|0);
@@ -779,7 +779,7 @@ function loadSave(){   // true if a saved run was restored
     console.warn('Save ignored:', e);
     try{ const b=localStorage.getItem(BACKUP_KEY); if(b){ hydrate(JSON.parse(b)); G.saveNote='Your latest save couldn\'t be read, so the one before it was restored.'; return true; } }
     catch(e2){ console.warn('Backup ignored:', e2); }
-    G.started=false; G.phase=1; G.faction='goblins'; G.needFaction=false; G.mc=null; G.story=null; G.told='';
+    G.started=false; G.phase=1; G.faction='goblins'; G.needFaction=false; G.mc=null; G.story=null; G.told=''; G.said={};
     G.saveNote="Your saved run couldn't be read, so a new one will start.";
     loadRegion(0); return false;
   }
@@ -1109,6 +1109,8 @@ const SFX = {
   wave:      { wave:'square',   notes:[196,262],            step:0.16, dur:0.22, vol:0.06 },
   boss:      { wave:'sawtooth', notes:[110,104,98],         step:0.2,  dur:0.32, vol:0.12 },
   clear:     { wave:'triangle', notes:[523,659,784],        step:0.09, dur:0.16, vol:0.09 },
+  panelWind:{ noise:true, f:[260,150], dur:3.2, vol:0.09 },   // the story panels (PANEL_TIME)
+  panelFire:{ noise:true, f:[1100,420], dur:2.6, vol:0.07 },
   regionClear:{ wave:'triangle', notes:[523,659,784,1047],  step:0.11, dur:0.25, vol:0.10 },
   lost:      { wave:'triangle', notes:[392,330,262,196],    step:0.18, dur:0.3,  vol:0.10 },
   star:      { wave:'triangle', f:[880,1760], dur:0.2,  vol:0.11 },

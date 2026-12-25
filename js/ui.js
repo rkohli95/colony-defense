@@ -3,7 +3,7 @@
 // The world map shows the phase's regions on a winding road with your stars, opens the Camp, and is where you march on.
 const WM_W = 480, WM_H = 590;   // the map's own space; each region's `pos` is a point in it
 function marchOn(){
-  if(talkDue()){ closeModal(); return openTalk(marchOn); }   // the campfire first (story.js)
+  if(talkDue()){ closeModal(); return openPanels(marchOn); }   // the story panels and the campfire first (panels.js, story.js)
   closeModal();
   if(S.state==='cleared'){ if(S.region.stronghold) G.needFaction=true;   // past a stronghold the player picks the next foe
     loadRegion(S.regionIdx+1,carryOver()); }
@@ -1224,7 +1224,7 @@ function frame(now){
   if(G.home) drawTavern(now);
   else { if(!S.paused) simAdvance(dt); fitView(); draw(); }
   dragCheck();
-  mergeStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); sceneStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); musterStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); talkStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt)));
+  mergeStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); sceneStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); musterStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); talkStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); panelStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt)));
   updateUI();
   requestAnimationFrame(frame);
 }
