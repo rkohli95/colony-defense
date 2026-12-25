@@ -1,7 +1,7 @@
 // Text must stay inside its box on phones, with late-game content: long region and hero names, big numbers, large text.
 // Every screen is opened at several phone sizes; the checks below reports anything clipped, spilling out or off screen.
 // SHOTS=<dir> also saves a picture of each screen.
-const { open, newRun, check } = require('./lib');
+const { open, newRun, check, films } = require('./lib');
 const fs = require('fs'), path = require('path');
 const SHOTS = process.env.SHOTS;
 // The game is set in Georgia, which phones have and CI does not. Gelasio (OFL) has the same letter widths, so it stands in,
@@ -42,6 +42,14 @@ const install = () => {
     }
     return [...new Set(bad)];
   };
+  // plays the open film to its end: nothing clipped, the bubble, the plate, the cards and the hint clear of each other and of the caption
+  T.film = (at, note) => { const R = e => e.getBoundingClientRect(); let was = '', n = 0;
+    while (panels && n++ < 300) { const m = panels; if (!m.ready) panelStep(0); m.T += 1; const key = m.i + ':' + m.line + m.ask;
+      if (key !== was && (m.line >= 0 || m.ask)) { was = key; const b = $('pnSay').firstChild, rows = [b, $('pnInfo'), $('pnPick').children.length ? $('pnPick') : $('pnTap')].filter(e => e && e.getClientRects().length).map(R), k = `${at} ${m.list[m.i].kind}`;
+        const low = Math.min(...rows.slice(1).map((q, j) => q.top - rows[j].bottom), innerHeight - rows.at(-1).bottom, rows[0].top - R($('panels')).top - m.V.top); if (low < -0.5) note(k + ' overlaps', Math.round(-low) + ' px: ' + (b?.textContent || ''));
+        if ($('pnPick').scrollHeight > $('pnPick').clientHeight + 1 && $('pnPick').querySelectorAll('button').length < 6) note(k + ' cards scroll', $('pnPick').textContent.slice(0, 60)); T.dom('#panels').forEach(q => note(k, q)); }
+      if (m.ask) $('pnPick').querySelector('button[data-i]').click(); else panelTap(); }
+    if (panels) { note(at, 'never ends'); dropFilm(); } };
   // a late-game run: phase 12, long names, five-class heroes, six-figure gold
   T.tally = () => { S.towers.forEach((t, i) => { const v = { dmg: [987654321, 99999, 9876543, 88888888, 999999][i % 5], hold: 599 / (i + 1), aid: 99999 / (i + 1), taken: 9876543 / (i + 1), heal: 987654 / (i + 1), lives: 8 - i, kills: 99999 }; t.tally = { w: v, r: v }; }); S.field.tally = { w: { dmg: 99999, hold: 599 }, r: { dmg: 99999, hold: 599 } }; };
   T.late = i => {
@@ -66,7 +74,7 @@ const SIZES = [[390, 660, false], [375, 600, false], [430, 760, false], [360, 78
       await page.evaluate(install); await page.evaluate(loadFonts, FONTS);
       await page.addStyleTag({ content: ':root{--sceneTop:34px!important}' });   // as on an iPhone, where scene titles start lower
       await page.evaluate(b => { settings.bigText = b; settings.motion = 'reduce'; saveSettings(); }, big);
-      await newRun(page);
+      await newRun(page); await films(page);
       const look = async (name, setup, root, box) => {
         const bad = await page.evaluate(async ([src, root, box]) => {
           const b2 = (0, eval)('(' + src + ')')(); updateUI(); resize(); updateUI();
@@ -137,39 +145,29 @@ const SIZES = [[390, 660, false], [375, 600, false], [430, 760, false], [360, 78
       await page.evaluate(() => closeMerge());
       await look('ascend scene', () => { T.late(3); const t = S.towers[4]; t.level = 18; t.rank = 3; t.look.name = 'Wilhelmina Thorn'; G.sigils = 99; S.gold = 99999; ascend(t); merge.T = merge.hit + 5; mergeStep(0); }, '#merge');
       await page.evaluate(() => closeMerge());
-      for (const fac of await page.evaluate(() => Object.keys(FACTIONS))) for (const i of [3, 9]) {   // arrival scene: eight heroes, two bosses, every new trait, a long line
-        await look(`arrival ${fac} ${i}`, `()=>{ T.late(${i}); G.faction='${fac}'; G.mutator='twin'; const t=S.towers[0]; S.towers.push({...t},{...t}); P.seen={}; for(const k in TRAITS){ TRAITS[k].was=TRAITS[k].from; TRAITS[k].from=${i}===3&&!['healer','split'].includes(k)?globalWave(1):0; } STORY['${fac}:${i}']=[{who:'hero',text:'We held the bridge at dawn and we will hold this road too, whatever comes down it.'},{who:'boss',text:'x'}]; openScene(); for(const k in TRAITS) TRAITS[k].from=TRAITS[k].was; }`, '#scene');
-        const low = await page.evaluate(() => { const r = e => $(e).getBoundingClientRect(), ids = ['scFoes', 'scNew', 'scSay', 'scParty', 'scTap'].map(r).filter(b => b.height); return Math.min(...ids.slice(1).map((b, i) => b.top - ids[i].bottom), innerHeight - ids.at(-1).bottom, r('scBoss').top - Math.max(...[...$('scTitle').children].map(e => e.getBoundingClientRect().bottom))); });
-        if (low < -0.5) (found[`arrival ${fac} ${i}: words overlap`] ||= []).push(`${tag} by ${Math.round(-low)} px`);
-        await page.evaluate(() => { closeScene(); delete STORY[`${G.faction}:${S.regionIdx}`]; closeModal(); }); }
-      // the muster: eight heroes with everything to show, each in front in turn; then a first class
-      const mus = await page.evaluate(() => { settings.scenes = true; const bad = []; T.late(9); const t0 = S.towers[0]; S.towers.push(...[1, 2].map(n => ({ ...t0, uid: t0.uid + n })));
-        S.towers.forEach((t, i) => { t.look = { ...t.look, name: 'Wilhelmina Thorn' }; t.rank = i % 5; t.level = 22; t.abil = abilityPool({ ...t, abil: [] }); t.pot = Object.fromEntries(Object.keys(POTENTIAL).map((r, k) => [r, 5 - k % 3])); t.was = { lv: 1, rank: 0, cls: 0, abil: i % 2 ? [...t.abil] : [], pot: {} }; t.deeds = [{ k: 'boss', r: 8, x: 'The Marquess of Damp and Other Things' }]; });
-        openMuster(); for (const t of S.towers) { musterPick(t); musterDraw(); const R = ['muName', 'muNews', 'muSay', 'muRow', 'muTap'].map(k => $(k).getBoundingClientRect()), low = Math.min(...R.slice(1).map((b, j) => b.top - R[j].bottom), innerHeight - R.at(-1).bottom); if (low < -0.5) bad.push(`overlaps by ${Math.round(-low)} px`); bad.push(...T.dom('#muster')); }
-        return [...new Set(bad)]; });
-      for (const b of mus) (found[`muster: ${b.replace(/ -?\d+(\.\.|>).*$/, '')}`] ||= []).push(tag);
-      if (SHOTS && !big && (width === 390 || width === 360)) { await page.waitForTimeout(200); await page.screenshot({ path: `${SHOTS}/${width}-muster.png` }); }
-      await page.evaluate(() => { closeMuster(); closeModal(); settings.scenes = false; });
+      // arrivals at their fullest: two bosses, every new trait, a long line, and a hero with everything to show, each in turn
+      const arr = await page.evaluate(() => { settings.scenes = true; const bad = {}, note = (k, w) => { (bad[k] ||= []).push(w); };
+        for (const fac of Object.keys(FACTIONS)) for (const i of [3, 9]) { T.late(i); G.faction = fac; G.mutator = 'twin'; P.seen = {}; const was = {}; for (const k in TRAITS) { was[k] = TRAITS[k].from; TRAITS[k].from = i === 3 && !['healer', 'split'].includes(k) ? globalWave(1) : 0; }
+          STORY[`${fac}:${i}`] = [{ who: 'hero', text: 'We held the bridge at dawn and we will hold this road too, whatever comes down it.' }, { who: 'boss', text: 'x' }]; openScene(); T.film(`arrival ${fac} ${i}`, note); for (const k in TRAITS) TRAITS[k].from = was[k]; delete STORY[`${fac}:${i}`]; closeModal(); }
+        T.late(9); G.mutator = null; const all = S.towers; all.forEach((t, i) => { t.look = { ...t.look, name: 'Wilhelmina Thorn' }; t.rank = i % 5; t.level = 22; t.abil = abilityPool({ ...t, abil: [] }); t.pot = Object.fromEntries(Object.keys(POTENTIAL).map((r, k) => [r, 5 - k % 3])); t.deeds = [{ k: 'boss', r: 8, x: 'The Marquess of Damp and Other Things' }]; });
+        for (const [i, t] of all.entries()) { S.towers = [t]; t.was = { lv: 1, rank: 0, cls: 0, abil: i % 2 ? [...t.abil] : [], pot: {} }; openScene(); T.film(`stand ${i}`, note); closeModal(); }
+        return bad; });
+      for (const [k, v] of Object.entries(arr)) (found[k] ||= []).push(tag + ' ' + v.slice(0, 3).join(' / '));
+      if (SHOTS && !big && (width === 390 || width === 360)) for (const i of [0, 1]) { await page.evaluate(i => { T.late(9); S.towers[0].was = { lv: 1, rank: 0, cls: 0, abil: [], pot: {} }; openScene(); panels.i = i - 1; panelNext(); panelStep(0); panels.T = 9; panelTap(); }, i); await page.waitForTimeout(200); await page.screenshot({ path: `${SHOTS}/${width}-arrival_${i}.png` }); await page.evaluate(() => { dropFilm(); closeModal(); }); }
+      await page.evaluate(() => { settings.scenes = false; });
       for (const k of await page.evaluate(() => Object.keys(CLASSES))) { await look(`calling ${k}`, `()=>{ T.late(3); const t=S.towers[4]; t.look.name='Wilhelmina Thorn'; t.sp='elf'; t.cls=['${k}']; openCalling(t); merge.T=merge.hit+5; mergeStep(0); }`, '#merge'); await page.evaluate(() => closeMerge()); }
-      // campaign stories: every arrival line and every campfire box, with eight long-named heroes
+      // campaign stories: every arrival, every film after a region and every opening, with eight long-named heroes
       const tale = await page.evaluate(() => { settings.scenes = true; const bad = {}, note = (k, w) => { (bad[k] ||= []).push(w); };
         for (const id of Object.keys(STORIES)) for (let i = 0; i < REGIONS.length; i++) {
           T.late(i); const t = S.towers[0]; S.towers.push(...[1, 2].map(n => ({ ...t, uid: t.uid + n }))); for (const h of S.towers) h.deeds = [{ k: 'boss', r: 9, x: 'Hobgoblin Warlord' }]; { const h = S.towers[i % 4]; G.mc = { uid: h.uid, sp: h.sp, look: h.look }; } G.faction = STORIES[id].foe; G.mutator = null; G.told = ''; for (const k in TRAITS) P.seen[k] = 1;
           G.story = { id, phase: G.phase, from: 0, c: {}, p: {}, fx: [] }; if (i > 3) G.story.pet = 'Wilhelmina';
-          openScene(); for (let n = 0; n < 9 && scene; n++) { scene.T = 1e3; sceneStep(0); const R = ['scSay', 'scParty', 'scTap'].map(k => $(k).getBoundingClientRect()).filter(b => b.height), low = Math.min(...R.slice(1).map((b, j) => b.top - R[j].bottom), innerHeight - R.at(-1).bottom, $('scBoss').getBoundingClientRect().top - Math.max(...[...$('scTitle').children].map(e => e.getBoundingClientRect().bottom)));
-            if (low < -0.5) note(`${id} ${i} arrival overlaps`, Math.round(-low) + ' px: ' + $('scSay').textContent); T.dom('#scene').forEach(b => note(`${id} ${i} arrival`, b)); scene.lines.length > n + 1 ? sceneTap() : closeScene(); } if (scene) closeScene();
-          S.state = i === 9 ? 'world' : 'cleared'; openTalk(); for (let n = 0; talk && n < 80; n++) { const b = $('tkBox'); if (b.scrollHeight > b.clientHeight + 1 && $('tkPick').children.length < 6) note(`${id} ${i} campfire box scrolls`, `${b.scrollHeight}>${b.clientHeight} ${$('tkText').textContent}`);
-            if (b.getBoundingClientRect().top < 0) note(`${id} ${i} campfire box`, 'off screen'); if ($('tkPick').children.length || !n) T.dom('#talk').forEach(q => note(`${id} ${i} campfire`, q)); talk.T += 1; const o = $('tkPick').querySelector('button'); o ? o.click() : talkTap(); } }
+          openScene(); T.film(`${id} ${i} arrival`, note); closeModal(); S.state = i === 9 ? 'world' : 'cleared'; openPanels(); T.film(`${id} ${i} film`, note); closeModal(); }
         for (const id of Object.keys(STORIES)) for (const sp in SPECIES) { T.late(0); G.phase = 1; S.towers = []; G.faction = STORIES[id].foe; G.mc = { uid: 'm', sp, look: { ...newLook(sp), name: 'Wilhelmina Thorn' } }; G.story = { id, phase: 1, from: 0, c: {}, p: {}, fx: [] };
-          openIntro(() => {}); for (let n = 0; talk && n < 40; n++) { const b = $('tkBox'); if (b.scrollHeight > b.clientHeight + 1) note(`${id} ${sp} opening box scrolls`, $('tkText').textContent); T.dom('#talk').forEach(q => note(`${id} ${sp} opening`, q)); talk.T += 1; const o = $('tkPick').querySelector('button'); o ? o.click() : talkTap(); } }
+          openIntro(() => {}); T.film(`${id} ${sp} opening`, note); }
         closeModal(); return bad; });
       for (const [k, v] of Object.entries(tale)) (found[k] ||= []).push(tag + ' ' + v.slice(0, 3).join(' / '));
-      const camp = (id, i, pick) => `()=>{ if(talk){ talk.items=[]; talk.after=null; endTalk(); } T.late(${i}); G.told=''; G.faction=STORIES['${id}'].foe; G.story={id:'${id}',phase:G.phase,from:0,c:{},p:{},fx:[]}; S.state='cleared'; openTalk(); ${pick ? 'talkSkip();' : ''} talk.T+=1; talkDraw(); }`;
-      for (const id of await page.evaluate(() => Object.keys(STORIES))) for (const [i, pick] of [[1, 0], [3, 1], [6, 1]]) await look(`campfire ${id} ${i}`, camp(id, i, pick), '#talk');
-      await look('hero pick', () => { talk.items = []; talk.pick = null; endTalk(); T.late(0); chooseHero(() => {}, closeModal); }, '#card'); await page.evaluate(() => closeModal());
-      for (const sp of ['human', 'dwarf']) await look(`opening ${sp}`, `()=>{ if(talk){ talk=null; } T.late(0); G.phase=1; S.towers=[]; G.faction='goblins'; G.mc={uid:'m',sp:'${sp}',look:{...newLook('${sp}'),name:'Wilhelmina Thorn'}}; G.story={id:'nib',phase:1,from:0,c:{},p:{},fx:[]}; openIntro(()=>{}); talk.T=1; talkTap(); }`, '#talk');
-      await page.evaluate(() => { talk.pick = null; talk.items = []; endTalk(); G.mc = null; });
-      await look('campfire words', () => { T.late(6); G.faction = 'dragonkin'; G.story = { id: 'hatchling', phase: G.phase, from: 0, c: {}, p: {}, fx: [] }; talk = null; openJournal(); }, '#modal');
+      await look('hero pick', () => { T.late(0); chooseHero(() => {}, closeModal); }, '#card'); await page.evaluate(() => { closeModal(); G.mc = null; });
+      await look('campfire words', () => { T.late(6); G.faction = 'dragonkin'; G.story = { id: 'hatchling', phase: G.phase, from: 0, c: {}, p: {}, fx: [] }; openJournal(); }, '#modal');
       await page.evaluate(() => { closeModal(); settings.scenes = false; G.story = null; G.mc = null; });
       for (const mode of ['daily', 'expedition']) {
         await look(`${mode} play`, `()=>{ start${mode === 'daily' ? 'Daily' : 'Expedition'}(); if(G.side.order){ G.side.leg=1; G.side.order=[0,3,8,9]; G.side.waves=1234; loadRegion(3); } S.banner=3; }`, '#wrap', 0);

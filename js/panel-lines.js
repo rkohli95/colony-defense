@@ -1,4 +1,4 @@
-// Warden's Watch: the words and the timing of the four story panels played after a region. The engine is in panels.js, the art in panel-art.js.
+// Warden's Watch: the timing of every painted story panel, and the words that follow from how a region went. The engine is in panels.js, the art in panel-art.js.
 // ===================== PANEL WORDS =====================
 // PANEL_TIME: seconds from the moment a panel opens. The picture (panel-art.js), the bubbles and the sounds (panels.js) all read it.
 //   say = the first bubble; word = the big caption; snd = [beat, sound in SFX] pairs.
@@ -8,82 +8,122 @@ const PANEL_TIME = {
   healed:{ fire:0.3,  shadows:0.7, full:1.7, word:0.25, say:1.4, end:2.8, snd:[['fire','flameStrike'],['shadows','panelFire'],['full','fuseChord']] },
   rose:  { step1:0.4, step2:0.95, step3:1.5, raise:1.75, word:0.5, say:2.1, end:3.4, snd:[['step1','place'],['step2','level'],['raise','laurel']] },
   they:  { wings:0.35, eyes:1.15, roar:1.4, word:0.5, say:1.9, end:3.4, snd:[['wings','drums'],['eyes','panelWind'],['roar','boss']] },
+  hearts:{ word:0.4, say:1.3, end:3.0, snd:[['word','panelNight']] },
+  vigil: { light:0.4, shadow:0.8, word:0.5, say:1.9, end:3.4, snd:[['light','flameStrike'],['shadow','panelLow']] },
+  stranger:{ step:0.5, word:0.5, say:1.7, end:3.2, snd:[['step','panelNight']] },
+  arrive:{ rise:0.45, march:0.6, roar:1.35, word:0.2, say:2.1, end:3.6, snd:[['rise','wave'],['march','drums'],['roar','boss']] },
+  stand: { rise:0.3, raise:0.95, word:0.4, say:1.3, end:2.8, snd:[['rise','stand'],['raise','fuseChord']] },
+  dawn:  { walk:0.2, word:0.5, say:1.9, end:3.4, snd:[['walk','panelWind']] },
+  ending:{ word:0.5, say:1.7, end:3.4, snd:[['word','panelLow']] },
 };
 // A row is { when(f), w (weight), m (the hero it is about), say:[...] }. The heaviest row that fits is used, and its next line each time.
 // A line is a short exchange, "c: ... | o: ...": people answer each other, they do not make speeches. f = panelFacts() in panels.js.
 // Who: c the main character, m the hero the row is about, o another hero. If m is the main character, somebody else takes c's part.
 // Text may use [c] [m] [o] (their names), [boss] [region] [next] [second] (who m merged with) [n] [lives] [kind].
+// `say` may be keyed by species: that of the hero the row is about (m), or of the one who answers (o). A line that shows how somebody feels
+// belongs in a keyed row, because no two species talk alike:
+//   human     short and plain, always counting the time; asks things straight out
+//   elf       exact and unhurried, remembers everything, never shortens a word (elvish(), below, sees to that in every scene)
+//   dwarf     few words, mostly numbers and facts; never says what they feel, says what they will do about it
+//   halfling  talks in a rush, of home and supper, and is the only one who says they were frightened
+//   any       in a keyed row: lines that would suit any of the four, used as well
+// MOOD: a region with `grim` in STORIES uses PANEL_GRIM instead of the tables here: nobody jokes beside a grave. grim:2 = nobody speaks at all.
 // VOICE (Ravi: natural talk, with Ed Greenwood's dialogue as the inspiration, craft only: never his names, places or wording). Old
-// friends round a fire: they tease, dodge, change the subject to supper, and mean it kindly. Warm and wry, never a speech or a slogan.
-// LENGTH: three bubbles at most, 16 words a bubble. Heroes can be anyone: no gender, no species.
+// friends round a fire: they tease, and mean it kindly. Never a speech or a slogan.
+// LENGTH: three bubbles at most, 16 words a bubble. Heroes can be anyone: no gender, and no species except where the row is keyed by it.
 const PANEL_WORDS = {
-  held:[[f=>f.clean,'Nobody passed.'],[f=>f.close,'You barely held.'],[()=>true,'You held.']],
-  healed:[[f=>f.joined,'You made room.'],[f=>f.downs>0||f.close,'You healed.'],[()=>true,'You rested.']],
+  held:[[f=>f.grim===2,'Nobody spoke.'],[f=>f.clean,'Nobody passed.'],[f=>f.close,'You barely held.'],[()=>true,'You held.']],
+  healed:[[f=>f.joined,'You made room.'],[f=>f.grim&&!f.over,'Nobody slept.'],[f=>f.downs>0||f.close,'You healed.'],[()=>true,'You rested.']],
   rose:[[f=>f.news==='fused'&&f.star.cls.length===2,'Two became one.'],[f=>f.news==='rank','You rose.'],[()=>true,'You grew.']],
+  stranger:[[()=>true,'Somebody came.']],
   they:[[f=>f.over,'It is over.'],[f=>f.news==='fused','They became many.'],[()=>true,'So did they.']],
 };
 const PANEL_HELD = [   // on the road that was just held
   { when:f=>f.solo, w:20, say:[
     'c: Well held, everyone. ...Everyone being me.',
-    'c: I ought to hire somebody, if only to have someone to complain to.',
     'c: Nobody saw that. It was very good, and nobody saw it.',
   ] },
   { when:f=>f.close&&f.lives===1, w:11, say:[
-    'c: One more of them. One, and we\'d have lost the gate. | o: Aye, but there wasn\'t one more. | c: Say that again. Slowly.',
+    'c: One more of them, and we\'d have lost the gate. | o: There wasn\'t one more. | c: Say that again. Slowly.',
   ] },
-  { when:f=>f.bossMC, w:10, say:[
-    'o: You walked straight up to [boss]. Alone! | c: It seemed quicker. | o: Never do that again. It was magnificent.',
-  ] },
-  { m:f=>f.bossBy, when:f=>f.bossBy, w:9, say:[
-    'm: That\'s [boss] down, and I\'d planned a much better last word. | c: Why, what did you say? | m: "Ha." It\'s been a long day.',
-    'c: You dropped [boss]? You? | m: Don\'t sound so surprised, [c]. | c: I\'m not surprised. I\'m delighted. It\'s the same face.',
-    'c: [boss] was twice your size! | m: Only to begin with. | c: Sit down. I\'ll find the good bottle.',
-    'm: If anybody asks, [boss] was bigger than that. | c: Bigger than what? | m: Than whatever they\'ve heard.',
-    'c: How did you bring down [boss]? | m: I shut my eyes and swung. | c: We\'ll tell people it was skill.',
-    'm: I had a good look at [boss], close to. | c: And? | m: I don\'t recommend it. The breath alone.',
-    'c: So, [boss]. Was it hard? | m: You were standing right there! | c: I had my hands over my eyes.',
-  ] },
+  { when:f=>f.bossMC, w:10, say:{
+    human:['o: You walked straight up to [boss]. Alone! | c: It seemed quicker. | o: Never do that again. It was magnificent.'],
+    elf:['o: You walked up to [boss] alone. | c: It seemed quicker. | o: I have seen that done four times. You are the first to walk back.'],
+    dwarf:['o: You went for [boss] on your own. | c: It seemed quicker. | o: Next time, two of us.'],
+    halfling:['o: You went right up to [boss]! On your own! I couldn\'t look! | c: It seemed quicker. | o: Don\'t you ever do that again.'],
+  } },
+  { m:f=>f.bossBy, when:f=>f.bossBy, w:9, say:{
+    human:['m: That\'s [boss] down. And I\'d planned a much better last word. | c: What did you say? | m: "Ha." It\'s been a long day.',
+      'c: How did you bring down [boss]? | m: I stopped thinking about it. | c: We\'ll tell people it was skill.'],
+    elf:['c: You brought down [boss]. | m: I had been watching the left knee since noon. | c: You might have told the rest of us.',
+      'm: [boss] looked surprised. They always do. | c: How many have you seen? | m: Enough to be sorry about it.'],
+    dwarf:['c: [boss] was twice your size! | m: Then. | c: And now?',
+      'c: So, [boss]. Was it hard? | m: It was heavy. | c: That\'s all you\'ve got to say?'],
+    halfling:['m: Did you see? I got [boss]! I had my eyes shut! | c: Don\'t tell people that. | m: I\'ve told four already.',
+      'c: You dropped [boss]? You? | m: I know! My legs have gone all funny. Hold my arm a minute. | c: I\'ve got you.'],
+    any:['c: You dropped [boss]? You? | m: Don\'t sound so surprised, [c]. | c: I\'m not surprised. I\'m delighted. It\'s the same face.',
+      'm: If anybody asks, [boss] was bigger than that. | c: Bigger than what? | m: Than whatever they\'ve heard.',
+      'c: So, [boss]. What was it like, close to? | m: I don\'t recommend it. The breath alone.',],
+  } },
   { m:f=>f.downed, when:f=>f.downs>1, w:8, say:[
     'm: Down [n] times, by my count. | c: And up [n] times, by mine. | m: That\'s a kinder way to count it.',
-    'c: Don\'t get up. You\'ve fallen over [n] times today. | m: I\'ve had a very good look at the sky. | c: Then have a good look at this soup.',
   ] },
-  { m:f=>f.downed, when:f=>f.downed, w:7, say:[
-    'm: I only fell over the once. | c: You were flat on your back, snoring. | m: Resting, [c]. There\'s an art to it.',
-    'm: You came back for me. | c: Well, you owe me four silver. | m: And here I was, getting misty.',
-  ] },
-  { when:f=>f.close, w:6.5, say:[
-    'o: Are we alive? Somebody pinch me. | c: You\'ve an arrow in your hat. | o: Ah. I thought there was a draught.',
-    'c: Who\'s still on their feet? | o: That depends. Does leaning count? | c: Today it does. Help me shut this gate.',
-    'o: That was too near, [c]. | c: I know how near it was. I was holding the gate. | o: Then you\'ll want this flask more than I do.',
-    'o: We were down to [lives] at the gate. I counted twice. | c: What did you get the first time? | o: I\'d rather not say.',
-  ] },
-  { m:f=>f.top, when:f=>f.share>.5, w:6, say:[
-    'c: You might have left a few for the rest of us, [m]. | m: I looked round, and you were all admiring. | c: We were catching our breath. Admiringly.',
-    'm: My arm\'s about to drop off. | c: Which one? | m: The one that did all the work today.',
-  ] },
+  { m:f=>f.downed, when:f=>f.downed, w:7, say:{
+    human:['m: I only lay down for a bit. | c: You were flat on your back. | m: I was, wasn\'t I? How long?'],
+    elf:['m: I fell. I had forgotten what the sky looks like from there. | c: Are you hurt? | m: Only embarrassed. Give me your hand.'],
+    dwarf:['c: You went down. | m: I got up. | c: I\'m only asking if you\'re hurt.'],
+    halfling:['m: You came back for me. I shouted, and you actually came. | c: Of course I came. | m: I know. I just wanted to say it out loud.'],
+    any:['c: Let me see that arm. | m: It\'s the other one. | c: Let me see both of them.',
+      'm: Who carried me? | c: We took turns. | m: ...All of you?'],
+  } },
+  { when:f=>f.close, w:6.5, say:{
+    human:['o: We were down to [lives] at the gate. | c: I know. I was holding it. | o: How long have we got, till the next lot?',
+      'c: Who\'s still on their feet? | o: That depends. Does leaning count? | c: Today it does.'],
+    elf:['o: That was the nearest I have come in a very long time. | c: To losing? | o: To caring about it.',
+      'c: We nearly lost that gate. | o: I have heard gates break, [c]. That one was about to. | c: I know. I heard it too.'],
+    dwarf:['o: Bar\'s cracked. Two hinges gone. | c: But it held. | o: It held. I\'ll see to the hinges.',
+      'c: How bad is it? | o: [lives] left at the gate. | c: Then we do it better tomorrow.'],
+    halfling:['o: Are we alive? Pinch me. I was ever so frightened, [c]. | c: So was I. | o: Were you? You never looked it.',
+      'o: That was too near. | c: I know how near it was. I was holding the gate. | o: Then you have the last of the honey cake.'],
+  } },
+  { m:f=>f.top, when:f=>f.share>.5, w:6, say:{
+    human:['c: You might have left a few for the rest of us, [m]. | m: I was in a hurry. | c: You\'re always in a hurry.'],
+    elf:['c: You did most of that by yourself. | m: I had the better view. | c: That was a compliment, [m].'],
+    dwarf:['c: You did the work of three today. | m: Four. | c: ...Who\'s the fourth?'],
+    halfling:['m: My arm\'s about to drop off! | c: Which one? | m: The one that did all the work. And look, not one of you\'s even sweating.'],
+  } },
   { when:f=>f.traps>.15, w:5, say:[
     'o: Those spikes did half the work, you know. | c: Then go and thank the spikes. | o: I did. They were a bit sharp with me.',
   ] },
-  { when:f=>f.clean, w:5, say:[
-    'c: Count them again. | o: I\'ve counted three times, [c]. Nobody got by. | c: Then count slower. I\'m enjoying it.',
-    'o: Not one! Not so much as a hat got past us! | c: Don\'t crow. It\'s bad luck. | o: Let me have one crow. A small one.',
-    'c: It\'s very quiet. That\'s never happened before. | o: Should we be worried? | c: We should have supper. Then we\'ll worry.',
-    'o: I\'d a whole speech ready, in case we lost. | c: Well, keep it for next time. | o: It\'s a very good speech, [c].',
-  ] },
-  { when:f=>f.lost>5, w:3, say:[
-    'c: Too many of them got through. | o: They came round that bend like beer from a barrel. | c: Then next time we\'ll stand nearer the tap.',
-    'o: You\'re scowling, [c]. | c: We held it. It didn\'t feel like holding it. | o: It never does, till somebody buys you a drink for it.',
-  ] },
-  { when:()=>true, w:1, say:[
-    'o: There they go! Shall we chase them? | c: In these boots? | o: Oh, good. I was hoping you\'d say no.',
-    'c: Is anybody hurt? The truth, mind. | o: Only my pride, and that\'s an old wound. | c: Then sit down before it opens again.',
-    'o: So that\'s [region]. I\'d pictured it with less screaming. | c: Most of that was you. | o: It\'s a battle cry, [c]. It\'s traditional.',
-    'o: I found a boot. Is it yours? | c: Does it look like one of mine? | o: No, it\'s much nicer. I\'m keeping it.',
-    'c: A few slipped by us. | o: They\'ll find the next town empty and the tavern shut. | c: Poor devils. Nobody deserves that.',
-    'o: Can you hear my knees knocking? | c: I thought that was drums. | o: Tell everyone it was drums.',
-    'c: That\'s [region] held. Light the beacon. | o: What with? You sat on the tinderbox. | c: Then wave something.',
-    'o: Somebody\'ll make a song out of this one. | c: And they\'ll get your name wrong. | o: They always do. I\'ve stopped correcting them.',
-  ] },
+  { when:f=>f.clean, w:5, say:{
+    human:['o: Not one got past! | c: Don\'t crow. It\'s bad luck. | o: One crow. A small one.',
+      'c: It\'s very quiet. | o: Let\'s have supper before it notices.'],
+    elf:['c: Count them again. | o: I have counted three times. Nobody passed. | c: Then count slower. I\'m enjoying it.',
+      'o: Nobody passed. I shall remember today. | c: You remember every day. | o: This one I shall take out and look at.'],
+    dwarf:['c: Did anybody get by? | o: None. | c: None at all?',
+      'o: Good line today. | c: Was that praise? | o: It was a good line.'],
+    halfling:['o: Not one! Not so much as a hat got past us! | c: Go on, then. Say it. | o: We\'re BRILLIANT!',
+      'c: Nobody got by. | o: I know! I\'d a whole speech ready, in case we lost, and now I shan\'t need it.'],
+  } },
+  { when:f=>f.lost>5, w:3, say:{
+    human:['c: Too many of them got through. | o: So what do we change? | c: Ask me in the morning.'],
+    elf:['c: Too many of them got through. | o: Yes. I could tell you how many. | c: Please don\'t.'],
+    dwarf:['c: We held it. It didn\'t feel like holding it. | o: There\'s a gap by the bend. I\'ll fill it.'],
+    halfling:['o: You\'re scowling, [c]. | c: They got through, and there are farms down there. | o: I know. I keep thinking about the farms.'],
+  } },
+  { when:()=>true, w:1, say:{
+    human:['o: There they go! Shall we chase them? | c: In these boots? | o: Oh, good. I was hoping you\'d say no.',
+      'c: Is anybody hurt? The truth, mind. | o: Not enough to stop. | c: That isn\'t what I asked.'],
+    elf:['o: So that is [region]. I came here once, when it was a field. | c: What was it like? | o: Quieter.',
+      'c: A few slipped by us. | o: They will not get far. They are running, and it is uphill. | c: You looked?'],
+    dwarf:['c: That\'s [region] held. Light the beacon. | o: Lit it. | c: I hadn\'t asked yet.',
+      'o: I found a boot. | c: Is it one of ours? | o: Good boot. It is now.'],
+    halfling:['o: Can you hear my knees knocking? | c: I thought that was drums. | o: Tell everyone it was drums.',
+      'o: Somebody\'ll make a song out of this one! | c: And they\'ll get your name wrong. | o: They always do. I sing it anyway.'],
+    any:['c: That\'s [region] held. Wave to the next hill. | o: They\'re waving back. | c: Then somebody\'s still up there. Good.',
+      'c: Was that you shouting? | o: It was a battle cry. | c: It was my name.',
+      'o: Your hands are bleeding. | c: Are they? | o: Hold still. You never look, do you?',],
+  } },
 ];
 const PANEL_REST = [   // only when the campaign story has nothing to say by this fire
   { when:f=>f.solo, w:9, say:[
@@ -98,152 +138,229 @@ const PANEL_REST = [   // only when the campaign story has nothing to say by thi
   ] },
 ];
 const PANEL_PRAISE = {   // a friend (c) calls up the hill to the hero who has grown the most (m), by what is new (heroNews in heroes.js)
-  rank:[
-    'c: Look at you! When did that happen? | m: Somewhere between the first lot of mud and the second.',
-    'c: I knew you when that cloak dragged on the floor. | m: You kept treading on it.',
-    'c: Do we bow to you now, or will a nod do? | m: A nod will do. And you carry the tent.',
-    'c: You\'re glowing, [m]. I mean it, there\'s a light. | m: I know. It\'s murder trying to sleep.',
-  ],
+  rank:{
+    human:['c: Look at you! When did that happen? | m: While I was busy. I\'d have liked to watch.'],
+    elf:['c: You\'re glowing, [m]. There\'s a light. | m: It has taken me two hundred years. I am trying not to look pleased.'],
+    dwarf:['c: Do we bow to you now, or will a nod do? | m: Nod.'],
+    halfling:['c: You\'re glowing, [m]! | m: I know! It\'s murder trying to sleep. I can see my own feet all night.'],
+  },
   fused:[
     'c: I keep putting out two bowls for you. | m: Well, don\'t stop! We\'re both hungry.',
     'c: So which of you do I thank? | m: Both. But [second] gets shy about it.',
     'c: Is it crowded in there? | m: Only when [second] starts singing.',
   ],
-  boss:[
-    'c: They\'ll be drinking to you for that one, [m]. | m: Then I hope they\'re buying.',
-    'c: Weren\'t you frightened of [boss]? | m: Terrified! But the door was further away.',
-  ],
-  pot:[
-    'c: You\'ve been practising at night. We could all hear you. | m: You said you were asleep!',
-    'c: Where have you been hiding that? | m: Behind your snoring, mostly.',
-  ],
-  abil:[
-    'c: Do that trick again, only slower. | m: If I do it slower, my sleeve catches fire.',
-    'c: Who on earth taught you that? | m: They asked me not to say.',
-  ],
-  lv:[
-    'c: You got up this hill faster than I did. | m: You stopped to admire the view. Four times.',
-    'c: You didn\'t use to stand like that, [m]. | m: It\'s the new boots. They won\'t let me slouch.',
-    'c: You\'re getting rather good at this. | m: Say it louder. They didn\'t hear you at the back.',
-  ],
-  isNew:[
-    'c: That\'s your first road done. How was it? | m: I was told there\'d be stew.',
-    'c: Well, you\'re one of us now. Sorry about that. | m: I\'ve been in worse company. Not often.',
-  ],
-  any:[
-    'c: It\'s the same old hill, isn\'t it? | m: Is it? I remember it being taller.',
-    'c: Rest your feet while you can. | m: My feet stopped talking to me at the last bridge.',
-  ],
+  boss:{
+    human:['c: Weren\'t you frightened of [boss]? | m: There wasn\'t time. I\'ll do it later.'],
+    elf:['c: Weren\'t you frightened of [boss]? | m: Yes. I had thought I was too old for it. It was almost nice.'],
+    dwarf:['c: They\'ll be drinking to you for that one, [m]. | m: They can drink to the axe.'],
+    halfling:['c: Weren\'t you frightened of [boss]? | m: Terrified! But you were all watching, and I\'d have never heard the end of it.'],
+  },
+  pot:{
+    human:['c: You\'ve been practising at night. | m: When else is there?'],
+    elf:['c: Where have you been hiding that? | m: I have been practising it since before you were born.'],
+    dwarf:['c: You\'ve been practising at night. | m: Four hundred swings. Then bed.'],
+    halfling:['c: You\'ve been practising. We could all hear you. | m: You said you were asleep! Oh, how embarrassing.'],
+  },
+  abil:{
+    human:['c: Who taught you that? | m: Nobody had time. I made it up.'],
+    elf:['c: Who taught you that? | m: Somebody you would have liked. I use it to remember them.'],
+    dwarf:['c: Do that trick again, only slower. | m: No. It only works fast.'],
+    halfling:['c: Do that trick again, only slower. | m: If I do it slower, my sleeve catches fire. Ask me how I know!'],
+  },
+  lv:{
+    human:['c: You got up this hill faster than I did. | m: You stopped to admire the view. Four times.'],
+    elf:['c: You\'re getting rather good at this. | m: I was always good at this. I am getting fond of it.'],
+    dwarf:['c: You don\'t stand like you used to, [m]. | m: Better boots.'],
+    halfling:['c: You\'re getting rather good at this. | m: Say it louder! They didn\'t hear you at the back!'],
+  },
+  isNew:{
+    human:['c: That\'s your first road done. How was it? | m: Loud. When\'s the next one?'],
+    elf:['c: Well, you\'re one of us now. | m: So I see. I had meant to keep my distance.'],
+    dwarf:['c: Well, you\'re one of us now. | m: Where do I put my pack?'],
+    halfling:['c: That\'s your first road done. How was it? | m: Horrible! Is there supper? I met everyone. I like everyone.'],
+  },
+  any:{
+    human:['c: Rest your feet while you can. | m: If I sit down, I won\'t get up.'],
+    elf:['c: It\'s the same old hill, isn\'t it? | m: Is it? I remember it being taller.'],
+    dwarf:['c: Rest your feet while you can. | m: They\'re feet. They\'re for this.'],
+    halfling:['c: You\'re quiet tonight. | m: Am I? I was thinking about my mum\'s kitchen. There\'s a warm step you can sit on.'],
+    any:['c: You\'ve been stood there a while. | m: I can see tomorrow from here.',
+      'c: Is there room on that rock? | m: There is if you don\'t talk.',
+      'c: What are you looking at? | m: The way we came. It\'s longer than I thought.',
+      'c: You\'ll catch cold up there. | m: Then bring the blanket, and come and look at this.'],
+  },
   cls:{
     fighter:[
-      'c: That\'s a great deal of steel you\'re wearing. | m: Somebody has to stand in front. I may as well be shiny.',
-      'c: Can you see anything out of that helmet? | m: I can see where you\'re hiding.',
+      'c: That\'s a great deal of steel you\'re wearing. | m: Somebody has to stand in front. It may as well be somebody shiny.',
     ],
     wizard:[
       'c: Don\'t tell me you read the whole book. | m: Even the page that said not to.',
-      'c: How far back should I stand? | m: Further. No, a bit further than that.',
     ],
     druid:[
       'c: You\'ve a leaf in your hair. | m: Leave it. Something\'s living under it.',
-      'c: Are you arguing with that tree? | m: It started it.',
     ],
     sorcerer:[
       'c: Your hands are sparking again. | m: I know. Don\'t pass me the good cups.',
-      'c: Did it hurt, the lightning? | m: Only the first time. Mind the kettle.',
     ],
     cleric:[
-      'c: I feel better just standing next to you. | m: That\'ll be the light. Or you\'ve finally eaten something.',
-      'c: Put in a good word for me up there, would you? | m: I did. They asked for a second opinion.',
+      'c: I feel better just standing next to you. | m: That\'ll be the light. Stand as close as you like.',
     ],
   },
 };
+// When the story is dark, the same moments without the jokes.
+const PANEL_GRIM = {
+  held:[
+    { when:f=>f.solo, w:20, say:['c: It\'s done. I\'d thought I would feel better about it.'] },
+    { m:f=>f.bossBy, when:f=>f.bossBy, w:9, say:{
+      human:['c: You finished it. | m: Somebody had to be quick about it.'],
+      elf:['m: It is over. I shut its eyes. | c: Thank you.'],
+      dwarf:['c: That was you, at the end. | m: Aye. | c: Are you all right?'],
+      halfling:['m: That was me. I did that. | c: I know. Come and stand over here. | m: I don\'t want to talk about it, if that\'s all right.'],
+      any:['c: You had the last of it today. | m: I\'d rather have had none of it.',
+        'm: Don\'t let anyone cheer. | c: Nobody\'s cheering.',],
+    } },
+    { m:f=>f.downed, when:f=>f.downed, w:7, say:{
+      human:['c: Can you stand? | m: Give me a minute. | c: Take two.'],
+      elf:['c: I thought we\'d lost you. | m: So did I. I found that I minded.'],
+      dwarf:['c: Can you stand? | m: I\'m standing. | c: You\'re holding on to me.'],
+      halfling:['m: I thought nobody was coming. | c: I was coming. | m: I know. I know you were.'],
+      any:['c: Lean on me. | m: You\'re hurt as well. | c: Then we\'ll lean on each other.'],
+    } },
+    { when:f=>f.close, w:6, say:{
+      human:['c: How many got to the gate? | o: Don\'t count it tonight. | c: I have to.'],
+      elf:['o: That was very nearly the end of us. | c: I know. | o: I wanted somebody to say it.'],
+      dwarf:['c: How many left at the gate? | o: [lives]. | c: Close it up.'],
+      halfling:['o: Is everyone here? Say you\'re all here. | c: We\'re all here. | o: Say it again.'],
+    } },
+    { when:()=>true, w:1, say:{
+      human:['c: That\'s [region]. | o: Do you ever feel like we won? | c: Not today.','o: How much further is it? | c: Not far. | o: You said that yesterday.'],
+      elf:['o: I shall not want to remember this one. | c: Can you choose? | o: No.','c: You\'ve gone quiet. | o: I am listening. There is nothing left out there.'],
+      dwarf:['o: Road\'s clear. | c: And you? | o: Road\'s clear.','c: It\'s held. | o: Aye. | c: I don\'t much like what we\'re holding it against.'],
+      halfling:['o: I don\'t want my supper. | c: You always want your supper. | o: I know.','o: Can we go somewhere else now? Anywhere. | c: Soon. Stay by me.'],
+      any:['c: Leave the drum. | o: We always beat the drum, after. | c: Not here.',
+        'c: Is everybody still with me? | o: We\'re with you. | c: Say if that changes. | o: It won\'t.',
+        'o: I thought it would feel different, winning. | c: It used to.',],
+    } },
+  ],
+  praise:{
+    human:['c: You kept your head today. | m: I\'ll lose it later. When there\'s time.'],
+    elf:['c: You\'ve changed, [m]. | m: Yes. I had stopped expecting to.'],
+    dwarf:['c: I was glad you were next to me. | m: I\'ll be there tomorrow.'],
+    halfling:['c: You were brave today. | m: I wasn\'t. I just didn\'t want to leave you there.'],
+    any:['c: Stay where I can see you tomorrow. | m: I was going to say that to you.',
+      'c: Have you slept? | m: Have you?',
+      'c: It\'s cold up there. Come down. | m: In a while. I want to look at something that isn\'t burning.'],
+  },
+  answer:[
+    { when:f=>f.over, w:19, say:{
+      human:['o: So that\'s it. What do we do tomorrow? | c: Get up. See who else is up.'],
+      elf:['o: Listen. | c: I can\'t hear anything. | o: No. I had forgotten what that was like.'],
+      dwarf:['o: Road\'s quiet. | c: Shall we go in? | o: You go. I\'ll sit a while.'],
+      halfling:['o: Is it really over? You\'re sure? | c: I\'m sure. | o: Then I\'m going to have a little cry. Don\'t mind me.'],
+    } },
+    { m:f=>f.weak, when:f=>f.weak, w:9, say:['m: Put me in front tomorrow. The light doesn\'t hurt them. It lets them rest.'] },
+    { m:f=>f.chill, when:f=>f.chill, w:8, say:['m: Dragons can\'t stand the cold. Say the word, and I\'ll bring them winter.'] },
+    { when:()=>true, w:1, say:{
+      human:['o: Then we\'d better get there first.','o: I\'d sooner walk tonight than lie awake.'],
+      elf:['o: I have seen roads like this one. Some of them did end.','o: They are waiting for us to stop. We shall have to disappoint them.'],
+      dwarf:['o: Same as yesterday. We stand there. They don\'t get past.','o: I said I\'d see this through.'],
+      halfling:['o: Can I walk next to you tomorrow? You needn\'t talk.','o: I\'m scared, [c]. I\'m still coming. I just wanted somebody to know.'],
+      any:['o: There\'s a light on in [next]. | c: Then somebody\'s waiting for us.',
+        'o: If I go quiet tomorrow, keep talking to me. | c: I will.',],
+    } },
+  ],
+};
 // The villain of the story answers how you did: clean (nobody passed), close (6 lives or fewer), else some.
-// The first time each result happens it gets its own answer; after that he says road[n], the line for the nth road since the start.
-// After the bar: what the main character (c) or another hero (o) says back.
+// The first time each result happens it gets its own answer; after that it is road[n], for regions 2, 4, 6 and 8. After the other regions the villain is seen at home instead (VIGILS in hearts.js).
+// After the bar: what the main character (c) or another hero (o) says back. Goblins may be laughed at; nobody laughs at the last three.
 const PANEL_VILLAIN = {
   nib:      { clean:'Not a scratch on you. Now I shall have to start trying. | c: Take your time, Marshal. We\'ll be here.', some:'My scouts got through, you know. They speak highly of your kitchen. | o: They ate the kitchen?', close:'One more push and that gate is mine. By law. | c: By law, you\'ll wipe your feet first.',
-    road:['A hat tax. My idea. You would be amazed what people will sign. | o: I\'d sign it, if he taxed yours first.','His Majesty is drawing on the maps again. I use the good ones. | c: Then you\'ll know the way home.','I let him choose the banners. It keeps him away from the army. | o: They were very nice banners.','You keep walking towards us. Nobody has ever done that on purpose. | c: We took a wrong turn, and liked it.','He asked about you today. I told him you were a merchant. | o: A merchant! In those shoes?','I have a crown that fits me. I had it measured. | o: Who measures their own head?','Somebody has been leaving doors open. I shall find out who. | c: I shouldn\'t worry. It\'s only a draught.','One road left, and I am standing on it. | c: Then kindly stand somewhere else.'] },
+    road:['A hat tax. My idea. You would be amazed what people will sign. | o: I\'d sign it, if he taxed yours first.','I let him choose the banners. It keeps him away from the army. | o: They were very nice banners.','He asked about you today. I told him you were a merchant. | o: A merchant! In those shoes?','Somebody has been leaving doors open. I shall find out who. | c: I shouldn\'t worry. It\'s only a draught.'] },
   treaty:   { clean:'You hold a road well, Warden. You hold it for thieves. | c: I hold it for whoever\'s behind me. You\'d do the same.', some:'Some of mine got past you. They went home. That is all we want. | c: Then I\'m glad they got home. I mean that.', close:'You are tired. So am I. Read the paper. | c: I\'ve read it, Oska. That\'s what\'s keeping me up.',
-    road:['I have the paper with me. I always have the paper with me. | o: She\'ll wear it out, at this rate.','My people sleep in ditches beside land with their name on it. | c: I know. I\'ve walked past them.','You fight like someone who thinks it will be over soon. | c: I fight like someone who wants supper.','My mother planted those trees. She is buried under one. | o: ...Which one? We\'ll camp somewhere else.','Do they tell you why you hold this road? Ask them. | c: I asked. They changed the subject.','I had more hair when I wrote the first letter. | o: I had more hair when we started this march.','The young ones want to burn it all. I am the patient one, Warden. | c: Then keep them patient one more day.','One more road. Bring something to write with. | c: I\'ll bring a pen. I\'m promising nothing.'] },
-  foundling:{ clean:'Good line. Who taught you that? Oh. We had the same teacher. | c: We did. He never liked my line, either.', some:'You left the gap by the ditch. You always leave the gap by the ditch. | c: And you always told me about it at breakfast.', close:'I could hear you holding the gate shut. You\'re good at that. | c: ...I heard you too, Wick.',
-    road:['I walked your line last night. Nobody looked up. | c: I looked up. I just didn\'t call out.','I still wake at third bell. Do you? | c: Every night. I lie there and listen for the ford.','Same bread, same bunks. Then only one of us got a door. | c: I know which side I was on, Wick.','I know where you\'ll stand tomorrow. You know I know. | c: And I know you never could stand still.','They follow me because I go back for people. | c: So do I. I\'m late, that\'s all.','You could still ask me how long I knocked. | c: I know how long. I counted.','I had a speech ready for you. I keep changing the end. | c: So does mine. Bring them both.','One more road. I\'ll leave a light on. That\'s what we said, isn\'t it? | c: That\'s what we said.'] },
-  rollcall: { clean:'Well held. Who relieves you? | c: Nobody, Warden. We take it in turns to nap.', some:'There are gaps in your line. I have people for gaps. | o: She\'s not having me. I\'ve plans.', close:'I know that sound. That is a line about to break. Close up. | c: Close up, all of you. ...She\'s right, you know.',
-    road:['Somebody is walking about up there. Boots on, whoever it is. | o: I\'m taking my boots off, very quietly.','Two hundred names. I have not dropped one. | c: I believe you, Warden.','It is cold on the wall. It has been cold for some time. | o: You\'d think somebody would\'ve sent up a blanket.','Who gave the order to stand down? Nobody gave the order. | c: I wish I could tell you that somebody did.','I can hear new voices. Good. We were short. | o: Nobody say anything. Nobody cough.','The relief is late. They will have had trouble on the road. | c: They had trouble, Warden. That\'s one word for it.','Keep the fires low. They can see us from the hills. | o: ...Should we? Put the fire down a bit?','One name left. I will not start without it. | c: Then wait for me, Warden. I\'m coming up.'] },
-  nights:   { clean:'You kept every hour. How careful you are. | c: Somebody has to, with you about.', some:'You let a few minutes go. I have them here. | c: Keep them. I wasn\'t using them well.', close:'It is nearly dark where you are. I can tell. | o: It\'s nearly dark, and it\'s nearly noon. I hate this.',
-    road:['The days are getting shorter. Had you noticed? I had. | c: We\'d noticed. The cockerel\'s very upset.','I keep them in jars. The mornings are the loudest. | o: He keeps mornings in jars. Like pickles.','You hurry so. You have so much, and you hurry. | c: We hurry because you keep taking it.','Your lantern looks smaller from here. | c: It looks big enough from here.','It was only an hour. They were only an hour late. | c: I know. I\'m sorry. It still isn\'t yours.','I have forgotten the queen\'s voice. I have not forgotten the bell. | o: Don\'t look at me like that. I\'m not crying.','It is nearly enough. I have counted it twice. | c: It\'ll never be enough. You know that.','One more night, and then I shall see them come over the hill. | c: And after that, nobody sees anything.'] },
-  welcome:  { clean:'You turned them all away. They had walked so far. | c: They\'d walked far enough. That was the point.', some:'Some of them got home tonight. Listen. Someone is laughing. | o: I can hear it. I wish I couldn\'t.', close:'You are so tired. I have beds for all of you. | o: What sort of beds? ...I\'m only asking.',
-    road:['I have set a place for each of you. There is no hurry. | c: That\'s kind. We\'ve eaten.','A boy came home to his mother today. You would have stopped him. | c: And how old does she look this morning?','They do not hurt any more. I made sure of that first. | c: It\'s not them I\'m worried about.','I was a healer, you know. I still am. | c: Then you know when to let go of a hand.','You mend them, and they break again. I only mend them once. | o: Mending\'s the job. You just keep doing it.','Someone you miss has been asking after you. | c: Don\'t. Don\'t you dare.','I forget which of them I knew. They all hold my hand the same way. | o: She sounds worn out. Somebody should tell her.','The table is nearly full. Come in out of the cold. | c: Give us a minute. It\'s a long road down.'] },
-  hatchling:{ clean:'Lovely work, dear. That is just how I would raise one. | c: I\'m not your dear, and this isn\'t your pit.', some:'You let some go. Mine never let any go. | c: No. I\'ve seen the collars.', close:'It saw you nearly lose. It will remember that. | c: Good. It saw us get back up as well.',
-    road:['It will want meat soon, dear. Then it will want more. | o: It had my supper. Does that count?','Karrath was sweet once, too. She slept in my hood. | c: What did you do to her, Sear?','Love is only a longer chain. Mine are at least honest. | c: That\'s what people say when they\'re holding one.','How big is it now? No, don\'t tell me. I\'ll see. | o: Bigger than my patience.','It will do anything you ask. That is what should frighten you. | c: It frightens me every day. That\'s why I\'m careful.','Mine has stopped looking at me. They do, in the end. | c: I wonder why.','One of them has to lose, dear. I have only ever kept winners. | c: You kept one. You buried the rest.','Bring it to me. It ought to meet its family. | c: It\'s met them. It\'s sitting on my foot.'] },
-  tithe:    { clean:'No losses. I shall have to enter that by hand. | c: Do. And press hard, I\'d like it to show.', some:'A few got through. I have marked them as a deposit. | o: A deposit! Can he do that?', close:'You are almost overdrawn. I did send a letter. | o: We used the letter to light the fire.',
-    road:['You have been moved to a different ledger. It is a thinner one. | o: Is a thinner one better or worse?','A tenth is very fair. I have seen what happens at a fifth. | c: Then you give them your tenth.','You are costing me a great deal of ink. | c: Good. I\'ll stand you another bottle.','Every name is in here. I write them all myself. In my best hand. | c: Then you\'ll have no trouble reading them out.','She is a light sleeper. Do keep your voice down. | o: Why are we whispering? Why am I whispering?','I was a tenth once. I was very good with numbers. | c: Then you, of all people, should know better.','Nobody has ever asked to see the total. Please don\'t. | c: I\'m asking.','Your account closes on the next road. I have ruled the line. | c: Then I\'ll come and settle it in person.'] },
-  chosen:   { clean:'Not one got past you. Do you see now why they kneel? | o: Nobody\'s kneeling. I dropped a spoon.', some:'You let a few go by. It is a heavy thing, being followed. | c: I\'m not leading them. We\'re all just going the same way.', close:'They nearly died for you tonight. They would do it again. | c: That\'s why it won\'t be for you.',
-    road:['One of you doesn\'t sleep any more. Ask who. | o: It\'s me. I don\'t sleep. It\'s the snoring.','I never push. I only leave the door open. | c: Then I\'ll shut it. There\'s a draught.','They look at your fire and count who is looking back. | o: I was counting the sausages, if you must know.','You are kind to them. That will make it so much easier. | c: You say that as if it were a fault.','I have had many hands. I remember every one of them. | c: Then give them back.','Someone will let you down soon. Someone always does. | o: I\'ve let everyone down since breakfast. They\'re still here.','I am not your enemy. I am only what comes afterwards. | c: Then you can wait your turn.','One road left. Come alone, if you can bear to. | o: Alone? Not likely. Who\'d carry the pot?'] },
+    road:['I have the paper with me. I always have the paper with me. | c: So have I, now. I made a copy.','You fight like someone who thinks it will be over soon. | c: And you fight like somebody who\'s stopped thinking so.','Do they tell you why you hold this road? Ask them. | c: I asked. They changed the subject.','The young ones want to burn it all. I am the patient one, Warden. | c: Then keep them patient one more day.'] },
+  foundling:{ clean:'Good line. Who taught you that? Oh. We had the same teacher. | c: We did. He never liked my line, either.', some:'You left the gap by the ditch. You always leave the gap by the ditch. | c: And you always told me about it at breakfast.', close:'You\'re holding that gate very tight. You always were good at that. | c: ...I know what you mean, Wick.',
+    road:['I walked your line last night. Nobody looked up. | c: I looked up. I just didn\'t call out.','Same bread, same bunks. Then only one of us got a door. | c: I know which side I was on.','They follow me because I go back for people. | c: So do I. I\'m late, that\'s all.','I had a speech ready for you. I keep changing the end. | c: So do I. Bring yours.'] },
+  rollcall: { clean:'Well held. Who relieves you? | c: Nobody, Warden. We take it in turns.', some:'There are gaps in your line. I have people for gaps. | c: Not mine. Not yet.', close:'I know that sound. That is a line about to break. Close up. | c: Close up, all of you. ...She\'s right, you know.',
+    road:['Somebody is walking about up there. Boots on, whoever it is. | o: She can hear us from there?','It is cold on the wall. It has been cold for some time. | o: Did nobody ever send her a blanket?','I can hear new voices. Good. We were short. | c: Nobody answer her.','Keep the fires low. They can see us from the hills. | c: ...Put it down a bit. Go on. She\'d know.'] },
+  nights:   { clean:'You kept every hour. How careful you are. | c: Somebody has to be, with you about.', some:'You let a few minutes go. I have them here. | c: Those were somebody\'s.', close:'It is nearly dark where you are. I can tell. | c: Then we\'ll hold it in the dark.',
+    road:['The days are getting shorter. Had you noticed? I had. | c: There are children who\'ve stopped asking when it\'s morning.','You hurry so. You have so much, and you hurry. | c: We hurry because you keep taking it.','It was only an hour. They were only an hour late. | c: I know. I\'m sorry. It still isn\'t yours.','It is nearly enough. I have counted it twice. | c: It\'ll never be enough. You know that.'] },
+  welcome:  { clean:'You turned them all away. They had walked so far. | c: So had the people behind me.', some:'Some of them got home tonight. Listen. Someone is laughing. | o: I can hear it. I wish I couldn\'t.', close:'You are so tired. I have beds for all of you. | c: I know what your beds cost.',
+    road:['I have set a place for each of you. There is no hurry. | c: Then put them away again. Please.','They do not hurt any more. I made sure of that first. | c: It\'s not them I\'m worried about.','You mend them, and they break again. I only mend them once. | o: Mending\'s the job. You just keep doing it.','I forget which of them I knew. They all hold my hand the same way. | o: She sounds worn out. Somebody should tell her.'] },
+  hatchling:{ clean:'Lovely work, dear. That is just how I would raise one. | c: I\'m not your dear, and this isn\'t your pit.', some:'You let some go. Mine never let any go. | c: No. I\'ve seen the scars.', close:'It saw you nearly lose. It will remember that. | c: Good. It saw us get back up as well.',
+    road:['It cries at night, I expect. Leave it a few days. They stop. | c: Did yours?','Love is only a longer chain. Mine are at least honest. | c: That\'s what people say when they\'re holding one.','You found the hat, then. I was so pleased for it. | c: How did you know about the hat?','One of them has to lose, dear. I have only ever kept winners. | c: You kept one. You buried the rest.'] },
+  tithe:    { clean:'No losses. I shall have to enter that by hand. | c: Do. And press hard. I\'d like it to show.', some:'A few got through. I have marked them as a deposit. | c: They had names. Ask me for them.', close:'You are almost overdrawn. I did send a letter. | o: We used the letter to light the fire.',
+    road:['Your town owes nobody this year. Would you like to nominate somebody? | c: Come and ask me that in person.','I looked you up. You were never entered. That can be put right. | o: What does he mean, put right?','The mothers write to me, you know. They ask if it was quick. I file them. | c: ...I\'m going to enjoy meeting you.','Nobody has ever asked to see the total. Please don\'t. | c: I\'m asking.'] },
+  chosen:   { clean:'Not one got past you. Do you see now why they kneel? | c: Tell them to get up.', some:'You let a few go by. It is a heavy thing, being followed. | c: I\'m not leading them. We\'re all just going the same way.', close:'They nearly died for you tonight. They would do it again. | c: That\'s why it won\'t be for you.',
+    road:['One of you is lying awake, wondering how to leave. Shall I say who? | o: ...Don\'t listen to it.','You talk in your sleep, [c]. I answer. We have such good talks. | o: Who have you been talking to?','I remember all their hands. Little Ro\'s were always cold. | c: Don\'t you say that name.','I am not your enemy. I am only what comes afterwards. | c: Then you can wait your turn.'] },
 };
 const PANEL_ANSWER = [   // then somebody else, about the road ahead and who is there to walk it
   { when:f=>f.over&&f.solo, w:20, say:[
     'c: Listen to that. Nothing at all. It\'s wonderful.',
   ] },
-  { when:f=>f.over, w:19, say:[
-    'o: So what do we do tomorrow? | c: Sleep. | o: And after that? No, really. What do people do?',
-    'o: Listen to that. | c: I can\'t hear anything. | o: I know! Isn\'t it lovely?',
-  ] },
+  { when:f=>f.over, w:19, say:{
+    human:['o: So what do we do tomorrow? | c: Sleep. | o: And after that? No, really. What do people do?'],
+    elf:['o: Listen to that. | c: I can\'t hear anything. | o: I know. I may stay for a while.'],
+    dwarf:['o: Job\'s done. | c: You could go home. | o: I am home. Pass the bread.'],
+    halfling:['o: We did it! We actually did it! | c: We did. | o: Can I write to everyone? I\'m going to write to everyone.'],
+  } },
   { m:f=>f.weak, when:f=>f.weak, w:9, say:[
     'm: Put me in front tomorrow. The dead can\'t abide the light.',
-    'm: I\'ve a blessing saved up for this lot. It\'s rather a loud one.',
   ] },
   { when:f=>f.foe==='undead'&&!f.weak, w:8, say:[
     'o: It\'s holy light they\'re afraid of, and all we\'ve got is a lantern.',
-    'o: You can\'t frighten the dead. I\'ve tried pulling faces.',
   ] },
   { m:f=>f.chill, when:f=>f.foe==='dragonkin'&&f.chill, w:8, say:[
     'm: Dragons can\'t stand the cold, and I\'ve been saving up a winter.',
-    'm: Say the word, and I\'ll make it snow on every one of them.',
   ] },
   { m:f=>f.muted, when:f=>f.muted, w:7, say:[
-    'm: My fire won\'t bother a dragon. I\'ll hold the coats.',
+    'm: My fire won\'t bother a dragon. I\'ll need something else by morning.',
   ] },
   { when:f=>!f.heal&&f.downs>1, w:7, say:[
     'o: We keep falling over, [c], and not one of us can mend a sock.',
   ] },
   { when:f=>f.same&&f.n>2, w:6, say:[
     'o: [n] [kind] on one road. They\'ll think they\'re seeing double.',
-    'o: We\'re all [kind], [c]. So who\'s going to be the sensible one?',
   ] },
   { when:f=>f.plain&&f.n>1, w:6, say:[
     'o: Not one of us has a trade yet, [c]. Unless being stubborn counts.',
-    'o: We\'ve no idea what we\'re good at. But then, neither have they.',
   ] },
   { when:f=>f.multis>1, w:5, say:[
     'o: Half of us used to be two people. No wonder we\'re short of spoons.',
   ] },
-  { when:f=>f.next.stronghold, w:4.5, say:[
-    'o: That\'s no camp, [c]. That\'s a fortress. Did anybody bring a ladder?',
-    'o: Big walls, iron gate. Do we knock?',
-  ] },
-  { when:f=>f.kinds===4, w:4, say:[
-    'o: Human, elf, dwarf and halfling. We can\'t even agree on breakfast.',
-    'o: Four peoples and one frying pan. If we can live with that, we can manage them.',
-    'o: I\'ve counted heads. One of every sort. We\'re practically a parade.',
-  ] },
+  { when:f=>f.next.stronghold, w:4.5, say:{
+    human:['o: That\'s no camp, [c]. That\'s a fortress. Did anybody bring a ladder?'],
+    elf:['o: I watched them build that fortress. I remember where they ran out of money.'],
+    dwarf:['o: Good walls. Bad mortar. Give me a morning.'],
+    halfling:['o: Big walls. Iron gate. Oh, I don\'t like that. Do we knock?'],
+  } },
+  { when:f=>f.kinds===4, w:4, say:{
+    human:['o: Human, elf, dwarf and halfling. We can\'t even agree on breakfast.'],
+    elf:['o: Four peoples and one frying pan. My grandmother would not believe it.'],
+    dwarf:['o: Four peoples. One line. It\'ll hold.'],
+    halfling:['o: One of every sort! We\'re practically a parade.'],
+  } },
   { when:f=>f.fighters>1, w:3, say:[
     'o: We\'ve two shields in front. I mean to stand behind both of them.',
   ] },
   { when:f=>!f.slow&&!f.plain, w:3, say:[
     'o: They\'re quick, that lot. All we\'ve got to slow them down is bad language.',
-    'o: Can any of us run that fast? No? Then we\'d better hit harder.',
   ] },
   { when:f=>f.n===2, w:3, say:[
     'o: Well, there\'s two of us. That\'s one for each side of the road.',
   ] },
-  { when:()=>true, w:1, say:[
-    'o: Is it [next] tomorrow, then? I\'ll wash my other shirt.',
-    'o: I can smell their cooking from here. They\'ve got bacon, [c].',
-    'o: Couldn\'t we go now? I\'d sooner walk than lie awake.',
-    'o: Well, that lot sound cheerful.',
-    'o: Do you suppose they\'re saying the same about us?',
-    'o: I\'ve got a stone in my boot. I\'m calling it a lucky one.',
-    'o: It\'s a long road. Wake me when there\'s breakfast.',
-  ] },
+  { when:()=>true, w:1, say:{
+    human:['o: Is it [next] tomorrow, then? Let\'s start early.','o: Couldn\'t we go now? I\'d sooner walk than lie awake.'],
+    elf:['o: [next]. I knew it when it had another name.','o: They are singing over there. They are flat.'],
+    dwarf:['o: [next] tomorrow. I\'ve sharpened everything.','o: Four hours\' sleep. Then we go.'],
+    halfling:['o: I can smell their cooking from here. They\'ve got bacon, [c]. It isn\'t fair.','o: Do you suppose they\'re saying the same about us? I hope they\'re worried.'],
+    any:['o: I\'ve got a stone in my boot. I\'m calling it a lucky one.',
+      'o: Well, that lot sound cheerful.',
+      'o: Sleep first, [c]. I\'ll watch the road.',],
+  } },
 ];
 const KIND_NAMES = { human:'humans', elf:'elves', dwarf:'dwarves', halfling:'halflings' };
+// ELVISH: an elf never shortens a word, in any scene of any story ("Don't you" -> "Do you not"). Anything quoted is left as it was written.
+const ELVISH = [[/\b(can|won|shan)'t\b/gi,(m,a)=>({can:'cannot',won:'will not',shan:'shall not'})[a.toLowerCase()].replace(/^./,x=>a[0]===a[0].toUpperCase()?x.toUpperCase():x)],
+  [/\b(\w+)n't (I|you|he|she|it|we|they|anybody|anyone|somebody)\b/g,'$1 $2 not'],[/n't\b/g,' not'],[/\bI'm\b/g,'I am'],[/'re\b/g,' are'],[/'ll\b/g,' will'],[/'ve\b/g,' have'],[/\b([Ll]et)'s\b/g,'$1 us'],
+  [/\b(it|that|there|what|who|he|she|where|here)'s (?=(been|got|gone|come|had|taken|drawn|left|lost|given|made|sent|seen|done|asked|always been)\b)/gi,'$1 has '],[/\b(it|that|there|what|who|he|she|where|here)'s\b/gi,'$1 is'],[/\b(I|you|he|she|we|they)'d (?=(had|been|got|made|a|an|seen|thought|planned|never|gone|come|taken|left|lost|said|forgotten|given)\b)/gi,'$1 had '],[/\b(I|you|he|she|we|they)'d\b/gi,'$1 would']];
+const elvish = t => t.split('"').map((x,i)=>i%2?x:ELVISH.reduce((a,[r,w])=>a.replace(r,w),x)).join('"');

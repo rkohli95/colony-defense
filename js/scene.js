@@ -1,8 +1,6 @@
-// Warden's Watch: the arrival scene, played when the party reaches a new map. Uses the art helpers in render.js and ui.js at run time.
+// Warden's Watch: the lands and the bosses of the story scenes, and what is said on arrival at a new map. Loaded after render.js; the scenes
+// are painted by panel-scenes.js and played by panels.js.
 // ===================== ARRIVAL SCENE =====================
-// Four beats over the paused map: the place, the marching foes, their boss, your heroes. Everything on screen is a pure
-// function of scene.T (seconds), like the merge scene, so it is easy to skip, test and film. Timings and story lines are in
-// SCENE and STORY (data.js). It is opened by arrive(), which resumePending() calls once the foe and decree are picked.
 
 // Backdrops, by region name. sky = top and horizon colours; far = the skyline (SKYLINES); orb = a sun or moon
 // [colour, x 0..1, y 0..1, radius]; air = drifting bits [colour, count, x speed, y speed, size].
@@ -98,7 +96,6 @@ BOSS_ART.cinders = () => BOSS_ART.goblins({ cape:'#3a0f1a', iron:'#3b323d', ligh
 const bossSVG = k => `<svg xmlns="http://www.w3.org/2000/svg" width="816" height="660" viewBox="-36 -20 272 220" aria-hidden="true">${(BOSS_ART[k]||BOSS_ART.goblins)()}</svg>`;
 
 
-let scene=null, sceneLast=null;   // sceneLast = the last faction shown, this session
 // Called by resumePending() when a region has just been loaded and nothing is left to pick. Then any waiting class or ability picks.
 function arrive(){ S.arrive=false; const was=G.story; beginStory(); castParty();
   if(G.story!==was && G.mc && !S.regionIdx && storyNow()) return openIntro(()=>openScene());   // a new story opens with its main character
@@ -108,132 +105,6 @@ const leadHero = () => S.towers.reduce((a,t)=>!a||t.level>a.level?t:a,null);
 function sceneLines(){
   const tale=storyIn(); if(tale?.length) return tale;   // the campaign story of this phase (story.js)
   const i=S.regionIdx, own=!G.side && (STORY[`${G.faction}:${G.phase}:${i}`] || STORY[`${G.faction}:${i}`]);
-  const lines=(own||[{who:'boss', text:faction().units.boss.cry}]).map(l=>({...l, hero:l.who==='hero'?(l.sp&&S.towers.find(t=>t.sp===l.sp))||leadHero():null}));
+  const lines=(own||[{who:'boss', text:faction().units.boss.cry}]).map(l=>({...l, text:l.text?.replace(/\[region\]/g,S.region.name), hero:l.who==='hero'?(l.sp&&S.towers.find(t=>t.sp===l.sp))||leadHero():null}));
   return lines.filter(l=>l.text && (l.who!=='hero'||l.hero));   // a hero line needs a hero to say it
-}
-const nameList = a => a.length<4 ? a.join(', ').replace(/, ([^,]*)$/,' and $1') : `${a[0]}, ${a[1]} and ${a.length-2} more`;
-function openScene(){
-  const f=faction(), X=G.side, i=S.regionIdx, calm=reducedMotion(), g0=globalWave(1), g1=globalWave(WAVES_PER_REGION);
-  const known=sceneLast===G.faction, k=known?SCENE.again:1, n=mut().twinBoss?2:1;   // a foe you just fought gets a shorter scene
-  sceneLast=G.faction;
-  const tM=SCENE.place*k, tB=tM+SCENE.march*k, tS=tB+SCENE.boss*k, end=tS+SCENE.stand*k;
-  const img=new Image(); img.src='data:image/svg+xml;utf8,'+encodeURIComponent(bossSVG(bossLook()));
-  const fresh=Object.entries(TRAITS).filter(([id,t])=>t.from>=g0 && t.from<=g1 && !P.seen[id]).map(([,t])=>t);
-  scene={ S, calm, tM, tB, tS, end, T:0, done:{}, snd:[], line:0, lineAt:tB, lines:sceneLines(), img, n, gap:Math.max(22,50-g0*0.45), L:null };
-  const where=X?(X.mode==='daily'?'Daily quest':`Expedition · Leg ${X.leg+1} of ${X.order.length}`):`Phase ${G.phase} · Region ${i+1} of ${REGIONS.length}`;
-  const sub=[S.region.place, S.region.stronghold&&!X&&'Stronghold'].filter(Boolean).join(' · ');   // place = a remixed map's own name
-  $('scTitle').innerHTML=`<div class="mgKick">${where}</div><div class="scPlace">${S.region.name}</div>${sub?`<div class="scSub">${sub}</div>`:''}`;
-  $('scBoss').innerHTML=`<div class="scFac"><i>${factionCrest(G.faction)}</i>${f.name}</div><div class="scNm">${bossName()!==unitDef('boss').name?bossName()+(n>1?` and a second ${unitDef('boss').name}`:''):n>1?`Two ${bossName()}s`:bossName()}</div>`;
-  $('scFoes').innerHTML=SCENE.line.map(r=>`<span>${f.units[r].name}</span>`).join('');
-  $('scNew').innerHTML=fresh.length?`<span><b>New here</b>${fresh.map(t=>`${ic(t.icon)}${t.name}`).join(' ')}</span>`:'';
-  const who=mcWaiting()?[mcLook()]:S.towers, px=Math.min($('wrap').clientHeight>640?78:56,Math.floor((Math.min($('wrap').clientWidth,620)-24)/Math.max(1,who.length))-6);
-  $('scParty').innerHTML=who.length?`<div>${who.map(t=>`<i data-u="${t.uid}" style="width:${px}px;height:${px}px">${portraitSVG(t)}</i>`).join('')}</div><small>${esc(nameList(who.map(t=>t.look.name)))} ${mcWaiting()?'is ready. Post them beside the road.':who.length>1?'hold the road.':'holds the road.'}</small>`
-    :'<small>No one guards this road yet. Choose your heroes.</small>';
-  document.activeElement?.blur?.();
-  sceneSay(); $('scene').classList.remove('hidden'); S.paused=true; if(calm) scene.T=end; sceneDraw();
-}
-function sceneSay(){   // write the current line: who speaks, and light up the hero who does
-  const m=scene, l=m.lines[m.line], tok=t=>esc(t).replace(/\[hero\]/g,esc(leadHero()?.look.name||'warden')).replace(/\[region\]/g,S.region.name).replace(/\[boss\]/g,bossName());
-  $('scSay').innerHTML=!l?'':l.who==='narrator'?`<p class="nar">${tok(l.text)}</p>`:`<p>${m.lines.length>1?`<b>${esc(l.name||l.hero?.look.name||bossName())}</b>`:''}“${tok(l.text)}”</p>`;
-  $('scSay').className=l?.who||''; $('scParty').querySelectorAll('i').forEach(e=>e.classList.toggle('on',!!l?.hero && e.dataset.u===String(l.hero.uid)));
-}
-const sceneRise = h => { const up=0.05*clamp01((720-h)/60); return [SCENE.horizon-up, SCENE.road-up]; };   // a short screen lifts the road, so the words below fit
-const sceneEnd = () => { const e=$('scTap'); return e.offsetTop+e.offsetHeight; };   // where the words end; offsets ignore the slide-in
-function sceneFit(){   // too many words for this screen: smaller type, and the party line goes
-  const low=$('scLow'); low.className=''; if(sceneEnd()>low.clientHeight) low.className='tight';
-}
-function closeScene(){
-  const m=scene; if(!m) return; scene=null; $('scene').classList.add('hidden'); m.snd.forEach(s=>s.stop());
-  if(m.S===S){ S.paused=!$('modal').classList.contains('hidden'); if(!S.paused) pendingPick(); }
-}
-function sceneTap(){   // the first tap jumps to the end, then each one turns to the next line, and the last goes to the map
-  const m=scene; if(!m) return;
-  if(m.T<m.end){ if(m.T>0.3){ m.snd.forEach(s=>s.stop()); m.snd=[]; m.T=m.end; m.skip=true; sceneStep(0); } }   // 0.3 s: ignore a double tap on March on
-  else if(m.line<m.lines.length-1){ m.line++; m.lineAt=m.T; sceneSay(); sfx('tick'); sceneDraw(); }
-  else if(!openMuster()) closeScene();   // then your heroes answer (heroes.js)
-}
-$('scene').addEventListener('click',sceneTap);
-window.addEventListener('keydown',ev=>{ if(!scene) return; ev.stopImmediatePropagation();
-  if([' ','Enter','Escape'].includes(ev.key)){ ev.preventDefault(); if(!ev.repeat) sceneTap(); } },true);
-function sceneStep(dt){
-  const m=scene; if(!m) return; if(m.S!==S) return closeScene();   // the region was replaced under it
-  m.T+=m.calm?0:dt;
-  const once=(k,at,fn)=>{ if(!m.done[k] && m.T>=at){ m.done[k]=true; if(!m.skip && !m.calm) fn(); } };
-  once('march',m.tM,()=>{ m.snd=[...sfx('wave'),...sfx('drums')]; });
-  once('boss',m.tB,()=>{ m.snd.push(...sfx('boss'),...sfx('fuseBoom')); if(navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(60); });
-  once('stand',m.tS,()=>{ if(S.towers.length) m.snd.push(...sfx('stand')); });
-  sceneDraw();
-}
-// The still layers, painted once per size: sky and skyline behind the boss, ridge, ground and road in front of it.
-function sceneLayers(w,h,dpr,M,camp){   // camp = the horizon of a night camp (0..1): a clearing with no road
-  const V=VISTAS[S.region.name]||VISTAS['Wildwood Grove'], A=regionArt(S.region), R=rng(S.regionIdx*613+29), W2=w+M*2, hy=h*(camp||sceneRise(h)[0]), keep=ctx;
-  const layer=fn=>{ const c=document.createElement('canvas'); c.width=Math.round(W2*dpr); c.height=Math.round(h*dpr); ctx=c.getContext('2d'); ctx.scale(dpr,dpr); ctx.lineCap=ctx.lineJoin='round'; try{ fn(ctx); } finally { ctx=keep; } return c; };
-  const back=layer(g=>{
-    const s=g.createLinearGradient(0,0,0,hy); s.addColorStop(0,V.sky[0]); s.addColorStop(1,V.sky[1]); g.fillStyle=s; g.fillRect(0,0,W2,h);
-    if(V.orb){ const [c,x,y,r]=V.orb, X=M+x*w, Y=y*h; for(const [k,a] of [[3.2,0.1],[2,0.18],[1,1]]){ g.globalAlpha=a; g.fillStyle=c; circle(X,Y,r*k); g.fill(); } g.globalAlpha=1; }
-    const dark=V.storm?'#3a435a':shade(V.sky[0],V.orb?0.45:0.12);   // clouds, or smoke and cave haze
-    for(let i=0;i<9;i++){ const x=R()*W2, y=hy*(0.1+R()*0.55), s=22+R()*34; g.globalAlpha=0.3+R()*0.2; g.fillStyle=dark; for(let k=0;k<5;k++){ ell(x+(k-2)*s*0.62,y-(k%2)*s*0.22,s*0.62,s*0.3); g.fill(); } } g.globalAlpha=1;
-    const far=shade(A.dark,-0.3), lit=shade(A.dark,0.08);
-    g.save(); g.translate(0,hy+4); g.globalAlpha=0.55; g.save(); g.translate(W2,-h*0.03); g.scale(-1,1); SKYLINES[V.far](g,W2,h*0.19,R,far,lit); g.restore();   // a paler copy, further off
-    g.globalAlpha=1; if(V.far!=='sea') SKYLINES[V.far](g,W2,h*0.15,R,far,lit); g.restore(); });
-  const front=layer(g=>{
-    const yR=h*sceneRise(h)[1], ridge=(y,amp,c)=>{ g.beginPath(); g.moveTo(0,h); g.lineTo(0,y); for(let i=1;i<=6;i++) g.quadraticCurveTo(W2*(i-0.5)/6,y+(R()-0.6)*amp,W2*i/6,y+(R()-0.5)*amp*0.4); g.lineTo(W2,h); g.closePath(); inked(c,3); };
-    ridge(hy+2,22,A.dark); for(let i=0;i<16;i++) drawProp(S.region.prop,{x:R()*W2,y:hy+4+R()*9,s:0.6+R()*0.35,p:R()*6},A);
-    ridge(hy+h*0.028,12,A.grass);
-    for(let i=0;i<90;i++){ g.globalAlpha=0.3; g.fillStyle=R()<0.5?A.light:A.dark; ell(R()*W2,hy+h*0.05+R()*h*0.45,14+R()*40,4+R()*8); g.fill(); } g.globalAlpha=1;
-    const band=(o,t,c)=>{ g.fillStyle=c; g.beginPath(); g.moveTo(0,yR-t+o); g.quadraticCurveTo(W2/2,yR-t-7+o,W2,yR-t+o); g.lineTo(W2,yR+t+o); g.quadraticCurveTo(W2/2,yR+t+7+o,0,yR+t+o); g.fill(); };
-    if(!camp){ const t=Math.max(20,h*0.034); band(3,t+4,'rgba(0,0,0,.25)'); band(0,t+3,A.edge); band(0,t,A.roadDark); band(-1,t*0.8,A.road);
-    for(let i=0;i<60;i++){ g.globalAlpha=0.6; g.fillStyle=R()<0.5?A.roadDark:shade(A.road,0.3); ell(R()*W2,yR+(R()-0.5)*t*1.5,1.5+R()*3,1+R()*1.4); g.fill(); } g.globalAlpha=1; }
-    for(const [x,y,s] of [[0.02,0.72,2.3],[0.97,0.7,2.5],[0.14,0.8,1.7],[0.86,0.79,1.8]]) drawProp(S.region.prop,{x:M+x*w,y:y*h,s,p:0},A);
-    const v=g.createLinearGradient(0,yR+h*0.03,0,h*0.8); v.addColorStop(0,'rgba(18,9,4,0)'); v.addColorStop(1,'rgba(18,9,4,.93)'); g.fillStyle=v; g.fillRect(0,yR,W2,h); });
-  return { back, front, w, h, dpr, V };
-}
-function sceneFoe(role,x,y,tall,d){   // a foe standing at (x,y), about `tall` px high, facing the way the horde marches
-  const u=unitDef(role), k=tall*1.12/(foeTall(role)*u.r);
-  ctx.save(); ctx.translate(x,y); ctx.scale(k,k); drawEnemy({role, r:u.r, color:u.color, armor:u.armor||0, d, x:0, y:-u.r*0.45, face:-1}); ctx.restore();
-}
-function sceneDraw(){
-  const m=scene, el=$('scene'), c=$('scCv'), w=el.clientWidth, h=el.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1), M=36; if(!w||!h) return;
-  if(!m.L || m.L.w!==w || m.L.h!==h || m.L.dpr!==dpr){ c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); m.L=sceneLayers(w,h,dpr,M); }
-  const T=m.T, g=c.getContext('2d'), {V}=m.L, hy=h*sceneRise(h)[0], yR=h*sceneRise(h)[1], q=T-m.tB, pan=easeOut(T/m.end), col=unitDef('boss').color, keep=ctx, a=T-m.tM;   // a = seconds into the march, q = since the boss rose
-  const hit=clamp01(q/0.55), dark=clamp01((q+0.25)/0.5);
-  g.setTransform(dpr,0,0,dpr,0,0); g.globalAlpha=1; g.drawImage(m.L.back,-M*2*(0.25+pan*0.35),0,w+M*2,h);
-  if(V.storm && !m.calm){ const s=Math.floor(T*2.2), a=hash(s+3)>0.72?1-(T*2.2-s):0; g.fillStyle=`rgba(235,242,255,${a*0.45})`; g.fillRect(0,0,w,hy+20); }
-  if(dark>0){ g.fillStyle=`rgba(20,8,6,${0.5*dark})`; g.fillRect(0,0,w,hy+30);   // the sky darkens, and light breaks behind the boss
-    g.save(); g.translate(w/2,hy-h*0.12); g.globalCompositeOperation='lighter'; const L=Math.hypot(w,h)*0.6, gr=g.createRadialGradient(0,0,0,0,0,L); gr.addColorStop(0,col); gr.addColorStop(1,col+'00'); g.fillStyle=gr; g.globalAlpha=0.4*hit;
-    for(let i=0;i<14;i++){ const a=i/14*Math.PI*2+T*0.06, d=Math.PI/14*(i%2?0.7:0.4); g.beginPath(); g.moveTo(0,0); g.arc(0,0,L*(0.3+0.7*easeOut(q/0.6)),a-d,a+d); g.fill(); } g.restore(); }
-  const own=n=>{ const l=m.lines[n]; return l?.who==='hero'?l.hero||(l.art&&typeof l.art!=='string'?l.art:null):null; }, now=own(m.line), was=own(m.line-1), sw=m.calm?1:easeOut(clamp01((T-m.lineAt-(m.lineAt===m.tB?0.55:0))/0.4));
-  const spk=now||was, hq=now&&was?1:now?sw:was?1-sw:0;   // hq = how far the speaking hero has stepped up
-  if(q>=0 && m.img.complete && m.img.naturalWidth){   // the boss rises from behind the ridge
-    let bh=Math.min(h*0.4,w*0.84*660/816); if(m.n>1) bh*=0.8; const bw=bh*816/660, r=m.calm?1:backOut(q/0.55), say=m.lines[m.line]?.who==='boss'&&!m.calm?Math.sin(clamp01((T-m.lineAt-0.55)/0.4)*Math.PI)*0.04:0, br=m.calm?0:Math.sin(T*1.7)*0.008, s=(1+say+br)*(1-0.16*hq), off=hq*w*0.2;
-    if(!m.big || m.bigH!==bh){ m.big=document.createElement('canvas'); m.bigH=bh; m.big.width=Math.round(bw*1.05*dpr); m.big.height=Math.round(bh*1.05*dpr); m.big.getContext('2d').drawImage(m.img,0,0,m.big.width,m.big.height); }   // drawn from the SVG once
-    for(let i=0;i<m.n;i++){ const x=w/2+off+(m.n>1?(i?1:-1)*Math.min(w*0.23,bw*0.5):0); g.drawImage(m.big,x-bw*s/2,hy+h*0.035-bh*s*r,bw*s,bh*s); }
-    if(hq>0 && spk){ const hh=Math.min(h*0.34,w*0.62), x=w*0.27-(1-hq)*w*0.5; drawChampion(g,spk,x,hy+h*0.035,hh,m.calm?2:T,1,false); } }   // whoever answers steps up to face the boss
-  g.drawImage(m.L.front,-M*2*pan,0,w+M*2,h);
-  ctx=g; try{
-    if(a>0){
-      const cr=['grunt','swarm','grunt','scout','tank','swarm'], tall=h*0.036, nC=Math.ceil((w+90)/m.gap), span=nC*m.gap;   // the horde behind, on the far side of the road: thicker the deeper you are in the campaign
-      for(let i=0;i<nC;i++){ let x=w+30+i*m.gap+hash(i)*10-a*95; if(m.calm) x=i*m.gap; while(x<-40) x+=span; const role=cr[i%cr.length]; if(x<w+30) sceneFoe(role,x,yR-h*0.034+hash(i+5)*5,tall*(role==='tank'?1.35:role==='swarm'?0.7:1),x*0.5); }
-      const cw=Math.min(w-16,600)/4;
-      SCENE.line.forEach((role,i)=>{ const p=m.calm?1:easeOut((a-i*0.13)/1.25), x=w/2+(i-1.5)*cw+(1-p)*(w*0.95), tl=Math.min(h*0.1,cw*0.98)*SCENE.tall[role], d=p<1?x*0.35:Math.sin(T*2.4+i*2)*1.6;
-        if(role==='swarm') for(const [ox,oy] of [[-0.27,-0.05],[0.25,-0.07],[0,0.02]]) sceneFoe(role,x+ox*cw,yR+h*0.012+oy*cw,tl,d+ox*9); else sceneFoe(role,x+(role==='tank'?cw*0.04:0),yR+h*0.014,tl,d); });
-    }
-    const [ac,n,vx,vy,sz]=V.air; g.fillStyle=g.strokeStyle=ac; g.lineWidth=sz;
-    for(let i=0;i<n;i++){ const x=((hash(i)*(w+40)+T*vx*(0.7+hash(i+50)*0.6))%(w+40)+w+40)%(w+40)-20, y=((hash(i+90)*h+T*vy*(0.7+hash(i+20)*0.6))%h+h)%h; g.globalAlpha=(0.35+0.5*hash(i+7))*(y>yR?0.45:1);
-      if(V.storm){ g.beginPath(); g.moveTo(x,y); g.lineTo(x-2.5,y+13); g.stroke(); } else { circle(x,y,sz*(0.6+hash(i+33)*0.8)); g.fill(); } }
-  } finally { ctx=keep; g.globalAlpha=1; }
-  const top=g.createLinearGradient(0,0,0,h*0.2); top.addColorStop(0,'rgba(18,9,4,.7)'); top.addColorStop(1,'rgba(18,9,4,0)'); g.fillStyle=top; g.fillRect(0,0,w,h*0.2);
-  if(!m.calm && T<0.45){ g.fillStyle=`rgba(13,7,3,${1-T/0.45})`; g.fillRect(0,0,w,h); }
-  const amp=m.calm||q<0?0:8*(1-clamp01(q/0.5)); el.style.setProperty('--sx',(Math.sin(T*83)*amp).toFixed(1)+'px'); el.style.setProperty('--sy',(Math.cos(T*97)*amp).toFixed(1)+'px'); el.style.setProperty('--sk',(1+amp*0.0055).toFixed(4));   // grows a little, so the shake never bares an edge
-  // words: the place in the middle, then up to the top edge; the foe over the road; the rest below it
-  const show=(id,at,from=12)=>{ const e=$(id), p=m.calm?1:clamp01((T-at)/0.3); e.style.opacity=p; e.style.transform=`translateY(${from*(1-easeOut(p))}px)`; };
-  const up=m.calm?1:easeOut((T-m.tM+0.25)/0.55), ti=$('scTitle'), s=1-0.42*up; ti.style.opacity=m.calm?1:clamp01((T-0.25)/0.35);
-  const [kick,,sub]=ti.children, back=`scale(${1/s})`; kick.style.transform=back; if(sub) sub.style.transform=back;   // only the place's name shrinks: the small lines keep their size
-  ti.style.transform=`translateY(${h*0.2*(1-up)+kick.offsetHeight*(1-s)}px) scale(${s*(m.calm?1:1+0.35*(1-easeOut((T-0.25)/0.35)))})`;
-  const bn=$('scBoss'), nm=bn.lastElementChild, pn=m.calm?1:clamp01((q-0.35)/0.28); bn.style.bottom=h-yR+Math.min(h*0.1,Math.min(w-16,600)/4*0.98)*0.92+'px'; bn.style.opacity=m.calm?1:clamp01((a-0.35)/0.3);
-  nm.style.opacity=clamp01(pn*2); nm.style.transform=`scale(${1+1.2*(1-easeOut(pn))})`; bn.firstElementChild.style.transform=`translateY(${(1-easeOut(clamp01((q-0.1)/0.3)))*nm.offsetHeight*(m.calm?0:1)}px)`;
-  $('scLow').style.top=yR+Math.max(20,h*0.034)+2+'px'; const fit=[w,h,m.line,sceneEnd()].join(); if(m.fit!==fit){ m.fit=fit; sceneFit(); }
-  [...$('scFoes').children].forEach((e,i)=>{ e.style.opacity=m.calm?1:clamp01((a-0.75-i*0.13)/0.3); });
-  show('scNew',m.tM+1.5*(m.tB-m.tM)/SCENE.march); show('scSay',Math.max(m.lineAt===m.tB?m.tB+0.55:m.lineAt,0),8); show('scParty',m.tS,40);
-  $('scTap').style.opacity=m.calm?1:clamp01((T-m.end)/0.3); $('scTap').textContent=m.line<m.lines.length-1?'Tap to go on':'Tap to defend';
 }
