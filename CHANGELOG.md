@@ -6,6 +6,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **The barkeep greets you on the home screen, and doesn't repeat.** 115 short lines, picked by what just happened (new stars, a loss, a laurel), your star count and record, the region and foe you face, and your heroes. You hear every line that fits before one comes back.
 - **Champions (three classes) and Legends (four or five) have looks of their own**, on the portrait, on the map and in the scenes. No stats change.
   - The third class adds its weapon in the other hand and its own shoulders, such as crystal spikes for a Sorcerer.
   - A Legend also gets a golden sunburst with one gem per class, and something great behind them: angel wings, crystal wings, tree boughs, a fan of swords or a ring of stars.
