@@ -42,7 +42,9 @@
 <meta name="apple-mobile-web-app-title" content="Warden's Watch">
 <style>
   /* the design scale: every text size and corner in the menus comes from here. t0-t1 labels .. t3 body, t5 buttons, t6 names, t7 titles, t8-t9 scenes */
-  :root{--t0:10px;--t1:11px;--t2:12px;--t3:13px;--t4:14px;--t5:15px;--t6:17px;--t7:20px;--t8:24px;--t9:36px;--r1:4px;--r2:8px;--r3:12px;--r4:16px}
+  :root{--t0:10px;--t1:11px;--t2:12px;--t3:13px;--t4:14px;--t5:15px;--t6:17px;--t7:20px;--t8:24px;--t9:36px;--r1:4px;--r2:8px;--r3:12px;--r4:16px;--sceneTop:max(10px,env(safe-area-inset-top))}
+  /* iOS 26 Safari blurs what sits under the status bar, down to about 35 px: titles on the full-screen scenes start below that */
+  @supports (-webkit-touch-callout:none){ @media (orientation:portrait){ :root{--sceneTop:max(34px,env(safe-area-inset-top))} } }
   html,body{margin:0;height:100%;background:#1a1009;color:#f1e6cf;font-family:Georgia,'Times New Roman',serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
   body{background:radial-gradient(ellipse 70% 55% at 50% 35%,rgba(255,150,60,.16),transparent 70%),repeating-linear-gradient(90deg,#3b2414 0 44px,#24150b 44px 47px,#432a16 47px 92px,#24150b 92px 95px)}
   #wrap{position:relative;box-shadow:0 0 40px #000;display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto}
@@ -412,8 +414,10 @@
   #merge svg[role=img]{width:100%;height:100%;display:block}
   #mgA b,#mgB b{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);padding:2px 9px;border:2px solid #2a1608;border-radius:999px;color:#2a1608;font-size:var(--t2);white-space:nowrap}
   #mgText{position:absolute;left:14px;right:14px;text-align:center;color:#f1e6cf}
-  .mgKick{font-size:var(--t2);letter-spacing:.16em;text-transform:uppercase;color:#ffd27a;font-weight:bold}
-  .mgName{font-size:clamp(38px,12vw,54px);font-weight:900;line-height:1.05;color:#fff3d6;-webkit-text-stroke:7px #2a1608;paint-order:stroke fill;text-shadow:0 5px 0 #2a1608,0 0 26px rgba(255,210,122,.8)}
+  /* scene titles: a small line over a big name. The small line sits above the name (z-index), or the name's soft shadow dims it;
+     outlines are in em, so they stay thin at every size */
+  .mgKick{position:relative;z-index:1;font-size:var(--t4);letter-spacing:.12em;text-transform:uppercase;color:#ffdf9a;font-weight:bold;text-shadow:0 1px 2px #1a0f07,0 0 4px #1a0f07,0 0 4px #1a0f07}
+  .mgName{font-size:clamp(38px,12vw,54px);font-weight:900;line-height:1.05;color:#fff3d6;-webkit-text-stroke:.09em #2a1608;paint-order:stroke fill;text-shadow:0 .05em 0 #2a1608,0 0 20px rgba(255,210,122,.45)}
   .mgWho{font-size:var(--t4);font-style:italic;margin-top:4px}
   .mgCls{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:8px 0}
   .mgCls span{padding:2px 11px;border:2px solid #2a1608;border-radius:999px;color:#2a1608;font-weight:bold;font-size:var(--t3)}
@@ -428,12 +432,12 @@
   /* arrival scene: positions and timing come from sceneDraw() */
   #scene{position:absolute;inset:0;z-index:9;overflow:hidden;cursor:pointer;background:#120904;color:#f1e6cf;text-align:center}
   #scShake{position:absolute;inset:0;transform:translate(var(--sx,0),var(--sy,0)) scale(var(--sk,1))} #scCv{width:100%;height:100%;display:block}
-  #scTitle{position:absolute;left:8px;right:8px;top:max(10px,env(safe-area-inset-top));transform-origin:50% 0}
-  .scPlace,.scNm{font-weight:900;line-height:1.05;color:#fff3d6;-webkit-text-stroke:7px #2a1608;paint-order:stroke fill;text-shadow:0 4px 0 #2a1608,0 0 22px rgba(0,0,0,.6)}
-  .scPlace{font-size:clamp(34px,11vw,56px)} #scTitle .mgKick{font-size:var(--t5);text-shadow:0 0 5px #1a0f07,0 0 5px #1a0f07,0 0 5px #1a0f07}
+  #scTitle{position:absolute;left:8px;right:8px;top:var(--sceneTop);transform-origin:50% 0}
+  .scPlace,.scNm{font-weight:900;line-height:1.05;color:#fff3d6;-webkit-text-stroke:.11em #2a1608;paint-order:stroke fill;text-shadow:0 .05em 0 #2a1608,0 0 10px rgba(0,0,0,.45)}
+  .scPlace{font-size:clamp(34px,11vw,56px)} #scTitle .mgKick{font-size:var(--t5);transform-origin:50% 100%} #scTitle .scSub{transform-origin:50% 0}
   .scSub{font-size:var(--t7);font-weight:bold;color:#ffb27a;text-shadow:0 0 5px #1a0f07,0 0 5px #1a0f07,0 0 5px #1a0f07}
   #scBoss{position:absolute;left:8px;right:8px} .scNm{font-size:clamp(25px,7.6vw,42px)}
-  .scFac{display:flex;align-items:center;justify-content:center;gap:7px;font-size:var(--t6);font-weight:bold;color:#ffd27a;-webkit-text-stroke:4px #2a1608;paint-order:stroke fill} .scFac i{width:28px;height:28px} .scFac svg{display:block;width:100%;height:100%}
+  .scFac{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;font-size:var(--t6);font-weight:bold;color:#ffdf9a;-webkit-text-stroke:3px #2a1608;paint-order:stroke fill} .scFac i{width:28px;height:28px} .scFac svg{display:block;width:100%;height:100%}
   #scLow{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px}
   #scFoes{display:flex;width:min(100% - 16px,600px)} #scFoes span{flex:1 1 0;min-width:0;padding:0 3px;font-size:var(--t3);font-weight:bold;line-height:1.1;text-shadow:0 0 4px #1a0f07,0 0 4px #1a0f07,0 0 4px #1a0f07}
   #scNew{font-size:var(--t3)} #scNew span{display:inline-block;padding:3px 11px;border-radius:var(--r3);border:2px solid #2a1608;background:linear-gradient(#c0502e,#8a2e1a);color:#fff3d6} #scNew b{color:#ffd27a;margin-right:7px}
@@ -444,9 +448,9 @@
   #scene .tight{gap:2px} .tight #scSay p{font-size:var(--t5);line-height:1.15} .tight #scParty small{display:none} .tight #scNew span{padding:1px 9px} .tight #scParty i{max-width:40px;max-height:40px}
   /* the muster (heroes.js): your heroes answer the foe, with what they have earned */
   #muster{position:absolute;inset:0;z-index:9;overflow:hidden;cursor:pointer;background:#120904;color:#f1e6cf;text-align:center} #muCv{width:100%;height:100%;display:block}
-  #muTitle{position:absolute;left:8px;right:8px;top:max(10px,env(safe-area-inset-top))} #muTitle .scPlace{font-size:clamp(24px,7.4vw,40px)} #muTitle .mgKick{text-shadow:0 0 5px #1a0f07,0 0 5px #1a0f07,0 0 5px #1a0f07}
+  #muTitle{position:absolute;left:8px;right:8px;top:var(--sceneTop)} #muTitle .scPlace{font-size:clamp(24px,7.4vw,40px)}
   #muLow{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px}
-  #muName b{display:block;font-size:var(--t8);line-height:1.1;color:#fff3d6;text-shadow:0 0 5px #1a0f07,0 0 5px #1a0f07;overflow-wrap:anywhere} #muName b i{font-size:var(--t3);font-style:normal;vertical-align:middle;padding:1px 8px;border-radius:var(--r2);background:#e7c25a;color:#2a1608} #muName small{font-size:var(--t6);font-weight:bold} #muName b,#muName small{-webkit-text-stroke:4px #1a0f07;paint-order:stroke fill} #muName b i{-webkit-text-stroke:0}
+  #muName b{display:block;font-size:var(--t8);line-height:1.1;color:#fff3d6;text-shadow:0 0 5px #1a0f07,0 0 5px #1a0f07;overflow-wrap:anywhere} #muName b i{font-size:var(--t3);font-style:normal;vertical-align:middle;padding:1px 8px;border-radius:var(--r2);background:#e7c25a;color:#2a1608} #muName small{font-size:var(--t6);font-weight:bold} #muName b,#muName small{-webkit-text-stroke:3px #1a0f07;paint-order:stroke fill} #muName b i{-webkit-text-stroke:0}
   #muNews{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:min(100% - 16px,520px)} #muNews span{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:var(--r3);border:2px solid #1a0f07;background:#3a2716;font-size:var(--t4);color:#e8d3a0} #muNews .now{border-color:#e7c25a;color:#fff3d6;background:#4a2f1a}
   #muSay{margin:0;width:min(100% - 24px,520px);font-size:var(--t7);line-height:1.25;font-style:italic;color:#fff3d6}
   #muRow{display:flex;justify-content:center;gap:6px} #muRow:empty{display:none} #muRow button{position:relative;padding:0;min-height:0;min-width:0;border:0;background:none;box-shadow:none;transition:transform .2s;opacity:.75} #muRow button.on{opacity:1;transform:translateY(-4px) scale(1.1)} #muRow svg{width:100%;height:100%;display:block}
@@ -455,8 +459,8 @@
   #tkName[data-role]:not(:empty)::after{content:attr(data-role);margin-left:7px;font-size:var(--t3);font-weight:normal;color:#e8d3a0}
   /* campfire talk after a region: talkDraw() paints the canvas, story.js writes the box */
   #talk{position:absolute;inset:0;z-index:9;overflow:hidden;cursor:pointer;background:#120904;color:#f1e6cf} #tkCv{width:100%;height:100%;display:block}
-  #tkTitle{position:absolute;left:70px;right:70px;top:max(12px,env(safe-area-inset-top));text-align:center;text-shadow:0 0 6px #0a0612,0 0 6px #0a0612} #tkTitle small{font-size:var(--t4);font-style:italic;color:#e8d3a0}
-  #tkSkip{position:absolute;right:10px;top:max(10px,env(safe-area-inset-top));min-height:40px;padding:6px 12px;font-size:var(--t4)}
+  #tkTitle{position:absolute;left:70px;right:70px;top:var(--sceneTop);text-align:center;text-shadow:0 0 6px #0a0612,0 0 6px #0a0612} #tkTitle small{font-size:var(--t5);font-style:italic;color:#fff3d6}
+  #tkSkip{position:absolute;right:10px;top:var(--sceneTop);min-height:40px;padding:6px 12px;font-size:var(--t4)}
   #tkBox{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(100% - 20px,560px);box-sizing:border-box;max-height:56%;min-height:170px;overflow-y:auto;padding:14px 14px 10px;display:grid;grid-template-columns:auto 1fr;gap:4px 13px;align-content:start;border:3px solid #1a0f07;border-radius:var(--r4);background:linear-gradient(#4a2f1a,#2e1b0e);box-shadow:inset 0 0 0 2px #8a6136,0 8px 0 rgba(0,0,0,.35)}
   #tkFace{width:84px;height:84px} #tkFace svg{width:100%;height:100%;display:block} #tkFace:empty{display:none} #tkBox.foe #tkFace svg{border-radius:var(--r3);background:#1d0f12}
   #tkWords{min-width:0} #tkName{display:block;font-size:var(--t5);color:#a9e08a;margin-bottom:2px;overflow-wrap:anywhere} #tkName:empty{display:none} #tkBox.foe #tkName{color:#ff9a6a} #tkBox.npc #tkName{color:#8fd0ff}
@@ -489,9 +493,11 @@
   #home{position:absolute;inset:0;z-index:6;background:#24150b;overflow:hidden}
   #hcv{position:absolute;inset:0;width:100%;height:100%;display:block}
   /* home menu, thumb zone first: one primary action, two mode cards, a dock of labelled icon buttons */
-  #homeUi{position:absolute;left:0;right:0;bottom:0;padding:46px 14px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;
+  #homeUi{position:absolute;left:0;right:0;bottom:0;padding:20px 14px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;
     background:linear-gradient(rgba(16,9,4,0),rgba(16,9,4,.86) 34px,#140b05)}
   #homeUi>*{width:min(360px,100%)}
+  /* the barkeep's greeting: always two rows tall, so the tavern above never changes size between visits */
+  #hGreet{margin:0;min-height:calc(2.6em + 14px);box-sizing:border-box;padding:5px 12px;display:flex;align-items:center;justify-content:center;text-align:center;text-wrap:balance;font-style:italic;font-size:var(--t3);line-height:1.3;color:#fff3d6;background:#5e3b1e;border:2px solid #2a1608;border-radius:var(--r3)}
   .sign{flex:none;font-size:var(--t5);padding:11px 8px;letter-spacing:.03em;border:3px solid #1a0f07;border-radius:var(--r3);
     background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 2px,transparent 2px 11px),linear-gradient(#8a5a30,#5e3b1e);box-shadow:inset 0 2px 0 rgba(255,220,160,.35),inset 0 -3px 0 rgba(0,0,0,.25),0 4px 0 #0a0603}
   #hPlay{display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;min-height:68px;text-align:left;white-space:normal}
@@ -564,6 +570,7 @@
   <div id="home" class="hidden">
     <canvas id="hcv"></canvas>
     <div id="homeUi">
+      <p id="hGreet"></p>
       <button id="hPlay" class="sign big"><span class="med" data-ic="play"></span><span><span class="pt">Take a quest</span><span id="hSub"></span></span></button>
       <div id="hModes"><button id="hDaily" class="sign mode"><span data-ic="scroll"></span><span><b>Daily quest</b><small id="hDailySub"></small></span></button>
         <button id="hExp" class="sign mode"><span data-ic="compass"></span><span><b>Expedition</b><small id="hExpSub"></small></span></button></div>
@@ -585,6 +592,7 @@
 <script src="js/data.js"></script>
 <script src="js/ability-art.js"></script>
 <script src="js/stories.js"></script>
+<script src="js/greetings.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/render.js"></script>
 <script src="js/foes.js"></script>

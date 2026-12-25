@@ -7,6 +7,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 
 ### Added
 - **Move between heroes without leaving the character sheet.** Swipe the sheet left or right, tap a face in the new row at the top, or use the arrow keys on a computer. The open tab and the scroll position stay, so the same numbers line up from hero to hero. Each face shows the hero's level, and a dot when they can ascend or unlock a Potential node.
+- **The barkeep greets you on the home screen, and doesn't repeat.** 115 short lines, picked by what just happened (new stars, a loss, a laurel), your star count and record, the region and foe you face, and your heroes. You hear every line that fits before one comes back.
 - **Champions (three classes) and Legends (four or five) have looks of their own**, on the portrait, on the map and in the scenes. No stats change.
   - The third class adds its weapon in the other hand and its own shoulders, such as crystal spikes for a Sorcerer.
   - A Legend also gets a golden sunburst with one gem per class, and something great behind them: angel wings, crystal wings, tree boughs, a fan of swords or a ring of stars.
@@ -106,6 +107,9 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 - **New Quest Board.** Picking a foe is now three big posters, each with the faction's boss over its own land. The unit lists, descriptions and intro line are gone. What stays is the name, one to three skulls for difficulty, and icons for damage types it is weak to or resists. One tap still picks. All three fit on a small phone without scrolling, and stand side by side when the phone is on its side.
 - No balance numbers changed: every region keeps its speed, HP, range and splash rules. The new roads do shift where Phase 2 bites. Balance bots, before -> after: the bot that pours everything into one hero got stuck at Phase 2 region 2 (Frostpeak) -> region 3 (the Moor; it gets stuck there on the old Moor map too). The skilled bot got stuck at Phase 2 regions 2, 9 and 8 on its three seeds -> 6, 6 and 8.
 - Balance harness: runs 13 regions (was 12), so the "one super-hero is no walkover" check still reaches that wall. Its bots are now fully repeatable: combat luck in the first region was not seeded, so the same seed could pass once and fail the next time. Each band now runs on 5 seeds and must hold on 4 (was 3 of 3), because about 1 run in 24 the bot that never multiclasses loses Phase 1 region 3 to bad luck, before and after these maps.
+
+### Fixed
+- **Scene titles are easier to read** (arrival, muster, campfire, class, multiclass and Ascension scenes). The small line above a big name no longer sits under the name's shadow, is brighter, and stays full size when the arrival title moves to the top. Big names have an outline about half as thick. On iPhone, titles start below the strip that Safari blurs under the status bar.
 
 ### Added
 - **Drag heroes to move them.** Between waves, press a hero and drag it. Ground where nobody can stand turns red, a ring shows its range at the new place, and a label shows what the terrain does and how its DPS changes. A drop on bad ground slides to the nearest legal spot (`DRAG.snap`, 40 units); farther off, the hero goes back. On touch the hero floats above your finger, and holding it near the edge scrolls the map. Esc or a drop off the map cancels.
