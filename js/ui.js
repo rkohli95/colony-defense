@@ -496,6 +496,34 @@ function sheetGain(t, was, txt){
 // (cosmetics). sheetTab remembers the last one; a dot on Growth means something there can be bought now.
 const potReady = t => boardOf(t).some(r=>{ const n=t.pot?.[r]||0; return n<potOpen(t) && n<POTENTIAL[r].nodes.length && (t.ins|0)>=POTENTIAL_COST[n]; });
 let sheetTab='stats';
+// Moving between heroes without leaving the sheet: a row of faces, a sideways swipe or the arrow keys. The tab and the scroll
+// position stay, so the same numbers line up from hero to hero. A lesson keeps to its own hero.
+const sheetMates = t => !lessonOn() && S.towers.length>1 && S.towers.includes(t) ? S.towers : [];
+const sheetShown = () => !merge && $('card').classList.contains('sheet') && !$('modal').classList.contains('hidden');
+const sheetParts = () => [$('card').querySelector('.sheetTop'), $('shBody')];
+function flipSheet(t, dir){
+  if(t===sheetOf) return;
+  const top=$('shBody').scrollTop, inRow=document.activeElement?.closest?.('#shWho');
+  S.selected=t; openSheet(t); $('shBody').scrollTop=top; if(inRow) $('shWho').querySelector('.sel').focus();
+  if(!reducedMotion()) for(const e of sheetParts()) e.animate([{transform:`translateX(${dir*70}px)`,opacity:0},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'});
+}
+function stepSheet(dir){ const L=sheetMates(sheetOf); if(L.length) flipSheet(L[(L.indexOf(sheetOf)+dir+L.length)%L.length],dir); }
+const SWIPE = { slop:10, far:56, flick:24, speed:0.4 };   // px before it counts, px that turn the page, or a shorter flick at px per ms
+let swipe=null, swipeEnd=-1e9;
+$('card').addEventListener('pointerdown',e=>{ swipe=null;
+  if(e.isPrimary && !e.button && sheetShown() && sheetMates(sheetOf).length && e.target.tagName!=='INPUT') swipe={id:e.pointerId,x:e.clientX,y:e.clientY,at:performance.now(),on:false}; });
+$('card').addEventListener('pointermove',e=>{
+  if(!swipe || e.pointerId!==swipe.id) return; const dx=e.clientX-swipe.x, dy=e.clientY-swipe.y;
+  if(!swipe.on){ if(Math.hypot(dx,dy)<SWIPE.slop) return; if(Math.abs(dx)<Math.abs(dy)*1.3){ swipe=null; return; } swipe.on=true; $('card').setPointerCapture(e.pointerId); }
+  for(const el of sheetParts()){ el.style.transform=`translateX(${dx*0.6}px)`; el.style.opacity=1-Math.min(0.6,Math.abs(dx)/260); } });
+function swipeDone(e){
+  if(!swipe || e.pointerId!==swipe.id) return; const {on,x,at}=swipe, dx=e.clientX-x; swipe=null; if(!on) return;
+  swipeEnd=performance.now(); for(const el of sheetParts()) el.style.transform=el.style.opacity='';
+  if(e.type==='pointerup' && (Math.abs(dx)>SWIPE.far || Math.abs(dx)>SWIPE.flick && Math.abs(dx)/(swipeEnd-at)>SWIPE.speed)) stepSheet(dx<0?1:-1);
+}
+$('card').addEventListener('pointerup',swipeDone); $('card').addEventListener('pointercancel',swipeDone);
+$('modal').addEventListener('click',e=>{ if(performance.now()-swipeEnd<80){ e.stopImmediatePropagation(); e.preventDefault(); } },true);   // a swipe that ends on a button is not a tap
+window.addEventListener('keydown',e=>{ if((e.key==='ArrowLeft'||e.key==='ArrowRight') && e.target.tagName!=='INPUT' && sheetShown()) stepSheet(e.key==='ArrowLeft'?-1:1); });
 function openSheet(t, focus){
   if(focus) sheetTab='growth';   // Ascend and Potential live on the Growth tab (F32)
   const keep=sheetOf===t && !focus && !$('modal').classList.contains('hidden') && $('shBody') ? $('shBody').scrollTop : 0; sheetOf=t;   // an upgrade redraws in place
@@ -600,7 +628,8 @@ function openSheet(t, focus){
       :`<span class="lock" style="background:${o.c}" title="Unlocks with ${o.need}">${ic('lock')}</span>`).join('')}</div>
     ${legends.length&&!(t.renown>0)?`<div class="lbl">Take up a legend's name (Hall of Legends)</div><div class="sw" id="legends">${legends.map(([u,L])=>
       `<button data-u="${u}">${L.name} · ${L.renown} ${ic('medal')}</button>`).join('')}</div>`:''}`;
-  openModal(`
+  const mates=sheetMates(t);
+  openModal(`${mates.length?`<div id="shWho">${mates.map((h,i)=>`<button data-i="${i}" class="${h===t?'sel':''}"${h===t?' aria-current="true"':''} aria-label="${esc(h.look.name)}, level ${h.level}">${portraitSVG(h)}<b>${h.level}</b>${ascReady(h)||potReady(h)?'<i class="dotNew"></i>':''}</button>`).join('')}</div>`:''}
     <div class="sheetTop"><div id="ptWrap" style="--rc:${rk.color}"><div id="portrait"></div>${extra.length?`<button id="shWide" aria-label="See the full look">${ic('eye')}</button>`:''}<div class="plate"><b id="shDps">${dps(st).toFixed(0)}</b> DPS</div></div>
       <div style="flex:1;min-width:0"><input id="nm" maxlength="16" value="${t.look.name}">
       <div class="shName">${isMC(t)?ic('flag'):''}${towerName(t)}${isMC(t)?' · Your hero':''}</div>
@@ -617,6 +646,7 @@ function openSheet(t, focus){
   $('card').querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ sheetTab=b.dataset.tab; tabs(); $('shBody').scrollTop=0; }); tabs(); $('shBody').scrollTop=keep;
   const redraw=()=>{ $('portrait').innerHTML=portraitSVG(t); if($('regalia')) $('regalia').innerHTML=portraitSVG(t,'wide'); }; redraw();
   if($('shWide')) $('shWide').onclick=()=>{ sheetTab='look'; tabs(); $('shBody').scrollTop=0; };
+  $('card').querySelectorAll('#shWho button').forEach(b=>b.onclick=()=>{ const h=mates[+b.dataset.i]; flipSheet(h,mates.indexOf(h)>mates.indexOf(t)?1:-1); });
   $('nm').oninput=e=>{ t.look.name=e.target.value.trim()||t.look.name; };
   $('card').querySelectorAll('.sw[data-key]').forEach(row=>row.querySelectorAll('span[data-v]').forEach(s=>s.onclick=()=>{
     t.look[row.dataset.key]=s.dataset.v;

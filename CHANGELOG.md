@@ -6,6 +6,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Move between heroes without leaving the character sheet.** Swipe the sheet left or right, tap a face in the new row at the top, or use the arrow keys on a computer. The open tab and the scroll position stay, so the same numbers line up from hero to hero. Each face shows the hero's level, and a dot when they can ascend or unlock a Potential node.
 - **Hero plate in the bottom bar.** Selecting a hero shows its level, name, class and DPS in large type, in place of the small line of text. Messages cover it for a few seconds, then it comes back.
 - **Attack priority is on the main battle screen.** The "Attacks First / Last / Strong / Raiders / Close" button sits beside the plate, one tap to change, also during a wave. It was behind the "..." button, which now holds only Dismiss.
 - **Levels on the map are numbers.** Each hero has a plaque with its level instead of a row of tiny stars. Ascended heroes keep one star per rank, in the rank's colour.
