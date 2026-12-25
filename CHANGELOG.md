@@ -106,6 +106,9 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 - No balance numbers changed: every region keeps its speed, HP, range and splash rules. The new roads do shift where Phase 2 bites. Balance bots, before -> after: the bot that pours everything into one hero got stuck at Phase 2 region 2 (Frostpeak) -> region 3 (the Moor; it gets stuck there on the old Moor map too). The skilled bot got stuck at Phase 2 regions 2, 9 and 8 on its three seeds -> 6, 6 and 8.
 - Balance harness: runs 13 regions (was 12), so the "one super-hero is no walkover" check still reaches that wall. Its bots are now fully repeatable: combat luck in the first region was not seeded, so the same seed could pass once and fail the next time. Each band now runs on 5 seeds and must hold on 4 (was 3 of 3), because about 1 run in 24 the bot that never multiclasses loses Phase 1 region 3 to bad luck, before and after these maps.
 
+### Fixed
+- **Scene titles are easier to read** (arrival, muster, campfire, class, multiclass and Ascension scenes). The small line above a big name no longer sits under the name's shadow, is brighter, and stays full size when the arrival title moves to the top. Big names have an outline about half as thick. On iPhone, titles start below the strip that Safari blurs under the status bar.
+
 ### Added
 - **Drag heroes to move them.** Between waves, press a hero and drag it. Ground where nobody can stand turns red, a ring shows its range at the new place, and a label shows what the terrain does and how its DPS changes. A drop on bad ground slides to the nearest legal spot (`DRAG.snap`, 40 units); farther off, the hero goes back. On touch the hero floats above your finger, and holding it near the edge scrolls the map. Esc or a drop off the map cancels.
 - **Drag a hero card from the bar onto the map** to post that hero. Tapping the card, then the map, still works.

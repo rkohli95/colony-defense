@@ -64,6 +64,7 @@ const SIZES = [[390, 660, false], [375, 600, false], [430, 760, false], [360, 78
     const tag = `${width}x${height}${big ? ' large text' : ''}`;
     try {
       await page.evaluate(install); await page.evaluate(loadFonts, FONTS);
+      await page.addStyleTag({ content: ':root{--sceneTop:34px!important}' });   // as on an iPhone, where scene titles start lower
       await page.evaluate(b => { settings.bigText = b; settings.motion = 'reduce'; saveSettings(); }, big);
       await newRun(page);
       const look = async (name, setup, root, box) => {
@@ -138,7 +139,7 @@ const SIZES = [[390, 660, false], [375, 600, false], [430, 760, false], [360, 78
       await page.evaluate(() => closeMerge());
       for (const fac of await page.evaluate(() => Object.keys(FACTIONS))) for (const i of [3, 9]) {   // arrival scene: eight heroes, two bosses, every new trait, a long line
         await look(`arrival ${fac} ${i}`, `()=>{ T.late(${i}); G.faction='${fac}'; G.mutator='twin'; const t=S.towers[0]; S.towers.push({...t},{...t}); P.seen={}; for(const k in TRAITS){ TRAITS[k].was=TRAITS[k].from; TRAITS[k].from=${i}===3&&!['healer','split'].includes(k)?globalWave(1):0; } STORY['${fac}:${i}']=[{who:'hero',text:'We held the bridge at dawn and we will hold this road too, whatever comes down it.'},{who:'boss',text:'x'}]; openScene(); for(const k in TRAITS) TRAITS[k].from=TRAITS[k].was; }`, '#scene');
-        const low = await page.evaluate(() => { const r = e => $(e).getBoundingClientRect(), ids = ['scFoes', 'scNew', 'scSay', 'scParty', 'scTap'].map(r).filter(b => b.height); return Math.min(...ids.slice(1).map((b, i) => b.top - ids[i].bottom), innerHeight - ids.at(-1).bottom, r('scBoss').top - r('scTitle').bottom); });
+        const low = await page.evaluate(() => { const r = e => $(e).getBoundingClientRect(), ids = ['scFoes', 'scNew', 'scSay', 'scParty', 'scTap'].map(r).filter(b => b.height); return Math.min(...ids.slice(1).map((b, i) => b.top - ids[i].bottom), innerHeight - ids.at(-1).bottom, r('scBoss').top - Math.max(...[...$('scTitle').children].map(e => e.getBoundingClientRect().bottom))); });
         if (low < -0.5) (found[`arrival ${fac} ${i}: words overlap`] ||= []).push(`${tag} by ${Math.round(-low)} px`);
         await page.evaluate(() => { closeScene(); delete STORY[`${G.faction}:${S.regionIdx}`]; closeModal(); }); }
       // the muster: eight heroes with everything to show, each in front in turn; then a first class
@@ -155,7 +156,7 @@ const SIZES = [[390, 660, false], [375, 600, false], [430, 760, false], [360, 78
         for (const id of Object.keys(STORIES)) for (let i = 0; i < REGIONS.length; i++) {
           T.late(i); const t = S.towers[0]; S.towers.push(...[1, 2].map(n => ({ ...t, uid: t.uid + n }))); for (const h of S.towers) h.deeds = [{ k: 'boss', r: 9, x: 'Hobgoblin Warlord' }]; { const h = S.towers[i % 4]; G.mc = { uid: h.uid, sp: h.sp, look: h.look }; } G.faction = STORIES[id].foe; G.mutator = null; G.told = ''; for (const k in TRAITS) P.seen[k] = 1;
           G.story = { id, phase: G.phase, from: 0, c: {}, p: {}, fx: [] }; if (i > 3) G.story.pet = 'Wilhelmina';
-          openScene(); for (let n = 0; n < 9 && scene; n++) { scene.T = 1e3; sceneStep(0); const R = ['scSay', 'scParty', 'scTap'].map(k => $(k).getBoundingClientRect()).filter(b => b.height), low = Math.min(...R.slice(1).map((b, j) => b.top - R[j].bottom), innerHeight - R.at(-1).bottom, $('scBoss').getBoundingClientRect().top - $('scTitle').getBoundingClientRect().bottom);
+          openScene(); for (let n = 0; n < 9 && scene; n++) { scene.T = 1e3; sceneStep(0); const R = ['scSay', 'scParty', 'scTap'].map(k => $(k).getBoundingClientRect()).filter(b => b.height), low = Math.min(...R.slice(1).map((b, j) => b.top - R[j].bottom), innerHeight - R.at(-1).bottom, $('scBoss').getBoundingClientRect().top - Math.max(...[...$('scTitle').children].map(e => e.getBoundingClientRect().bottom)));
             if (low < -0.5) note(`${id} ${i} arrival overlaps`, Math.round(-low) + ' px: ' + $('scSay').textContent); T.dom('#scene').forEach(b => note(`${id} ${i} arrival`, b)); scene.lines.length > n + 1 ? sceneTap() : closeScene(); } if (scene) closeScene();
           S.state = i === 9 ? 'world' : 'cleared'; openTalk(); for (let n = 0; talk && n < 80; n++) { const b = $('tkBox'); if (b.scrollHeight > b.clientHeight + 1 && $('tkPick').children.length < 6) note(`${id} ${i} campfire box scrolls`, `${b.scrollHeight}>${b.clientHeight} ${$('tkText').textContent}`);
             if (b.getBoundingClientRect().top < 0) note(`${id} ${i} campfire box`, 'off screen'); if ($('tkPick').children.length || !n) T.dom('#talk').forEach(q => note(`${id} ${i} campfire`, q)); talk.T += 1; const o = $('tkPick').querySelector('button'); o ? o.click() : talkTap(); } }

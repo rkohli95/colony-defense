@@ -228,7 +228,8 @@ function sceneDraw(){
   // words: the place in the middle, then up to the top edge; the foe over the road; the rest below it
   const show=(id,at,from=12)=>{ const e=$(id), p=m.calm?1:clamp01((T-at)/0.3); e.style.opacity=p; e.style.transform=`translateY(${from*(1-easeOut(p))}px)`; };
   const up=m.calm?1:easeOut((T-m.tM+0.25)/0.55), ti=$('scTitle'), s=1-0.42*up; ti.style.opacity=m.calm?1:clamp01((T-0.25)/0.35);
-  ti.style.transform=`translateY(${h*0.2*(1-up)}px) scale(${s*(m.calm?1:1+0.35*(1-easeOut((T-0.25)/0.35)))})`;
+  const [kick,,sub]=ti.children, back=`scale(${1/s})`; kick.style.transform=back; if(sub) sub.style.transform=back;   // only the place's name shrinks: the small lines keep their size
+  ti.style.transform=`translateY(${h*0.2*(1-up)+kick.offsetHeight*(1-s)}px) scale(${s*(m.calm?1:1+0.35*(1-easeOut((T-0.25)/0.35)))})`;
   const bn=$('scBoss'), nm=bn.lastElementChild, pn=m.calm?1:clamp01((q-0.35)/0.28); bn.style.bottom=h-yR+Math.min(h*0.1,Math.min(w-16,600)/4*0.98)*0.92+'px'; bn.style.opacity=m.calm?1:clamp01((a-0.35)/0.3);
   nm.style.opacity=clamp01(pn*2); nm.style.transform=`scale(${1+1.2*(1-easeOut(pn))})`; bn.firstElementChild.style.transform=`translateY(${(1-easeOut(clamp01((q-0.1)/0.3)))*nm.offsetHeight*(m.calm?0:1)}px)`;
   $('scLow').style.top=yR+Math.max(20,h*0.034)+2+'px'; const fit=[w,h,m.line,sceneEnd()].join(); if(m.fit!==fit){ m.fit=fit; sceneFit(); }
