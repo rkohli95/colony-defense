@@ -56,7 +56,7 @@ const PANEL_HELD = [   // on the road that was just held
     'c: Don\'t get up. You\'ve fallen over [n] times today. | m: I\'ve had a very good look at the sky. | c: Then have a good look at this soup.',
   ] },
   { m:f=>f.downed, when:f=>f.downed, w:7, say:[
-    'm: I only fell over the once. | c: You were flat on your back, snoring. | m: Resting, [c]. There\'s an art to it.',
+    'm: I only lay down for a bit. | c: You were flat on your back, snoring. | m: Resting, [c]. There\'s an art to it.',
     'm: You came back for me. | c: Well, you owe me four silver. | m: And here I was, getting misty.',
   ] },
   { when:f=>f.close, w:6.5, say:[
