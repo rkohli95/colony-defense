@@ -15,6 +15,8 @@ const { open, newRun, check } = require('./lib');
     check(await page.evaluate(() => scene && scene.T < scene.end), 'a double tap on the last button does not skip it');
     await page.evaluate(() => { scene.T = 0.6; }); await page.click('#scene');
     check(await page.evaluate(() => scene && scene.T >= scene.end), 'a tap jumps to the end');
+    check(await page.evaluate(() => { const k = document.querySelector('#scTitle .mgKick'), n = document.querySelector('#scTitle .scPlace'), R = e => e.getBoundingClientRect(), px = parseFloat(getComputedStyle(k).fontSize) * R(k).height / k.offsetHeight;
+      return px > 14 && R(k).top >= 0 && R(k).bottom <= R(n).top + 1 && [k, document.querySelector('#scBoss .scFac')].every(e => +getComputedStyle(e).zIndex > 0); }), 'the small title lines keep a readable size, clear of the name and above its shadow');
     for (let n = await page.evaluate(() => scene.lines.length); n > 0; n--) await page.click('#scene');
     check(!(await on()) && await page.evaluate(() => !S.paused), 'the next taps read the lines and start the map');
 
