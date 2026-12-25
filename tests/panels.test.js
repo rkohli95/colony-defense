@@ -26,7 +26,8 @@ const { open, newRun, check } = require('./lib');
       fresh('nib', 1); o.again = said(); return o; });
     check(/Nobody passed\./.test(r.clean[0]) && /You barely held\./.test(r.close[0]) && /3 times/.test(r.close[0]) && /You healed/.test(r.close[1]), 'the first panels tell a clean defence from a narrow one, and who fell');
     check(r.clean[3] !== r.close[3] && /start trying/.test(r.clean[3]) && /One more push/.test(r.close[3]), 'the villain answers how you did');
-    check(/getting up|taller|Spell it|surprised/.test(r.boss[0]) && /dwarves/.test(r.same[3]) && /plenty|a few words/.test(r.light[3]) && /not one of us|frighten the dead/.test(r.dark[3]), 'heroes speak of the boss they felled, the party and what the next foe fears');
+    check(/Baroness|Duke/.test(r.boss[0]) && /dwarves/.test(r.same[3]) && /holy light|frighten the dead/.test(r.dark[3]) && r.light[3] !== r.dark[3], 'heroes speak of the boss they felled, the party and what the next foe fears');
+    check(await page.evaluate(() => { fresh('nib', 1); return buildPanels([]).every(p => p.lines.length > 1 && new Set(p.lines.map(l => l.uid || l.name)).size > 1); }), 'every panel is a conversation, not one hero talking');
     check(JSON.stringify(r.clean) === JSON.stringify(r.again), 'the same result always says the same');
     // ten regions in a row with the same result do not repeat themselves
     const rep = await page.evaluate(() => { const all = {}; for (const id of Object.keys(STORIES)) { const L = []; for (let i = 0; i < 10; i++) { stage(id, i, { lives: 15, boss: 1 }); openPanels(); if (panels) L.push(...panels.list.flatMap(p => p.lines.map(l => p.kind + ': ' + l.text)).filter(x => /^(held|they)/.test(x))); reset(); } all[id] = L.length - new Set(L).size; } return all; });
@@ -37,7 +38,9 @@ const { open, newRun, check } = require('./lib');
         stage(id, i, { lives: [20, 14, 3][i % 3], downs: i % 3 }); openPanels(); if (!panels) { bad.push(`${id} ${i} no panels`); continue; }
         for (let n = 0; panels && n < 4; n++) { const m = panels, p = m.list[m.i]; p.art = PA.panel(p.kind, p.d); m.ready = false; if (!p.lines.length) bad.push(`${id} ${i} ${p.kind} silent`);
           p.lines.forEach((l, k) => { if (l.below && p.d.friend?.uid !== l.uid) bad.push(`${id} ${i} praise from nobody`); panelSay(k); if (/\[\w+\]|undefined|null|NaN/.test(l.name + l.text + p.word) && !l.nar) bad.push(`${id} ${i} ${l.text}`); const e = document.querySelector('.bub'); e.style.animation = 'none'; const b = e.getBoundingClientRect(), s = $('panels').getBoundingClientRect();
-            if (b.left < s.left || b.right > s.right || b.top < s.top + 14 || b.bottom > s.bottom - 20 || e.scrollWidth > e.clientWidth + 1) bad.push(`${id} ${i} ${p.kind} bubble ${k} off screen`); if (l.uid && !p.art.heads[l.below ? 'below' : l.uid]) bad.push(`${id} ${i} ${p.kind} ${l.name} is not in the picture`); });
+            if (b.left < s.left || b.right > s.right || b.top < s.top + 14 || b.bottom > s.bottom - 10 || e.scrollWidth > e.clientWidth + 1) bad.push(`${id} ${i} ${p.kind} bubble ${k} off screen`); if (b.top < s.top + m.V.top) bad.push(`${id} ${i} ${p.kind} bubble ${k} on the caption`);
+            if (m.V.w === 393 && l.uid) for (const [u, q] of Object.entries(p.art.heads)) if (!['foe', 'below', 'fire', 'torch'].includes(u) && u !== String(l.uid)) { const x = s.left + m.V.x + q[0] * m.V.k, y = s.top + m.V.y + (q[1] + 40) * m.V.k; if (x > b.left && x < b.right && y > b.top && y < b.bottom) bad.push(`${id} ${i} ${p.kind} ${l.name}'s bubble covers a head`); }
+            if (l.uid && !p.art.heads[l.below ? 'below' : l.uid]) bad.push(`${id} ${i} ${p.kind} ${l.name} is not in the picture`); });
           panelNext(); }
         const picks = STORIES[id].road[i].out.includes('@'); if (picks && !talk) bad.push(`${id} ${i} the choice was lost`); }
         reset(); return bad; });

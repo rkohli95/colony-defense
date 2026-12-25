@@ -6,7 +6,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
-- Story panels after every region: four animated pictures (the road you held, the campfire, the hero who grew most, the enemy ahead) with your own heroes, the region you were in and the foe you face. Speech bubbles carry the campaign story, and what is said follows how it went (nobody passed, a narrow win, who fell, who felled the boss) and who is in the party. Lines already heard wait their turn, so a campaign hardly repeats itself. Tap to go on, or Skip. The campfire's choices follow the panels, as before. Off with the Story scenes setting.
+- Story panels after every region: four animated pictures (the road you held, the campfire, the hero who grew most, the enemy ahead) with your own heroes, the region you were in and the foe you face. Speech bubbles carry the campaign story, and what is said follows how it went (nobody passed, a narrow win, who fell, who felled the boss) and who is in the party. Lines already heard wait their turn, so a campaign hardly repeats itself. The caption ("Nobody passed.") stands on a dark plate of its own at the top, and bubbles keep clear of everybody's head. Tap to go on, or Skip. The campfire's choices follow the panels, as before. Off with the Story scenes setting.
 - **Move between heroes without leaving the character sheet.** Swipe the sheet left or right, tap a face in the new row at the top, or use the arrow keys on a computer. The open tab and the scroll position stay, so the same numbers line up from hero to hero. Each face shows the hero's level, and a dot when they can ascend or unlock a Potential node.
 - **Hero plate in the bottom bar.** Selecting a hero shows its level, name, class and DPS in large type, in place of the small line of text. Messages cover it for a few seconds, then it comes back.
 - **Attack priority is on the main battle screen.** The "Attacks First / Last / Strong / Raiders / Close" button sits beside the plate, one tap to change, also during a wave. It was behind the "..." button, which now holds only Dismiss.
@@ -88,6 +88,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - A run in progress is safe: the region you are in keeps its road, heroes and forts until you finish it, and the next region is a new one. Daily quest and Expedition keep the first maps.
 
 ### Changed
+- Campfire talk in all nine campaign stories sounds more like people talking: heroes answer, tease and interrupt each other. The plots and choices are the same.
 - **The whole map is always on screen.** No more scrolling: on phones the map is drawn a little smaller so all of it fits, and the land around it (ground, trees and the road running on) fills the space at the sides. Roads, ranges and difficulty are unchanged.
   - Power buttons, prompts, floating words and the cleared card keep their size, and tap targets on heroes, skills and marks grow to make up for the smaller map.
   - The land around the map is shaded, and turns red with the other forbidden ground while you place a hero.
