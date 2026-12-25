@@ -670,7 +670,8 @@ function makeProps(i){
   }
   return out;
 }
-function msg(t){ const el=$('msg'); if(!el.firstElementChild) el.innerHTML='<span></span>'; setRich(el.firstElementChild,t); }   // one inline span: #msg is flex, so loose icons would split the text   // t may carry {icon} tokens
+let msgUntil=0;   // with a hero selected, the message shows until then (ms), and the hero's plate comes back (renderPlate)
+function msg(t){ msgUntil=performance.now()+Math.max(2500,t.length*45); const el=$('msg'); if(!el.firstElementChild) el.innerHTML='<span></span>'; setRich(el.firstElementChild,t); }   // one inline span: #msg is flex, so loose icons would split the text   // t may carry {icon} tokens
 
 // ===================== SAVE =====================
 // One run is kept in localStorage. Between waves the live state is saved; during a wave the snapshot taken

@@ -57,8 +57,8 @@
   #hud #region{flex:1;min-width:0;overflow:hidden;font-size:var(--t3);line-height:1.1}
   #hud #region .bsub{font-size:var(--t1);font-weight:bold;color:#e8d3a0;margin:0;text-decoration:inherit}
   #cv{flex:1;min-height:0;width:100%;display:block;touch-action:none;background:radial-gradient(ellipse at 50% 50%,rgba(255,150,60,.12),transparent 70%),repeating-linear-gradient(0deg,#2c1b0e 0 28px,#1a1009 28px 30px)}
-  #panel{background:repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 2px,transparent 2px 96px),repeating-linear-gradient(0deg,rgba(255,220,160,.03) 0 3px,transparent 3px 9px),linear-gradient(#4a2d17,#2a190d);padding:4px 6px max(8px,env(safe-area-inset-bottom));border-top:3px solid #1a0f07;box-shadow:inset 0 2px 0 #b8925a}
-  .row{display:flex;gap:5px;margin-top:5px}
+  #panel{background:repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 2px,transparent 2px 96px),repeating-linear-gradient(0deg,rgba(255,220,160,.03) 0 3px,transparent 3px 9px),linear-gradient(#4a2d17,#2a190d);padding:2px 6px max(8px,env(safe-area-inset-bottom));border-top:3px solid #1a0f07;box-shadow:inset 0 2px 0 #b8925a}
+  .row{display:flex;gap:5px;margin-top:5px} #panel .row{margin-top:4px}
   /* the wave button is the bar's one primary action: gold, widest, and it glows while the next wave waits on you */
   #bWave{flex:2.4;font-size:var(--t5);padding:6px 6px;color:#2a1608;text-shadow:0 1px 0 rgba(255,240,200,.6);border:2px solid #1a0f07;outline:2px solid #e7c25a;outline-offset:-5px;
     background:repeating-linear-gradient(0deg,rgba(120,60,0,.12) 0 2px,transparent 2px 11px),linear-gradient(#ffd27a,#d99a3a);box-shadow:inset 0 2px 0 rgba(255,250,220,.6),0 3px 0 #0a0603}
@@ -76,7 +76,16 @@
   #hud .ic{vertical-align:-.2em;width:1.2em;height:1.2em;margin-top:-4px;margin-bottom:-4px}
   #panel .ic{width:1.2em;height:1.2em;vertical-align:-.25em;margin-top:-4px;margin-bottom:-4px}
   #heroMore #bLess{flex:none;width:34px;padding:7px 0;font-size:var(--t5)}
-  #msgRow{display:flex;align-items:center;gap:4px} #msg{flex:1;min-width:0} #bDesel{flex:none;width:34px;height:28px;padding:0;font-size:var(--t4)}
+  #msgRow{display:flex;align-items:center;gap:5px;min-height:32px} #msg{flex:1;min-width:0} #bDesel{flex:none;width:36px;height:31px;padding:0;font-size:var(--t4)}
+  /* the selected hero at a glance: level, name, DPS, and who it attacks first. A message takes its place for a few seconds */
+  #plate{flex:1;min-width:0;display:flex;align-items:center;gap:7px;line-height:1.1;text-shadow:0 1px 0 #000}
+  #plLv,#plDps b{font-family:Arial,Helvetica,sans-serif;font-weight:900}
+  #plLv{flex:none;box-sizing:border-box;min-width:36px;height:30px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:2px;font-size:var(--t7);color:#fff;background:#2a1608;border:2px solid var(--rc,#ffd84a);border-radius:var(--r2)} #plLv small{font-size:var(--t1);color:var(--rc,#ffd84a)}
+  #plLv.up{animation:plUp .5s ease-out} @keyframes plUp{30%{transform:scale(1.25);background:#8a5a14}} body.calm #plLv.up{animation:none}
+  #plWho{flex:1;min-width:0} #plWho b,#plWho small{display:block} #plWho b{font-size:var(--t3);color:#fff3d6} #plWho small{font-size:var(--t1);color:#e0c896} #plWho.say small{color:#ffd27a}
+  #plDps{flex:none;text-align:center} #plDps b{display:block;font-size:var(--t6);color:#ffe27a} #plDps small{display:block;font-size:var(--t0);color:#e0c896}
+  #msgRow #bAim{flex:none;width:82px;height:31px;padding:0 5px;display:flex;align-items:center;justify-content:center;gap:5px;text-align:left;font-size:var(--t4);line-height:1.05} #bAim small{display:block;font-size:var(--t0);font-weight:normal;color:#e0c896} #panel #bAim .ic{flex:none;width:18px;height:18px;margin:0}
+  #msgRow.wide #bAim{display:none}
   #build button{touch-action:none}
   #heroRow #bSheet{flex:none;width:44px;height:40px;padding:0;position:relative;overflow:hidden} #bSheet svg{width:100%;height:100%;display:block} #bSheet span{position:absolute;left:0;right:0;bottom:0;font-size:var(--t0);line-height:12px;background:rgba(18,10,4,.82);color:#ffe9b8} #bSheet .dotNew{position:absolute;right:3px;top:3px;width:9px;height:9px;border-radius:50%;background:#ff7b54;border:1.5px solid #1a0f07}
   #heroRow #bUp{flex:1.5} #heroMore #bSell{flex:1.4}
@@ -512,10 +521,12 @@
   body.bigText .mode small{font-size:var(--t3)} body.bigText #hDock button{font-size:var(--t2);letter-spacing:0}
   body.bigText #heroRow button,body.bigText #heroMore button{font-size:var(--t3)} body.bigText #hud{font-size:var(--t3);gap:4px} body.bigText #hud #region{font-size:var(--t1)} body.bigText #hud #region .bsub{font-size:var(--t1)} body.bigText #hSub{font-size:var(--t4)}
   @media (max-width:399px){ #heroRow button,#heroMore button{padding-left:1px;padding-right:1px} #hud,body.bigText #hud{gap:3px;font-size:var(--t2)} #hud #bHome,#hud #bMute{min-width:31px;padding:0 3px} #hud .st{padding:0 5px 0 4px;gap:3px} #hud #region{font-size:var(--t1)} #hud #region .bsub{font-size:var(--t0)} }
+  @media (max-width:374px){ #plate{gap:5px} #plWho b{font-size:var(--t2)} #plDps b{font-size:var(--t5)} #msgRow #bAim{width:74px;gap:3px;padding:0 3px} }
   @media (min-width:386px) and (max-width:399px){ body.bigText #hud{font-size:var(--t3)} }
   /* the narrowest phones (under 360 px): tighter type and fewer columns, so nothing is cut */
   @media (max-width:359px){
     #hud,body.bigText #hud{gap:3px;font-size:var(--t1);padding-left:4px;padding-right:4px} #hud #bHome,#hud #bMute{min-width:27px;padding:0 2px;font-size:var(--t3)} #hud .st{padding:0 4px 0 3px;gap:2px} #hud #region{font-size:var(--t0)} #hud #region .bsub{font-size:var(--t0)}
+    #plate{gap:5px} #plWho b{font-size:var(--t1);letter-spacing:-.02em} #plWho small{font-size:var(--t0);letter-spacing:-.02em} #plDps b{font-size:var(--t5)} #msgRow #bAim{width:58px;padding:0;text-align:center} #panel #bAim .ic{display:none} #msgRow #bDesel{width:30px}
     #heroRow button,#heroMore button{font-size:var(--t0);padding-left:1px;padding-right:1px} #heroRow #bMore{width:26px} #heroRow #bSheet{width:38px} #heroRow #bUp{flex:1.2} #heroRow #bFuse{flex:1.3}
     #build button,#forts button{font-size:var(--t1);padding-left:1px;padding-right:1px} #bHeroic,#bForts,#bSpeed{font-size:var(--t1);padding-left:1px;padding-right:1px}
     #next,body.bigText #next{font-size:var(--t0);column-gap:5px;padding-left:5px;padding-right:5px} #next .foes{gap:1px} #next .foe img,#next .foe b{width:31px} #next .foe img{height:31px;margin:0} #next.idle{font-size:var(--t1)}
@@ -546,14 +557,14 @@
   <canvas id="cv"></canvas>
   <button id="bNext" class="hidden"></button>
   <div id="panel">
-    <div id="msgRow"><div id="msg"></div><button id="bDesel" class="hidden" title="Back to posting heroes (Esc)" aria-label="Deselect hero" data-ic="close"></button></div>
+    <div id="msgRow"><div id="msg"></div><div id="plate" class="hidden"><div id="plLv"></div><div id="plWho"></div><div id="plDps"></div></div><button id="bAim" class="hidden" title="Who this hero attacks first: tap to change"></button><button id="bDesel" class="hidden" title="Back to posting heroes (Esc)" aria-label="Deselect hero" data-ic="close"></button></div>
     <div class="row" id="build"></div>
     <div class="row hidden" id="forts"></div>
     <div class="row hidden" id="heroRow">
-      <button id="bSheet" title="Character sheet" aria-label="Character sheet"></button><button id="bUp">Train</button><button id="bFuse">Multiclass</button><button id="bMove">Move</button><button id="bMore" title="Target, dismiss" aria-label="More actions">&middot;&middot;&middot;</button>
+      <button id="bSheet" title="Character sheet" aria-label="Character sheet"></button><button id="bUp">Train</button><button id="bFuse">Multiclass</button><button id="bMove">Move</button><button id="bMore" title="Dismiss" aria-label="More actions">&middot;&middot;&middot;</button>
     </div>
     <div class="row hidden" id="heroMore">
-      <button id="bLess" title="Back" aria-label="Back">&lsaquo;</button><button id="bAim">First</button><button id="bSell">Dismiss</button>
+      <button id="bLess" title="Back" aria-label="Back">&lsaquo;</button><button id="bSell">Dismiss</button>
     </div>
     <div class="row">
       <button id="bForts" title="Traps and barricades for the road (F)">Forts</button><button id="bWave" class="pri">Start wave</button><button id="bHeroic" class="hidden" data-ic="swords">Heroic</button><button id="bStats" class="hidden" data-ic="chart">Stats</button><button id="bSpeed">Speed 1x</button>
