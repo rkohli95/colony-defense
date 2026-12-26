@@ -594,6 +594,7 @@ function draw(){
     if(a.t){ if(lifting && a.t===D.t){ ctx.save(); ctx.globalAlpha=0.35; drawHero(a.t,false); ctx.restore(); continue; }   // its old place, faint
       drawHero(a.t,a.t===sel); drawHeroHp(a.t);
       if(a.t.surgeT>0){ ctx.globalAlpha=0.5+Math.sin(S.time*14)*0.2; ctx.strokeStyle=CLASSES.fighter.color; ctx.lineWidth=3; ell(a.t.x,a.t.y+8,24,11); ctx.stroke(); ctx.globalAlpha=1; }
+      if(a.t.cheerT>0) drawIc('flag',a.t.x+16,a.t.y-34+Math.sin(S.time*8)*2,12);
       if(a.t.stunT>0) drawIc('stun',a.t.x,a.t.y-46+Math.sin(S.time*6)*2,16);
       continue; }
     const e=a.e; ctx.globalAlpha=(hasTrait(e,'invisible')?0.35:1)*edgeFade(e);

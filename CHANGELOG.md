@@ -6,6 +6,12 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Class skills feel different for each species.** Whatever the class, using a skill now also does this:
+  - Human, Battle cry: nearby heroes attack 25% faster for 4 s.
+  - Elf, Starfall: every foe in range takes 15% more damage for 3 s.
+  - Dwarf, Tremor: foes within 90 stop for 0.6 s (bosses 0.24 s).
+  - Halfling, Light fingers: a quarter of the charge stays for the next one.
+  - A merged hero brings its lead's to all its skills. The sheet lists it under Skills.
 - **Potential is now a choice of two paths.** Every hero can still try the first node of all its paths. A second node follows that path, and a hero follows two. Leave one between waves, free, and all the Insight past its first node comes back.
   - A merged hero follows two paths as well, picked from every path either hero had begun.
   - Older saves lose nothing. A hero that is further than one node on more than two paths keeps all of it: the two furthest go on, the others are marked "from before" and can be left for their Insight.

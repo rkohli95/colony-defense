@@ -342,20 +342,25 @@ const UNLOCKS = { 3:'class', 5:'ability', 6:'ability', 12:'ability' };   // leve
 // Towers are species. Base stats, one passive trait, and a gift that decides how the species is played:
 //   gift    fields added to towerStats() from Lv1 (see GIFT below); hidden = foes strike other heroes first
 //   kin     the weaker gift a merged hero gets from a companion of this species (t.kin lists those species)
+//   twist   what every class skill does as well when this species uses it (skillTwist()): cheer, mark, stun or keep; the lead's, in a merge
 //   routes  the hero's Potential board: two routes only this species has, then two shared ones
 const SPECIES = {
   human:    { name:'Human',    cost:50, hp:100, range:105, rate:0.5,  dmg:11, color:'#d9c7a3', upDiscount:0.2,
     gift:{rally:0.08}, routes:['banner','trades','might','swift'], trait:'Rallies allies: nearby heroes attack 8% faster. Training costs 20% less.',
-    kin:{ add:{rally:0.04}, blurb:'nearby heroes attack 4% faster' } },
+    kin:{ add:{rally:0.04}, blurb:'nearby heroes attack 4% faster' },
+    twist:{ name:'Battle cry', icon:'flag', cheer:0.25, dur:4, blurb:'Using a skill makes nearby heroes attack 25% faster for 4 s.' } },
   elf:      { name:'Elf',      cost:60, hp:80, range:128, rate:0.35, dmg:7,  color:'#8fd18a', sees:true, traitMul:{flying:1.5},
     gift:{far:0.25}, routes:['deadeye','starlight','reach','fortune'], trait:'Strikes from afar: up to +25% damage at the edge of its range. Sees invisible foes, +50% vs. flyers.',
-    kin:{ add:{far:0.12}, blurb:'up to +12% damage at the edge of range' } },
+    kin:{ add:{far:0.12}, blurb:'up to +12% damage at the edge of range' },
+    twist:{ name:'Starfall', icon:'sparkle', mark:0.15, blurb:'Using a skill lights up every foe in range: they take 15% more damage for 3 s.' } },
   dwarf:    { name:'Dwarf',    cost:70, hp:140, range:85,  rate:0.9,  dmg:20, color:'#c48b5a', pierce:4, traitMul:{shield:2},
     gift:{stun:0.5}, routes:['hammer','stonewall','might','reach'], trait:'Staggers foes: every 4th blow stops its target for 0.5 s. Ignores 4 armor, smashes shields (x2).',
-    kin:{ add:{stun:0.2}, blurb:'every 4th blow staggers for 0.2 s' } },
+    kin:{ add:{stun:0.2}, blurb:'every 4th blow staggers for 0.2 s' },
+    twist:{ name:'Tremor', icon:'stun', r:90, stun:0.6, blurb:'Using a skill shakes the ground: foes within 90 stop for 0.6 s.' } },
   halfling: { name:'Halfling', cost:45, hp:90, range:95,  rate:0.3,  dmg:6.5, color:'#e8b86b', crit:0.2, hidden:true,
     gift:{again:0.5, big:0.5}, routes:['lucky','cheap','fortune','swift'], trait:'Giant slayer: +50% damage to tanks, bosses and outriders. 20% crit, and half its crits strike again. Foes attack others first.',
-    kin:{ add:{crit:0.05, again:0.25}, blurb:'+5% crit; a quarter of crits strike again' } },
+    kin:{ add:{crit:0.05, again:0.25}, blurb:'+5% crit; a quarter of crits strike again' },
+    twist:{ name:'Light fingers', icon:'clover', keep:0.25, blurb:'Using a skill leaves a quarter of its charge for the next one.' } },
 };
 // Species gifts and what their routes and abilities add, all plain towerStats() fields in the add / mul vocabulary:
 //   rally     heroes within rallyR attack this much faster (the best one counts, like a Cleric aura); rallyDmg = and hit harder
