@@ -341,11 +341,12 @@ function slowBy(e,st){ e.slowF=st.slow; e.slowT=1.5; e.slowBy=st.src; }
 function creditDamage(st,n,e){ credit(st.src,'dmg',n); if(st.blessedBy) credit(st.blessedBy,'aid',n*st.blessed/(1+st.blessed));
   if(st.ralliedBy) credit(st.ralliedBy,'aid',n*st.rallyGain/(1+st.rallyGain));
   if(e.markT>0 && e.markBy!==st.src) credit(e.markBy,'aid',n*e.mark/(1+e.mark)); }
-function markBy(e,st){ if(!(e.markT>0) || st.mark>=e.mark){ e.mark=st.mark; e.markBy=st.src; } e.markT=GIFT.markFor; if(st.lit) e.lit=true; }
+function markBy(e,st){ if(!(e.markT>0) || st.mark>=e.mark){ e.mark=st.mark; e.markBy=st.src; e.markT=GIFT.markFor; } if(st.lit) e.lit=true; }
 // A Dwarf's heavy blow: the target (or everyone within quake) stops for a moment, then can't be staggered again for a while.
+const stopFoe = (t,e,s) => { if(e.stagT>0) return; e.stunT=s*(e.role==='boss'?GIFT.boss:1); e.stunBy=t; e.stagT=e.stunT+GIFT.rest; };
 function stagger(t,st,x,y,target){
   for(const e of S.enemies){ if(e.dead || e.stagT>0 || !(e===target || (st.quake && dist(e.x,e.y,x,y)<=st.quake))) continue;
-    e.stunT=st.stun*(e.role==='boss'?GIFT.boss:1); e.stunBy=t; e.stagT=e.stunT+GIFT.rest; }
+    stopFoe(t,e,st.stun); }
   if(st.quake) S.fx.push({k:'ring',x,y,r:st.quake,c:SPECIES.dwarf.color,t:0.35,m:0.35});
 }
 const isBig = e => e.role==='tank' || e.role==='boss' || hasTrait(e,'outrider');
@@ -481,9 +482,16 @@ function useSkill(t,k){
     const got=Math.min(sk.lives, cap-S.lives); S.lives+=got; credit(t,'lives',got);
     S.fx.push({k:'ring',x:t.x,y:t.y,r:90,c:col,t:0.6,m:0.6}); burst(t.x,t.y,col,20);
     if(got>0) S.fx.push({k:'txt',x:t.x,y:t.y-46,s:`+${got}{heart}`,c:'#ffe066',t:1.4,m:1.4}); }
-  t.charge[k]=0; emit('skill',{t,k});
+  t.charge[k]=0; skillTwist(t,k,st,foes); emit('skill',{t,k});
   if(st.encore) for(const o of S.towers) if(o!==t && !(o.downT>0) && dist(o.x,o.y,t.x,t.y)<=st.rallyR) for(const c of o.cls) if(SKILLS[c]) addCharge(o,c,st.encore);
   msg(`${t.look.name}: ${sk.name}!`);
+}
+function skillTwist(t,k,st,foes){   // what the hero's species adds to any skill
+  const w=SPECIES[t.sp].twist;
+  if(w.cheer) for(const o of S.towers) if(o!==t && !(o.downT>0) && dist(o.x,o.y,t.x,t.y)<=st.rallyR){ o.cheerT=w.dur; o.cheer=w.cheer; }
+  if(w.mark) for(const e of foes) if(!e.dead) markBy(e,{mark:(st.mark||0)+w.mark, src:t});
+  if(w.stun){ for(const e of S.enemies) if(!e.dead && dist(e.x,e.y,t.x,t.y)<=w.r+e.r*0.5) stopFoe(t,e,w.stun); S.fx.push({k:'ring',x:t.x,y:t.y,r:w.r,c:'#c8743c',t:0.4,m:0.4}); }
+  if(w.keep) t.charge[k]=Math.floor(SKILLS[k].need*w.keep);
 }
 function updateZones(dt){
   for(const z of S.zones){ z.t-=dt; z.tick-=dt; const tick=z.tick<=0; if(tick) z.tick=z.every;
@@ -674,7 +682,7 @@ function loadRegion(i, carry, map=mapFor(G.phase)){
   saveGame();
 }
 // Clear a hero's per-region combat state. fireAt is a time on the old region's clock (S.time restarts at 0), so it must not carry over.
-function readyHero(t){ t.cd=0; t.shot=0; t.surgeT=0; t.stunT=0; t.hurt=0; t.downT=0; delete t.hurtAt; delete t.fireAt; delete t.tally; }
+function readyHero(t){ t.cd=0; t.shot=0; t.surgeT=0; t.cheerT=0; t.stunT=0; t.hurt=0; t.downT=0; delete t.hurtAt; delete t.fireAt; delete t.tally; }
 const canStand = (x,y,self) => x>=16 && x<=W-16 && y>=16 && y<=H-16 && !onPath(x,y,30) && !blockAt(x,y,10) && !thicketAt(x,y,6)
   && !S.towers.some(t=>t!==self && dist(x,y,t.x,t.y)<32);
 // Where a hero let go at (x,y) would stand: there, or the nearest legal ground within DRAG.snap, or null.
@@ -1466,7 +1474,7 @@ function update(dt){
   updateHazards(dt);
   for(const t of S.towers){
     if(!updateHeroHealth(t,dt)) continue;
-    t.cd-=dt; if(t.surgeT>0) t.surgeT-=dt;
+    t.cd-=dt; if(t.surgeT>0) t.surgeT-=dt; if(t.cheerT>0) t.cheerT-=dt;
     if(t.stunT>0){ t.stunT-=dt; continue; }
     if(t.cd>0) continue;
     const st=towerStats(t);
@@ -1474,7 +1482,7 @@ function update(dt){
     let target=null, best=-Infinity;
     for(const e of S.enemies){ if(e.dead || dist(e.x,e.y,t.x,t.y)>st.range || !canSee(e,st) || sightBlocked(t,e)) continue;
       const v=score(e,t); if(v>best){ best=v; target=e; } }
-    if(target){ t.cd=st.rate*(t.surgeT>0?SKILLS.fighter.rateMul:1); fire(t,st,target); }
+    if(target){ t.cd=st.rate*(t.surgeT>0?SKILLS.fighter.rateMul:1)/(t.cheerT>0?1+t.cheer:1); fire(t,st,target); }
   }
   S.enemies=S.enemies.filter(e=>!e.dead);
 

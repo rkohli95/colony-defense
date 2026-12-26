@@ -9,6 +9,12 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 - **Merged heroes stay in the story.** A hero you multiclass into another keeps their voice, their part in the story and their friendship with you. They say goodbye to their body before the merge, and afterwards speak from the hero who carries them, with their own name and face on the bubble. In the close scenes of a friendship they appear as a figure of light. The character sheet and the Multiclass card say who is carried by whom. Combat, prices and merge rules do not change. Heroes merged before this update are still named, but stay silent.
 - **People react to your species.** In every story the villain and one other person say something about your main character being a human, an elf, a dwarf or a halfling (72 lines).
 - **The three weightiest lines of each story are told four ways**, one per species of the hero who says them (108 lines).
+- **Class skills feel different for each species.** Whatever the class, using a skill now also does this:
+  - Human, Battle cry: nearby heroes attack 25% faster for 4 s.
+  - Elf, Starfall: every foe in range takes 15% more damage for 3 s.
+  - Dwarf, Tremor: foes within 90 stop for 0.6 s (bosses 0.24 s).
+  - Halfling, Light fingers: a quarter of the charge stays for the next one.
+  - A merged hero brings its lead's to all its skills. The sheet lists it under Skills.
 - **Potential is now a choice of two paths.** Every hero can still try the first node of all its paths. A second node follows that path, and a hero follows two. Leave one between waves, free, and all the Insight past its first node comes back.
   - A merged hero follows two paths as well, picked from every path either hero had begun.
   - Older saves lose nothing. A hero that is further than one node on more than two paths keeps all of it: the two furthest go on, the others are marked "from before" and can be left for their Insight.

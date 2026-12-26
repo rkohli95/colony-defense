@@ -43,6 +43,13 @@ run('species', async ({ page }) => {
   check(await page.evaluate(() => { clean(); const t = hero('halfling', 100, 300, { pot: { cheap: 5 } }), s = { ...towerStats(t), crit: 0 }, e = foe(150, 300), a = hurt(t, s, e); e.slowT = 1; const b = hurt(t, s, e); const w = foe(150, 300, 100); w.hp = 11 + s.dmg; const boss = foe(150, 300, 100, 'boss'); boss.hp = 11 + s.dmg; fire(t, s, w); fire(t, s, boss);
     return Math.abs(b / a - 1.96) < 1e-6 && w.dead && !boss.dead; }), 'Dirty Tricks: more against slowed foes, and the capstone finishes them');
 
+  // What each species adds to every class skill
+  const tw = await page.evaluate(() => { const o = {}; clean(); S.state = 'play'; const go = (sp, k) => { clean(); S.waveActive = true; const h = hero(sp, 200, 300, { cls: [k], charge: { [k]: SKILLS[k].need } }), f = hero('human', 230, 300), far = hero('human', 420, 680); const e = foe(215, 330), z = foe(440, 60), q = foe(220, 320, 1e6, 'boss'); h.stunT = 0; S.lives = 15; useSkill(h, k); return { h, f, far, e, z, q }; };
+    for (const k of Object.keys(SKILLS)) { const H = go('human', k), E = go('elf', k), D = go('dwarf', k), L = go('halfling', k);
+      o[k] = [H.f.cheerT === 4 && !(H.far.cheerT > 0) && !(H.h.cheerT > 0) && H.h.charge[k] === 0, E.e.markT > 0 && Math.abs(E.e.mark - 0.15) < 1e-9 && !(E.z.markT > 0), D.e.stunT === 0.6 && Math.abs(D.q.stunT - 0.6 * GIFT.boss) < 1e-9 && !(D.z.stunT > 0), L.h.charge[k] === Math.floor(SKILLS[k].need / 4)].join(); }
+    const M = go('elf', 'cleric'); M.e.markT = 1; markBy(M.e, { mark: 0.02, src: M.f }); o.weak = M.e.markT === 1 && Math.abs(M.e.mark - 0.15) < 1e-9; clean(); S.waveActive = false; return o; });
+  check(Object.entries(tw).every(([k, v]) => k === 'weak' ? v : v === 'true,true,true,true'), 'every class skill carries its species: a cheer, a mark, a tremor, a quarter kept ' + JSON.stringify(tw));
+
   // Multiclassing two species
   const mg = await page.evaluate(() => { clean(); S.gold = 9999; G.mc = null; const a = hero('elf', 200, 300, { cls: ['wizard'], level: 6 }), b = hero('dwarf', 240, 300, { cls: ['cleric'], level: 6, pot: { hammer: 1 }, kin: ['human'] });
     tryFuse(a, b); const s = towerStats(a); return { kin: a.kin, stun: s.stun, far: s.far, rally: s.rally, board: boardOf(a), sheet: (openSheet(a), $('card').textContent), pool: abilityPool(a) }; });
