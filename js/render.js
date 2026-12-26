@@ -468,7 +468,7 @@ function drawResult(Rs){   // star rating card after a region clear
     ctx.font='bold 13px Georgia'; ctx.fillStyle='#6b4a2e';
     fillRich(`${Math.max(0,S.lives)} lives left · best ${starText(Rs.best||0)}`,W/2,y+52,'#6b4a2e');
     if(Rs.daily){ const t=`{scroll} Streak: ${Rs.streak} day${Rs.streak===1?'':'s'} · come back tomorrow`; fitFont(t,['bold {n}px Georgia',12],RESULT_TEXT); fillRich(t,W/2,y+74,'#8a3a12'); ctx.fillStyle='#6b4a2e'; }
-    if(Rs.seal){ const t=`Phase ${G.phase} sealed! +${PHASE_SEAL} research points at Camp`; fitFont(t,['bold {n}px Georgia',12],RESULT_TEXT); ctx.fillStyle='#8a3a12'; ctx.fillText(t,W/2,y+96); ctx.fillStyle='#6b4a2e'; }
+    if(Rs.seal){ const t=`Phase ${G.phase} sealed! +${PHASE_SEAL} stars to spend at Camp`; fitFont(t,['bold {n}px Georgia',12],RESULT_TEXT); ctx.fillStyle='#8a3a12'; ctx.fillText(t,W/2,y+96); ctx.fillStyle='#6b4a2e'; }
     if(canHeroic()){ const t=`{swords} Heroic: ${HEROIC.lives} lives, enemies +${Math.round((HEROIC.hpMult-1)*100)}% HP, for a laurel`; fitFont(t,['italic {n}px Georgia',12],RESULT_TEXT); fillRich(t,W/2,y+74,'#6b4a2e'); }
   }
   ctx.restore(); ctx.textBaseline='alphabetic'; ctx.globalAlpha=1;

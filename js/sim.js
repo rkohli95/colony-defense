@@ -455,7 +455,7 @@ function skillTargets(t,st){   // visible enemies in range, best first by the he
   return S.enemies.filter(e=>!e.dead && dist(e.x,e.y,t.x,t.y)<=st.range && canSee(e,st) && !sightBlocked(t,e))
     .sort((a,b)=>score(b,t)-score(a,t));
 }
-function useSkill(t,k){
+function useSkill(t,k,auto){
   const sk=SKILLS[k], st=towerStats(t); if(!sk || S.state!=='play') return;
   if(t.downT>0) return msg(`${t.look.name} is down and can't use ${sk.name}`);
   if((t.charge?.[k]||0)<sk.need) return msg(`${sk.name} is charging (${t.charge?.[k]||0}/${sk.need} attacks)`);
@@ -482,9 +482,17 @@ function useSkill(t,k){
     const got=Math.min(sk.lives, cap-S.lives); S.lives+=got; credit(t,'lives',got);
     S.fx.push({k:'ring',x:t.x,y:t.y,r:90,c:col,t:0.6,m:0.6}); burst(t.x,t.y,col,20);
     if(got>0) S.fx.push({k:'txt',x:t.x,y:t.y-46,s:`+${got}{heart}`,c:'#ffe066',t:1.4,m:1.4}); }
-  t.charge[k]=0; skillTwist(t,k,st,foes); emit('skill',{t,k});
+  t.charge[k]=0; skillTwist(t,k,st,foes); emit('skill',{t,k,auto});
   if(st.encore) for(const o of S.towers) if(o!==t && !(o.downT>0) && dist(o.x,o.y,t.x,t.y)<=st.rallyR) for(const c of o.cls) if(SKILLS[c]) addCharge(o,c,st.encore);
-  msg(`${t.look.name}: ${sk.name}!`);
+  if(!auto) msg(`${t.look.name}: ${sk.name}!`);
+}
+const isAuto = t => t.auto ?? settings.autoSkills;   // a hero's own switch, else the setting
+function autoSkills(t,dt){   // see AUTO_SKILL
+  if(!S.waveActive || !isAuto(t)) return; const ks=skillsReady(t); if(!ks.length) return; const A=AUTO_SKILL, W=t.autoW||={}, st=towerStats(t), foes=skillTargets(t,st);
+  for(const k of ks){ const sk=SKILLS[k]; let can=foes.length>0, now;
+    if(k==='cleric'){ const lost=(S.heroic?HEROIC.lives:20)-S.lives; can=lost>0||S.towers.some(o=>o.hurt>0); now=lost>=A.lives||S.towers.some(o=>o.downT>0||o.hurt>=heroHp(o)*A.hurt); }
+    else { const hit=sk.r&&can?S.enemies.filter(e=>!e.dead && dist(e.x,e.y,foes[0].x,foes[0].y)<=sk.r):foes; now=hit.length>=A.crowd||hit.some(isBig); }
+    if(!can) continue; W[k]=(W[k]||0)+dt; if(now || W[k]>=A.wait){ W[k]=0; useSkill(t,k,true); } }
 }
 function skillTwist(t,k,st,foes){   // what the hero's species adds to any skill
   const w=SPECIES[t.sp].twist;
@@ -748,7 +756,7 @@ function serialize(){
 const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, target:t.target, cls:[...t.cls], abil:[...t.abil], level:t.level,
   baseCost:t.baseCost, spent:t.spent, look:{...t.look}, uid:t.uid, renown:t.renown||0, charge:{...(t.charge||{})},
   rank:t.rank|0, sig:sigilsSpent(t), pot:{...(t.pot||{})}, ins:t.ins|0, perk:t.perk||null, kin:[...(t.kin||[])], tally:cleanTally(t.tally?.r),
-  deeds:(t.deeds||[]).map(d=>({...d})), downs:t.downs|0, met:t.met!==false, was:t.was||heroMark(t), with:[...(t.with||[])], ...(t.souls?.length?{souls:t.souls.map(soulFrom)}:{}), ...(t.mark?{mark:t.mark}:{}) });   // tally: this region so far
+  deeds:(t.deeds||[]).map(d=>({...d})), downs:t.downs|0, met:t.met!==false, was:t.was||heroMark(t), with:[...(t.with||[])], ...(t.souls?.length?{souls:t.souls.map(soulFrom)}:{}), ...(t.mark?{mark:t.mark}:{}), ...(typeof t.auto==='boolean'?{auto:t.auto}:{}) });   // tally: this region so far
 function saveGame(){
   if(!G.started || G.side) return;   // side modes (daily quest, expedition) are never saved over the campaign
   try{ const next=S.waveActive && S.checkpoint ? S.checkpoint : JSON.stringify(serialize()), prev=localStorage.getItem(SAVE_KEY);
@@ -793,7 +801,7 @@ function hydrate(d){
       .map(([r,n])=>[r,num(n,0,POTENTIAL[r].nodes.length,0)|0]).filter(([,n])=>n)),
     deeds:cleanDeeds(t.deeds), met:t.met!==false, downs:num(t.downs,0,1e6,0)|0, was:t.was, with:(Array.isArray(t.with)?t.with:[]).filter(n=>typeof n==='string').slice(0,4).map(n=>n.slice(0,16)),
     ...(Array.isArray(t.souls)&&t.souls.length?{souls:cleanSouls(t.souls)}:{}),
-    ...(['aged','scales','gold'].includes(t.mark)?{mark:t.mark}:{}),
+    ...(['aged','scales','gold'].includes(t.mark)?{mark:t.mark}:{}), ...(typeof t.auto==='boolean'?{auto:t.auto}:{}),
     look:{...newLook(t.sp), ...(t.look&&typeof t.look==='object'?t.look:{})} }));
   const heroes = a => heroList(a).map(t=>({...t, was:cleanWas(t.was,t)}));
   S.towers=heroes(s.towers); S.field={tally:{w:{}, r:cleanTally(s.field)}};
@@ -913,6 +921,7 @@ const totalStars = () => Object.values(P.stars).reduce((a,b)=>a+b,0) + Object.ke
 const researchPoints = () => totalStars() + Object.values(P.seals).reduce((a,v)=>a+(v===true?PHASE_SEAL:v|0),0);
 const researchSpent = () => Object.entries(P.research).reduce((a,[k,n])=>a+RESEARCH[k].cost.slice(0,n).reduce((x,y)=>x+y,0),0);
 const researchLeft = () => researchPoints()-researchSpent();
+const starsToSpend = () => { const n=researchLeft(); return Object.entries(RESEARCH).some(([k,r])=>r.cost[P.research[k]|0]<=n) ? n : 0; };   // 0 while they buy nothing yet
 function R(eff){ let v=0; for(const [k,n] of Object.entries(P.research)) if(RESEARCH[k]?.eff===eff) v+=RESEARCH[k].per*n;
   return Math.min(RESEARCH_CAP, v); }
 const starText = n => `${n}/3{star}`;   // a rich string: render with rich() / setRich() / fillRich()
@@ -1164,7 +1173,7 @@ const SFX_GAP = 0.05;         // the same sound plays at most once per 50 ms (sh
 const SHAKE = { leak:[0.25,4], boss:[0.4,5], bossKill:[0.5,6], power:[0.3,4] };   // [seconds, pixels]
 const SETTINGS_KEY = 'wardens-watch:settings';
 // Player settings (device-wide, separate from the run save and the profile). motion: auto follows the OS setting.
-const SETTINGS_DEFAULT = { muted:false, volume:0.8, motion:'auto', scenes:true, icons:true, bigText:false, autoWave:false };
+const SETTINGS_DEFAULT = { muted:false, volume:0.8, motion:'auto', scenes:true, icons:true, bigText:false, autoWave:false, autoSkills:true };
 const settings = (()=>{ try{ return {...SETTINGS_DEFAULT, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}; }catch(e){ return {...SETTINGS_DEFAULT}; } })();
 const saveSettings = () => { try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }catch(e){} applySettings(); };
 const osReduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1226,7 +1235,7 @@ on('pathLeft', ()=>sfx('place'));
 on('potential', d=>d.n>=POTENTIAL[d.r].nodes.length ? sfx('laurel') : sfx('level',0,upPitch(d.n)));
 on('sigils', d=>msg(`+${d.n}{sigil} sigils (${G.sigils} in hand). Spend them in a hero's sheet to Ascend past its level cap.`));
 on('lost', ()=>syncRoster());
-on('skillReady', d=>{ sfx('star'); S.fx.push({k:'txt',x:d.t.x,y:d.t.y-74,s:`${SKILLS[d.k].name} ready!`,c:CLASSES[d.k].color,t:1.2,m:1.2}); });
+on('skillReady', d=>{ if(isAuto(d.t)) return; sfx('star'); S.fx.push({k:'txt',x:d.t.x,y:d.t.y-74,s:`${SKILLS[d.k].name} ready!`,c:CLASSES[d.k].color,t:1.2,m:1.2}); });
 on('skill', d=>{ sfx(d.k==='wizard'?'fire':d.k==='sorcerer'?'lightning':d.k==='cleric'?'laurel':'level'); if(d.k==='wizard') shake('power'); });
 on('renown', d=>{ sfx('level'); burst(d.t.x,d.t.y,'#ffd84a',16);
   S.fx.push({k:'txt',x:d.t.x,y:d.t.y-46,s:`{medal} ${d.tier.title}!`,c:'#ffd84a',t:2,m:2});
@@ -1476,6 +1485,7 @@ function update(dt){
     if(!updateHeroHealth(t,dt)) continue;
     t.cd-=dt; if(t.surgeT>0) t.surgeT-=dt; if(t.cheerT>0) t.cheerT-=dt;
     if(t.stunT>0){ t.stunT-=dt; continue; }
+    if(t.cls.length) autoSkills(t,dt);
     if(t.cd>0) continue;
     const st=towerStats(t);
     const score=(TARGETING[t.target]||TARGETING.first).score;

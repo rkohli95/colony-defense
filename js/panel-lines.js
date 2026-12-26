@@ -3,7 +3,7 @@
 // PANEL_TIME: seconds from the moment a panel opens. The picture (panel-art.js), the bubbles and the sounds (panels.js) all read it.
 //   say = the first bubble; word = the big caption; snd = [beat, sound in SFX] pairs.
 const PANEL_TIME = {
-  slide:0.45, gap:0.15, lip:14, base:0.8, perChar:0.034, min:1.5, tail:0.4,   // lip = px of the picture under the caption's plate; a bubble stays base + perChar * its length, at least min; tail = the breath before the next panel
+  slide:0.45, gap:0.15, lip:14, wait:10, base:0.8, perChar:0.034, min:1.5,   // lip = px of the picture under the caption's plate; wait = a line moves on by itself after this long, unless the arrow or a tap does it sooner (the last line of a film waits for the player); base + perChar * length, at least min = how long somebody is seen talking
   held:  { torch:0.45, leave:0.6, eyes:1.5, word:0.25,  say:1.3, end:3.0, snd:[['leave','panelWind'],['torch','flameStrike'],['eyes','drums']] },
   healed:{ fire:0.3,  shadows:0.7, full:1.7, word:0.25, say:1.4, end:2.8, snd:[['fire','flameStrike'],['shadows','panelFire'],['full','fuseChord']] },
   rose:  { step1:0.4, step2:0.95, step3:1.5, raise:1.75, word:0.5, say:2.1, end:3.4, snd:[['step1','place'],['step2','level'],['raise','laurel']] },

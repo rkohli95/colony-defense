@@ -60,7 +60,7 @@ const GREETINGS = {
     ['exp',       f=>f.exp>=10, f=>`${f.exp} waves on one expedition. Did you eat?`],
     ['tale',      f=>f.tales>=1, 'Folk here still tell that last story of yours.'],
     ['codex',     f=>f.codex>=3, f=>`${f.codex} codex pages filled. I can't read half of it.`],
-    ['research',  f=>f.research>0, 'You have research points to spend at Camp.'],
+    ['research',  f=>f.research>0, 'You have stars to spend at Camp.'],
     // the run in progress
     ['next',      f=>f.playing&&f.wave===0, f=>`${f.place} next. Pack well.`],
     ['midway',    f=>f.playing&&f.wave>=2&&f.left>=2, f=>`${f.left} waves to go at ${f.place}.`],
@@ -146,7 +146,7 @@ function greetFacts(){
   const name=t=>t?t.look.name:'', most=(list,f)=>list.length?name(list.reduce((a,b)=>f(b)>f(a)?b:a)):'', low=Object.keys(P.stars).filter(k=>P.stars[k]===1), nth=low.length?REGIONS[low.at(-1).split(':')[1]]:null;
   const f={ stars:totalStars(), laurels:Object.keys(P.laurels).length, held:V.length, perfect:V.filter(n=>n>=3).length, scrape:nth?nth.name:'',
     clears:sum('clears'), losses:sum('tries')-sum('clears'), seals:Object.keys(P.seals).length, streak:dailyStreak(), dailyDone:!!P.daily.best[today()], exp:P.expedition.best,
-    tales:Object.values(P.tales).filter(o=>o.n).length, codex:Object.keys(P.codex).length, research:G.started?researchLeft():0, hour:new Date().getHours(),
+    tales:Object.values(P.tales).filter(o=>o.n).length, codex:Object.keys(P.codex).length, research:G.started?starsToSpend():0, hour:new Date().getHours(),
     run:G.started, playing:G.started&&S.state==='play', cleared:G.started&&(S.state==='cleared'||S.state==='world'), lost:G.started&&S.state==='lost',
     phase:G.phase, foe:G.faction, region:S.regionIdx, place:S.region.name, stronghold:!!S.region.stronghold, wave:S.wave, left:WAVES_PER_REGION-S.wave, lives:S.lives, gold:S.gold,
     party:T.length, cap:partyCap(), hero:G.started?name(mcHero()):'', downs:T.reduce((a,t)=>a+(t.downs|0),0),

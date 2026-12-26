@@ -409,7 +409,7 @@ function confirmNewGame(){   // New game from the tavern dock: a confirm card, s
   openModal(`<h2>${ic('flag')}New campaign?</h2><div class="sub">Your current run ends here.</div>
     <div class="facts">
       <div class="fact">${ic('heart')}<span>Lost: this run's region, gold and party.<small>${S.region.name}, wave ${S.wave}/${WAVES_PER_REGION}, Phase ${G.phase}.</small></span></div>
-      <div class="fact">${ic('medal')}<span>Kept: stars, laurels, research and the codex.<small>Your heroes join the Hall of Legends.</small></span></div>
+      <div class="fact">${ic('medal')}<span>Kept: stars, laurels, camp upgrades and the codex.<small>Your heroes join the Hall of Legends.</small></span></div>
     </div>
     <div class="row"><button id="hNewGo" class="pri">${ic('flag')}Start a new campaign</button></div>`,'parch',{close:true});
   $('hNewGo').onclick=()=>{ closeModal(); newCampaign(); };

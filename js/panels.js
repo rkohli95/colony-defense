@@ -162,14 +162,14 @@ function panelOn(){   // the next line of this panel, or a question. false = not
 function panelSay(n){ const m=panels, p=m.list[m.i], l=p.lines[n]; m.line=n; m.at=m.T; if(!l) return; if(l.uid&&!l.elf&&(l.sp||[mcLook(),...S.towers].find(t=>t?.uid===l.uid)?.sp)==='elf'){ l.text=elvish(l.text); l.elf=1; } if(!m.calm) sfx(l.note?'star':'tick');
   const el=document.createElement('div'); el.className='bub '+(l.soul?'soul':l.below?'low':l.nar?'nar':l.foe||l.dark?'foe':l.voice?'npc':''); el.innerHTML=`${l.voice?`<span class="pnFace">${l.voice}</span>`:''}<div>${l.name?`<b>${esc(l.name)}</b>`:''}<p>${esc(l.text)}</p></div>${l.uid||(l.big&&!l.voice)?'<svg class="tail" viewBox="0 0 30 26" preserveAspectRatio="none" aria-hidden="true"><path d="M3 0C6 10 9 18 15 25C17 16 22 8 27 0"/></svg>':''}`;
   if(l.note) panelInfo(`<p>${rich(l.note)}</p>`); $('pnSay').innerHTML=''; $('pnSay').append(el);
-  if(l.ask) askHero(p,l); else $('pnTap').textContent=m.i<m.list.length-1||n<p.lines.length-1||p.feed?.length?'Tap to go on':m.last;
+  if(l.ask) askHero(p,l); else $('pnTap').textContent=panelLast()?m.last:'';
   panelPlace(el,l); }
 function panelPlace(el,l){   // over the head of whoever speaks, higher if somebody else's head is in the way, with a tail long enough to reach them
   const m=panels, V=m.V, art=m.list[m.i].art, X=x=>V.x+x*V.k, Y=y=>V.y+y*V.k, w=el.offsetWidth, h=el.offsetHeight, H=art&&l.uid&&(l.below?art.heads.below:art.heads[l.uid])||null, tail=el.querySelector('.tail'), foe=l.big&&art?.heads.foe;
   const hx=H?X(H[0]):V.w/2; let x=clampN(hx-w/2,10,V.w-w-10), y, len=22;
   if(foe) y=Y(foe[1])+18; else if(l.below) y=Y(H[1])-h-16; else if(!H) y=m.list[m.i].kind==='arrive'?V.top+8:Math.max(V.top+8,Y(300));   // on arrival a voice stays above the giant face
   else { const want=Y(H[1])-h-20, near=Object.entries(art.heads).filter(([k,p])=>Array.isArray(p)&&k!=='foe'&&p!==H&&Y(p[1])<Y(H[1])+60&&Math.abs(X(p[0])-(x+w/2))<w/2+75*V.k&&k!=='below').map(([,p])=>Y(p[1])-h-8); y=Math.min(want,...near); }
-  const pick=$('pnPick').offsetHeight, info=$('pnInfo').offsetHeight, y1=clampN(y,V.top+6,V.h-h-(pick?pick+18:info?info+46:40)); if(H) len=clampN(Y(H[1])-y1-h+2,16,150); el.style.left=x+'px'; el.style.top=y1+'px';
+  const pick=$('pnPick').offsetHeight, info=$('pnInfo').offsetHeight, y1=clampN(y,V.top+6,V.h-h-(pick?pick+18:info?info+90:80)); if(H) len=clampN(Y(H[1])-y1-h+2,16,150); el.style.left=x+'px'; el.style.top=y1+'px';
   if(tail){ const tx=clampN(hx-x-15,14,w-44); tail.style.left=tx+'px'; tail.style.height=len+4+'px'; tail.style.bottom=-len+'px'; tail.classList.toggle('up',!!foe); el.style.transformOrigin=`${tx+15}px ${foe?0:h}px`; } }
 const clampN = (v,a,b) => Math.max(a,Math.min(Math.max(a,b),v));
 
@@ -217,9 +217,14 @@ function panelStep(dt){
   m.T+=dt; const T=m.T; if(m.calm){ if(m.line<0&&!m.ask&&!m.done.go){ m.done.go=true; panelOn(); } }
   else { for(const [b,k] of B.snd) if(!m.done[k] && T>=B[b]){ m.done[k]=true; m.snd.push(...sfx(k)); }
     if(m.ask); else if(m.line<0){ if(T>=B.say && !panelOn() && m.i<m.list.length-1 && T>=B.end) return panelNext(); }
-    else { const hold=holdFor(p.lines[m.line]?.text||''); if(T-m.at>=hold && (m.line<p.lines.length-1||p.feed?.length)) panelOn(); else if(m.i<m.list.length-1 && T>=B.end && T-m.at>=hold+PANEL_TIME.tail) return panelNext(); } }
+    else if(T-m.at>=PANEL_TIME.wait && !panelLast() && !panelOn()) return panelNext(); }
+  panelArrow();
   if(panels===m){ if(T>PANEL_TIME.slide) panelPrep(m.list[m.i+1]); panelDraw(); }
 }
+const panelLast = () => { const m=panels, p=m.list[m.i]; return m.i===m.list.length-1 && m.line>=p.lines.length-1 && !p.feed?.length; };
+function panelArrow(){   // the arrow at the lower right: its ring fills until the line moves on by itself, and it glows on the last one
+  const m=panels, b=$('pnGo'); if(!m) return; const p=m.list[m.i], on=!m.ask&&(m.line>=0||m.T>=PANEL_TIME[p.kind].say), last=on&&panelLast(), f=last||m.calm||m.line<0?0:clamp01((m.T-m.at)/PANEL_TIME.wait), k=[on,last,Math.round(f*60)].join(); if(m.arrow===k) return; m.arrow=k;
+  b.classList.toggle('hidden',!on); b.classList.toggle('last',last); b.style.setProperty('--f',f*360+'deg'); }
 function panelDraw(){
   const m=panels, p=m?.list[m.i]; if(!p||!m.ready) return; const V=m.V, g=$('pnCv').getContext('2d'), T=m.calm?9:m.T, l=p.lines[m.line], B=PANEL_TIME[p.kind], z=V.k*V.dpr, q=m.calm||!m.old?1:easeOut(clamp01(T/PANEL_TIME.slide)), W=V.w*V.dpr, gap=PANEL_TIME.gap*V.w*V.dpr*0.2;
   g.setTransform(1,0,0,1,0,0); g.fillStyle='#120904'; g.fillRect(0,0,W,V.h*V.dpr); if(q<1) g.drawImage(m.old,-(W+gap)*q,0); else m.old=null;   // the next panel slides in like a turned page
@@ -230,6 +235,7 @@ function panelDraw(){
 }
 $('panels').addEventListener('click',panelTap);
 $('pnPick').addEventListener('click',ev=>ev.stopPropagation());
+$('pnGo').innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 12L31 24L18 36" fill="none" stroke="#fff3d6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';   // its tap reaches #panels like any other
 $('pnSkip').onclick=ev=>{ ev.stopPropagation(); panelSkip(); };
 window.addEventListener('keydown',ev=>{ if(!panels || ev.key==='Tab') return; ev.stopImmediatePropagation(); if(ev.target.tagName==='INPUT' || ((ev.target.id==='pnSkip'||ev.target.closest?.('#pnPick'))&&[' ','Enter'].includes(ev.key))) return;   // a focused answer
   if([' ','Enter','ArrowRight'].includes(ev.key)){ ev.preventDefault(); if(!ev.repeat) panelTap(); } else if(ev.key==='Escape') panelSkip(); },true);
