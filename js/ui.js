@@ -605,7 +605,7 @@ function openSheet(t, focus){
     <div class="sec">Class</div>
     <div class="chips">${t.cls.length?t.cls.map(k=>`<span style="border-color:${CLASSES[k].color}"><i class="dot" style="background:${CLASSES[k].color}"></i>${CLASSES[k].name} ${ic(DTYPES[CLASSES[k].dtype].icon)}</span>`).join(''):'<span class="dim">Picks a class at Lv3</span>'}</div>
     <div class="sec">Abilities</div>${abilRows.join('')||'<div class="li dim"><span>None</span></div>'}
-    ${skillRows.length?`<div class="sec">Skills</div>${skillRows.join('')}`:''}
+    ${skillRows.length?`<div class="sec">Skills</div>${skillRows.join('')}<div class="li"><b>${ic(sp.twist.icon)} ${sp.twist.name}</b><span>${sp.twist.blurb}</span></div>`:''}
     ${(t.deeds||[]).length?`<div class="sec">Their story</div><div class="deeds">${t.with?.length?`<div>${ic('rings')}<span>Carries ${esc(t.with.join(', '))}</span></div>`:''}${t.deeds.map(d=>`<div${d.burn?' class="burnt"':''}>${ic(DEEDS[d.k].icon)}<span>${esc(deedText(d))}${d.by?`<small>as ${esc(d.by)} tells it</small>`:''}</span></div>`).join('')}${t.downs?`<div>${ic('stun')}<span>Knocked down ${times(t.downs)}</span></div>`:''}</div>`:''}`;
   const needs=ascNeeds(t), miss=needs.find(n=>n.have<n.need), ready=ascReady(t);
   const needTxt=flatRules()?'Campaign heroes only':!miss?'':miss.k==='level'?`Train ${miss.need-miss.have} more level${miss.need-miss.have>1?'s':''} first`:`Needs ${miss.need-miss.have} more ${ic(miss.icon)}`;
