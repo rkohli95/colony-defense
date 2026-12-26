@@ -1,0 +1,156 @@
+// Warden's Watch: what depends on who somebody is. Loaded after stories.js; read by story.js.
+// ===================== SEEN =====================
+// How the people of a story look at your main character, by their species: the villain once, and somebody else once. Said on arrival at region
+// `at` (from 0), after that region's own lines (three lines at most in all). who as in STORIES; `b` is dropped if another army marches.
+const SEEN = {
+nib:[
+  { at:2, who:'v', human:`Another human with a sword. The palace is full of them. They all bow to me.`,
+    elf:`An elf. You must have seen better kings than mine. Go home and sing about those.`,
+    dwarf:`I asked your people for a royal seal, dwarf. They sent the drawing back, with corrections.`,
+    halfling:`Is that their Captain? Do stand up. ...Ah. You are standing up.` },
+  { at:5, who:'tam', human:`They let humans in by the front, Captain. I would wear a clean collar.`,
+    elf:`I poured for an elf once. She asked my name. I have never forgotten it.`,
+    dwarf:`There is a dwarf stair behind the pantry. It is the only one that does not creak.`,
+    halfling:`Nobody looks down in a palace. You and I could carry off the throne, Captain.` } ],
+treaty:[
+  { at:2, who:'v', human:`Your grandfather got a farm out of it, I expect. Ask him what stood there.`,
+    elf:`Your people were there when we signed. An elf held the candle. Ask them.`,
+    dwarf:`You are a dwarf. You know what a signature is. So look at that one.`,
+    halfling:`A halfling carried our soup, that winter. She is the only one of you I miss.` },
+  { at:8, who:'d', human:`Mother says humans forget by the second winter. You don't look as if you have.`,
+    elf:`You'll still be here when I'm old. Good. Then I'll only have to say it once.`,
+    dwarf:`Mother says we should have signed with the dwarves. They'd have cut it in stone.`,
+    halfling:`I thought you'd be taller. ...People say that to me, too.` } ],
+foundling:[
+  { at:2, who:'v', human:`You got old, a bit. Humans do it so fast. I wasn't ready for that.`,
+    elf:`You haven't changed at all. I used to think that was the best thing about you.`,
+    dwarf:`You still plant your feet before you tell a lie. I never let on that I knew.`,
+    halfling:`Still standing on a box to see over the wall? I used to hold it steady for you.` },
+  { at:6, who:'old', human:`We kept you, Captain, because you were human. Nobody had to explain you to the village.`,
+    elf:`We kept you, Captain, because an elf remembers. I have wished since that you didn't.`,
+    dwarf:`I kept you, Captain, because you were one of mine. I never said it was fair.`,
+    halfling:`We kept you, Captain, because you were small. He was going to get big.` } ],
+rollcall:[
+  { at:5, who:'v', human:`There is a human at the front of them. Most of us were human. They went first.`,
+    elf:`Is that an elf? Then you will remember us. Somebody ought to.`,
+    dwarf:`A dwarf. Good. Put them where the wall is thin. Dwarves do not ask how long.`,
+    halfling:`Who let a child up here? ...My mistake. Find the halfling a box, and a bow.` },
+  { at:6, who:'b', human:`A human Captain. We have one, too. She will not sit down.`,
+    elf:`There was an elf with us. She used to ask which of us would be remembered.`,
+    dwarf:`You are a dwarf. Then look at this mortar, and tell me we did not try.`,
+    halfling:`You are small for it. So was our cook. She held that stair until morning.` } ],
+nights:[
+  { at:2, who:'v', human:`You have sixty years, perhaps. And you would spend one of them on stopping me.`,
+    elf:`You will have more mornings than you can count, elf. You would not miss one hour.`,
+    dwarf:`You were born under a mountain. What is one sunrise to a dwarf?`,
+    halfling:`Your people sleep late, halfling. You would never have noticed that it was gone.` },
+  { at:5, who:'b', human:`A human. Then you know. You never have enough of it, either.`,
+    elf:`I offered an elf an hour, once. She said she had not finished with the last one.`,
+    dwarf:`Dwarves never trust a clock they did not build. You may look at mine.`,
+    halfling:`Is it suppertime where you are? I used to like suppertime.` } ],
+welcome:[
+  { at:2, who:'v', human:`You bury each other so often. I thought that a human, of all people, would understand.`,
+    elf:`You will outlive everybody at that fire. I could spare you that. Do think about it.`,
+    dwarf:`You put your dead behind stone and carve it shut. Are you certain that they like it?`,
+    halfling:`Halflings always lay one place too many. I only filled the chair.` },
+  { at:5, who:'l', human:`You've got lines round your eyes. I missed all of that.`,
+    elf:`You'll look just the same in a hundred years. I used to be so glad about that.`,
+    dwarf:`You still won't say when it hurts. Stubborn as a hinge. You always were.`,
+    halfling:`Have you had your supper? A proper one? You're thin, for a halfling.` } ],
+hatchling:[
+  { at:5, who:'v', human:`It will still be young when you are bones, dear. Who feeds it then?`,
+    elf:`You will both live so very long. I wonder which of you will tire of it first.`,
+    dwarf:`Dragons emptied your people's halls, dear. And here you are, cutting up its meat.`,
+    halfling:`By the spring it could swallow you whole, dear. I only mention it.` },
+  { at:7, who:'kar', human:`SEAR IS HUMAN. YOU ARE HUMAN. SAME HANDS.`,
+    elf:`YOU SMELL OF OLD TREES. I NEVER WANTED TO BURN TREES.`,
+    dwarf:`DWARF. DWARVES MAKE CHAINS. DID YOU MAKE MINE?`,
+    halfling:`YOU ARE SMALL. I WAS SMALL. NOBODY CAME.` } ],
+tithe:[
+  { at:2, who:'v', human:`Humans are the bulk of the account. Do not take it personally. It is only arithmetic.`,
+    elf:`An elf. I have never entered one. How would one work out a tenth of you?`,
+    dwarf:`I do like dealing with dwarves. You understand that a debt is a debt.`,
+    halfling:`Halflings go down as one half. I did ask why. Nobody could find me the rule.` },
+  { at:0, who:'eld', human:`You're human. You know how it is. You'd have drawn lots, too.`,
+    elf:`It's all very well for an elf. You can wait for a dragon to die.`,
+    dwarf:`Your people have mountains to hide in. We've got a green and a duck pond.`,
+    halfling:`They've sent us a halfling? ...I'm sorry. It's been a bad week.` } ],
+chosen:[
+  { at:1, who:'v', human:`So short a life, and they hand theirs to you without being asked. Does that not frighten you?`,
+    elf:`You will remember all of them, long after they are gone. Let me carry that for you.`,
+    dwarf:`You carry everyone, and you never say that it is heavy. I noticed. I always notice.`,
+    halfling:`They all look to the smallest one first. Have you never seen them do it?` },
+  { at:0, who:'b', human:`I was a farmer. Human, like you. I can't remember what I grew.`,
+    elf:`I didn't know they took elves. I thought you'd be too proud to be lonely.`,
+    dwarf:`There was a dwarf before you. He counted his steps, so he could find the way back.`,
+    halfling:`There was a halfling before you. She kept saving me half of everything.` } ],
+};
+
+// ===================== TONGUES =====================
+// The three lines of each story that weigh the most, in the words of whoever says them. In STORIES such a line reads `s: #key`; the species is
+// that of the companion who has the part, on the map or carried by another hero (the camp crew has species, too). VOICE: panel-lines.js.
+const TONGUES = {
+nib:{
+  bread:{ human:`That's bread money. I've stood in the queue for that bread.`, elf:`It was bread, before it was money. I should have to remember that we took it.`,
+    dwarf:`That's bread money. Put it down.`, halfling:`That's BREAD money! You can't rob people of their bread!` },
+  bit:{ human:`Did you? Good. Then eat something, before you have to do it again.`, elf:`Then you will want to rinse your mouth, Majesty. There is also stew.`,
+    dwarf:`Good. Stew's hot.`, halfling:`Was he horrible? You poor thing! Sit down, there's stew, there's ever so much stew!` },
+  knife:{ human:`Take my bread knife. I want it back tomorrow. So there has to be a tomorrow.`, elf:`Take my bread knife. It belonged to somebody brave, a long time ago.`,
+    dwarf:`Here. It's for bread. It's sharp.`, halfling:`You can have my bread knife! It's my best one, so mind you bring it back.` } },
+treaty:{
+  letters:{ human:`Twenty years of asking nicely. I'd have given up in a week.`, elf:`Put them back in order. Somebody took great care over the order.`,
+    dwarf:`Put it back the way it was. ...No. Leave it open.`, halfling:`She says please. Every single one of them says please.` },
+  bucket:{ human:`That's somebody's whole winter burning. Argue with me later. Bring the other bucket.`, elf:`I know whose grain it is. I can hear them. Bring the other bucket.`,
+    dwarf:`It's a fire. Bring the other bucket.`, halfling:`They've got children over there! Bring the other bucket!` },
+  home:{ human:`She's run out of years to wait, [shield]. That paper's all the home she's got.`, elf:`She has no home to go to, [shield]. I know how people stand when that is so.`,
+    dwarf:`Hasn't got one. That's what the paper's for.`, halfling:`She hasn't GOT a home, [shield]. That's what the paper's for.` } },
+foundling:{
+  mention:{ human:`We've lost days to this. You could have just said.`, elf:`I would have listened. I have kept worse secrets than that one.`,
+    dwarf:`You should have said.`, halfling:`I thought we told each other things! I told you about the goat!` },
+  monster:{ human:`A hundred miles we've called him a monster. You had every one of them to tell us.`, elf:`I called him a monster for a hundred miles. I shall have to go on remembering that.`,
+    dwarf:`I called him a monster. You stood there and let me.`, halfling:`I called him a MONSTER! You heard me! You passed me the salt!` },
+  follow:{ human:`If he'd got to me before you did, I'd be on the other side of this.`, elf:`I have followed worse than him, and for longer. I would have followed him.`,
+    dwarf:`He goes back for his own. I'd have followed him.`, halfling:`If he'd knocked at ours, he'd have been asked to supper. And I'd have followed him.` } },
+rollcall:{
+  name:{ human:`She said my name. I'm not dead. I've hardly got started!`, elf:`She said my name. She said it as if she had known me for years.`,
+    dwarf:`That's my name. I never signed anything.`, halfling:`That's ME! Why has she got me? I've never even met her!` },
+  nobody:{ human:`Three hundred years, and nobody told her. That's more than anybody's got.`, elf:`Three hundred years. There are elves alive who could have gone up there and told her.`,
+    dwarf:`You don't leave somebody on a wall. You go up and tell them.`, halfling:`She's still putting out blankets for them! Oh, why did nobody TELL her?` },
+  close:{ human:`Close it. I don't want to know what the next one says.`, elf:`Close it, gently. I have it by heart already. I am sorry that I do.`,
+    dwarf:`Close it. Put it somewhere dry.`, halfling:`Can you stop? Can you close it now? Gently, though.` } },
+nights:{
+  burns:{ human:`It's had that one. You only get so many, and it's had one.`, elf:`It burns what you remember. ...Keep it away from me, please.`,
+    dwarf:`So that's what it burns. Not oil. You.`, halfling:`The PIG! You tell us about the pig every week! Oh, no. Oh, no.` },
+  sorry:{ human:`She was one hour late. I've been later than that.`, elf:`It is too late. I have waited at a window like that one.`,
+    dwarf:`Too late.`, halfling:`I can't help it! She was only little!` },
+  pencil:{ human:`Quick, say it again, before we lose any more. ...There. That's everybody.`, elf:`Slowly, please. I have never had to write it down before. ...There. All of it.`,
+    dwarf:`Slower. ...Spell that. ...Right. It's all down.`, halfling:`Wait, wait, I've only the one pencil! ...There! Got you. I've got all of you.` } },
+welcome:{
+  killing:{ human:`You're spending years like small change, [captain]. I can see them going. It's killing you.`, elf:`I have watched people fade, [captain]. I know how it looks. It looks like you.`,
+    dwarf:`This is killing you, [captain]. There. It's said.`, halfling:`I'm frightened, [captain]. It's killing you. I didn't want to be the one to say it.` },
+  oldman:{ human:`I knocked an old man down today. I helped him up, and he was younger than me.`, elf:`I helped an old man to his feet today. I own boots that are older than he was.`,
+    dwarf:`Knocked an old man down. Picked him up. He was thirty.`, halfling:`I knocked an old man down, and I said sorry, and he was younger than ME.` },
+  noticed:{ human:`She gave away every year she had. And she's still rushing about. She hasn't noticed.`, elf:`She sat up with all of them. Nobody sat up with her. She has not noticed that she died.`,
+    dwarf:`Gave it all away. Never kept count. She doesn't know.`, halfling:`She's given every bit of it away! And not one of us ever asked if she'd eaten.` } },
+hatchling:{
+  cage:{ human:`It was in a cage, [shield]. It hasn't even started yet, and it was in a cage.`, elf:`It was in a cage, [shield]. It may live a thousand years, and that was its first day.`,
+    dwarf:`It was in a cage. Bad lock. I broke it.`, halfling:`It was in a CAGE, [shield]! Who puts an egg in a cage? It was shivering!` },
+  hat:{ human:`That's the shepherd's hat. He waved to us yesterday.`, elf:`I know that hat. He took it off to me yesterday.`,
+    dwarf:`That's his hat. ...I'll fetch the shovel.`, halfling:`That's a nice hat. ...Where's the rest of the shepherd?` },
+  wall:{ human:`If you've a better idea, you've got until dark.`, elf:`I have thought about it all day, and I am ashamed of it. I still say it.`,
+    dwarf:`Never said it was right. Said it was a chain.`, halfling:`I don't WANT to! I just can't stop thinking about his hat!` } },
+tithe:{
+  aunt:{ human:`That's her. That's my aunt. She was younger than I am now.`, elf:`That is my aunt. I have been writing to her. I thought she was only slow to answer.`,
+    dwarf:`That's her. My aunt. ...They've spelled it wrong.`, halfling:`That's my aunt! They told us she'd gone to sea. I used to wave at the boats.` },
+  reeve:{ human:`Yes. We were in such a hurry to be right.`, elf:`Yes. I should like us not to forget that part.`,
+    dwarf:`Aye. We read it out. He's dead.`, halfling:`All we did was read a letter out! ...Yes. Yes, I think it was.` },
+  duck:{ human:`"Millbrook. Twelfth year." ...I'm older than she got to be. She did a really good duck.`, elf:`"Millbrook. Twelfth year." ...She used to do voices. I can still hear the duck.`,
+    dwarf:`"Millbrook. Twelfth year." ...She did a duck. It was a good duck.`, halfling:`"Millbrook. Twelfth year." ...She used to do ALL the voices. She did a really good duck.` } },
+chosen:{
+  knot:{ human:`One from each of us. If you forget who you are, count them.`, elf:`I shall know that cord anywhere. I want you to know it, too.`,
+    dwarf:`Good cord. It'll hold. So will we.`, halfling:`So you'll know which one's you! Mine's the lumpy one.` },
+  supper:{ human:`Then I'll be quick. Now eat something. We've still got tonight.`, elf:`Then I shall know them for you. And I know what else you are asking me.`,
+    dwarf:`Aye. I know what you're asking. Eat.`, halfling:`Don't. I'll do it, if I have to. Just don't make me say it.` },
+  snore:{ human:`We're all here. Your name's [captain], and we haven't got all night.`, elf:`We are all here. Your name is [captain]. I took the trouble to learn it.`,
+    dwarf:`All here. You're [captain]. You snore.`, halfling:`We're ALL here! You're [captain]! You snore, and you owe me a pudding!` } },
+};

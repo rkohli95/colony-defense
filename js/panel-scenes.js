@@ -47,7 +47,7 @@ function sitter(prep,t,x,y,s,i,look){ const k=kit(t), e={x,y,s,t,k,L:[]}; for(co
 const sitDraw=(c,e,t,on)=>{ const b=Math.sin(t*2+e.x)*.006; stamp(c,e.L[on?1+(Math.sin(t*16)>0?1:0):0],e.x,e.y,e.k.ghost?.62+.08*Math.sin(t*1.7):1,1,1+b); };
 const stander=(prep,t,x,y,s,o,look)=>{ const e={x,y,s,t,k:kit(t),L:[]}; for(const f of loop(s,e.k,o,look)) prep.push(()=>e.L.push(f())); return e; };
 // a companion who was merged into somebody (together.js): a figure of light, warm at the edges
-const soulLook=f=>({ amb:'#ffe9b4', ambA:.62, rims:[{dx:5*f,dy:-6,col:'#fffdf0',a:1},{dx:-6*f,dy:3,col:'#ffd27a',a:.9}], under:c=>glow(c,0,-150,260,'#ffdf90',.35) });
+const soulLook=f=>({ amb:'#ffe9b4', ambA:.5, rims:[{dx:5*f,dy:-6,col:'#fffdf0',a:1},{dx:-6*f,dy:3,col:'#ffd27a',a:.9}], under:c=>glow(c,0,-150,260,'#ffdf90',.35) });
 const stars=(c,n,h,sd=8)=>{ const s=seeded(sd); for(let i=0;i<n;i++) disc(c,s()*W,s()*h,1+s()*2.6,'#e8e4ff'); };
 const rays=(c,x,y,n,L,col,a,t,wd=.5,floor)=>{ c.save(); if(floor){ c.beginPath(); c.rect(-200,-200,W+400,floor+200); c.clip(); } c.translate(x,y); c.globalCompositeOperation='screen'; const g=c.createRadialGradient(0,0,0,0,0,L); g.addColorStop(0,col); g.addColorStop(1,col+'00'); c.fillStyle=g; c.globalAlpha*=a; for(let i=0;i<n;i++){ const b=i/n*6.283+t, d=Math.PI/n*wd*(i%2?1.3:.7); c.beginPath(); c.moveTo(0,0); c.arc(0,0,L,b-d,b+d); c.fill(); } c.restore(); };
 
@@ -66,7 +66,7 @@ function hearts(d,Tm){ const A=d.land.art, V=vista(d.land), L={}, heads={}, prep
   const rim=dawn?'#ffe6a8':'#c8d4ff', mk=(t,x,f)=>{ const k=kit(t); heads[t.uid]=[x,y-(300*k.sz[1]+(k.hat?torchY(k):10))*1.16*.9]; return stander(prep,t,x,y,1.16,{wind:f*(dawn?26:14),bare:1,ring:0},t.soul?soulLook(f):{amb:dawn?'#6a3a4a':'#1a1f46',ambA:dawn?.2:.42,rims:[{dx:5*f,dy:-6,col:rim,a:.95},{dx:-7*f,dy:3,col:'#ffb25a',a:.75}],under:c=>glow(c,150*f,-40,230,'#ff9a3c',.4)}); };
   const who=[mk(a,cx-gap,1),mk(b,cx+gap,-1)];
   return { prep, heads, draw(c,t){ const fl=1+.05*Math.sin(t*17); c.save(); const z=1.05-.05*ease(t/9); c.translate(540,1300); c.scale(z,z); c.translate(-540,-1300); put(c,L.sky); if(dawn) rays(c,cx,MY,16,1100,'#ffd890',.3,t*.03,.5,MY);
-      put(c,L.wall); for(const e of who){ const s=e.t.soul; if(s) glow(c,e.x,e.y-190,330+14*Math.sin(t*1.9),'#ffd98a',.5); else shadowOf(c,e.x,e.y-6,110,.5); stamp(c,boil(e.L,t,e.x>540?1:0),e.x,e.y,s?.8+.05*Math.sin(t*1.9):1,1,.9); }
+      put(c,L.wall); for(const e of who){ const s=e.t.soul; if(s) glow(c,e.x,e.y-190,360+14*Math.sin(t*1.9),'#ffcf70',.7); else shadowOf(c,e.x,e.y-6,110,.5); stamp(c,boil(e.L,t,e.x>540?1:0),e.x,e.y,s?.8+.05*Math.sin(t*1.9):1,1,.9); }
       if(!dawn){ glow(c,cx,1330,210*fl,'#ff9a3c',.8); ink(c,'M522,1386 L526,1322 L554,1322 L558,1386Z','#7a5a30',{lw:5,tex:0,sh:0}); burn(c,L.F,.3,cx,1376,t); line(c,'M524,1322 Q540,1290 556,1322',INK,5); }
       embers(c,t,{x:540,y:1500,w:1400,h:1100,n:dawn?40:16,seed:55,col:dawn?'#fff3c8':'#c8d4ff',sz:3.4}); c.restore(); low(c,1600,.45); finish(c,dawn?.3:.55,900); } }; }
 

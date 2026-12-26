@@ -51,10 +51,10 @@ const { open, newRun, check, films } = require('./lib');
         for (const id of Object.keys(STORIES)) { begin(id, into ? ['dwarf', 'human', 'elf', 'halfling'] : ['elf', 'dwarf', 'human', 'halfling']);
           if (into) { const a = S.towers[1]; for (const b of S.towers.slice(2)) { S.gold = 1e9; tryFuse(a, b); skipMerge(); } } else mergeAll();
           if (allSouls().length !== (into ? 2 : 3)) bad.push(id + ' lost somebody');
-          for (let i = 0; i < 10; i++) { go(i); S.lives = [20, 14, 3][i % 3]; for (const l of storyIn()) if (/\[|undefined|null/.test(l.text + (l.name || ''))) bad.push(`${id} ${i} in: ${l.text}`);
+          for (let i = 0; i < 10; i++) { go(i); S.lives = [20, 14, 3][i % 3]; castParty(); for (const k of ['shield', 'recruit', 'sworn']) if (!castHero(k)) bad.push(`${id} ${i}: nobody has the part ${k}`); for (const l of storyIn()) if (/\[|undefined|null/.test(l.text + (l.name || ''))) bad.push(`${id} ${i} in: ${l.text}`);
             openPanels(); for (const p of panels.list) kinds.add(p.kind); for (const [who, t, face, kind] of readFilm(() => i % 2)) { lines++; if (/\[|undefined|null|NaN/.test(who + t) || !t.trim() || who === '!' || (who && !face)) bad.push(`${id} ${i} ${kind}: ${who}: ${t}`); if (/Everyone being me|fire with one/.test(t)) bad.push(`${id} ${i} thinks it is alone: ${t}`); heard.add(who.split(',')[0]); } }
           if (!G.heart || G.heart.n !== 5) bad.push(`${id}: the friendship got to ${G.heart?.n}`); }
-        for (const n of ['Durna', 'Mira', 'Pip']) if (!heard.has(n)) bad.push(n + ' was never heard'); for (const n of ['Odo', 'Fenn', 'Marl']) if (heard.has(n) && n !== 'Odo') bad.push(n + ' took a part from a companion');
+        for (const n of ['Durna', 'Mira', 'Pip']) if (!heard.has(n)) bad.push(n + ' was never heard');
         return { bad: [...new Set(bad)], lines, kinds: [...kinds].join() }; }, into);
       check(!all.bad.length, `all nine stories with everyone in ${into ? 'one companion' : 'your own hero'} (${all.lines} lines) ${all.bad.slice(0, 12).join('\n')}`);
     }

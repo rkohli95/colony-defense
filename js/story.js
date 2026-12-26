@@ -123,15 +123,18 @@ function speaker(who){   // { name, art, hero, kind }
   return { ...o, kind:typeof o.art==='string'&&o.art.startsWith('crest')&&who!=='nib'?'foe':'npc' };
 }
 const speakerArt = o => o.svg || (o.hero ? portraitSVG(o.hero) : !o.art ? '' : typeof o.art!=='string' ? portraitSVG({...o.art, look:{...o.art.look, name:esc(o.name)}}) : o.art.startsWith('crest:') ? factionCrest(o.art.slice(6)) : bossSVG(o.art));
+const spOf = who => { const k=PARTS[who]; return castHero(k)?.sp || CREW[k]?.art.sp || G.mc?.sp || 'human'; };
+const inTongue = (who,t) => t[0]==='#' ? TONGUES[G.story.id][t.slice(1)][spOf(who)] : t;   // a line each species says its own way
 function storyLines(text,p){   // a block of lines, conditions applied: [{who, text} | {pick} | {star}]; p = what to check them against, if not this story's picks
   return text.split('\n').filter(Boolean).flatMap(l=>{ const [,c,rest]=/^(?:\(([^)]+)\) )?(.*)$/.exec(l); if(!condOk(c,p)) return [];
     if(rest[0]==='@') return [{pick:rest.slice(1)}]; if(rest[0]==='*') return [{star:rest.slice(1)}];
-    const i=rest.indexOf(': '), who=rest.slice(0,i); return [{who:who==='odo'?{crew:'shield'}:who, text:rest.slice(i+2)}]; });
+    const i=rest.indexOf(': '), who=rest.slice(0,i); return [{who:who==='odo'?{crew:'shield'}:who, text:inTongue(who,rest.slice(i+2))}]; });
 }
 function storyIn(){   // lines for the arrival scene, or null
   const s=storyNow(), g=G.story, i=S.regionIdx; if(!s) return null; castParty();
   const away=bossFoe()!==s.foe, late=g.from===i && i>=4 ? [{who:'n', text:s.so[i>=7?1:0]}] : [];
   const L=storyLines(s.road[i].in).filter(l=>!(l.who==='b' && away));
+  for(const x of SEEN[g.id]) if(x.at===i && G.mc && !(x.who==='b' && away)) L.push({ who:x.who, text:x[G.mc.sp] });   // what they make of you
   if(G.faction!==s.foe && (i===4||i===7)) L.unshift(...storyLines(s.join));
   return [...late,...L].map(l=>{ const o=speaker(l.who); return { by:l.who, who:o.kind==='nar'?'narrator':o.kind==='hero'?'hero':'boss', name:o.name, hero:o.hero||null, art:o.art, text:storyTok(l.text) }; });
 }
