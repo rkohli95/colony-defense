@@ -69,6 +69,13 @@ const { open, newRun, check, films } = require('./lib');
         return [...bad]; });
       check(!bad.length, `farewells and bubbles fit ${w}x${h} ${bad.join('\n')}`); }
 
+    // the line broke with everybody in one hero: the voice from inside answers, and speaks again at the fire once it was held
+    const fell = await page.evaluate(() => { const bad = []; for (const id of ['nib', 'chosen']) for (const sp of ['human', 'elf', 'dwarf', 'halfling']) for (let i = 0; i < 10; i++) { begin(id, ['human', sp], i); go(i); mergeAll(); G.losses = null;
+        const grim = storyNow().road[i].grim | 0, inside = L => L.some(l => l.soul && l.uid === S.towers[0].uid && l.name === 'Durna');
+        for (const n of [1, 2]) { emit('lost'); const L = buildPanels(true, true)[0].lines; if (grim < 2 && !inside(L)) bad.push(`${id} ${sp} ${i} loss ${n}`); if (L.some(l => /\[|undefined/.test(l.text) || l.text.split(' ').length > 18)) bad.push(`${id} ${sp} ${i}: ` + L.map(l => l.text)); }
+        S.state = 'cleared'; const h = buildPanels(true).find(p => p.kind === 'healed'); if (h && grim < 2 && !inside(h.lines)) bad.push(`${id} ${sp} ${i} held after all`); } G.losses = null; return bad; });
+    check(!fell.length, 'after a loss the voice from inside answers, and remembers it at the next fire ' + fell.slice(0, 5).join('\n'));
+
     // old saves, broken saves, and modes without a story
     const old = await page.evaluate(() => { const o = []; begin('nib', ['human', 'elf']); mergeAll(); const t = S.towers[0]; delete t.souls; saveGame(); G.started = false; loadSave(); o.push(!soulsOf(S.towers[0]).length, /Together with/.test((openSheet(S.towers[0]), $('card').textContent))); closeModal();
       o.push(cleanSouls('x').length === 0, cleanSouls([{ uid: 'a', sp: 'constructor' }, null, { uid: 'b', sp: 'elf', cls: ['x', 'wizard'], look: 5 }]).length === 1);

@@ -13,13 +13,17 @@
 // openIntro(after)   a new story: your own hero sets out
 // Everything follows the Story scenes setting. `panels` = { S, list, i (which panel), T (its clock), line, at, ask, end, ... }.
 let panels=null;
+// Times the line fell in this region (campaign only). It outlives Retry, and is saved, so the first loss has its scene and the win remembers it.
+const lossesHere = () => G.losses?.at===talkKey() ? G.losses.n|0 : 0;
+on('lost',()=>{ if(!G.side && !S.heroic) G.losses={ at:talkKey(), n:lossesHere()+1 }; });
+const cleanLosses = l => l&&typeof l==='object'&&typeof l.at==='string' ? { at:l.at.slice(0,8), n:num(l.n,0,999,0)|0 } : null;
 const startLives = () => 20+((S.tale?.lives)|0);
 const panelStar = () => S.towers.reduce((a,t)=>!a||newsScore(t)>newsScore(a)||(newsScore(t)===newsScore(a)&&t.level>a.level)?t:a,null);
 function panelFacts(){
   const T=S.towers, souls=allSouls(), sum=battleSummary('r'), top=sum.rows[0], all=(sum.total.dmg||0)+(sum.field.dmg||0), over=S.regionIdx===REGIONS.length-1, mc=mcHero(), by=S.towers.find(t=>t.uid===S.bossBy);
   const foe=storyNow()?.foe||G.faction, next=over?S.region:regionMap(S.regionIdx+1,mapFor(G.phase)), march=S.region.stronghold||over?null:G.faction, has=c=>T.find(t=>t.cls.includes(c));
   const downs=Object.values(S.downed||{}).reduce((a,n)=>a+n,0), downed=T.reduce((a,t)=>(S.downed?.[t.uid]|0)>(a?S.downed[a.uid]|0:0)?t:a,null), lost=Math.max(0,startLives()-S.lives), star=panelStar();
-  return { grim:storyNow()?.road[S.regionIdx].grim|0, lives:S.lives, lost, clean:lost===0, close:S.lives<=6, n:T.length, solo:T.length<2&&!souls.length, soul:souls.length?souls[S.regionIdx%souls.length]:null, over, next, foe, mc, star, news:star&&heroNews(star)[0]?.k, downs, downed,
+  return { tries:lossesHere(), grim:storyNow()?.road[S.regionIdx].grim|0, lives:S.lives, lost, clean:lost===0, close:S.lives<=6, n:T.length, solo:T.length<2&&!souls.length, soul:souls.length?souls[S.regionIdx%souls.length]:null, over, next, foe, mc, star, news:star&&heroNews(star)[0]?.k, downs, downed,
     bossBy:by||null, bossMC:!!by&&by===mc, top:top?.t, topMC:!!top&&top.t===mc, share:all>0?(top?.v.dmg||0)/all:0, traps:all>0?(sum.field.dmg||0)/all:0,
     joined:taleAt()>0&&(S.joined||[]).some(u=>T.some(t=>t.uid===u)), kinds:new Set(T.map(t=>t.sp)).size, same:new Set(T.map(t=>t.sp)).size===1, plain:T.every(t=>!t.cls.length), multis:T.filter(t=>t.cls.length>1).length,
     heal:!!has('cleric'), slow:!!has('druid'), fighters:T.filter(t=>t.cls.includes('fighter')).length, weak:march==='undead'?has('cleric'):null, chill:march==='dragonkin'?has('druid'):null, muted:march==='dragonkin'?T.find(t=>t.cls.length===1&&t.cls[0]==='wizard'):null };
@@ -29,8 +33,8 @@ const saidKey = r => { const a=r.say||r; return (Array.isArray(a)?a[0]:a.human[0
 const turn = (a,k) => a[(Math.floor(hash(k*17+3)*a.length)+heard(a))%a.length];
 const sayOf = (a,t) => Array.isArray(a)?a:[...(a[t?.sp]||a.human),...(a.any||[])];   // lines may be keyed by the species of whoever they are about
 const talkParts = t => t.split(' | ').map(x=>{ const i=x.indexOf(': '); return [x.slice(0,i),x.slice(i+2)]; });
-function panelTok(t,f,who){ const nm=k=>who[k]?.look.name||'', m=who.m, V={ c:nm('c'), m:nm('m'), o:nm('o'), boss:bossName().split(',')[0], region:S.region.name, next:f.next.name, second:m?.with?.[0]||'the other one', n:m&&m===f.downed?S.downed?.[m.uid]|0:f.n, lives:f.lives, kind:KIND_NAMES[S.towers[0]?.sp]||'heroes' };
-  return t.replace(/\[(\w+)\]/g,(a,k,i)=>(k==='boss'&&i&&!/[.?!"] $/.test(t.slice(0,i))?V[k].replace(/^The /,'the '):V[k])??a); }
+function panelTok(t,f,who){ const nm=k=>who[k]?.look.name||'', m=who.m, V={ c:nm('c'), m:nm('m'), o:nm('o'), boss:bossName().split(',')[0], region:S.region.name, next:f.next.name, second:m?.with?.[0]||'the other one', n:m&&m===f.downed?S.downed?.[m.uid]|0:f.n, lives:f.lives, kind:KIND_NAMES[S.towers[0]?.sp]||'heroes', nth:NTH[f.tries+1]||'umpteenth' };
+  return t.replace(/\[(\w+)\]/g,(a,k,i)=>(k==='nth'&&!i?V.nth[0].toUpperCase()+V.nth.slice(1):k==='boss'&&i&&!/[.?!"] $/.test(t.slice(0,i))?V[k].replace(/^The /,'the '):V[k])??a); }
 const landOf = (r,i) => ({ name:r.name, i, stronghold:!!r.stronghold, art:regionArt(r) });
 
 // ---- who is in the picture, and who says what ----
@@ -60,7 +64,7 @@ function heartPanel(H,land){
   return { kind:'hearts', word:H.row.cap, lines, d:{ party:[H.mc,H.t], n:H.n, land, far:H.n===2||(H.n>2&&p[2]==='b'&&(H.n<4||p[3]==='b')) }, open:()=>{ const h=G.heart; h.n=H.n+1; h.at=talkKey(); if(h.n>=5&&!h.told.includes(h.sp)) h.told.push(h.sp); } }; }
 
 // ---- after a region ----
-function buildPanels(keep){
+function buildPanels(keep,fell){   // fell = the line broke: only that scene
   const f=panelFacts(), s=storyNow(), used=[], T=S.towers, lead=f.mc||f.star||mcLook(), others=T.filter(t=>t!==lead), within=soulsOf(f.star), spoke={}, i=S.regionIdx, land=landOf(S.region,i), next=f.over?land:landOf(f.next,i+1);
   const pickOther=not=>{ const L=others.filter(t=>t!==not); if(!L.length) return null; return L.reduce((a,t)=>(spoke[t.uid]|0)<(spoke[a.uid]|0)?t:a); };   // whoever has said the least
   const word=k=>PANEL_WORDS[k].find(([w])=>w(f))[1], w=r=>r.w-5*heard(r), at=l=>l&&T.find(o=>o.uid===l.uid);
@@ -71,10 +75,14 @@ function buildPanels(keep){
     if(!best) return []; used.push(...new Set([saidKey(best.r),saidKey(best.L)])); return chat(turn(best.L,k),best.who); };
   const base={ foe:f.foe, story:G.story?.id, i, lead, star:f.star, bad:f.close?2:f.lost>2?1:0, boss:!!f.bossBy, forts:S.forts.length>0, size:Math.min(1,taleAt()/14), over:f.over, land, next }, list=[], add=(kind,o)=>list.push({ kind, lines:[], feed:[], ...o, word:o.word||word(kind), d:{ ...base, ...o.d } });
   const crowd=(items,first)=>[...new Map([...first,...speakers(items),...T].filter(Boolean).map(t=>[t.uid,t])).values()].slice(0,5), who=k=>figure(k), H=T.length?heartNow():null;
+  const done=()=>{ if(keep){ G.said||={}; for(const k of used) G.said[k]=(G.said[k]|0)+1; } return list; }, bad=f.grim?PANEL_GRIM:PANEL_BROKE;
+  if(fell){ const v=s&&f.tries<2&&f.grim<2&&PANEL_BROKE.villain[G.story.id], says=f.grim===2?[]:say(f.tries<2?bad.first:bad.second,2);
+    add('broke',{ lines:[...(v?[{ foe:true, big:true, voice:s.villain.art===f.foe?'':speakerArt({...s.villain}), name:s.villain.name, text:v }]:[]),...says], d:{ party:[...new Set([lead,...says.map(at),...others])].filter(Boolean).slice(0,3) } }); return done(); }
   if(T.length){ const held=f.grim===2?[]:say(f.grim?PANEL_GRIM.held:PANEL_HELD,1); add('held',{ lines:held, d:{ party:[...new Set([lead,...held.map(at),...others])].filter(Boolean).slice(0,3) } }); }
   const items=talkItems(H), bye=newcomer();
   if(s&&f.over){ const E=ENDINGS[G.story.id], x=E.with&&who(E.with), v=who('v'), party=crowd(items.filter(l=>l.who!==E.with),[lead]); add('ending',{ word:E.cap, feed:items, seats:[v,x,...party].filter(Boolean), d:{ party, v, x:[x].filter(Boolean) } }); }
-  else { const party=crowd(items,[lead]); add('healed',{ feed:items, seats:party, lines:items.length?[]:say(PANEL_REST,3), d:{ party } }); }
+  else { const back=f.tries&&f.grim<2?say(bad.won,6):[], party=crowd(items,[lead,...back.map(at)]);   // a road held after all is spoken of first
+    add('healed',{ feed:items, seats:party, lines:back.length?back:items.length?[]:say(PANEL_REST,3), d:{ party } }); }
   if(H) list.push(heartPanel(H,land));
   else if(T.length){   // the climb: a friend at the foot of the hill (d.friend) calls up, and the hero answers
     const star=f.star, friend=star===lead?pickOther():lead, P=f.grim?PANEL_GRIM.praise:PANEL_PRAISE[f.news||'any']||PANEL_PRAISE.any, pr=!Array.isArray(P)&&f.news==='cls'&&!f.grim?P[star.cls[star.cls.length-1]]||PANEL_PRAISE.any.human:sayOf(P,star);
@@ -87,9 +95,10 @@ function buildPanels(keep){
       they.push({ foe:true, big:true, voice:s.villain.art===f.foe?'':speakerArt({...s.villain}), name:s.villain.name, text:panelTok(line,f,c) }); they.push(...chat(c[back[0]]?back:'c'+back.slice(1),c)); }
     if(!v||T.length>1||f.soul) they.push(...say((f.grim?PANEL_GRIM.answer:PANEL_ANSWER).filter(r=>!v||r.m?.(f)!==lead),5)); add('they',{ lines:they, d:{ party:[...new Set([lead,...they.map(at),...others])].filter(Boolean) } }); }
   if(bye.length) add('stranger',{ feed:bye, seats:[{uid:'hood'}] });
-  if(keep){ G.said||={}; for(const k of used) G.said[k]=(G.said[k]|0)+1; }
-  return list;
+  return done();
 }
+// The line fell: Retry plays the scene the first time, one short line the second, and nothing after that.
+function openBroke(after){ if(G.side || S.heroic || !settings.scenes || lossesHere()>2 || !lossesHere()) return after(); openFilm(buildPanels(true,true),after,{ last:'Tap to go again' }); }
 function openPanels(after){ cancelMode(true); openFilm(buildPanels(true),()=>endCamp(after),{ last:after?'Tap to march on':'Tap to break camp' }); }
 
 // ---- on a new map ----
