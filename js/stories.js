@@ -13,7 +13,7 @@
 //   act        on an option: (g, captain's hero) => {} when it is taken
 //   finish     (g, cast) => {} once, when the ending has been read; rumors = [condition, tavern line] from then on
 // A line is `who: text`. who: n narrator, v villain, b this region's boss (dropped if another army marches), c the main character, s Shield, r Recruit,
-// odo the camp cook, who is there whoever joins, w Sworn (companions; until one joins, the camp crew in CREW speaks the part), g guardian, or an npc. Extra conditions: multi, downs, sp. `(key=a) who: text` shows only after that pick; & joins two, a leading ! negates the lot.
+// odo the camp cook, who is there whoever joins, w Sworn (companions; until one joins, the camp crew in CREW speaks the part), g guardian, or an npc. Extra conditions: multi, downs, sp, open (y once the Watch leaves its own gate open at night, see GATE). `(key=a) who: text` shows only after that pick; & joins two, a leading ! negates the lot.
 // LENGTH (Ravi's rule: the least that still tells the plot): one or two lines on arrival, two to five at a campfire, at most nine in an ending, up to 18 words a line.
 // Each line must carry the plot, a choice or a character; tests/story.test.js checks the limits.
 // `*deeds` and `*hall` are filled in from the player's own heroes. Text may use [captain] [shield] [recruit] [sworn] [second] [guard]
@@ -213,7 +213,8 @@ c: On the other side of the door. They told me to keep quiet, so I did.
       out:`(truth=b) r: A hundred miles we've called him a monster, and you let us.
 (truth=a) r: I don't think he even wants to win. I think he wants somebody to answer him.
 s: Then where will he knock next?
-w: The Watch's school. It's the last gate left.` },
+(open=b) w: The Watch's school. It's the last gate left.
+(open=y) w: The Watch's school. There are children in there. It's the one gate we still shut at night.` },
     { grim:1, in:`n: A horn sounds, and the horde stops dead. There are children on the road.
 v: Nobody moves until they're across. NOBODY MOVES.`,
       out:`r: He had us beaten. And he stood there in the road till the last child was over.
@@ -714,7 +715,7 @@ const FIRESIDE = [
     ask:[['Which one of you is hungry?','Both. That\'s the trouble.','hero'],['You carry it well.','We\'ll tell each other you said so.','all']] },
   { id:'boss', when:o=>o.boss, say:{ human:'I only hit it last. The rest of you hit it first.', elf:'That one had a name for itself. I thought I ought to learn it before I forgot.', dwarf:'It\'s dead. I checked.', halfling:'Did you see it go down? I had my eyes shut. Don\'t tell the others.' },
     ask:[['Tell it again. Slower.',{ human:'Well. It was THIS big. No. Bigger.', elf:'It was tall, and then it was not. I will do the voices tomorrow.', dwarf:'I hit it. It fell. ...I hit it again.', halfling:'Well. It was THIS big. No. BIGGER.' },'hero'],['To everyone who hit it first.','That\'s better. Pass that round.','all']] },
-  { id:'rank', when:o=>o.up.rank, say:{ human:'Everyone moved over to make room for me. Nobody\'s ever done that.', elf:'Two hundred years, and today somebody looked at me as if I were new.', dwarf:'Somebody saluted me. I looked behind me.', halfling:'There\'s a light coming off me! I can\'t sleep! I\'m not complaining!' },
+  { id:'rank', when:o=>o.up.rank, say:{ human:'Everyone moved over to make room for me. Nobody\'s ever done that.', elf:'My people take centuries over this. Today somebody looked at me as if I were new.', dwarf:'Somebody saluted me. I looked behind me.', halfling:'There\'s a light coming off me! I can\'t sleep! I\'m not complaining!' },
     ask:[['You earned every bit of it.','I keep waiting for someone to ask for it back.','hero'],['We all carried you there.','I know. I felt every hand.','all']] },
   { id:'calling', when:o=>o.up.cls, say:{ human:'I\'ve got a trade. Me. I always thought I\'d run out of time to find one.', elf:'My hands knew what to do before I did. I had forgotten that could happen.', dwarf:'I\'m good at it. That\'s all. I\'m good at it.', halfling:'I had a trade today! I kept telling people. I told a tree.' },
     ask:[['It suits you.','It does, doesn\'t it? I thought it might.','hero'],['Show the others.','Stand back, then. A bit further.','all']] },
@@ -737,7 +738,7 @@ const FIRESIDE = [
 // somebody let one small child in. Who, and why only them? One row per phase (g.gate, kept in the story): dawn = said as the story begins, clue = at the fire of
 // GATE_AT. The answer is Odo, the camp cook. GATE_LINK, per story: why = at the fire before the last battle, what this story has to do with that gate;
 // entry = the last line of the story, what the Captain writes in the gate book. ECHO: at the next dawn, how the last story's choices turned out.
-const GATE_AT=2, GATE_WHY=8;
+const GATE_AT=2, GATE_WHY=8, GATE_OPEN=2;   // GATE_OPEN = the row from which the Watch leaves its gate open at night
 const GATE = [
   { dawn:`c: The Watch shuts its gate at dusk. I came after dark. So who let me in?`,
     clue:`n: The Watch keeps a book of everyone who ever came to the gate. [captain] is reading it by the fire.
@@ -860,8 +861,8 @@ rollcall:{ at:5, open:`n: The dead are walking on the forest road, in step. Some
   human:[`c: That coat's three hundred years old. What could anybody care about for that long?`,
     `c: Their families died waiting, and nobody even wrote it down.`,
     `n: [captain] stands the rest of that watch alone. It is only until morning.`],
-  elf:[`c: My grandmother walked with the first Watch. She told me not to ask how it ended.`,
-    `c: My grandmother was in that relief company. She never again sat with her back to a door.`,
+  elf:[`c: I knew an old elf who had walked with the first Watch. She told me not to ask.`,
+    `c: That old elf was in the relief company. She never sat with her back to a door.`,
     `c: I'll remember all four hundred. I think it's what I'm for.`],
   dwarf:[`c: There's an oath on the back of this badge. I never asked who said it first.`,
     `c: "Until relieved." There's no "unless" in it. I'd still be up there too.`,
@@ -995,7 +996,7 @@ const RALLY = {
 };
 const CALLINGS = {
   fighter:{ human:'Give me the shield. Somebody has to go first.', elf:'A bow keeps them far away. I am tired of far away.', dwarf:'My people make armor. About time one of us wore it.', halfling:'It\'s the smallest helmet they had. It\'s perfect.' },
-  wizard:{ human:'Elves take a century to learn this. I\'ve got until Tuesday.', elf:'I read this book when I was ninety. I understand it now.', dwarf:'Fire I know. We grew up together.', halfling:'It\'s just cooking. Very fast cooking.' },
+  wizard:{ human:'Elves take a century to learn this. I\'ve got until Tuesday.', elf:'My people take a century over this book. I have started at the end.', dwarf:'Fire I know. We grew up together.', halfling:'It\'s just cooking. Very fast cooking.' },
   druid:{ human:'I planted a seed this morning. It answered.', elf:'The forest asked again. This time I said yes.', dwarf:'Roots break stone. I respect that.', halfling:'My garden always did win prizes.' },
   sorcerer:{ human:'I didn\'t learn it. It just stopped hiding.', elf:'A storm is a song that lost its patience.', dwarf:'Struck by lightning twice, down a mine. I should have known.', halfling:'My hair\'s been doing this all week.' },
   cleric:{ human:'I asked for help. Something said: you do it.', elf:'I have watched so many suns come up. Now one watches me.', dwarf:'I gave my word to the light. It gave one back.', halfling:'If there\'s enough light for one, there\'s enough to go round.' },
