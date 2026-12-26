@@ -8,17 +8,24 @@
 //   4 a chance to mend it   5 mended, or not. It stays broken only if parts 3 and 4 both got the second answer: (2=b&3=b)
 //   cap  the caption; say = lines `m: ...` (the friend) or `c: ...` (you); `(1=a) m: ...` only if part 1 (from 0) got the first answer; & joins two, a leading ! negates the lot
 //   ask  [your answer, what they say to it, reward], as in FIRESIDE. Every answer must be heard again in a later part (a test checks it).
+//   inside  [words, words instead]: how the part goes once the friend was merged into another hero and has no hands or legs of their own (together.js).
+//        The answers mean the same, and a part must also make sense if the merge came between two evenings
 // VOICE as in panel-lines.js, each species its own; LENGTH: at most five short bubbles before the answer. No gender, no class.
 const HEARTS = {
   human:[   // always about to leave, until there is somewhere they should have been
     { cap:'A packed bag.', say:`m: I never unpack. It saves time when I leave.
 c: You've said that every night since you joined us.`,
-      ask:[['Are you leaving?','Not tonight. My socks are wet.','hero'],['Use my peg. It\'s dry.','It\'s only a coat, [c]. Don\'t go reading things into it.','all']] },
+      ask:[['Are you leaving?','Not tonight. My socks are wet.','hero'],['Use my peg. It\'s dry.','It\'s only a coat, [c]. Don\'t go reading things into it.','all']],
+      inside:[[`m: I never unpack. It saves time when I leave.
+c: You've said that every night since you joined us.`,`m: I never did unpack. Now I can't even lift the bag.
+c: So you're staying?
+m: Don't put it like that.`],[`Are you leaving?`,`Do you want to go?`],[`Not tonight. My socks are wet.`,`Not tonight. Ask me again some time.`],[`Use my peg. It's dry.`,`There's room for you here.`],[`It's only a coat, [c].`,`It's only till the spring, [c].`]] },
     { cap:'A letter.', say:`m: It's from my sister. I've carried it a month.
 c: What does it say?
 m: I don't know. I'm six harvests late home. I can guess.`,
-      ask:[['Open it.','...In the morning. I\'ll do it in the morning.','hero'],['It\'ll keep.','That\'s what I tell it.','all']] },
-    { cap:'She said come soon.', say:`(1=a) m: I opened it, like you said. "Come soon. There are fires on the hill."
+      ask:[['Open it.','...In the morning. I\'ll do it in the morning.','hero'],['It\'ll keep.','That\'s what I tell it.','all']],
+      inside:[[`Open it.`,`I'll open it for you.`],[`...In the morning. I'll do it in the morning.`,`...In the morning. Do it in the morning.`]] },
+    { cap:'She said come soon.', say:`(1=a) m: It's open, like you said. "Come soon. There are fires on the hill."
 (!1=a) m: It didn't keep, [c]. "Come soon. There are fires on the hill." That was a month ago.
 c: The riders told me yesterday. I needed you here.
 m: Yesterday? That's my sister, [c].`,
@@ -28,14 +35,16 @@ m: Yesterday? That's my sister, [c].`,
 (0=a) m: You asked me once if I was leaving. Ask me now.
 (!0=a) m: You can have your peg back.
 c: It's one night's ride to your sister.`,
-      ask:[['Take my horse. Go now.','You\'ll be one short. ...I\'ll be back by morning. I swear it.','all'],['I can\'t spare you.','No. You never can.','hero']] },
+      ask:[['Take my horse. Go now.','You\'ll be one short. ...I\'ll be back by morning. I swear it.','all'],['I can\'t spare you.','No. You never can.','hero']],
+      inside:[[`and you've made it hard work.`,`and it's hard work from this close.`],[`m: I'm off in the morning. Don't make a speech.`,`m: I'd be gone by now, if I had the legs. Don't make a speech.`],[`You asked me once if I was leaving. Ask me now.`,`You asked me once about going. Ask me now.`],[`You can have your peg back.`,`You made room for me. I can't even walk out of it.`],[`Take my horse. Go now.`,`Then we ride. Now.`],[`You'll be one short. ...I'll be back by morning. I swear it.`,`You'd leave the wall? For me? ...We'll be back by morning. I swear it.`],[`I can't spare you.`,`I can't spare us.`]] },
     { cap:'Whose road it was.', say:`(3=a) m: She was sat in the road with a pitchfork. There's not a scratch on her.
 (3=a) c: And you came back.
 (3=a) m: I said I would. I've never done that before. Where's that peg?
 (2=a&3=b) m: She's alive. She wants to meet you. I told her you said sorry.
 (2=b&3=b) m: She's alive. I had to hear it from a stranger.
 (2=b&3=b) c: I should have told you.
-(2=b&3=b) m: Yes. I'll still stand next to you, [c]. I just won't tell you things.` },
+(2=b&3=b) m: Yes. I'll still stand next to you, [c]. I just won't tell you things.`,
+      inside:[[`c: And you came back.`,`c: You could have stayed with her.`],[`m: I said I would. I've never done that before. Where's that peg?`,`m: I know. I've unpacked, [c]. I've never done that before.`],[`I'll still stand next to you, [c]. I just won't tell you things.`,`I'm not going anywhere, [c]. I just won't tell you things.`]] },
   ],
   elf:[   // has stopped learning names
     { cap:'No names.', say:`m: I do not learn names. You are all gone in a blink.
@@ -71,7 +80,8 @@ c: What ought it to say?`,
 m: A door.
 c: Which door?
 m: One that's gone. Pass the oil.`,
-      ask:[['Then why oil it?','It\'s a good key.','hero'],['Here\'s the oil.','You didn\'t ask. Good.','all']] },
+      ask:[['Then why oil it?','It\'s a good key.','hero'],['Here\'s the oil.','You didn\'t ask. Good.','all']],
+      inside:[[`c: What's that key for?`,`c: There's an iron key in your old pack. What's it for?`],[`One that's gone. Pass the oil.`,`One that's gone. The key wants oil.`],[`Here's the oil.`,`I'll see to it.`]] },
     { cap:'Forty years.', say:`m: Forty years I locked up. Every night.
 c: And then?
 m: One night I went to a wedding.`,
@@ -80,20 +90,23 @@ m: One night I went to a wedding.`,
 m: Aye. And at the sixth, they came in by the back gate. They broke Marl's arm.
 (1=a) m: That first door, you said, wasn't my fault. This one's yours.
 (!1=a) m: Last time I went dancing. This time I went to bed. Because you said.`,
-      ask:[['I gave the order. It\'s mine.','Aye. It is.','hero'],['You can\'t stay awake for ever.','I can. I did it for forty years.','all']] },
+      ask:[['I gave the order. It\'s mine.','Aye. It is.','hero'],['You can\'t stay awake for ever.','I can. I did it for forty years.','all']],
+      inside:[[`You'd been round five times. I told you to sleep.`,`You'd been listening out since dusk. I told you to rest.`],[`Aye. And at the sixth, they came in`,`Aye. And at sixth bell, they came in`],[`This time I went to bed.`,`This time I shut my ears.`]] },
     { cap:'Nobody sleeps.', say:`(2=a) m: That was you going round last night. I counted. You missed a tent peg.
 (!2=a) m: I've not slept since. Don't tell me to.
 (0=a) c: You're still oiling that key.
 (!0=a) c: I brought the oil.
 m: It's what I've got.`,
-      ask:[['Teach me the rounds.','Five times round. Check the peg twice. ...Mind that step.','hero'],['Get some rest. That\'s an order.','No.','all']] },
+      ask:[['Teach me the rounds.','Five times round. Check the peg twice. ...Mind that step.','hero'],['Get some rest. That\'s an order.','No.','all']],
+      inside:[[`You're still oiling that key.`,`You still want that key oiled.`]] },
     { cap:'Two keys.', say:`(!2=b&3=b) m: Here. I cut the old key in two, and filed it to fit the back gate.
 (!2=b&3=b) c: That was your door.
 (!2=b&3=b) m: That door's gone. This one's got people behind it. That half's yours.
 (3=a) m: You take the late round. I'm going to bed.
 (2=b&3=b) m: Back gate's locked. I did it myself.
 (2=b&3=b) c: I'd have helped you.
-(2=b&3=b) m: Aye. Goodnight, Captain.` },
+(2=b&3=b) m: Aye. Goodnight, Captain.`,
+      inside:[[`m: Here. I cut the old key in two, and filed it to fit the back gate.`,`m: The old key. I had it cut in two, and filed to fit the back gate.`],[`That half's yours.`,`One half's yours.`],[`I'm going to bed.`,`I'm going to sleep.`],[`I did it myself.`,`I had Marl do it.`],[`I'd have helped you.`,`You could have asked me.`]] },
   ],
   halfling:[   // letters home, none of them true
     { cap:'"Dear Mum."', say:`m: "Dear Mum. The work's ever so dull, and nobody's thrown anything at me."
@@ -103,12 +116,14 @@ m: Well, I can't put THAT, can I? She'd never sleep again.`,
     { cap:'After.', say:`m: Do your hands do this? Afterwards? Look at them, they won't stop.
 c: Every time.
 m: Oh. Oh, good. I thought it was only me, and I didn't like to ask.`,
-      ask:[['Hold this cup. It helps.','It\'s empty. ...It does help, though.','hero'],['Mine start before.','That\'s the nicest thing anybody\'s told me all week.','all']] },
+      ask:[['Hold this cup. It helps.','It\'s empty. ...It does help, though.','hero'],['Mine start before.','That\'s the nicest thing anybody\'s told me all week.','all']],
+      inside:[[`m: Do your hands do this? Afterwards? Look at them, they won't stop.`,`m: Do yours do this? Afterwards? I've no hands of my own now, and they won't stop.`],[`Hold this cup. It helps.`,`I'll hold a cup for you. It helps.`]] },
     { cap:'She wrote to you.', say:`(0=a) m: Mum wrote to you. My friend who says hello. And you told her about the axe!
 (!0=a) m: You wrote to my mum. I said don't you dare, and you told her about the axe!
 c: You were nearly killed. I couldn't lie to her.
 m: There was one place left where nobody was frightened for me. One, [c].`,
-      ask:[['It wasn\'t mine to tell.','No. It wasn\'t. ...Would you go and sit somewhere else, please?','hero'],['She deserved the truth.','So she did. From me!','all']] },
+      ask:[['It wasn\'t mine to tell.','No. It wasn\'t. ...Would you go and sit somewhere else, please?','hero'],['She deserved the truth.','So she did. From me!','all']],
+      inside:[[`...Would you go and sit somewhere else, please?`,`...Would you not talk to me for a bit, please?`]] },
     { cap:'No letter tonight.', say:`(2=a) m: I don't know what to put. I've only ever made it up. You'd better sit down.
 (!2=a) m: What would I write for? I expect you've told her already.
 (1=a) m: They're at it again, my hands. Where's that silly cup?
@@ -121,7 +136,8 @@ c: Every time.`,
 (3=a) m: Everything. I've got the hang of it. And that you're coming to supper.
 (2=a&3=b) m: That you were sorry, and I was cross, and it's mended. And you're coming to supper.
 (2=b&3=b) c: Is it good?
-(2=b&3=b) m: There's a slice for you. She told me to. I'm not hungry, thanks.` },
+(2=b&3=b) m: There's a slice for you. She told me to. I'm not hungry, thanks.`,
+      inside:[[`m: Everything. I've got the hang of it.`,`m: Everything. Even where I'm living now.`]] },
   ],
 };
 const HEART_AT = [1,3,5,7,9];   // region indexes with a part of a friendship; the climb plays after the others

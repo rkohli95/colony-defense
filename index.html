@@ -422,6 +422,8 @@
   #mgA,#mgB,#mgHero{position:absolute;left:0;top:0;will-change:transform}
   #merge svg[role=img]{width:100%;height:100%;display:block}
   #mgA b,#mgB b{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);padding:2px 9px;border:2px solid #2a1608;border-radius:999px;color:#2a1608;font-size:var(--t2);white-space:nowrap}
+  #mgSay .bub{pointer-events:none;max-width:min(74%,330px)} .souls{justify-content:flex-start} .souls .mcH{opacity:1!important}
+  .bub.soul{background:#fff6d8;border-color:#5a3a1a;box-shadow:0 0 18px 2px rgba(255,226,150,.75),3px 5px 0 rgba(18,7,16,.45)} .bub.soul .tail path{fill:#fff6d8;stroke:#5a3a1a}
   #mgText{position:absolute;left:14px;right:14px;text-align:center;color:#f1e6cf}
   /* scene titles: a small line over a big name. The small line sits above the name (z-index), or the name's soft shadow dims it;
      outlines are in em, so they stay thin at every size */
@@ -567,7 +569,7 @@
         <button id="hHall"><span class="ib" data-ic="medal"></span>Hall</button><button id="hNewGame" class="hidden"><span class="ib" data-ic="flag"></span>New game</button><button id="hSet" title="Settings"><span class="ib" data-ic="gear"></span>Settings</button></nav>
     </div>
   </div>
-  <div id="merge" class="hidden" role="dialog" aria-label="Multiclass"><div id="mgShake"><canvas id="mgCv"></canvas><div id="mgA"></div><div id="mgB"></div><div id="mgHero"></div><div id="mgText"></div></div><div id="mgFlash"></div><div id="mgTap">Tap to continue</div></div>
+  <div id="merge" class="hidden" role="dialog" aria-label="Multiclass"><div id="mgShake"><canvas id="mgCv"></canvas><div id="mgA"></div><div id="mgB"></div><div id="mgHero"></div><div id="mgSay" aria-live="polite"></div><div id="mgText"></div></div><div id="mgFlash"></div><div id="mgTap">Tap to continue</div></div>
   <div id="panels" class="hidden" role="dialog" aria-label="Story"><canvas id="pnCv"></canvas><div id="pnDots" aria-hidden="true"></div><button id="pnSkip">Skip</button><div id="pnInfo" class="hidden"></div><div id="pnSay" aria-live="polite"></div><div id="pnTap"></div><div id="pnPick"></div></div>
   <div id="modal" class="hidden"><div id="frame"><div id="card"></div><button id="mX" class="hidden" aria-label="Close"></button></div></div>
 </div>
@@ -584,6 +586,7 @@
 <script src="js/scene.js"></script>
 <script src="js/heroes.js"></script>
 <script src="js/story.js"></script>
+<script src="js/together.js"></script>
 <script src="js/panel-lines.js"></script>
 <script src="js/panel-art.js"></script>
 <script src="js/panel-scenes.js"></script>

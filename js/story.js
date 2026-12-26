@@ -37,23 +37,18 @@ const CREW = {
   sworn:  { name:'Marl', title:'the wagon driver', art:{ sp:'dwarf', cls:[], look:{ skin:'#d9a878', hair:'#8d8d8d', style:'braids', cloak:'#5a4a6a', eyes:'#4a6a8a' } } },
 };
 const PARTS = { c:'captain', s:'shield', r:'recruit', w:'sworn', g:'guard', b1:'burnt' };
-const castHero = part => S.towers.find(t=>t.uid && t.uid===(part==='captain'&&G.mc?G.mc.uid:G.story?.c[part])) || null;
+const castHero = part => heroBy(part==='captain'&&G.mc?G.mc.uid:G.story?.c[part]);   // on the map, or carried by another hero (together.js)
 function castParty(){   // the main character is the Captain. Companions keep their part; free parts go to whoever joined first
   adoptMC(); const g=G.story; if(!g) return; if(G.mc) g.c.captain=G.mc.uid;
-  const used=new Set([castHero('captain')]), T=S.towers, core=['sworn','shield','recruit'], free=()=>T.filter(t=>!used.has(t)), multi=t=>t.cls.length>1;
+  const used=new Set([castHero('captain')]), T=folk(), core=['sworn','shield','recruit'], free=()=>T.filter(t=>!used.has(t)), multi=t=>isSoul(t)||t.cls.length>1;
   for(const k of core){ const t=castHero(k); if(t && !used.has(t)) used.add(t); else delete g.c[k]; }   // a merge can leave one hero with two parts
-  const sw=castHero('sworn'), m=free().find(multi); if(m && (!sw || !multi(sw))){ if(sw) used.delete(sw); g.c.sworn=m.uid; used.add(m); }   // a real multiclass hero has come along
+  const sw=castHero('sworn'), m=free().find(t=>!isSoul(t)&&multi(t)); if(m && (!sw || !multi(sw))){ if(sw) used.delete(sw); g.c.sworn=m.uid; used.add(m); }   // a real multiclass hero has come along
   for(const k of ['shield','recruit','sworn']) if(!g.c[k]){ const t=free()[0]; if(t){ g.c[k]=t.uid; used.add(t); } }
   const late=S.regionIdx>3;   // parts a story hands out at region 4, for anyone who joined it later
   for(const [k,id] of [['guard','hatchling'],['burnt','nights']]) if((g.c[k] || (late && g.id===id)) && !castHero(k)) g.c[k]=g.c.captain;
   if(late && g.id==='hatchling') g.pet||='Ember';
 }
 const castAll = () => Object.fromEntries(Object.values(PARTS).map(k=>[k,castHero(k)]));
-on('fuse',({t,from})=>{ const g=G.story, b=from[1]; if(G.side) return;   // the part, the name and the history all carry over
-  t.with=[...(t.with||[]), b.look.name, ...(b.with||[])].slice(0,4); t.downs=(t.downs|0)+(b.downs|0);
-  t.deeds=[...(t.deeds||[]), ...(b.deeds||[]).filter(d=>d.burn)]; deed(t,'fuse',b.look.name); (S.fusedBy||=[]).push(t.uid); if(b.mark) t.mark=b.mark;
-  if(g) for(const k in g.c) if(g.c[k]===b.uid) g.c[k]=t.uid; if(G.heart?.uid===b.uid) G.heart.uid=t.uid; });
-
 // ---- what heroes remember ----
 // t.deeds = [{k, r (region index), x}], t.downs = times knocked down. A deed with burn was given to the lantern (Ten Nights); by = who told it back.
 const DEEDS = {
@@ -104,10 +99,10 @@ function cleanStory(d){   // from a save
 }
 
 // ---- lines ----
-const storyFacts = () => ({ multi:(castHero('sworn')?.cls.length>1)?'y':'n', downs:castHero('shield')?.downs>0?'y':'n', sp:G.mc?.sp||'', open:(G.story?.gate|0)>=GATE_OPEN?'y':'b' });
+const storyFacts = () => ({ multi:(castHero('sworn')?.cls.length>1)?'y':'n', downs:castHero('shield')?.downs>0?'y':'n', sp:G.mc?.sp||'', ...Object.fromEntries([['inS','shield'],['inR','recruit'],['inW','sworn'],['inG','guard']].map(([k,p])=>[k,isSoul(castHero(p))?'y':'b'])), open:(G.story?.gate|0)>=GATE_OPEN?'y':'b' });
 const condOk = (c,p={...G.story?.p,...storyFacts()}) => { if(!c) return true; const not=c[0]==='!', ok=c.replace('!','').split('&').every(q=>{ const [k,v]=q.split('='); return (p[k]??'b')===v; }); return not?!ok:ok; };   // a pick from before you joined the story counts as b
-const storyTok = (t,h) => { const g=G.story||{c:{}}   /* h = the hero who says it */, nm=k=>castHero(k)?.look.name||(k==='captain'||k==='guard'||k==='burnt'?mcLook()?.look.name:CREW[k]?.name)||'Odo', w=castHero('sworn');
-  const V={ captain:nm('captain'), shield:nm('shield'), recruit:nm('recruit'), sworn:nm('sworn'), guard:nm('guard'), burnt:nm('burnt'), second:(h||w)?.with?.[0]||nm('shield'), pet:g.pet||'The hatchling', lost:g.lost||'mother',
+const storyTok = (t,h) => { const g=G.story||{c:{}}   /* h = the hero who says it */, at=k=>hostOf(castHero(k))?.look.name||nm(k), nm=k=>castHero(k)?.look.name||(k==='captain'||k==='guard'||k==='burnt'?mcLook()?.look.name:CREW[k]?.name)||'Odo', w=castHero('sworn');
+  const V={ captain:nm('captain'), shield:nm('shield'), recruit:nm('recruit'), sworn:nm('sworn'), guard:nm('guard'), burnt:nm('burnt'), shieldAt:at('shield'), recruitAt:at('recruit'), swornAt:at('sworn'), guardAt:at('guard'), second:(h||w)?.with?.[0]||nm('shield'), pet:g.pet||'The hatchling', lost:g.lost||'mother',
     villain:STORIES[g.id]?.villain.name, region:S.region.name, foe:faction().name, downs:times(castHero('shield')?.downs|0), downsHere:times(S.downed?.[h?.uid]|0) };
   return t.replace(/\[(\w+)\]/g,(m,k)=>V[k]??m); };
 // The stranger who asks to join (NEWCOMERS): a hooded figure with a lantern, on a night tile.
@@ -144,13 +139,14 @@ function storyIn(){   // lines for the arrival scene, or null
 // ---- the campfire ----
 const talkKey = () => String(taleAt());
 const talkDue = () => !G.side && settings.scenes && !S.heroic && (S.state==='cleared'||S.state==='world') && G.told!==talkKey() && (storyNow()||S.towers.length>0);
-function firesideFacts(t){ const top=battleSummary('r').rows[0]; return { downs:S.downed?.[t.uid]|0, fused:!!S.fusedBy?.includes(t.uid), boss:S.bossBy===t.uid, lives:S.lives,
+function firesideFacts(t){ if(isSoul(t)) return { soul:true, grim:!!storyNow()?.road[S.regionIdx].grim, up:{ abil:[], pot:[] } };
+  const top=battleSummary('r').rows[0]; return { downs:S.downed?.[t.uid]|0, fused:!!S.fusedBy?.includes(t.uid), boss:S.bossBy===t.uid, lives:S.lives,
   isNew:taleAt()>0 && !!S.joined?.includes(t.uid), top:top?.t===t && (top.v.dmg||0)>0, n:S.towers.length, up:grown(t), grim:!!storyNow()?.road[S.regionIdx].grim }; }
 function fireside(){   // the hero with the most to say; not the one who spoke last time, if there is a choice
-  const mc=mcHero(), T=S.towers.length>1?S.towers.filter(t=>t!==mc):S.towers;   // the main character is you: the others talk to you
+  const mc=mcHero(), all=folk(), T=all.length>1?all.filter(t=>t!==mc):all;   // the main character is you: the others talk to you
   const L=T.map(t=>({t, i:FIRESIDE.findIndex(f=>f.when(firesideFacts(t)))})).filter(o=>T.length<2 || o.t.uid!==G.spoke);
   if(!L.length) return []; const lo=Math.min(...L.map(o=>o.i)), {t}=pick(L.filter(o=>o.i===lo)), f=FIRESIDE[lo];
-  return [{ who:t, text:Array.isArray(f.say)?pick(f.say):f.say[t.sp]||f.say.human, soft:true, ask:f.ask }];
+  return [{ who:t, text:pick([Array.isArray(f.say)?f.say:f.say[t.sp]||f.say.human].flat()), soft:true, ask:f.ask }];
 }
 function talkItems(heart){   // everything to be said at this fire, in order. heart = a talk with a friend follows (heartNow()), so nobody else asks anything
   const s=storyNow(), i=S.regionIdx; if(s) castParty();
@@ -174,9 +170,9 @@ function unhooded(){   // the hero who took the new place on this map, if they d
   const t=newSlot() && S.towers.find(t=>t.met===false && S.joined?.includes(t.uid)); if(!t) return []; t.met=true; return [{who:t, text:HOODS_OFF[t.sp]}];
 }
 function starLines(k){   // lines made from the player's own heroes
-  if(k==='deeds') return S.towers.filter(t=>t!==castHero('captain')).slice(0,3).map((t,i)=>{ const L=(t.deeds||[]).filter(d=>!d.burn), d=L.filter(d=>d.k!=='join').at(-1)||L[0]; return { who:t, text:d?DEEDS[d.k].say(d,deedPlace(d)):['I was there from the start. I\'m still here.','I followed you up this road. I\'m not done.'][i%2] }; }).filter((l,i,L)=>L.findIndex(o=>o.text===l.text)===i);
+  if(k==='deeds') return folk().filter(t=>t!==castHero('captain')).slice(0,3).map((t,i)=>{ const L=(t.deeds||[]).filter(d=>!d.burn), d=L.filter(d=>d.k!=='join').at(-1)||L[0]; return { who:t, text:d?DEEDS[d.k].say(d,deedPlace(d)):['I was there from the start. I\'m still here.','I followed you up this road. I\'m not done.'][i%2] }; }).filter((l,i,L)=>L.findIndex(o=>o.text===l.text)===i);
   if(k==='hall'){ const here=new Set(S.towers.map(t=>t.uid)), L=Object.entries(P.roster).filter(([u])=>!here.has(u) && !u.startsWith('tale:')).map(([,o])=>o).sort((a,b)=>b.renown-a.renown).slice(0,2);
-    return [...(L.length?[{who:'n', text:'Old friends are standing on the wall. They were not there before.'}, ...L.map(o=>({who:{sp:o.sp, cls:o.cls, look:o.look, renown:o.renown}, text:'Present.'}))]:[]), ...S.towers.slice(0,4-L.length).map(t=>({who:t, text:'Present.'}))]; }
+    return [...(L.length?[{who:'n', text:'Old friends are standing on the wall. They were not there before.'}, ...L.map(o=>({who:{sp:o.sp, cls:o.cls, look:o.look, renown:o.renown}, text:'Present.'}))]:[]), ...folk().slice(0,4-L.length).map(t=>({who:t, text:'Present.'}))]; }
   return [];
 }
 function endCamp(after){   // the panels after a region have been read
