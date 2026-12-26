@@ -142,32 +142,22 @@ function storyIn(){   // lines for the arrival scene, or null
 // ---- the campfire ----
 const talkKey = () => String(taleAt());
 const talkDue = () => !G.side && settings.scenes && !S.heroic && (S.state==='cleared'||S.state==='world') && G.told!==talkKey() && (storyNow()||S.towers.length>0);
-function firesideFacts(t){ if(isSoul(t)) return { soul:true, grim:!!storyNow()?.road[S.regionIdx].grim, up:{ abil:[], pot:[] } };
-  const top=battleSummary('r').rows[0]; return { downs:S.downed?.[t.uid]|0, fused:!!S.fusedBy?.includes(t.uid), boss:S.bossBy===t.uid, lives:S.lives,
-  isNew:taleAt()>0 && !!S.joined?.includes(t.uid), top:top?.t===t && (top.v.dmg||0)>0, n:S.towers.length, up:grown(t), grim:!!storyNow()?.road[S.regionIdx].grim }; }
-function fireside(){   // the hero with the most to say; not the one who spoke last time, if there is a choice
-  const mc=mcHero(), all=folk(), T=all.length>1?all.filter(t=>t!==mc):all;   // the main character is you: the others talk to you
-  const L=T.map(t=>({t, i:FIRESIDE.findIndex(f=>f.when(firesideFacts(t)))})).filter(o=>T.length<2 || o.t.uid!==G.spoke);
-  if(!L.length) return []; const lo=Math.min(...L.map(o=>o.i)), {t}=pick(L.filter(o=>o.i===lo)), f=FIRESIDE[lo];
-  return [{ who:t, text:pick([Array.isArray(f.say)?f.say:f.say[t.sp]||f.say.human].flat()), soft:true, ask:f.ask }];
-}
-function talkItems(heart){   // everything to be said at this fire, in order. heart = a talk with a friend follows (heartNow()), so nobody else asks anything
+function talkItems(){   // everything to be said at this fire, in order: only what moves the story, asks something, or pays off a choice
   const s=storyNow(), i=S.regionIdx; if(s) castParty();
-  const items=s?storyLines(s.road[i].out):[], big=items.some(x=>x.pick && G.story.p[x.pick]===undefined), last=i===REGIONS.length-1;
+  const items=s?storyLines(s.road[i].out):[], last=i===REGIONS.length-1;
   const K=s&&GATE_LINK[G.story.id], gate=!s?'':i===GATE_AT?GATE[G.story.gate|0]?.clue:i===GATE_WHY?K.why:last?K.entry:'';   // the Captain's own question
   if(s){ const L=LEADS[G.story.id], own=L[G.mc?.sp]; items.unshift(...newFaces());
     if(own && i===L.at) items.push(...storyLines(own[1])); if(own && last) items.push(...storyLines(own[2]));
     if(gate) items.push(...(last?[{late:gate}]:storyLines(gate))); }
-  if(!big && !heart && !gate && !(s && last)) items.push(...fireside());
   return items;
 }
 function newcomer(){   // the party limit grows on the next map: somebody has come to ask for the place
   const cap=newSlot(taleAt()+1), o=NEWCOMERS[cap-PARTY.base-1]; if(!o) return [];
-  return [{who:{crew:o.crew}, text:o.news}, {who:{hood:true}, text:o.hello, note:`{flag} Room for ${cap} heroes on the next map. You choose who joins.`}];
+  return [{who:{hood:true}, text:o, note:`{flag} Room for ${cap} heroes on the next map. You choose who joins.`}];
 }
-function newFaces(){   // companions who have just taken a part: the first gets a full welcome, the rest a word
-  const L=['shield','recruit','sworn'].map(k=>[k,castHero(k)]).filter(([,t])=>t && t.met===false); for(const [,t] of L) t.met=true;
-  return L.flatMap(([k,t],i)=>[{who:t, text:ARRIVALS[t.sp]}, ...(i?[]:[{who:'n', text:SEATS[k]}])]).concat(unhooded());
+function newFaces(){   // companions who have just taken a part: one of them speaks for all
+  const L=['shield','recruit','sworn'].map(k=>castHero(k)).filter(t=>t && t.met===false); for(const t of L) t.met=true;
+  return L.slice(0,1).map(t=>({who:t, text:ARRIVALS[t.sp]})).concat(unhooded());
 }
 function unhooded(){   // the hero who took the new place on this map, if they did not just get a welcome
   const t=newSlot() && S.towers.find(t=>t.met===false && S.joined?.includes(t.uid)); if(!t) return []; t.met=true; return [{who:t, text:HOODS_OFF[t.sp]}];

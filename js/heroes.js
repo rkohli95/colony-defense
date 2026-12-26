@@ -1,41 +1,6 @@
-// Warden's Watch: the player's own heroes in the scenes: what they have earned, how it looks, and the scene where they answer the foe.
-// Loaded after scene.js; story.js (campfire, openings) and ui.js use it too.
+// Warden's Watch: the power that fills the air round a hero, in the scenes and the ceremonies. Loaded after scene.js; ui.js and the painted panels use it.
 // ===================== HERO MOMENTS =====================
-// t.was = { lv, rank, cls, abil, pot }: the hero as the player last saw them step forward. grown(t) is what they have earned since; it
-// picks who answers the villain on a new map and what they say (RALLY, FIRESIDE). Saved with the hero, moved on by seenHero().
-const heroMark = t => ({ lv:t.level, rank:t.rank|0, cls:t.cls.length, abil:[...t.abil], pot:{...(t.pot||{})} });
-const seenHero = t => { t.was=heroMark(t); };
-on('place',({t})=>{ t.was={ ...heroMark(t), isNew:true }; });
-function cleanWas(d,t){   // from a save; one from before this scene starts from the hero as it is
-  if(!d || typeof d!=='object') return heroMark(t);
-  return { lv:num(d.lv,1,MAX_LEVEL,1)|0, rank:num(d.rank,0,ASCENSION.length-1,0)|0, cls:num(d.cls,0,9,0)|0, abil:(Array.isArray(d.abil)?d.abil:[]).filter(k=>ABILITIES[k]),
-    pot:Object.fromEntries(Object.entries(d.pot&&typeof d.pot==='object'?d.pot:{}).filter(([r])=>POTENTIAL[r]).map(([r,n])=>[r,num(n,0,9,0)|0])), ...(d.isNew?{isNew:true}:{}) };
-}
-const routesOf = t => Object.entries(t.pot||{}).filter(([r,n])=>n>0 && POTENTIAL[r]).map(([r,n])=>({ r, n, was:t.was?.pot?.[r]|0, ...POTENTIAL[r], full:n>=POTENTIAL[r].nodes.length }));
-function grown(t){
-  const w=t.was||heroMark(t);
-  return { isNew:!!w.isNew, rank:(t.rank|0)>w.rank, cls:t.cls.length>w.cls && t.cls.length===1, fused:t.cls.length>Math.max(1,w.cls), abil:t.abil.filter(k=>!w.abil.includes(k)),
-    pot:routesOf(t).filter(R=>R.n>R.was), lv:t.level>w.lv?w.lv:0 };
-}
-// What a hero has to show, biggest first: { k, icon, text, w (weight), now: earned since they were last seen }.
-function heroNews(t){
-  const g=grown(t), L=[], add=(k,icon,text,w)=>L.push({k,icon,text,w,now:true});
-  if(g.rank) add('rank','sigil',`Rose to ${rankOf(t).name}`,100);
-  if(g.fused) add('fused','rings',`Now a ${className(t.cls)}`,90);
-  if(g.cls) add('cls','star',`Became a ${className(t.cls)}`,70);
-  const at=(S.regionIdx+REGIONS.length-1)%REGIONS.length, boss=G.side?null:(t.deeds||[]).filter(d=>d.k==='boss'&&d.r===at&&!d.burn).at(-1);
-  if(boss) add('boss','skull',`Felled ${boss.x}`,60);
-  for(const R of g.pot) add('pot',R.icon,R.full?`Mastered ${R.name}`:`${R.name} ${R.n} of ${R.nodes.length}`,R.full?55:12*(R.n-R.was));
-  for(const k of g.abil) add('abil','book',`Learned ${ABILITIES[k].name}`,40);
-  if(g.lv) add('lv','swords',`Level ${g.lv} to ${t.level}`,Math.min(45,4*(t.level-g.lv)));
-  if(g.isNew) add('isNew','flag','New to the road',10);
-  return L.sort((a,b)=>b.w-a.w);
-}
-function heroOwned(t){   // and what they already had, to fill the card
-  const g=grown(t); return [...t.abil.filter(k=>!g.abil.includes(k)).map(k=>({icon:'book',text:ABILITIES[k].name})), ...routesOf(t).filter(R=>R.n<=R.was).sort((a,b)=>b.n-a.n).map(R=>({icon:R.icon,text:`${R.name} ${R.n} of ${R.nodes.length}`}))];
-}
-const heroRole = t => [`${(t.rank|0)?rankOf(t).name+' ':''}${(t.kin||[]).filter(k=>k!==t.sp&&SPECIES[k]).map(k=>SPECIES[k].name+'-').join('')}${towerName(t)}`, t.level?`Lv ${t.level}`:''].filter(Boolean).join(' · ');
-const newsScore = t => heroNews(t).reduce((a,x)=>a+x.w,0);
+const routesOf = t => Object.entries(t.pot||{}).filter(([r,n])=>n>0 && POTENTIAL[r]).map(([r,n])=>({ r, n, ...POTENTIAL[r] }));
 
 // ---- regalia: a hero's upgrades drawn around their bust ----
 // Each class fills the air with its own power (CLASS_AURA); rank lifts a column of light; bought Potential nodes light up as an arc of
@@ -61,8 +26,4 @@ function heroAura(g,t,x,foot,h,T,on=1){   // the power that fills the air round 
   const n=Math.round((10+(t.rank|0)*4+(t.level||1)*0.5)/Math.sqrt(ks.length)); g.save(); g.beginPath(); g.rect(x-h,0,h*2,foot); g.clip();
   for(const k of ks) AURAS[k](g,{ x, y:foot-h*0.5, h, T, n:Math.round(n*on) });
   g.restore();
-}
-function rallyLine(t){   // what the hero says as they step up: about the biggest thing that is new, else as their species would
-  const k=heroNews(t)[0]?.k, L=k==='cls'?RALLY.cls[t.cls[0]]:k==='rank'&&t.rank===ASCENSION.length-1?RALLY.last:RALLY[k], own=L?.length?L:RALLY.any[t.sp]||RALLY.any.human;
-  return own[Math.floor(hash((S.regionIdx+1)*7+S.towers.indexOf(t)*3+G.phase)*own.length)].replace(/\[second\]/g,t.with?.[0]||'the other one').replace(/\[boss\]/g,bossName());
 }
