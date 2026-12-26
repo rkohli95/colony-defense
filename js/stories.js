@@ -708,46 +708,6 @@ c: The others should sleep. Promise me.` } } },
   rumors:[['told=a&gift=b','"There\'s a cord behind the bar, all over knots. Not for sale. Ask the Captain."'],['!told=a&gift=b','"Ever looked the Captain in the eye? The left one\'s all right."']] },
 };
 
-// ===================== FIRESIDE =====================
-// After a region, one hero has something to say about what really happened there, and the player answers. The first row whose `when`
-// holds wins (o = facts about the hero's region, see firesideFacts()). say = the line for their species, or one of a list that suits anybody; ask = [answer, their reply, reward]:
-// a reply may be keyed by species too. 'hero' gives that hero INSIGHT.talk, 'all' shares it round the party.
-const FIRESIDE = [
-  { id:'grim', when:o=>o.grim&&!o.soul, say:{ human:'I keep thinking there was a quicker way. There wasn\'t, was there?', elf:'I have forgotten a great deal, on purpose. I would like you to remember today with me.', dwarf:'I dug a grave. It seemed wrong to leave it.', halfling:'Will you sit here till I\'m asleep? You needn\'t say anything.' },
-    ask:[['I\'m not going anywhere.','...Good.','hero'],['Come in closer, all of you.','There\'s room. There\'s always room.','all']] },
-  { id:'withinDark', when:o=>o.soul&&o.grim, say:{ human:'I saw all that through somebody else\'s eyes. It didn\'t make it any further away.', elf:'There were two of us to carry today. I do not think that one could have.', dwarf:'I\'d have dug the grave. Somebody had to lend me the hands.', halfling:'Can we leave the fire lit? I know I don\'t need it. I\'d just like it.' },
-    ask:[['I\'m not going anywhere.',{ human:'Nor am I. I can promise that, now.', elf:'Good. Then there are two of us who are not.', dwarf:'Nor me.', halfling:'Me neither. Me neither.' },'hero'],['We\'ll keep the fire up for you.','...Thank you. All of you.','all']] },
-  { id:'downed', when:o=>o.downs>1, say:{ human:'Knocked flat, [downsHere]. I don\'t have that many days to spend in ditches.', elf:'I was down [downsHere]. The last time, I thought about staying there.', dwarf:'Down [downsHere]. The shield\'s bent. I\'m not.', halfling:'Down [downsHere]! I heard you shouting to get up. It was you, wasn\'t it?' },
-    ask:[['You got up every time.','I had to. Somebody was watching.','hero'],['Next time, we cover you.','I\'ll hold you to that. All of you.','all']] },
-  { id:'fused', when:o=>o.fused, say:['[second] wants the window side. So do I.','I used [second]\'s hand today, not mine. It worked better.'],
-    ask:[['Which one of you is hungry?','Both. That\'s the trouble.','hero'],['You carry it well.','We\'ll tell each other you said so.','all']] },
-  { id:'boss', when:o=>o.boss, say:{ human:'I only hit it last. The rest of you hit it first.', elf:'That one had a name for itself. I thought I ought to learn it before I forgot.', dwarf:'It\'s dead. I checked.', halfling:'Did you see it go down? I had my eyes shut. Don\'t tell the others.' },
-    ask:[['Tell it again. Slower.',{ human:'Well. It was THIS big. No. Bigger.', elf:'It was tall, and then it was not. I will do the voices tomorrow.', dwarf:'I hit it. It fell. ...I hit it again.', halfling:'Well. It was THIS big. No. BIGGER.' },'hero'],['To everyone who hit it first.','That\'s better. Pass that round.','all']] },
-  { id:'rank', when:o=>o.up.rank, say:{ human:'Everyone moved over to make room for me. Nobody\'s ever done that.', elf:'My people take centuries over this. Today somebody looked at me as if I were new.', dwarf:'Somebody saluted me. I looked behind me.', halfling:'There\'s a light coming off me! I can\'t sleep! I\'m not complaining!' },
-    ask:[['You earned every bit of it.','I keep waiting for someone to ask for it back.','hero'],['We all carried you there.','I know. I felt every hand.','all']] },
-  { id:'calling', when:o=>o.up.cls, say:{ human:'I\'ve got a trade. Me. I always thought I\'d run out of time to find one.', elf:'My hands knew what to do before I did. I had forgotten that could happen.', dwarf:'I\'m good at it. That\'s all. I\'m good at it.', halfling:'I had a trade today! I kept telling people. I told a tree.' },
-    ask:[['It suits you.','It does, doesn\'t it? I thought it might.','hero'],['Show the others.','Stand back, then. A bit further.','all']] },
-  { id:'close', when:o=>o.lives<=8, say:{ human:'How many more like that have we got in us? I\'m asking.', elf:'I counted what got past us. I wish that I did not count things.', dwarf:'I missed two. By the bend. I\'ll not miss them again.', halfling:'It\'s over, and my hands won\'t stop. Look at them. Silly things.' },
-    ask:[['We held. That\'s what counts.','Only just. But all right. We held.','hero'],['It was my plan. Blame me.','No. We\'ll all fix it.','all']] },
-  { id:'new', when:o=>o.isNew, say:{ human:'Is it always that quick? I\'d only just worked out where to stand.', elf:'You sing while you work. All of you. Badly. Is that usual?', dwarf:'Which peg\'s mine?', halfling:'Is it always like that? Nobody mentioned the smell!' },
-    ask:[['You did well today.',{ human:'Really? I mean. Yes. Naturally.', elf:'I know. But it is pleasant to be told.', dwarf:'Aye.', halfling:'Did I? Did I really? Say it again!' },'hero'],['You\'re one of us now.',{ human:'That was quick.', elf:'I see. I had better learn what you are all called.', dwarf:'Then I\'ll need a peg.', halfling:'Does that mean I get a blanket?' },'all']] },
-  { id:'within', when:o=>o.soul, say:{   // a hero carried by another (together.js); a list is one line at a time
-      human:['Do you know what I miss? Being late. I\'ve nowhere to be late to.','I can feel it when somebody\'s worried, you know. It\'s like weather.'],
-      elf:['I had forgotten that two can be quiet together. It is not the same as being alone.','I was afraid of being forgotten in here. You said my name today. Twice.'],
-      dwarf:['It\'s dry. It\'s warm. There\'s somebody on watch. I\'ve had worse rooms.','Don\'t ask if I\'m all right. I\'m all right.'],
-      halfling:['I put my half of the supper out, and then I remembered! So somebody had better eat it.','Do you think Mum would still know me? I think she\'d know my voice.'] },
-    ask:[['I\'m glad you\'re still here.',{ human:'So am I. I\'d always thought I\'d be the one to go.', elf:'Then I shall go on being here.', dwarf:'Aye. Well. Good.', halfling:'Say it again! I like it when you say it!' },'hero'],
-      ['Pull up closer, all of you.',{ human:'Closer than this? Go on, then.', elf:'I am as near as anybody has ever been.', dwarf:'Can\'t get closer. You lot can.', halfling:'Ooh, is it a story? Is it a long one?' },'all']] },
-  { id:'learned', when:o=>o.up.abil.length>0 || o.up.pot.length>0, say:{ human:'I tried the new thing. Please say somebody saw. I shan\'t have time to do it twice.', elf:'I tried something new today. That does not happen to me often.', dwarf:'It works. Took four hundred goes.', halfling:'I practised until the fire went out! And then in the dark! And then I fell over Odo!' },
-    ask:[['I saw. It was brilliant.','Good. I\'m never doing it that well again.','hero'],['Teach us in the morning.','Early, then. Bring something you don\'t mind losing.','all']] },
-  { id:'top', when:o=>o.top && o.n>2, say:{ human:'I think I pulled something. Worth it.', elf:'You were all watching me today. I did not dislike it.', dwarf:'Good day\'s work. I could eat a horse. Not yours.', halfling:'Somebody owes me a pudding. By my count, everybody does.' },
-    ask:[['That was your day.','I\'ll think about it when I\'m old.','hero'],['Teach the others that trick.','Fine. Lesson one. Don\'t stand where I\'m standing.','all']] },
-  { id:'clean', when:o=>o.lives>=20, say:{ human:'Not one got through. I don\'t know what to do with my evening.', elf:'Nobody passed. I have waited a long while to say that on this road.', dwarf:'Quiet day. I don\'t trust it.', halfling:'Not one got through! I keep looking behind us, in case!' },
-    ask:[['Enjoy it.','I\'ll try. Give me a minute.','hero'],['Best line on the road.',{ human:'Don\'t say it out loud! Now we\'re done for.', elf:'The second best that I have seen. Do not ask.', dwarf:'It\'s straight. That\'s all.', halfling:'Don\'t say it out loud! Now we\'re done for!' },'all']] },
-  { id:'any', when:()=>true, say:{ human:'What will you do after? When there\'s no more road?', elf:'A child waved in the last village. She will tell her grandchildren, and I shall hear about it.', dwarf:'Wheel\'s mended. Strap\'s mended. What else is broken?', halfling:'My feet hurt, and I miss my mum\'s kitchen, and I wouldn\'t be anywhere else. That\'s my report.' },
-    ask:[['Sit down. Have some stew.','...It\'s the same stew.','hero'],['Same again tomorrow?','Wouldn\'t miss it.','all']] },
-];
-
 // ===================== THE GATE =====================
 // The main character's own question, under every campaign and every story: the Watch keeps shutting people out, and once, after dark,
 // somebody let one small child in. Who, and why only them? One row per phase (g.gate, kept in the story): dawn = said as the story begins, clue = at the fire of
@@ -816,20 +776,53 @@ const ECHO = {   // checked against the picks of the story before
 
 // ===================== THE MAIN CHARACTER =====================
 // The hero picked at the start of a campaign leads every story (the Captain, `c`). These lines fit the story to their species.
-// PROLOGUE plays once per campaign, before the first story: a name, then their ORIGINS, then `road`.
-const PROLOGUE = {
-  road:`s: Congratulations, Captain. I cook, Fenn runs messages, Marl drives. The heroes you'll have to find.`,
+// The opening of a story (openIntro in panels.js): four painted shots with a narrator and nobody speaking, played straight even for goblins.
+//   0 the fires along the road go out, one by one    1 the thing that starts this story    2 what it costs people    3 you, at the gate
+// One line of 18 words at most for each. 3 depends on you: `first` by species in the first story of a campaign, `again` in the ones after it.
+// The shots themselves are in js/opening-art.js. Then the title, and the first road: CREW_SAYS, the species' own line and the GATE's.
+const OPENINGS = {
+  nib:[`The old king was three days dead when the fires along the road began to go out.`,
+    `A goblin tried on his crown for a joke. The law has no word for a joke.`,
+    `Now the forts obey a frightened child, and whoever is standing behind his chair.`],
+  treaty:[`The fires in the forest went out without a fight. Nobody came to burn. They came to measure.`,
+    `For blood given, the goblin clans were promised the Wildwood. The Watch signed it. Twenty years ago.`,
+    `They have sent a letter every spring since. This spring they are coming themselves.`],
+  foundling:[`One winter night the fires on the pass went out, and somebody ordered the gate barred.`,
+    `There was a child on the wrong side of it. He could see the light under the door.`,
+    `That was years ago. Now a horde comes down the same road, and it marches in step.`],
+  rollcall:[`Three hundred years ago the fires on this road went out, and one Warden sent for help.`,
+    `She swore to hold until relieved. She died there, and nobody ever told her to stop.`,
+    `Each dusk she reads the roll. The dead answer, and some of them are wearing your coat.`],
+  nights:[`The fires burned until the wood ran out. The morning still had not come.`,
+    `A dead king is taking the daylight, an hour at a time. He only wants one back.`,
+    `In the villages they light the lamps at noon, and the wheat has stopped growing.`],
+  welcome:[`The fires went out quietly. Somebody had come up the road, and asked the guards to rest.`,
+    `She walks from graveyard to graveyard with a lantern, and she knows everyone by name.`,
+    `So the dead come home, and wipe their feet. Nobody has told the families what it costs.`],
+  hatchling:[`The fires went out from the far end of the road, and something passed over each one.`,
+    `Under the mountain a woman raises dragons in a pit. She feeds only the ones that win.`,
+    `Tonight she is moving a cage, with forty guards. Whatever is in it has not hatched yet.`],
+  tithe:[`Every autumn the fires are put out, so that nobody has to see who is on the road.`,
+    `A tenth of the grain, the silver and the people. He writes it all down.`,
+    `They draw lots, and pack a small bag. This year Millbrook said no, and sent for you.`],
+  chosen:[`The fires on this road are going out, and beside each one somebody is kneeling.`,
+    `Something old is dying under the mountain. It has already chosen who will take its place.`,
+    `They burn nothing. They take nobody. They leave flowers at every inn, and ask for you.`],
 };
-const ORIGINS = {
-  human:`n: [captain] came to the Watch at five years old, on a grain cart, in somebody else's hat.`,
-  elf:`n: [captain] was left at the Watch's gate at five years old, with a bow twice as tall.`,
-  dwarf:`n: [captain] walked out of a fallen mine at five years old, and asked the Watch for a job.`,
-  halfling:`n: [captain] was found asleep in the Watch's bread oven at five years old. Luckily, the fire was out.`,
+const OPENING_YOU = {
+  first:{
+    human:`The Watch took you in at five years old, off a grain cart. Tonight it is your turn.`,
+    elf:`You were left at this gate at five, with a bow twice as tall. Tonight you open it.`,
+    dwarf:`You came to this gate at five years old, alone, from a fallen mine. Tonight you go out.`,
+    halfling:`They found you asleep in the bread oven at five years old. Tonight nobody here is asleep.`,
+  },
+  again:`One fire is left on the whole road. It is yours.`,
 };
-// Per story: open = before the first region, for everyone; at = the region index whose campfire carries the species' own moment;
+const CREW_SAYS = `s: I cook, Fenn runs messages, Marl drives. The heroes you'll have to find, Captain.`;
+// Per story: at = the region index whose campfire carries the species' own moment;
 // then each species' [open, moment, ending].
 const LEADS = {
-nib:{ at:4, open:`n: A goblin has put on the king's crown for a joke. By law, that makes him king.`,
+nib:{ at:4, 
   human:[`c: I've queued for bread under two kings. Neither was this funny.`,
     `s: You'd make a decent king yourself, you know.
 c: I'd make an ordinary one. That's all anybody wants.`,
@@ -843,7 +836,7 @@ c: I'd make an ordinary one. That's all anybody wants.`,
   halfling:[`c: A king my size. I ought to be pleased. Why am I not pleased?`,
     `c: He writes the way I did, when I could only just reach the table.`,
     `n: There is a stool for him at the bar. [captain] made sure it was a low one.`] },
-treaty:{ at:5, open:`n: Goblin scouts are in the Wildwood. They are not looting. They are measuring it.`,
+treaty:{ at:5, 
   human:[`c: My sort built every fence in this forest. Did anybody ask whose forest it was?`,
     `c: That was winter grain. That isn't war. That's murder with a longer wait.`,
     `n: The page is copied out, and read aloud every spring to whoever is youngest.`],
@@ -857,7 +850,7 @@ treaty:{ at:5, open:`n: Goblin scouts are in the Wildwood. They are not looting.
     `n: A goblin child takes a bucket from [captain], and asks if [captain] is a grown-up.
 c: Mostly.`,
     `c: It was never about the paper. It's always somebody's front door.`] },
-foundling:{ at:8, open:`n: A horde has come down from the pass, and it marches in step. Somebody taught it how.`,
+foundling:{ at:8, 
   human:[`n: [captain] once had a friend in the next bunk. There is still a candle end in that coat.`,
     `c: He looks older than me now. We've wasted most of our time.`,
     `c: I was a coward for one night. I've been making up for it ever since.`],
@@ -872,7 +865,7 @@ c: Do you know how long elves live?`,
     `c: I couldn't reach the bar that night. That's what I tell people.
 c: I was standing next to a chair.`,
     `n: The next morning there are two new pegs by the gate, both quite low down.`] },
-rollcall:{ at:5, open:`n: The dead are walking on the forest road, in step. Some of them are wearing your coat.`,
+rollcall:{ at:5, 
   human:[`c: That coat's three hundred years old. What could anybody care about for that long?`,
     `c: Their families died waiting, and nobody even wrote it down.`,
     `n: [captain] stands the rest of that watch alone. It is only until morning.`],
@@ -885,7 +878,7 @@ rollcall:{ at:5, open:`n: The dead are walking on the forest road, in step. Some
   halfling:[`c: I've had to take this coat up four times. I never asked who wore it new.`,
     `c: That last week she ate boiled belt. And she still wrote, "Spirits good."`,
     `n: [captain] leaves a bowl of hot stew on the wall. In the morning it is empty.`] },
-nights:{ at:5, open:`n: The sun was an hour late this morning. Somebody is stealing it.`,
+nights:{ at:5, 
   human:[`c: I've got sixty summers, if I'm careful. I'm not giving one to a dead man.`,
     `c: One more hour with her. I'd want it too.`,
     `c: Sixty summers. Well. This one's started.`],
@@ -898,7 +891,7 @@ nights:{ at:5, open:`n: The sun was an hour late this morning. Somebody is steal
   halfling:[`c: First it's an hour off the morning. Next it'll be breakfast.`,
     `c: If it takes any more of me, tell me about the bread oven. Make me sound bigger.`,
     `n: Breakfast that day goes on until four in the afternoon. [captain] insists.`] },
-welcome:{ at:7, open:`n: In the forest villages people are laying an extra place at the table. They won't say why.`,
+welcome:{ at:7, 
   human:[`c: Everybody I know has buried somebody. You'd think we'd be good at it.`,
     `c: I've maybe forty years left. I'd have given all of them.`,
     `c: They always took the crust. I never told them I wanted it.`],
@@ -912,7 +905,7 @@ welcome:{ at:7, open:`n: In the forest villages people are laying an extra place
     `c: I keep putting out one bowl too many.
 s: I know. I keep washing it.`,
     `n: They lay that place every year now. You never turn anyone away from the table.`] },
-hatchling:{ at:4, open:`n: The Dragon Cult is moving something in a cage, by night, with forty guards.`,
+hatchling:{ at:4, 
   human:[`c: My old sergeant said dragons are born wicked. She said it about recruits, too.`,
     `c: I've got about a year of being big enough to say no to it.`,
     `c: I won't live to see it grown. So teach the children its name.`],
@@ -926,7 +919,7 @@ c: ...I'm only saying it has taste.`,
   halfling:[`c: When you're my size everything's a dragon, until you've shared your lunch with it.`,
     `n: It can look [captain] in the eye. It does this for an hour. Neither of them blinks.`,
     `n: By midsummer it is bigger than [captain]. It still tries to sit in the same lap.`] },
-tithe:{ at:5, open:`n: In Millbrook they draw lots every autumn for who feeds the dragon. This year they sent for you.`,
+tithe:{ at:5, 
   human:[`c: First they count the harvest. Then they count the people.`,
     `c: Five years old, on a grain cart, and nobody's name on me. I'd have been first.`,
     `n: In the last book, under Returned, [captain] writes one line. "One girl. One doll."`],
@@ -939,7 +932,7 @@ tithe:{ at:5, open:`n: In Millbrook they draw lots every autumn for who feeds th
   halfling:[`c: They'd forget to draw my name. I used to think that was lucky.`,
     `c: The little one at Millbrook asked if I was going too. I said, neither are you.`,
     `n: [captain] finds the girl with the doll asleep in the front row, and carries her home.`] },
-chosen:{ at:4, open:`n: The Dragon Cult is asking after somebody at every inn. They leave no name. They leave flowers.`,
+chosen:{ at:4, 
   human:[`c: Nobody's ever come looking for me. I used to wait at the window for it.`,
     `c: Be careful what you wait at windows for.`,
     `n: [captain] does not wait at windows any more. Everyone is already inside.`],
@@ -962,19 +955,13 @@ const ARRIVALS = {
   dwarf:`I'll stay until the job's done. What's the job?`,
   halfling:`Is there a second supper? I'll stay if there's a second supper.`,
 };
-const SEATS = {
-  shield:`[shield] sits down on [captain]'s left. Odo looks relieved, and goes back to the pots.`,
-  recruit:`[recruit] takes the late watch. For the first time in a week, Fenn goes to bed.`,
-  sworn:`[sworn] sits down by the fire. Marl moves over without being asked.`,
-};
-// NEWCOMERS: told at the last campfire before the party limit grows (see PARTY), so the player knows somebody wants to join. One row
-// for each extra place, in order: who of the camp crew (CREW) brings the news, what they say, and what the hooded stranger says. The
-// player picks the species on the next map, so the stranger never gives theirs away. HOODS_OFF: what that hero says at the next fire.
+// NEWCOMERS: what a hooded stranger says at the last campfire before the party limit grows (see PARTY), so the player knows somebody wants to
+// join. One for each extra place, in order. The player picks the species on the next map, so the stranger never gives theirs away. HOODS_OFF: what that hero says at the next fire.
 const NEWCOMERS = [
-  { crew:'recruit', news:`[captain], there's someone at the gate. They walked two days to find you.`, hello:`I heard you could use another pair of hands.` },
-  { crew:'sworn',   news:`Somebody's been following the wagon since morning. They'd like a word.`,    hello:`I wanted to see if the stories were true. They are.` },
-  { crew:'shield',  news:`I've put out an extra bowl. Someone keeps standing just outside the light.`, hello:`Is there still room at this fire?` },
-  { crew:'recruit', news:`One more, [captain]. They won't come in until you say so.`,                  hello:`I know what's up that road. I'm coming anyway.` },
+  `I heard you could use another pair of hands.`,
+  `I wanted to see if the stories were true. They are.`,
+  `Is there still room at this fire?`,
+  `I know what's up that road. I'm coming anyway.`,
 ];
 const HOODS_OFF = {
   human:`That was me under the hood. I nearly turned back twice.`,
@@ -984,31 +971,7 @@ const HOODS_OFF = {
 };
 
 // ===================== HEROES STEP FORWARD =====================
-// RALLY: what a hero says on a new map (openScene), by the biggest thing they have earned since the last map; `any` is by species.
-// [second] = the name of a hero merged into them, [boss] = the boss they face. CALLINGS: said on taking a first class, by class and species.
-const RALLY = {
-  rank:['I was good at this yesterday. Watch me today.','They\'ll need a bigger [boss].','I climbed a long way to stand on this road.'],
-  last:['There is nothing above this but sky. Let them come.','I remember being afraid. I kept it, to be polite.'],
-  fused:['Two of us are standing here. Count again.','[second] says left. I say right. We\'ll do both.','Whatever I was missing, [second] had it.'],
-  cls:{
-    fighter:['Somebody has to stand in front. I brought the hat for it.','Let them hit me. I\'d like to see how it goes.'],
-    wizard:['I read the whole book. Even the part that says do not.','Everybody stand behind me. No, further.'],
-    druid:['The road is about to get very cold.','The trees and I have talked it over. They\'re on our side.'],
-    sorcerer:['It\'s been in my hands all morning. I have to put it somewhere.','You might want to let go of anything metal.'],
-    cleric:['I\'ve got a light for everyone behind me. None for them.','Nobody falls today. I\'ve asked.'],
-  },
-  boss:['I\'ve put down one of these already.','Who\'s next? [boss]? Fine.','Last one was bigger. They\'re always bigger when you tell it.'],
-  pot:['I found something I was saving. I\'m not saving it any more.','All those nights of practice, and now there\'s an audience.'],
-  abil:['I\'ve got a new trick, and nobody to try it on. Oh, good.','Watch closely. I only learned this yesterday.'],
-  lv:['Same road, same boots. Better at it.','I\'m not who they fought last time.'],
-  isNew:['First day. Where do I stand? Here? Here.','They said there\'d be stew.'],
-  any:{
-    human:['We don\'t get long. Let\'s use it.','I\'ve got today. Today will do.'],
-    elf:['I have seen this road empty. I shall see it empty again.','I will remember all of their names. Briefly.'],
-    dwarf:['I said I\'d hold it. That\'s the end of the conversation.','Stone doesn\'t step back.'],
-    halfling:['They never look down. That\'s how I get them.','Let\'s be quick. Something\'s in the oven.'],
-  },
-};
+// CALLINGS: said on taking a first class (openCalling in ui.js), by class and species.
 const CALLINGS = {
   fighter:{ human:'Give me the shield. Somebody has to go first.', elf:'A bow keeps them far away. I am tired of far away.', dwarf:'My people make armor. About time one of us wore it.', halfling:'It\'s the smallest helmet they had. It\'s perfect.' },
   wizard:{ human:'Elves take a century to learn this. I\'ve got until Tuesday.', elf:'My people take a century over this book. I have started at the end.', dwarf:'Fire I know. We grew up together.', halfling:'It\'s just cooking. Very fast cooking.' },

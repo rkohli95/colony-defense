@@ -145,15 +145,13 @@ const SIZES = [[390, 660, false], [375, 600, false], [430, 760, false], [360, 78
       await page.evaluate(() => closeMerge());
       await look('ascend scene', () => { T.late(3); const t = S.towers[4]; t.level = 18; t.rank = 3; t.look.name = 'Wilhelmina Thorn'; G.sigils = 99; S.gold = 99999; ascend(t); merge.T = merge.hit + 5; mergeStep(0); }, '#merge');
       await page.evaluate(() => closeMerge());
-      // arrivals at their fullest: two bosses, every new trait, a long line, and a hero with everything to show, each in turn
+      // arrivals at their fullest: two bosses, every new trait, and a long line
       const arr = await page.evaluate(() => { settings.scenes = true; const bad = {}, note = (k, w) => { (bad[k] ||= []).push(w); };
         for (const fac of Object.keys(FACTIONS)) for (const i of [3, 9]) { T.late(i); G.faction = fac; G.mutator = 'twin'; P.seen = {}; const was = {}; for (const k in TRAITS) { was[k] = TRAITS[k].from; TRAITS[k].from = i === 3 && !['healer', 'split'].includes(k) ? globalWave(1) : 0; }
           STORY[`${fac}:${i}`] = [{ who: 'hero', text: 'We held the bridge at dawn and we will hold this road too, whatever comes down it.' }, { who: 'boss', text: 'x' }]; openScene(); T.film(`arrival ${fac} ${i}`, note); for (const k in TRAITS) TRAITS[k].from = was[k]; delete STORY[`${fac}:${i}`]; closeModal(); }
-        T.late(9); G.mutator = null; const all = S.towers; all.forEach((t, i) => { t.look = { ...t.look, name: 'Wilhelmina Thorn' }; t.rank = i % 5; t.level = 22; t.abil = abilityPool({ ...t, abil: [] }); t.pot = Object.fromEntries(Object.keys(POTENTIAL).map((r, k) => [r, 5 - k % 3])); t.deeds = [{ k: 'boss', r: 8, x: 'The Marquess of Damp and Other Things' }]; });
-        for (const [i, t] of all.entries()) { S.towers = [t]; t.was = { lv: 1, rank: 0, cls: 0, abil: i % 2 ? [...t.abil] : [], pot: {} }; openScene(); T.film(`stand ${i}`, note); closeModal(); }
         return bad; });
       for (const [k, v] of Object.entries(arr)) (found[k] ||= []).push(tag + ' ' + v.slice(0, 3).join(' / '));
-      if (SHOTS && !big && (width === 390 || width === 360)) for (const i of [0, 1]) { await page.evaluate(i => { T.late(9); S.towers[0].was = { lv: 1, rank: 0, cls: 0, abil: [], pot: {} }; openScene(); panels.i = i - 1; panelNext(); panelStep(0); panels.T = 9; panelTap(); }, i); await page.waitForTimeout(200); await page.screenshot({ path: `${SHOTS}/${width}-arrival_${i}.png` }); await page.evaluate(() => { dropFilm(); closeModal(); }); }
+      if (SHOTS && !big && (width === 390 || width === 360)) for (const i of [0, 1]) { await page.evaluate(i => { T.late(9); openScene(); panels.i = i - 1; panelNext(); panelStep(0); panels.T = 9; panelTap(); }, i); await page.waitForTimeout(200); await page.screenshot({ path: `${SHOTS}/${width}-arrival_${i}.png` }); await page.evaluate(() => { dropFilm(); closeModal(); }); }
       await page.evaluate(() => { settings.scenes = false; });
       for (const k of await page.evaluate(() => Object.keys(CLASSES))) { await look(`calling ${k}`, `()=>{ T.late(3); const t=S.towers[4]; t.look.name='Wilhelmina Thorn'; t.sp='elf'; t.cls=['${k}']; openCalling(t); merge.T=merge.hit+5; mergeStep(0); }`, '#merge'); await page.evaluate(() => closeMerge()); }
       // campaign stories: every arrival, every film after a region and every opening, with eight long-named heroes

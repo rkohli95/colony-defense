@@ -23,7 +23,7 @@ const { open, newRun, check, films } = require('./lib');
     await page.evaluate(() => { S.gold = 9999; G.build = 'elf'; tryPlace(200, 180); const t = S.towers[0]; t.look.name = 'A<b>x'; t.level = 3; S.state = 'cleared'; G.told = talkKey(); marchOn(); });
     check(await on() && /Frostpeak Pass/.test(await word()), 'marching on plays it for the next region');
     check(/New here.*Flying/.test(await info()), 'it warns of the traits that first appear here');
-    check(await page.evaluate(() => panels.list[0].d.party[0] === S.towers[0] && panels.list[1].kind === 'stand' && /A<b>x/.test(document.createRange().createContextualFragment(panels.list[1].info).textContent)), 'your heroes face them, and the one who has grown answers, escaped');
+    check(await page.evaluate(() => panels.list[0].d.party[0] === S.towers[0] && panels.list.length === 1), 'your heroes face them, and that is the whole scene');
     for (let n = 0; n < 12 && await on(); n++) { await page.evaluate(() => { if (!panels.ready) panelStep(0); panels.T += 1; }); await page.keyboard.press('Enter'); }
     check(!(await on()) && await page.evaluate(() => !S.waveActive && !$('modal').classList.contains('hidden') && S.paused), 'keys close it, start no wave, and the waiting class pick opens');
     await page.click('#card .opt');
@@ -38,7 +38,7 @@ const { open, newRun, check, films } = require('./lib');
     await page.click('#card .opt[data-k="dragonkin"]');
     check(!(await on()), 'a new phase still asks for the decree');
     await page.click('#card .opt[data-k="twin"]');
-    check(await page.evaluate(() => panels?.intro && panels.list[0].kind === 'dawn' && panels.list[0].d.party[0].sp === 'elf' && !panels.list[0].feed.some(x => x.name)), 'a new phase opens its story on the same main character');
+    check(await page.evaluate(() => panels?.intro && panels.list.map(p => p.kind).join() === 'beacons,deed,cost,gate,dawn' && panels.list[4].d.party[0].sp === 'elf' && panels.list[3].lines[0].text === OPENING_YOU.again && !panels.list[4].feed.some(x => x.name)), 'a new phase opens its story on the same main character');
     await page.click('#pnSkip');
     check(await on() && /and a second Young Red Dragon/.test(await info()) && /Phase 2/.test(await info()) && await page.evaluate(() => panels.list[0].d.twin), 'and the decree shows: twin warlords bring two bosses');
     await page.evaluate(() => dropFilm());

@@ -19,9 +19,9 @@ const { open, newRun, check, films } = require('./lib');
   try {
     // the first region of a new campaign
     await newRun(page, { hero: 'elf' }); await films(page); await helpers();
-    check(await kind() === 'dawn' && await page.evaluate(() => S.paused && panels.list[0].d.party[0].sp === 'elf'), 'a new campaign opens on your own hero');
+    check(await kind() === 'beacons' && await page.evaluate(() => S.paused && panels.list.map(p => p.kind).join() === 'beacons,deed,cost,gate,dawn' && panels.list[0].d.party[0].sp === 'elf' && panels.list.slice(0, 4).every(p => p.lines.length === 1 && p.lines[0].nar)), 'a new campaign opens on its plot: four narrated shots, and then your own hero');
     check(await page.evaluate(() => { const o = []; let n = 0; while (panels && !panels.scene && n++ < 40) { if (!panels.ready) panelStep(0); panels.T += 1; o.push($('pnSay').textContent); if ($('tkOwn')) { $('tkOwn').value = 'Talis<b>'; $('pnPick').querySelector('form').requestSubmit(); } else panelTap(); }
-      return G.mc.look.name === 'Talisb' && o.some(t => /bow twice as tall/.test(t)) && o.some(t => /outlived nine kings/.test(t)) && !!panels?.scene; }), 'it asks their name, tells their own story, and leads into the arrival');
+      return G.mc.look.name === 'Talisb' && o.some(t => /tried on his crown/.test(t)) && o.some(t => /bow twice as tall/.test(t)) && o.some(t => /outlived nine kings/.test(t)) && !!panels?.scene; }), 'it asks their name, tells their own story, and leads into the arrival');
     await page.evaluate(() => { G.mc.look.name = 'Talis'; });
     check(await page.evaluate(() => mcWaiting() && S.gold === START_GOLD - SPECIES.elf.cost && S.start.gold === S.gold && !pickCard('dwarf')), 'they are posted first, and their cost has come out of the starting gold');
     check(await page.evaluate(() => G.story?.id === 'nib' && storyNow().foe === 'goblins'), 'a new goblin campaign is dealt the lightest goblin story');
@@ -38,20 +38,12 @@ const { open, newRun, check, films } = require('./lib');
     await page.evaluate(() => { S.state = 'cleared'; S.result = { t: 0, reg: 0 }; panelStep(0.1); });
     check(!(await kind()), 'the stars are shown before the film');
     await page.evaluate(() => { S.result.t = 5; S.selected = null; panelStep(0.1); });
-    check(await page.evaluate(() => S.paused && !$('panels').classList.contains('hidden') && panels.list.map(p => p.kind).join() === 'held,healed,rose,vigil'), 'then it plays over the paused map: the road, the fire, the climb, and the villain at home');
-    const ins = await page.evaluate(() => { let n = 0; while (!panels.ask && n++ < 60) { if (!panels.ready) panelStep(0); panels.T += 1; panelTap(); } return { sum: S.towers.reduce((a, t) => a + (t.ins || 0), 0), n: $('pnPick').querySelectorAll('button').length, who: $('pnSay').querySelector('b').textContent }; });
-    check(ins.n === 2 && ['Mira', 'Durna', 'Pip'].includes(ins.who), 'a companion asks you something and you have two answers');
-    await page.evaluate(() => { panels.T = panels.asked; $('pnPick').querySelector('button').click(); }); check(await page.evaluate(() => panels.ask), 'a double tap does not answer for you');
-    await page.evaluate(() => { panelTap(); panelStep(0.1); panels.T += 60; panelStep(0.1); }); check(await page.evaluate(() => panels.ask), 'and nothing moves on until you do');
-    await page.click('#pnPick button');
-    const gain = await page.evaluate(b => S.towers.reduce((a, t) => a + (t.ins || 0), 0) - b, ins.sum);
-    check(gain === 5 || gain === 8, 'the answer gives Insight to that hero or to everyone (' + gain + ')');
-    check(await page.evaluate(() => { const saved = JSON.parse(localStorage.getItem('wardens-watch:save:v1')); return saved.G.told === '0' && saved.G.story.id === 'nib'; }), 'and is saved at once, so it cannot be asked twice');
+    check(await page.evaluate(() => S.paused && !$('panels').classList.contains('hidden') && panels.list.map(p => p.kind).join() === 'healed,vigil'), 'then it plays over the paused map: the fire, and the villain at home');
     await page.evaluate(() => readFilm());
     check(await page.evaluate(() => { panelStep(9); S.result.t = 99; panelStep(9); return !panels && !S.paused; }), 'it does not come back');
 
     // March on goes through a film that was not seen yet, and Skip never skips a choice
-    await page.evaluate(() => { G.told = ''; marchOn(); }); check(await kind() === 'held', 'March on plays the film first');
+    await page.evaluate(() => { G.told = ''; marchOn(); }); check(await kind() === 'healed', 'March on plays the film first');
     await page.evaluate(() => readFilm()); check(await page.evaluate(() => S.regionIdx === 1), 'and then marches');
     check(await page.evaluate(() => { dropFilm(); S.towers = []; deal('nib'); stage(STORIES.nib.road.findIndex(r => /@/.test(r.out))); party(4); S.state = 'cleared'; G.told = ''; openPanels(); panelStep(0); $('pnSkip').click(); panelStep(0); const asks = panels?.ask && panels.list[panels.i].kind === 'healed'; if (!asks) return false; panels.T += 1; $('pnPick').querySelector('button').click(); let n = 0; while (panels && n++ < 5) $('pnSkip').click(); return !panels && G.told === talkKey(); }), 'Skip stops at a choice of the story, and then leaves');
 
@@ -68,7 +60,7 @@ const { open, newRun, check, films } = require('./lib');
           const cast = ['captain', 'shield', 'recruit', 'sworn'].map(k => G.story.c[k]); if (new Set(cast.filter(Boolean)).size < (way === 3 ? 1 : 4)) bad.push(`${id} ${i} one hero has two parts`);
           if (i === 9 && (bossFoe() !== STORIES[id].foe || bossName() !== STORIES[id].bosses[9])) bad.push(id + ' final boss is not its own');
           S.state = i === 9 ? 'world' : 'cleared'; if (!talkDue()) bad.push(`${id} ${i} no film`);
-          openPanels(); const kinds = panels.list.map(p => p.kind).join(), R = readFilm(() => way), want = i === 9 ? 'held,ending,hearts,they' : i % 2 ? `held,healed,hearts,they${newSlot(i + 1) ? ',stranger' : ''}` : 'held,healed,rose,vigil'; if (way < 3 && kinds !== want) bad.push(`${id} ${i} plays ${kinds}`); for (const [who, t, face] of R) { lines++; if (/\[|undefined|null|NaN/.test(who + t) || !t.trim() || who === '!' || (who && !face)) bad.push(`${id} ${i} out: ${who}: ${t}`); }
+          openPanels(); const kinds = panels.list.map(p => p.kind).join(), R = readFilm(() => way), want = i === 9 ? 'ending,hearts' : i % 2 ? `healed,hearts${newSlot(i + 1) ? ',stranger' : ''}` : 'healed,vigil'; if (way < 3 && kinds !== want) bad.push(`${id} ${i} plays ${kinds}`); for (const [who, t, face] of R) { lines++; if (/\[|undefined|null|NaN/.test(who + t) || !t.trim() || who === '!' || (who && !face)) bad.push(`${id} ${i} out: ${who}: ${t}`); }
           for (let k = 1; k < R.length; k++) if (R[k][1] === R[k - 1][1] && R[k][0] !== '*' && R[k][1] !== 'Present.') bad.push(`${id} ${i} says it twice: ${R[k][1]}`);
           if (talkDue()) bad.push(`${id} ${i} still due`);
         }
@@ -85,10 +77,10 @@ const { open, newRun, check, films } = require('./lib');
       for (const [id, s] of Object.entries(STORIES)) { for (const p of ways(s.picks)) { G.story = { id, c: {}, p, fx: [] }; s.road.forEach((r, i) => { const I = storyLines(r.in), O = storyLines(r.out);
             if (n(I) > 3) bad.push(`${id} ${i} arrival has ${n(I)} lines`); if (n(O) > (i === 9 ? 9 : 5)) bad.push(`${id} ${i} campfire has ${n(O)} lines`); words(`${id} ${i}`, [...I, ...O]); }); }
         for (const [k, q] of Object.entries(s.picks)) for (const o of [q, ...Object.values(q.o)]) if (o.say) { const L = storyLines(o.say); if (n(L) > 3) bad.push(`${id} ${k} answer has ${n(L)} lines`); words(`${id} ${k}`, L); }
-        words(id, storyLines(LEADS[id].open)); for (const sp in SPECIES) for (const t of LEADS[id][sp]) { const L = storyLines(t); if (n(L) > 2) bad.push(`${id} ${sp} has ${n(L)} lines`); words(`${id} ${sp}`, L); } }
+        if (OPENINGS[id]?.length !== 3) bad.push(id + ' has no opening'); words(id + ' opening', OPENINGS[id].map(text => ({ text }))); for (const sp in SPECIES) for (const t of LEADS[id][sp]) { const L = storyLines(t); if (n(L) > 2) bad.push(`${id} ${sp} has ${n(L)} lines`); words(`${id} ${sp}`, L); } }
       for (const [sp, H] of Object.entries(HEARTS)) { if (H.length !== 5) bad.push(sp + ' has not five parts'); H.forEach((h, i) => { for (const p of Array.from({ length: 16 }, (_, n) => Object.fromEntries([0, 1, 2, 3].map(k => [k, 'ab'[n >> k & 1]])))) { const L = storyLines(h.say, p); if (n(L) > 5 || !n(L)) bad.push(`${sp} part ${i} has ${n(L)} lines`); words(`${sp} part ${i}`, L); } for (const a of h.ask || []) words(`${sp} part ${i}`, a.slice(0, 2).map(text => ({ text }))); if (h.cap.length > 24) bad.push(h.cap); }); }
       for (const [id, V] of Object.entries(VIGILS)) { if (V.length !== 5 || !STORIES[id]) bad.push(id + ' has not five vigils'); V.forEach((v, i) => { const L = storyLines(v.say); if (n(L) > 5 || n(L) < 2) bad.push(`${id} vigil ${i} has ${n(L)} lines`); words(`${id} vigil ${i}`, L); if (v.with && !L.some(l => l.who === v.with)) bad.push(`${id} vigil ${i}: ${v.with} sits there in silence`); }); }
-      for (const id in STORIES) if (!VIGILS[id] || !ENDINGS[id] || PANEL_VILLAIN[id].road.length !== 4) bad.push(id + ' has no villain at home, ending or roads');
+      for (const id in STORIES) if (!VIGILS[id] || !ENDINGS[id] || !PANEL_BROKE.villain[id]) bad.push(id + ' has no villain at home, no ending, or nothing to say when you lose');
       return [...new Set(bad)]; });
     check(long.length === 0, 'no scene or line runs long ' + long.join('\n'));
 
@@ -114,21 +106,20 @@ const { open, newRun, check, films } = require('./lib');
     check(echo.length === 0, 'every choice and every answer comes back later, and a friendship can end mended or not ' + echo.join('\n'));
 
     // each species talks its own way, and nobody jokes in a dark place
-    const voice = await page.evaluate(() => { const bad = [], K = Object.keys(SPECIES), rows = [...PANEL_HELD, ...PANEL_REST, ...PANEL_ANSWER, ...PANEL_GRIM.held, ...PANEL_GRIM.answer, ...FIRESIDE, ...Object.entries(PANEL_PRAISE).filter(([k]) => k !== 'cls').map(([, say]) => ({ say })), { say: PANEL_GRIM.praise }];
+    const voice = await page.evaluate(() => { const bad = [], K = Object.keys(SPECIES), rows = [PANEL_BROKE, PANEL_GRIM].flatMap(T => [...T.first, ...T.second, ...T.won]).concat({ say: Object.fromEntries(K.map(k => [k, [OPENING_YOU.first[k], ARRIVALS[k], HOODS_OFF[k]]])) });
       for (const r of rows) if (!Array.isArray(r.say) && K.some(k => !r.say[k]?.length)) bad.push('a species has no line in: ' + JSON.stringify(r.say).slice(0, 80));
       for (const r of rows) for (const L of Array.isArray(r.say) ? [r.say] : Object.values(r.say)) for (const t of [...(Array.isArray(L) ? L : [L]), ...(r.ask || []).flatMap(a => typeof a[1] === 'string' ? [a[1]] : K.map(k => a[1][k]))]) for (const x of t.split(' | ')) if (x.replace(/^[cmo]: /, '').split(/\s+/).length > 18) bad.push('long: ' + x);
       if (elvish('Don\'t you see? It\'s gone, she\'d gone, I\'ve lost it and we can\'t. "I\'m here."') !== 'Do you not see? It has gone, she had gone, I have lost it and we cannot. "I\'m here."') bad.push(elvish('Don\'t you see? It\'s gone, I\'ve lost it and we can\'t. "I\'m here."'));
       for (const [t, want] of [["Look at what's drawn in the corner.", 'Look at what is drawn in the corner.'], ["If she'd only asked, I'd have stood beside her.", 'If she had only asked, I would have stood beside her.'], ["You'd better sit down. She'd never sleep.", 'You had better sit down. She would never sleep.'], ["I don't think she's noticed.", 'I do not think she has noticed.'], ["Doesn't that look good? He's drawn a hat.", 'Does that not look good? He has drawn a hat.']]) if (elvish(t) !== want) bad.push(elvish(t));
-      for (const t of [...LEADS.rollcall.elf, CALLINGS.wizard.elf, ...PANEL_PRAISE.rank.elf, ...PANEL_PRAISE.pot.elf, FIRESIDE.find(f => f.id === 'rank').say.elf]) if (/my grandmother|two hundred years|ninety|you were born/i.test(t)) bad.push('an elf who came to the gate as a child cannot say: ' + t);
+      for (const t of [...LEADS.rollcall.elf, CALLINGS.wizard.elf, OPENING_YOU.first.elf, ARRIVALS.elf]) if (/my grandmother|two hundred years|ninety|you were born/i.test(t)) bad.push('an elf who came to the gate as a child cannot say: ' + t);
       G.story = { id: 'foundling', c: {}, p: {}, fx: [], gate: 1 }; const shut = storyLines(STORIES.foundling.road[7].out).at(-1).text; G.story.gate = 2; const open = storyLines(STORIES.foundling.road[7].out).at(-1).text; if (!/last gate left/.test(shut) || !/still shut at night/.test(open)) bad.push('the gate is open and shut: ' + open);
-      S.towers = []; deal('hatchling'); stage(5); party(4); S.state = 'cleared'; G.told = ''; const P0 = buildPanels(), jokes = JSON.stringify([PANEL_HELD, PANEL_PRAISE, PANEL_ANSWER]); for (const p of P0) for (const l of p.lines) if (!l.foe && p.kind !== 'hearts' && jokes.includes(JSON.stringify(l.text).slice(1, -1)) && l.text.length > 20) bad.push('a joke beside a grave: ' + l.text);
-      stage(8); G.told = ''; if (buildPanels()[0].lines.length) bad.push('somebody spoke where nobody should'); return bad; });
+      return bad; });
     check(voice.length === 0, 'each species has its own words, and nobody jokes in a dark place ' + voice.join('\n'));
 
     // the Captain's own question goes on from phase to phase, and the last story is not forgotten
     const gate = await page.evaluate(() => { S.towers = []; G.phase = 1; deal('treaty'); stage(0); party(3); const o = [G.story.gate, !!G.story.last]; const at = i => { stage(i); return talkItems().map(x => x.late ? storyLines(x.late).map(l => l.text).join() : x.text).join('|'); };
       o.push(at(2).includes('cut out the name'), at(8).includes('gate book')); G.story.p.sign = 'b'; o.push(at(9).includes('Oska Tallow. Turned away.')); G.story.done = true; G.phase = 2; stage(0); beginStory(); G.story = cleanStory(JSON.parse(JSON.stringify(G.story))); o.push(G.story.gate, G.story.last.id);
-      openIntro(() => {}); const t = panels.list[0].feed.map(x => x.text).join('|'); dropFilm(); o.push(t.includes('numbered: one'), t.includes('One more cook')); o.push(at(2).includes('Odo. It was you')); G.phase = 1; return o.join(); });
+      openIntro(() => {}); const t = panels.list.at(-1).feed.map(x => x.text).join('|'); dropFilm(); o.push(t.includes('numbered: one'), t.includes('One more cook')); o.push(at(2).includes('Odo. It was you')); G.phase = 1; return o.join(); });
     check(gate === '0,false,true,true,true,1,treaty,true,true,true', 'the question of the gate runs on through the phases, and the last ending is remembered ' + gate);
 
     // a line that depends on a choice made in the same film hears the choice

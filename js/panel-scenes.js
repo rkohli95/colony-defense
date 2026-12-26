@@ -1,7 +1,7 @@
-// Warden's Watch: more painted scenes in the look of panel-art.js: two friends on a wall, the villain at home, the stranger, the arrival, the
-// stand, the opening and the ending. Loaded after panel-art.js; the words are in panel-lines.js and hearts.js, the flow in panels.js.
+// Warden's Watch: more painted scenes in the look of panel-art.js: two friends on a wall, the villain at home, the stranger, the arrival,
+// the first road, the broken line and the ending. Loaded after panel-art.js; the words are in panel-lines.js and hearts.js, the flow in panels.js.
 // ===================== PANEL SCENES =====================
-// Every scene is (d, beats) => { prep, draw, heads }, like the four in panel-art.js. The staging carries the story:
+// Every scene is (d, beats) => { prep, draw, heads }, like the fire in panel-art.js. The staging carries the story:
 //   hearts   the two sit closer, under a fuller moon, each time (d.n = 0..4); the last time, the sun comes up. d.far = they have fallen out: further apart
 //   vigil    the villain's own small light. Your heroes' shadows show what they are becoming; a villain's shadow shows what they lost (LOST)
 // FIGS: people of the stories who are not heroes, in the terms of kit(). goblin / tusk = their head, ghost = half there, draw = painted by hand.
@@ -153,17 +153,6 @@ function arrive(d,Tm){ const A=d.land.art, V=vista(d.land), L={}, heads={}, prep
       put(c,L.land); const m=ease((t-Tm.march)/2.6); rows.forEach(([y,s,k],r)=>{ for(let i=0;i<k;i++){ const u=(i+.5)/k, x=lerp(60,1020,u)+(seeded(i+r*31)()-.5)*60, dy=(1-m)*-60*(r+1)*.5, a=clamp(m*2.4-r*.5); if(a<=0) continue; const b=Math.abs(Math.sin(t*5+i*1.7+r))*9*s; shadowOf(c,x,y+dy,64*s,.4*a); stamp(c,F[(i*2+r)%3],x,y+dy-b,a,s/.8); } glow(c,540,y+20,760,s2,.1); });
       embers(c,t,{x:540,y:1500,w:1500,h:1300,n:34,seed:35,col:V.air?.[0]||'#fff0c0',sz:5}); c.translate(0,-150); put(c,L.cliff); who.forEach((e,i)=>stamp(c,boil(e.L,t,i),e.x,e.y)); c.restore(); low(c,1560,.55); finish(c,.42,1000); } }; }
 
-// ---- your heroes answer ----
-function stand(d,Tm){ const A=d.land.art, V=vista(d.land), L={}, heads={}, prep=[], star=d.star, X=540, Y=1500, S=1.72, cols=star.cls.length?star.cls.map(k=>CLASSES[k].color):[SPECIES[star.sp].color], rest=d.party.filter(t=>t!==star).slice(0,4), s0=tone(V.sky[0],'#1a3a5a',.35), s1=tone(V.sky[1],'#ffd9a0',.45);
-  prep.push(()=>{ L.sky=cv(); sky(L.sky,ramp([[0,tone(s0,'#0c1428',.4)],[.3,s0],[.62,tone(s1,cols[0],.18)],[.85,s1],[1,'#fff0c0']]),{seed:23+d.land.i,h:1400,ang:.22,n:2800,len:210,wd:36}); glow(L.sky,X,1000,900,'#ffe2a0',.6); skyline(L.sky,d.land,1290,180,tone(A.dark,s1,.4),tone(A.grass,'#fff0c0',.3)); ground(L.sky,[[-60,1310],[300,1286],[620,1300],[1140,1284]],ramp([[0,tone(A.grass,s1,.35)],[1,tone(A.dark,'#2a1838',.5)]]),{seed:3,n:900,y1:1600,lw:4}); },
-    ()=>{ L.ridge=cv(); const l=L.ridge; ground(l,[[-60,1540],[180,1500],[380,1474],[560,1462],[740,1476],[920,1502],[1140,1548]],ramp([[0,tone(A.grass,'#d08a50',.35)],[.1,tone(A.dark,'#6d4a4c',.4)],[.4,tone(A.dark,'#2a1838',.75)],[1,'#120a1c']]),{seed:62,n:2600,wd:24,len:110}); });
-  const lk=(a,s=1)=>({ amb:'#3a2048', ambA:a, rims:[{dx:-5,dy:-6,col:'#fff0b8',a:.95},{dx:6,dy:-3,col:cols.at(-1),a:.6}] }), sp=[[250,1520,1.12],[836,1520,1.12],[92,1546,.94],[990,1546,.94]];
-  const who=rest.map((t,i)=>{ const [x,y,s]=sp[i], e=stander(prep,t,x,y,s,{wind:x<540?-34:30},{...lk(.36),flip:x>540&&i%2?-1:1}); heads[t.uid]=[x,y-standH(e.k)*s]; return e; }).reverse(), z=stander(prep,star,X,Y,S,{wind:-56},lk(.12)); if(z.k.arm==='sword') prep.push(()=>{ z.up=sprite(S,c=>back(c,z.k,{wind:-56,up:1}),lk(.12)); }); heads[star.uid]=[X,Y-standH(z.k)*S];
-  return { prep, heads, draw(c,t){ const r=since(t,Tm.rise,.5), U=since(t,Tm.raise,.3), p=(t-Tm.raise)/.7; put(c,L.sky); cols.forEach((col,i)=>rays(c,X,1080,10,1250,col,.34*r,t*.05+i*.3)); if(star.rank) { c.save(); c.globalCompositeOperation='screen'; const g=c.createLinearGradient(X-260,0,X+260,0), k=ASCENSION[star.rank].color; g.addColorStop(0,k+'00'); g.addColorStop(.5,k); g.addColorStop(1,k+'00'); c.globalAlpha=r*(.16+.06*star.rank); c.fillStyle=g; c.fillRect(X-260,0,520,1500); c.restore(); }
-      c.save(); c.globalAlpha=.8; for(let i=0;i<20;i++){ const q=seeded(i+3); horde(c,120+q()*840,1306+q()*26,.42+q()*.2,i+90,1,d.foe); } c.restore(); put(c,L.ridge); for(const e of who) { shadowOf(c,e.x,e.y,90*e.s,.4); stamp(c,boil(e.L,t,e.x>540?1:0),e.x,e.y); }
-      glow(c,X,1000,640,'#fff0b8',.4*r); shadowOf(c,X,Y,150,.5*r); stamp(c,z.up&&U>.4?z.up:boil(z.L,t,2),X,Y+(1-r)*70,r); if(p>0&&p<1) glow(c,X,980,340+800*p,'#fff6d0',(1-p)*.8); if(z.up) glow(c,X+126*S,Y-476*S*z.k.sz[1],200,'#fff3c8',.8*U); heroAura(c,star,X,Y,620,t,r);
-      embers(c,t,{x:540,y:1560,w:1300,h:1300,n:36,seed:25,col:'#ffe6a0',sz:4.5}); low(c,1620,.55); finish(c,.38,900); } }; }
-
 // The light of a story: low sky, sun, what drifts in the air, high sky. Goblins get a warm morning, the dead a cold one, dragons a burning one.
 const LIGHT={ goblins:['#ff9e62','#ffd07a','#fff0c0','#2a4a7a'], undead:['#7fa6b8','#d8f0dc','#c8fff0','#142c4c'], dragonkin:['#d8482e','#ffae58','#ff9a4a','#3a1430'] };
 const flakes=(c,t)=>{ c.fillStyle='#f4f6ff'; for(let i=0;i<90;i++){ const r=seeded(i+600), z=.4+r()*.8, y=(r()*1920+t*(60+60*z))%1920; c.globalAlpha=.35+.5*z; c.beginPath(); c.arc((r()*W+Math.sin(t*.8+i)*30+t*20)%W,y,3+5*z,0,7); c.fill(); } c.globalAlpha=1; };
@@ -211,5 +200,6 @@ function broke(d,Tm){ const A=d.land.art, V=vista(d.land), L={}, F=[], G=[], hea
       put(c,L.ridge); for(let i=0;i<4;i++) glow(c,540+Math.sin(t*.13+i*2)*420,1000+i*66,330,'#4a5a90',.13,'screen',.2);
       const w=(1-lit)*.22*fl+lit*fl; glow(c,TX,TY+20,620*w,'#ff9a3c',.6*lit+.1,'overlay',.45); glow(c,TX,TY-30,430*w,'#ff8a2e',.5*lit+.1); shadowOf(c,z.x,z.y,104,.5); stamp(c,boil(z.L,t),z.x,z.y); for(const e of who){ shadowOf(c,e.x,e.y,112*e.s,.5); sitDraw(c,e,t,say===e.t.uid); }
       c.save(); c.translate(TX,TY); c.rotate(.12); rod(c,'M0,34 L0,-96','#5a3c2a',13); line(c,'M0,-78 L0,-108',INK,31); line(c,'M0,-78 L0,-108','#a08a70',20); c.restore(); if(lit>.05){ burn(c,G,.5,TX+13,TY-104,t,.45+.85*lit); glow(c,TX+13,TY-130,230*fl,'#ffb050',.6*lit); } else glow(c,TX+13,TY-112,46*fl,'#ff6a2a',.7); embers(c,t,{x:TX+13,y:TY-120,w:120,h:520,n:4+Math.round(lit*22),seed:15}); c.restore(); low(c,1640,.6); finish(c,.55,1150); } }; }
-PA.add({ hearts, vigil, stranger, arrive, stand, dawn, ending, broke });
+PA.add({ hearts, vigil, stranger, arrive, dawn, ending, broke });
+Object.assign(PA.lib,{ vista, standH, shadowOf, stander, soulLook, stars, rays, trooper, flakes, LIGHT, plain, book, plate });   // for opening-art.js
 })();

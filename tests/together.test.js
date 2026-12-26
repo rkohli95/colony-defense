@@ -14,7 +14,7 @@ const { open, newRun, check, films } = require('./lib');
       window.begin = (id, sps, i = 0) => { P.tales = {}; const L = storiesOf(STORIES[id].foe); for (const k of L.slice(0, L.indexOf(id))) P.tales[k] = { n: 1, p: {} };
         G.phase = 1; G.faction = STORIES[id].foe; G.story = G.heart = G.mc = null; G.told = ''; G.said = {}; G.needFaction = G.needMutator = false; S.towers = []; loadRegion(i); beginStory(); S.gold = 1e9;
         sps.forEach((sp, n) => { G.build = sp; const m = S.towers.length; for (let y = 120; y < 640 && S.towers.length === m; y += 30) for (let x = 40; x < 450 && S.towers.length === m; x += 30) tryPlace(x, y);
-          const t = S.towers.at(-1); t.look.name = ['Talis', 'Durna', 'Mira', 'Pip', 'Osk'][n]; t.cls = [CL[n]]; t.level = 18; t.rank = 3; t.met = true; t.was = heroMark(t); });
+          const t = S.towers.at(-1); t.look.name = ['Talis', 'Durna', 'Mira', 'Pip', 'Osk'][n]; t.cls = [CL[n]]; t.level = 18; t.rank = 3; t.met = true; });
         cancelMode(true); const t = S.towers[0]; G.mc = { uid: t.uid, sp: t.sp, look: { ...t.look } }; castParty(); };
       window.mergeAll = (into = 0) => { const a = S.towers[into]; for (const b of S.towers.filter(t => t !== a)) { S.gold = 1e9; tryFuse(a, b); skipMerge(); } return S.towers; };
       window.go = (i, state = 'cleared') => { loadRegion(i, carryOver()); S.state = i === 9 ? 'world' : state; G.told = ''; };
@@ -39,7 +39,7 @@ const { open, newRun, check, films } = require('./lib');
     const sore = await page.evaluate(() => ['human', 'elf', 'dwarf', 'halfling'].map(sp => { begin('nib', ['human', sp]); const [a, b] = S.towers, line = () => farewell(a, b).map(l => l.text).join(); G.heart = { uid: b.uid, sp, n: 2, p: ['a', 'a'], told: [] }; const well = line(); G.heart.n = 3; const bad = line(); G.heart.n = 4; G.heart.p = ['a', 'a', 'b', 'a']; const mended = line(); G.heart.p[3] = 'b'; return well !== bad && mended === well && line() === bad; }).join());
     check(sore === 'true,true,true,true', 'a friend you fell out with says something else, until it is mended ' + sore);
     const text = await page.evaluate(() => { const bad = [], K = Object.keys(SPECIES), len = (at, t) => { for (const x of t.split(' | ')) if (x.replace(/^[abcmo]: /, '').split(/\s+/).length > 18) bad.push(at + ': ' + x); };
-      for (const b of K) { len('sore', FAREWELL_SORE[b]); for (const a of K) { const t = FAREWELLS[b][a]; if (!/^b: .+ \| a: .+/.test(t)) bad.push(`${b} into ${a}`); len('farewell', t); } if (!PANEL_WITHIN[b].any || !PANEL_WITHIN[b].grim) bad.push(b + ' says nothing on the hill'); }
+      for (const b of K) { len('sore', FAREWELL_SORE[b]); for (const a of K) { const t = FAREWELLS[b][a]; if (!/^b: .+ \| a: .+/.test(t)) bad.push(`${b} into ${a}`); len('farewell', t); } }
       for (const sp of K) HEARTS[sp].forEach((r, i) => { for (const [f, to] of r.inside || []) if (![r.say, ...(r.ask || []).flat()].some(x => x.includes(f))) bad.push(`${sp} ${i}: nothing to swap for "${f}"`);
         const R = insideRow(r); for (let n = 0; n < 16; n++) { const p = Object.fromEntries([0, 1, 2, 3].map(k => [k, 'ab'[n >> k & 1]])), L = storyLines(R.say, p); if (!L.length || L.length > 5) bad.push(`${sp} ${i} has ${L.length} lines`); for (const l of L) len(`${sp} ${i}`, l.text); } });
       return bad; });

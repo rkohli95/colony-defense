@@ -843,7 +843,7 @@ const PATH_SAYS = [
 ];
 const POTENTIAL_COST = [20, 50, 110, 200, 340];   // Insight per node, by depth (a whole path is 720, and a hero follows two)
 const POTENTIAL_PATHS = 2;   // how many paths a hero may take past the first node
-const INSIGHT = { kill:1, boss:20, wave:3, region:10, talk:0.25, talkAll:0.1 };   // earned by the hero that lands the blow / every hero on the field; talk = a share of the next node (talkPay()), for one hero / for each
+const INSIGHT = { kill:1, boss:20, wave:3, region:10, talk:0.4, talkAll:0.16 };   // earned by the hero that lands the blow / every hero on the field; talk = a share of the next node (talkPay()), for one hero / for each
 // Practice lessons (js/lessons.js): a minute on a practice road with your own heroes' faces, at campaign rules and prices.
 // heroes: at [x,y], sp when you have no such hero yet; wave: [role, count]; hp: foe HP x. steps: text(X) (X.a / X.b are the
 // heroes, {icon} tokens work), el: selectors to light up, the first one on screen wins; done: the event that completes it, if
