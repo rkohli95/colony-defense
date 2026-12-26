@@ -9,6 +9,8 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 - **Merged heroes stay in the story.** A hero you multiclass into another keeps their voice, their part in the story and their friendship with you. They say goodbye to their body before the merge, and afterwards speak from the hero who carries them, with their own name and face on the bubble. In the close scenes of a friendship they appear as a figure of light. The character sheet and the Multiclass card say who is carried by whom. Combat, prices and merge rules do not change. Heroes merged before this update are still named, but stay silent.
 - **People react to your species.** In every story the villain and one other person say something about your main character being a human, an elf, a dwarf or a halfling (72 lines).
 - **The three weightiest lines of each story are told four ways**, one per species of the hero who says them (108 lines).
+- **Outriders.** From region 5, waves 3 and 6 of every region bring one named foe (Snaggle the Quick, Old Lope or Cinderwing): fast, 17 times as tough as a scout, and worth 3 lives if it gets through. The wave strip warns of it. Regions used to end in a perfect clear or a loss, with little between.
+- **Halflings are giant slayers:** +50% damage to tanks, bosses and outriders, from level 1.
 - **Each species wears its gear in its own way.** From the first class on, you can tell who is who at a glance, on the portrait, the character sheet, the map and in the story paintings. Looks only, no stats change.
   - Humans carry the Watch's red and cream shield with the tower on it.
   - Elves wear pale moon-silver grown in long leaves.
@@ -105,6 +107,12 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - A run in progress is safe: the region you are in keeps its road, heroes and forts until you finish it, and the next region is a new one. Daily quest and Expedition keep the first maps.
 
 ### Changed
+- **Phase 2 is no longer a wall.** Foes knocked heroes out faster than anyone could grow. In bot runs on five seeds, the bot that multiclasses well got stuck at Phase 2 regions 5-6 every time and now clears the phase on all five; the bot that puts everything into one hero got stuck at regions 3-6 and now reaches regions 7-10.
+  - Foes' attack damage stops growing after region 7 of Phase 1 (it grew 7% of its base per wave forever: at Phase 2 region 5, x9.3 of the first wave -> x4.9).
+  - Foe HP follows a curve on top of the old formula: x1 -> x1.12 by region 10, x0.6 at Phase 2 region 2, x0.27 by the end of Phase 2, x0.08 by the end of Phase 3. HP climbs into region 10, rests for two regions, then grows about x1.8 a phase (before: about x10).
+- **Species balance.** In the same class, a grown Elf dealt about 1.8 times a Halfling's damage; now it is about 1.1 to 1.3 times. Elves keep their reach, their sight and the edge on flyers.
+  - Elf: damage 8 -> 7, range 135 -> 128. Ambush: +75% -> +50% damage to unhurt foes.
+  - Halfling: damage 6 -> 6.5, plus the giant slayer bonus above.
 - **The four species talk differently.** Humans count the time, elves never shorten a word, dwarves say little and mean it, halflings say everything, including that they were frightened.
 - **Nobody jokes beside a grave.** The dark regions of a story have their own quiet lines, and after three of them nobody speaks at all.
 - **Mother Sear, Corvane Pell and Omber are frightening.** Omber keeps the voices of the people he has taken, and has started practising one of your friends.

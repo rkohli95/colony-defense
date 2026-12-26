@@ -56,5 +56,5 @@ run('abilities', async ({ page }) => {
     { S.enemies = []; const t = mk('halfling', 'fighter', ['finisher']), s = { ...towerStats(t, true), crit: 0 }, e = foe(), b = foe(); b.role = 'boss'; e.maxHp = b.maxHp = 1000; e.hp = b.hp = 70 + s.dmg; fire(t, s, e); fire(t, s, b); out.finish = e.dead && !b.dead; }
     out.quick = st('human', 'sorcerer', []).rate / st('human', 'sorcerer', ['quickened']).rate; out.ward = st('human', 'cleric', ['shieldFaith']).ward; S.enemies = []; return out; });
   const near = (a, b) => Math.abs(a - b) < 1e-6;
-  check(near(fx.root, 0.35) && near(fx.ambush, 1.75) && near(fx.hammer, 2.5) && fx.finish && near(fx.quick, 1.25) && near(fx.ward, 0.35), 'the six new abilities work ' + JSON.stringify(fx));
+  check(near(fx.root, 0.35) && near(fx.ambush, 1.5) && near(fx.hammer, 2.5) && fx.finish && near(fx.quick, 1.25) && near(fx.ward, 0.35), 'the six new abilities work ' + JSON.stringify(fx));
 });

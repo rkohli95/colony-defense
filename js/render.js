@@ -368,6 +368,7 @@ function drawTraitMarks(e){
   if(e.dashT>0){ ctx.strokeStyle='rgba(255,255,255,.7)'; ctx.lineWidth=2; for(const o of [-6,0,6]){ ctx.beginPath(); ctx.moveTo(e.x-(e.face||1)*(e.r+4),e.y+o); ctx.lineTo(e.x-(e.face||1)*(e.r+16),e.y+o); ctx.stroke(); } }
   if(e.shield>0){ const a=0.25+0.5*e.shield/e.maxShield; circle(e.x,e.y+e.r*(0.45-foeTall(e.role)*0.48),e.r*Math.max(1.5,foeTall(e.role)*0.56));
     ctx.fillStyle=`rgba(120,190,255,${a*0.35})`; ctx.fill(); ctx.strokeStyle=`rgba(150,210,255,${a})`; ctx.lineWidth=2; ctx.stroke(); }
+  if(e.name){ ctx.font='bold 11px Georgia,serif'; ctx.textAlign='center'; fillRich(`{flag} ${e.name}`,keepX(e.x,richW(`{flag} ${e.name}`)),e.y+e.r*(0.45-foeTall(e.role))-12,'#ffd27a',3); }
   const icons=(e.traits||[]).filter(k=>k==='healer'||k==='split'||k==='raider');
   if(icons.length){ ctx.font='bold 10px sans-serif'; ctx.textAlign='center';
     icons.forEach((k,i)=>{ drawIc(TRAITS[k].icon, e.x+e.r+5, e.y-e.r*1.2+i*11-3, 10); }); }

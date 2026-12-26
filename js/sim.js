@@ -326,11 +326,13 @@ function stagger(t,st,x,y,target){
     e.stunT=st.stun*(e.role==='boss'?GIFT.boss:1); e.stunBy=t; e.stagT=e.stunT+GIFT.rest; }
   if(st.quake) S.fx.push({k:'ring',x,y,r:st.quake,c:SPECIES.dwarf.color,t:0.35,m:0.35});
 }
+const isBig = e => e.role==='tank' || e.role==='boss' || hasTrait(e,'outrider');
 function hit(e,dmg,st,dtype){
   if(e.dead) return;
   if(e.weak.includes(dtype)) dmg*=WEAK_MULT; else if(e.resist.includes(dtype)) dmg*=RESIST_MULT;
   if(e.markT>0) dmg*=1+e.mark;
   if(st.exploit && (e.slowT>0 || e.rootT>0 || e.stunT>0)) dmg*=1+st.exploit;
+  if(st.big && isBig(e)) dmg*=1+st.big;
   if(st.mark) markBy(e,st);
   for(const k of e.traits||[]) if(k!=='shield') dmg*=(st.traitMul&&st.traitMul[k])||1;
   if(e.shield>0){   // shields soak damage first; some damage breaks them faster
@@ -384,8 +386,9 @@ function fire(t,st,target){
 // ===================== FOES FIGHT BACK =====================
 // t.hurt = HP missing, t.downT = seconds until a fallen hero stands up. Neither is saved: a wave always starts with everyone fit.
 const heroHp = t => towerStats(t,true).hp;
+const leakCost = e => e.role==='boss' ? 5 : e.lives||1;   // lives lost when it reaches the exit
 const foeStrikes = e => e.role==='boss' || hasTrait(e,'raider');
-const foeDmg = e => FOE_ATTACK.dmg[e.role]*(1+FOE_ATTACK.perWave*(globalWave(e.n)-1));
+const foeDmg = e => FOE_ATTACK.dmg[e.role]*(1+FOE_ATTACK.perWave*(Math.min(G.side?Infinity:FOE_ATTACK.until,globalWave(e.n))-1));
 const canStrike = (e,t) => !(t.downT>0) && dist(e.x,e.y,t.x,t.y)<=FOE_ATTACK.range[e.role] && !sightBlocked(t,e);
 function healHero(t,n,by){ const got=Math.min(n,t.hurt||0); if(!(got>0)) return; t.hurt-=got; credit(by,'heal',got); }
 function hurtHero(t,n){
@@ -523,12 +526,18 @@ function makeWave(n){
   if(g>=4) for(let i=0;i<g*2;i++) q.push('swarm');
   if(n===WAVES_PER_REGION){ q.push('boss'); if(mut().twinBoss) q.push('boss'); }
   const gw=globalWave(n);   // uncapped, for trait unlocks
-  return q.map(role=>({ role, j:S.rand(), traits:Object.entries(TRAITS)
-    .filter(([k,tr])=>gw>=tr.from && tr.roles.includes(role) && S.rand()<tr.chance).map(([k])=>k) }));
+  const w=q.map(role=>({ role, j:S.rand(), traits:Object.entries(TRAITS)
+    .filter(([k,tr])=>tr.chance && gw>=tr.from && tr.roles.includes(role) && S.rand()<tr.chance).map(([k])=>k) }));
+  const o=TRAITS.outrider; if(!G.side && gw>=o.from && o.waves.includes(n)) w.splice(w.length>>1,0,{ role:o.roles[0], j:0.5, traits:['outrider'] });   // in the thick of the wave
+  return w;
 }
 // Side modes run their own flat curve (wave + offset) so the region they borrow doesn't change difficulty.
 const globalWave = n => G.side ? n+(S.waveOffset||0) : ((G.phase-1)*REGIONS.length + S.regionIdx)*WAVES_PER_REGION + n;
-const hpScale = n => (1+(G.side?SIDE_HP_PER_WAVE:HP_PER_WAVE)*(globalWave(n)-1))*(G.side?1:Math.pow(HP_GROWTH,globalWave(n)-1))*S.region.hpMult*(G.side?1:Math.pow(STRONGHOLD_HP,strongholdsBefore(G.phase,S.regionIdx)))*(S.heroic?HEROIC.hpMult:1)*(S.hpMul||1)*(mut().hpMul||1)*(S.tale?.hp||1);
+function hpCurve(g){   // HP_CURVE at global wave g
+  const C=HP_CURVE, i=C.findIndex(([w])=>g<=w); if(i<1) return i?C[C.length-1][1]:C[0][1];
+  const [a,x]=C[i-1], [b,y]=C[i]; return x+(y-x)*(g-a)/(b-a);
+}
+const hpScale = n => (G.side?1:hpCurve(globalWave(n)))*(1+(G.side?SIDE_HP_PER_WAVE:HP_PER_WAVE)*(globalWave(n)-1))*(G.side?1:Math.pow(HP_GROWTH,globalWave(n)-1))*S.region.hpMult*(G.side?1:Math.pow(STRONGHOLD_HP,strongholdsBefore(G.phase,S.regionIdx)))*(S.heroic?HEROIC.hpMult:1)*(S.hpMul||1)*(mut().hpMul||1)*(S.tale?.hp||1);
 function spawn({role, n, traits=[], j=S.crand()}){   // j = speed jitter, rolled with the wave so seeded waves match   // n = the wave this enemy belongs to, so overlapping waves keep their own HP
   const b=unitDef(role), f=FACTIONS[role==='boss'?bossFoe():G.faction], hp=b.hp*hpScale(n);
   const [x,y]=posAt(0);
@@ -536,6 +545,7 @@ function spawn({role, n, traits=[], j=S.crand()}){   // j = speed jitter, rolled
     r:b.r,armor:b.armor||0,color:b.color,weak:b.weak||f.weak,resist:b.resist||f.resist,d:0,x,y,slowT:0,slowF:1,len:S.path.total};
   if(traits.includes('shield')) e.shield=e.maxShield=hp*TRAITS.shield.shield;
   if(traits.includes('flying')){ e.from=[x,y]; e.to=posAt(S.path.total); e.len=dist(x,y,...e.to); e.speed*=TRAITS.flying.speedMul; }
+  if(traits.includes('outrider')){ const o=TRAITS.outrider; e.hp=e.maxHp=hp*o.hpMul; e.speed*=o.speedMul; e.r*=o.size; e.reward*=o.reward; e.lives=o.lives; e.name=f.outrider; }
   if(traits.includes('healer')) e.healT=TRAITS.healer.healEvery;
   if(foeStrikes(e)) e.atkT=0.8+j;   // so a pack doesn't fire as one
   if(b.phases) e.phases=b.phases.map(p=>({...p, done:false}));
@@ -1246,8 +1256,8 @@ function resumePending(){
 // ===================== AFTER-ACTION REPORT =====================
 // Leaks are recorded from the 'leak' event; damage per hero is in the battle stats; S.aar resets when a wave starts from a quiet field.
 on('leak',({e})=>{ if(!S.aar) S.aar={leaks:[]};
-  S.aar.leaks.push({role:e.role, traits:[...(e.traits||[])], fogged:!!e.fogged && !hasTrait(e,'invisible'), lives:e.role==='boss'?5:1}); });
-const aarCause = l => l.fogged ? 'fog' : ['invisible','flying','healer','split','shield'].find(k=>l.traits.includes(k)) || (l.role==='boss'?'boss':l.role==='tank'?'tank':'rush');
+  S.aar.leaks.push({role:e.role, traits:[...(e.traits||[])], fogged:!!e.fogged && !hasTrait(e,'invisible'), lives:leakCost(e)}); });
+const aarCause = l => l.traits.includes('outrider') ? 'outrider' : l.fogged ? 'fog' : ['invisible','flying','healer','split','shield'].find(k=>l.traits.includes(k)) || (l.role==='boss'?'boss':l.role==='tank'?'tank':'rush');
 function aarSummary(){
   const a=S.aar||{leaks:[]}, groups={}, causes={};
   for(const l of a.leaks){ const k=[l.role,...l.traits].join('+'); (groups[k]||={role:l.role, traits:l.traits, n:0}).n++;
@@ -1419,7 +1429,7 @@ function update(dt){
     if(sp>0 && slowed>0) credit(e.slowBy,'hold',dt*slowed);   // nobody slows a foe that already stands still
     e.d+=sp*dt;
     if(e.d>=e.len && storyBreath(e)) continue;
-    if(e.d>=e.len){ e.dead=true; S.lives-=e.role==='boss'?5:1; emit('leak',{e}); continue; }
+    if(e.d>=e.len){ e.dead=true; S.lives-=leakCost(e); emit('leak',{e}); continue; }
     if(e.from){ const k=e.d/e.len; e.x=e.from[0]+(e.to[0]-e.from[0])*k; e.y=e.from[1]+(e.to[1]-e.from[1])*k; }
     else [e.x,e.y]=posAt(e.d);
     if(e.atkT!==undefined && FOE_ATTACK.dmg[e.role]) foeAttack(e,dt);
