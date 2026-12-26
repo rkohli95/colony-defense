@@ -83,6 +83,7 @@ A scripted bot that never casts powers, fires skills, multiclasses or changes ta
 - [x] F38 Save export and import
 - [ ] F39 Hot-path cache for hero stats and auras
 - [ ] F40 Installable web app (PWA) (replaces "Deploy as a web app / PWA" above)
+- [ ] F45 Player sign-in and cloud saves (Ravi asked for it on 2026-12-26; proposed scope, details not settled). Optional "Continue with Google", guests still play straight away; progress follows the player across devices, and the game asks which save to keep when two disagree; sign out, delete account, privacy page. Later: Apple and email sign-in. Needs an accounts backend (Supabase suggested) and a one-time Google sign-in setup. Best after the story rewrite, which may change what is saved. Open: mainly to keep progress safe, or for social features such as leaderboards?
 
 ## M8: Content (after M5 targets are met)
 - [x] F41 Remixed maps for Phase 2+: ten new roads with their own hazards and colours; Phases 3 and 4 mirror the first two sets
