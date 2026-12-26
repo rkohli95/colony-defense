@@ -13,17 +13,17 @@ const SEEDS = process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : [12
 // A band must hold on 4 of 5 seeds: about 1 run in 24 the typical bot loses Phase 1 region 3 to plain bad luck (seed 77).
 const MIN_HELD = 0.8, needed = n => Math.ceil(n * MIN_HELD - 1e-9);
 
-// What each bot does. want(n) = heroes it tries to keep on the field after n regions; species are posted in that order.
+// What each bot does. Heroes use their class skills by themselves (the default in the game), for every bot. want(n) = heroes it tries to keep on the field after n regions; species are posted in that order.
 const PROFILES = {
   // A player who posts two heroes and only ever trains them: should not get far.
-  lazy:    { species: ['human', 'elf'], want: () => 2, skills: false, powers: false, fuse: false },
-  // A player who grows the party, trains, ascends, buys Potential and taps skill bubbles. No powers, no multiclassing.
-  typical: { species: ['human', 'elf', 'dwarf', 'halfling'], want: n => Math.min(10, 3 + n), skills: true, powers: false, fuse: false, move: true, forts: true },
+  lazy:    { species: ['human', 'elf'], want: () => 2, powers: false, fuse: false },
+  // A player who grows the party, trains, ascends and buys Potential. No powers, no multiclassing.
+  typical: { species: ['human', 'elf', 'dwarf', 'halfling'], want: n => Math.min(10, 3 + n), powers: false, fuse: false, move: true, forts: true },
   // Typical plus Warden powers on the densest pack and multiclassing whenever two single-class heroes can merge.
-  skilled: { species: ['elf', 'human', 'dwarf', 'halfling'], want: n => Math.min(10, 3 + n), skills: true, powers: true, fuse: true, move: true, forts: true },
+  skilled: { species: ['elf', 'human', 'dwarf', 'halfling'], want: n => Math.min(10, 3 + n), powers: true, fuse: true, move: true, forts: true },
   // How Ravi plays (2026-12-22): a few heroes, everything poured into them. Recruits are trained only as far as a merge
   // needs, then folded into the lead until it holds every class; sigils, training and Insight go to the lead first.
-  focused: { species: ['elf', 'human', 'human', 'dwarf'], want: n => Math.min(6, 3 + Math.floor(n / 2)), skills: true, powers: true, fuse: true, move: true, lead: true, forts: true },
+  focused: { species: ['elf', 'human', 'human', 'dwarf'], want: n => Math.min(6, 3 + Math.floor(n / 2)), powers: true, fuse: true, move: true, lead: true, forts: true },
 };
 
 // Target bands from the 2026-12-21 review. enforce:false = reported only (turned on by the feature that meets it).
@@ -202,7 +202,6 @@ async function play(name, regions, seed) {
       memo = new Map(S.towers.map(t => [t, {}])); const t0 = S.time; startWave(); lastShot = S.time;
       for (let n = 0; S.waveActive && S.state === 'play' && n < 30 * 400; n++) {
         update(1 / 30); idle = Math.max(idle, S.time - lastShot);
-        if (prof.skills) for (const t of S.towers) for (const b of skillBubbles(t)) if (b.ready) useSkill(t, b.k);
         if (prof.powers) castPowers();
       }
       waveTime += S.time - t0;

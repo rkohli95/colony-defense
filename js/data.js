@@ -230,10 +230,11 @@ const TIPS = {
   cap:    { on:'level',      when:d=>d.t && d.t.level>=levelCap(d.t) && levelCap(d.t)<MAX_LEVEL, text:'{sigil} Level cap. Tap Ascend to see what the next rank needs.' },
   rankup: { on:'clear',      when:()=>S.towers.some(ascReady), text:'{sigil} A hero can Ascend: tap the mark beside them.' },
   insight:{ on:'clear',      when:()=>S.towers.some(potReady), text:'{orb} Insight to spend! Open a hero\'s Sheet, then Growth.' },
-  camp:   { on:'camp',       text:'{tent} Stars buy Camp research. Refunds are always free.' },
+  camp:   { on:'camp',       text:'{tent} Stars buy camp upgrades for good. Refunds are always free.' },
   fog:    { on:'wave',       when:()=>!!hz().fog?.length, text:'{eye} Fog hides foes. Only heroes who see invisible can hit them there.' },
   merge:  { on:'level',      when:()=>!G.side && !Object.keys(P.codex).length && mergeReady(), text:'{rings} Two heroes can Multiclass: drag one onto the other.' },
-  skill:  { on:'skillReady', text:'{star} A skill is ready: tap the bubble over the hero.' },
+  skill:  { on:'skillReady', when:d=>!d.t || !isAuto(d.t), text:'{star} A skill is ready: tap the bubble over the hero.' },
+  auto:   { on:'skill',      when:d=>d.auto, text:'{star} Heroes use their skills by themselves. To choose the moment, open a Sheet.' },
   down:   { on:'heroDown',   text:'{heart} A hero fell! They stand up in a few seconds. Clerics heal.' },
   battle: { on:'clear',      when:()=>S.wave>=2, text:'{flag} Tap the party flag up top to see what each hero did.' },
   heroic: { on:'regionClear',when:()=>!S.heroic && !G.side, text:'{swords} Cleared! Try Heroic: 5 lives, tougher foes, a laurel.' },
@@ -402,6 +403,10 @@ const SKILLS = {
   sorcerer: { name:'Chain Lightning', icon:'bolt', need:16, targets:8, dmgMul:2,    blurb:'Lightning strikes up to 8 enemies in range for 2x damage.' },
   cleric:   { name:'Mass Cure',       icon:'cross', need:40, lives:2,                heal:0.5, blurb:'Restores 2 lives and heals every hero by half. Fallen heroes stand up.' },
 };
+// Heroes use their own skills (the default; `autoSkills` in the settings, `t.auto` on one hero). They hold a charged skill for a moment worth it:
+// `crowd` foes it would reach, a big one (isBig), or (Mass Cure) `lives` lost, a hero down, or somebody missing `hurt` of their health.
+// After `wait` seconds in which it could have been used, they use it anyway.
+const AUTO_SKILL = { crowd:3, lives:2, hurt:0.4, wait:3 };
 const HERO_BADGE = { dx:-27, dy:-6, gap:23, r:10 };   // 'ready to ascend' and 'can multiclass' marks beside a hero
 const DRAG = { slop:8, lift:26, snap:40, merge:32 };   // dragging heroes: px before a press is a drag, px a hero floats above a finger, world units it snaps to legal ground / reaches a merge partner
 const SKILL_BUBBLE = { dy:-54, gap:26, r:12 };   // where skill bubbles sit over a hero, and their tap size

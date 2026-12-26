@@ -6,6 +6,9 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Heroes use their skills by themselves.** A charged skill now goes off when it counts: Fireball, Ice Storm and Chain Lightning wait for 3 foes or a big one, Action Surge also needs somebody to hit, and Mass Cure waits until 2 lives are lost, a hero is down or somebody has lost 40% of their health. After 3 seconds with any use for it, they use it anyway. Settings > Hero skills turns this to Manual for everyone, and each hero's sheet has its own switch. Tapping the bubble early still works. No numbers change, and the balance bots now play this way.
+- **Your stars are easier to spend.** The cleared-region screen has a "Spend stars" button, the top bar shows how many you can spend, and the first time there is something to buy a short card explains it.
+- **An arrow moves the talk on** in the story scenes. Its ring fills as time passes.
 - **Merged heroes stay in the story.** A hero you multiclass into another keeps their voice, their part in the story and their friendship with you. They say goodbye to their body before the merge, and afterwards speak from the hero who carries them, with their own name and face on the bubble. In the close scenes of a friendship they appear as a figure of light. The character sheet and the Multiclass card say who is carried by whom. Combat, prices and merge rules do not change. Heroes merged before this update are still named, but stay silent.
 - **People react to your species.** In every story the villain and one other person say something about your main character being a human, an elf, a dwarf or a halfling (72 lines).
 - **The three weightiest lines of each story are told four ways**, one per species of the hero who says them (108 lines).
@@ -118,6 +121,8 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - A run in progress is safe: the region you are in keeps its road, heroes and forts until you finish it, and the next region is a new one. Daily quest and Expedition keep the first maps.
 
 ### Changed
+- **You set the pace of the story scenes.** A line used to move on after 1.5 to 5 seconds, by its length. Now it stays up to 10 seconds unless you tap or use the arrow, and the last line always waits for you.
+- "Research points" are now simply stars, and Camp Research is Camp upgrades. What they cost and do is the same.
 - **Potential balance.** Two whole paths are now worth about what four were, and a species' own paths are worth as much as Might or Swiftness. Over three classes at Lv20, one whole path used to add between 0% (Hammer) and 38% (Might); now nearly all of them add about 30% to 50%.
   - Foe HP eases a little sooner to match: x1.12 -> x1 at the end of Phase 1, x0.6 -> x0.53 in Phase 2 region 2, x0.27 -> x0.24 at the end of Phase 2. A single strong hero used to live off six or seven paths.
   - Insight per node 20 / 40 / 70 / 110 / 160 -> 20 / 50 / 110 / 200 / 340. Two whole paths cost 1,440; the old full board cost 1,600.

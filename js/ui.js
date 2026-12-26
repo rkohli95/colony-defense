@@ -40,22 +40,23 @@ function openWorldMap(){
       <g opacity="${locked?.55:1}">${icAt(r.icon,x,y,big?31:27)}</g>${locked?icAt('lock',x+c-4,y+c-6,19):''}
       <text x="${x}" y="${ly}">${n1}</text><text x="${x}" y="${ly+16}">${n2}</text>
       ${Array.from({length:st},(_,j)=>icAt('star',x+(j-(st-1)/2)*16,ly+29,16)).join('')}${P.laurels[k]?icAt('medal',x+(st?st*8+11:0),ly+29,18):''}</g>`; });
-  const pts=researchLeft(), seal=P.seals[G.phase];
+  const pts=starsToSpend(), seal=P.seals[G.phase];
   const go=done?`<div class="row"><button id="wmGo" class="pri">${ic('play')}${S.state==='world'?`Begin Phase ${G.phase+1}`:`March to ${REGIONS[next].name}`}</button></div>`:'';
   openModal(`<h2>${ic('map')}Realm · Phase ${G.phase}</h2>
-    <div class="sub">${seal?`Phase seal earned (+${PHASE_SEAL} research).`:`Clear all ${REGIONS.length} regions for a seal worth ${PHASE_SEAL} research points.`}</div>
+    <div class="sub">${seal?`Phase seal earned (+${PHASE_SEAL} stars to spend).`:`Clear all ${REGIONS.length} regions for a seal worth ${PHASE_SEAL} stars.`}</div>
     <div class="wmBox"><svg viewBox="0 0 ${WM_W} ${WM_H}" class="wm"><filter id="wmSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="13"/></filter>
       <g filter="url(#wmSoft)">${land}</g><g opacity=".3">${doodles}</g><g fill="none" stroke-linecap="round">${road}</g>${stops}</svg></div>
     <div id="wmInfo">${wmInfo(focus)}</div>${go}
-    <div class="row"><button id="wmCamp">${ic('tent')}Camp${pts>0?` · ${pts} research to spend`:''}</button>${storyNow()?`<button id="wmTale">${ic(storyNow().icon)}Story</button>`:''}</div>`,'parch realm',{close:true});
+    <div class="row"><button id="wmCamp" class="${pts?'hot':''}">${ic('tent')}Camp${pts?` · spend ${pts}${ic('star')}`:''}</button>${storyNow()?`<button id="wmTale">${ic(storyNow().icon)}Story</button>`:''}</div>`,'parch realm',{close:true});
   const box=$('card').querySelector('.wmBox');   // a short screen scrolls the map: open it on the stop that matters
   box.scrollTop=REGIONS[focus].pos[1]/WM_H*box.scrollHeight-box.clientHeight/2;
   $('card').querySelectorAll('.stop').forEach(g=>g.addEventListener('click',()=>{ $('wmInfo').innerHTML=wmInfo(+g.dataset.i); }));
 }
-function openCamp(){
-  emit('camp');
+let campFrom=openWorldMap;   // where the Camp's Back button goes: the realm map, or the road
+function openCamp(from){
+  if(from) campFrom=from; P.tips.stars=1; emit('camp');
   const left=researchLeft(), busy=S.waveActive;
-  let h=`<h2>${ic('tent')}Camp Research</h2><div class="sub">Research points: <b>${left}</b> of ${researchPoints()} (1 per star and laurel, ${PHASE_SEAL} per phase seal).
+  let h=`<h2>${ic('tent')}Camp upgrades</h2><div class="sub"><b>${left}</b>${ic('star')} to spend of ${researchPoints()} earned (a laurel counts as 1, a finished phase as ${PHASE_SEAL}). Upgrades last for good.
     No bonus goes past +${RESEARCH_CAP*100}%. Refunds are free${busy?', but only between waves':''}.</div><div class="camp">`;
   const branches=[...new Set(Object.values(RESEARCH).map(r=>r.branch))];
   for(const b of branches){ h+=`<div class="br"><b>${b}</b>`;
@@ -63,17 +64,27 @@ function openCamp(){
       const n=P.research[k]||0, max=r.cost.length, c=r.cost[n], val=Math.round(Math.min(RESEARCH_CAP,r.per*n)*100), nxt=Math.round(Math.min(RESEARCH_CAP,r.per*(n+1))*100);
       h+=`<div class="rs"><div>${ic(r.icon)} <b>${r.name}</b> <span class="pip">${'●'.repeat(n)}${'○'.repeat(max-n)}</span></div>
         <small>${r.blurb}: ${n?`${r.fmt==='pct-'?'-':'+'}${val}%`:'none yet'}${n<max?` → ${r.fmt==='pct-'?'-':'+'}${nxt}%`:''}</small>
-        ${n<max?`<button data-r="${k}" ${c>left||busy?'disabled':''}>Research · ${c}${ic('star')}</button>`:'<small><i>Mastered</i></small>'}</div>`; }
+        ${n<max?`<button data-r="${k}" ${c>left||busy?'disabled':''}>Buy · ${c}${ic('star')}</button>`:'<small><i>Mastered</i></small>'}</div>`; }
     h+=`</div>`; }
-  openModal(h+`</div><div class="row"><button id="campReset" ${busy||!researchSpent()?'disabled':''}>Refund all</button><button id="campBack">Back to the map</button></div>`,'parch',{close:()=>openWorldMap()});
+  openModal(h+`</div><div class="row"><button id="campReset" ${busy||!researchSpent()?'disabled':''}>Refund all</button><button id="campBack">${campFrom===openWorldMap?'Back to the map':'Back to the road'}</button></div>`,'parch',{close:()=>campFrom()});
+}
+// Shown by itself once, the first time a cleared region leaves stars that can buy something.
+function openStarGuide(){
+  P.tips.stars=1; saveProfile(); const n=starsToSpend();
+  openModal(`<h2>${ic('star')}Your stars buy upgrades</h2><div class="sub">You have ${n} to spend.</div>
+    <div class="facts">${[['star','Clear a region, earn up to 3','More lives left means more stars. A laurel counts as one, a finished phase as '+PHASE_SEAL+'.'],
+      ['tent','Spend them at Camp','Cheaper training, stronger powers, more gold. Every upgrade lasts for good, even in a new campaign.'],
+      ['hourglass','Change your mind for free','Take every star back between waves and spend them another way.']].map(([i,b,s])=>`<div class="fact">${ic(i)}<span><b>${b}</b><small>${s}</small></span></div>`).join('')}</div>
+    <div class="row"><button id="sgLater">Later</button><button id="sgGo" class="pri">${ic('star')}Spend ${n} star${n===1?'':'s'}</button></div>`,'parch',{close:true});
+  $('sgLater').onclick=closeModal; $('sgGo').onclick=()=>openCamp(closeModal);
 }
 function afterResearch(){ refreshBuildCosts(); saveProfile(); openCamp(); }
 $('card').addEventListener('click',e=>{ const id=e.target.id, r=e.target.dataset?.r;
   if(id==='wmGo') marchOn();
-  else if(id==='wmCamp') openCamp();
+  else if(id==='wmCamp') openCamp(openWorldMap);
   else if(id==='wmTale') openJournal();
-  else if(id==='campBack') openWorldMap();
-  else if(id==='campReset' && !S.waveActive){ P.research={}; msg('Research refunded.'); afterResearch(); }
+  else if(id==='campBack') campFrom();
+  else if(id==='campReset' && !S.waveActive){ P.research={}; msg('All your stars are back.'); afterResearch(); }
   else if(r && RESEARCH[r] && !S.waveActive){ const n=P.research[r]||0, c=RESEARCH[r].cost[n];
     if(c!=null && c<=researchLeft()){ P.research[r]=n+1; emit('research',{k:r, rank:n+1}); msg(`${RESEARCH[r].name} rank ${n+1}.`); afterResearch(); } } });
 $('region').onclick=()=>{ if(!G.home && !S.aim && !G.side) openWorldMap(); };
@@ -605,7 +616,7 @@ function openSheet(t, focus){
     <div class="sec">Class</div>
     <div class="chips">${t.cls.length?t.cls.map(k=>`<span style="border-color:${CLASSES[k].color}"><i class="dot" style="background:${CLASSES[k].color}"></i>${CLASSES[k].name} ${ic(DTYPES[CLASSES[k].dtype].icon)}</span>`).join(''):'<span class="dim">Picks a class at Lv3</span>'}</div>
     <div class="sec">Abilities</div>${abilRows.join('')||'<div class="li dim"><span>None</span></div>'}
-    ${skillRows.length?`<div class="sec">Skills</div>${skillRows.join('')}<div class="li"><b>${ic(sp.twist.icon)} ${sp.twist.name}</b><span>${sp.twist.blurb}</span></div>`:''}
+    ${skillRows.length?`<div class="sec">Skills</div><div class="set"><span>${isAuto(t)?'Uses them when it counts':'You tap the bubble on the map'}</span><div class="sw" id="shAuto"><button data-v="1" class="${isAuto(t)?'sel':''}">Auto</button><button data-v="" class="${isAuto(t)?'':'sel'}">Manual</button></div></div>${skillRows.join('')}<div class="li"><b>${ic(sp.twist.icon)} ${sp.twist.name}</b><span>${sp.twist.blurb}</span></div>`:''}
     ${togetherRow(t)}${(t.deeds||[]).length?`<div class="sec">Their story</div><div class="deeds">${t.deeds.map(d=>`<div${d.burn?' class="burnt"':''}>${ic(DEEDS[d.k].icon)}<span>${esc(deedText(d))}${d.by?`<small>as ${esc(d.by)} tells it</small>`:''}</span></div>`).join('')}${t.downs?`<div>${ic('stun')}<span>Knocked down ${times(t.downs)}</span></div>`:''}</div>`:''}`;
   const needs=ascNeeds(t), miss=needs.find(n=>n.have<n.need), ready=ascReady(t);
   const needTxt=flatRules()?'Campaign heroes only':!miss?'':miss.k==='level'?`Train ${miss.need-miss.have} more level${miss.need-miss.have>1?'s':''} first`:`Needs ${miss.need-miss.have} more ${ic(miss.icon)}`;
@@ -688,6 +699,7 @@ function openSheet(t, focus){
     nodeAt=performance.now(); openSheet(t);
     const nd=$('card').querySelectorAll('.pot .route')[boardOf(t).indexOf(r)].querySelectorAll('.node')[i], big=i===POTENTIAL[r].nodes.length-1;
     nd.classList.add('pop'); sheetSparks(nd,POTENTIAL[r].color,big?26:12); sheetGain(t,was,big?`${POTENTIAL[r].name} mastered!`:POTENTIAL[r].nodes[i].blurb.split(',')[0]); });
+  $('card').querySelectorAll('#shAuto button').forEach(b=>b.onclick=()=>{ t.auto=!!b.dataset.v; saveGame(); openSheet(t); });
   $('shClose').onclick=()=>{ closeModal(); describe(t); };
 }
 
@@ -701,6 +713,7 @@ function openSettings(){
     <div class="set"><span>Damage icons on the map<small>${Object.keys(DTYPES).map(dtText).join(' ')}, beside each classed hero.</small></span>${chips('icons',[[true,'On'],[false,'Off']])}</div>
     <div class="set"><span>Large text</span>${chips('bigText',[[false,'Off'],[true,'On']])}</div>
     <div class="set"><span>Auto-start waves<small>The next wave starts ${PACING.autoDelay} s after one is cleared. Tap the wave button to go sooner.</small></span>${chips('autoWave',[[false,'Off'],[true,'On']])}</div>
+    <div class="set"><span>Hero skills<small>Auto: heroes use a charged skill when it counts. Manual: you tap the bubble over them. Each hero's sheet has its own switch.</small></span>${chips('autoSkills',[[true,'Auto'],[false,'Manual']])}</div>
     <div class="set"><span>Speed<small>Also on the Speed button.</small></span>${chips('speed',[[1,'1x'],[2,'2x'],[3,'3x']])}</div>
     <div class="set"><span>Play stats<small>${(()=>{ const v=Object.values(P.stats.regions); return v.length?`${v.reduce((a,r)=>a+r.tries,0)} region attempts, ${v.reduce((a,r)=>a+r.clears,0)} cleared. Kept on this device only.`:'Nothing recorded yet. Kept on this device only.'; })()}</small></span><button id="setStats">${ic('chart')}Export</button></div>
     <div class="set"><span>Save code<small>Back up your progress or move it to another device.</small></span><button id="setCode">${ic('scroll')}Open</button></div>
@@ -710,6 +723,7 @@ function openSettings(){
   $('card').querySelectorAll('.sw[data-set]').forEach(row=>row.querySelectorAll('button').forEach(b=>b.onclick=()=>{
     const k=row.dataset.set, v=b.dataset.v, val=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;
     if(k==='speed') G.speed=val; else { settings[k]=val; saveSettings(); }
+    if(k==='autoSkills'){ for(const t of S.towers) delete t.auto; if(G.started) saveGame(); }   // the setting speaks for everybody again
     row.querySelectorAll('button').forEach(o=>o.classList.toggle('sel',o===b)); }));
   $('setVol').oninput=e=>{ settings.volume=+e.target.value; if(settings.muted && settings.volume>0){ settings.muted=false;
     $('card').querySelectorAll('[data-set="muted"] button').forEach(o=>o.classList.toggle('sel',o.dataset.v==='false')); } saveSettings(); };
@@ -781,6 +795,7 @@ $('bWave').onclick=()=>{
   else if(S.state==='cleared'||S.state==='world') openWorldMap();
   else startWave();
 };
+$('bStars').onclick=()=>openCamp(closeModal);
 $('bNext').onclick=()=>{ if(S.state==='cleared'||S.state==='world') marchOn(); else if(S.state==='done') $('bWave').click(); };
 $('bMove').onclick=()=>{ if(!S.selected||S.waveActive) return;
   S.moveMode=!S.moveMode; S.placing=false; S.hover=null;
@@ -992,14 +1007,16 @@ function openScout(){
 // The big button under the cleared card: straight on to the next region, phase or Expedition leg.
 const regionDone = () => ['cleared','world','done'].includes(S.state);
 function updateNextButton(){
-  const b=$('bNext'), show=regionDone() && !(S.result && S.result.t<NEXT_DELAY*G.speed);
-  b.classList.toggle('hidden',!show); if(!show) return;
+  const b=$('bNext'), bs=$('bStars'), show=regionDone() && !(S.result && S.result.t<NEXT_DELAY*G.speed), stars=show&&!G.side?starsToSpend():0;
+  b.classList.toggle('hidden',!show); bs.classList.toggle('hidden',!stars); if(!show) return;
   const [lbl,sub]=S.state==='cleared'?['{play}March on',`to ${REGIONS[S.regionIdx+1].name}`]:S.state==='world'?[`{play}Begin Phase ${G.phase+1}`,'new roads, harder foes']
     :G.side?.mode==='expedition'&&!G.side.done?['{play}March on',`to ${REGIONS[G.side.order[G.side.leg+1]].name}`]:['{mug}Back to the tavern',''];
   setRich2(b,lbl,sub);
-  const w=Math.min(300*view.k*view.s,view.w-24), h=b.offsetHeight, x=Math.max(12,Math.min(view.w-w-12,view.ox+W/2*view.s-w/2));
-  const y=Math.max(8,Math.min(view.h-h-12,view.oy+(resultBottom(S.result)+12)*view.s));
+  if(stars) setRich(bs,`{star}Spend ${stars} star${stars===1?'':'s'}`);
+  const w=Math.min(300*view.k*view.s,view.w-24), h=b.offsetHeight, h2=stars?bs.offsetHeight+10:0, x=Math.max(12,Math.min(view.w-w-12,view.ox+W/2*view.s-w/2));
+  const y=Math.max(8,Math.min(view.h-h-h2-12,view.oy+(resultBottom(S.result)+12)*view.s));
   b.style.width=w+'px'; b.style.left=cv.offsetLeft+x+'px'; b.style.top=cv.offsetTop+y+'px';
+  if(stars){ bs.style.width=w+'px'; bs.style.left=b.style.left; bs.style.top=cv.offsetTop+y+h+10+'px'; if(!P.tips.stars && !S.paused && !panels && !merge && !talkDue() && !G.home && $('modal').classList.contains('hidden')) openStarGuide(); }
 }
 const LOW_LIVES = 5;   // the lives plate turns red: one more boss ends it
 const shortNum = n => n>=1e12?n.toExponential(1).replace('+',''):n>=1e9?`${Math.floor(n/1e8)/10}B`:n>=1e6?`${Math.floor(n/1e5)/10}M`:n>=1e5?`${Math.floor(n/1e3)}k`:String(Math.floor(n));   // exact up to 99,999, then 123k
@@ -1010,6 +1027,7 @@ function sheetButton(t){   // the selected hero's face, with a dot when the Grow
 function updateUI(){
   const [n1,n2]=wmSplit(S.region.name), X=G.side;   // the region's full name on two lines; the phase is on the realm map
   setRich2($('region'),`${X?(X.mode==='daily'?'{scroll}':X.mode==='lesson'?'{book}':'{compass}'):''}${lessonOn()?'Practice':n1}`,lessonOn()?'road':`${n2} ${X?(X.order?`${X.leg+1}/${X.order.length}`:''):`${S.regionIdx+1}/${REGIONS.length}`}`);
+  const pts=X?0:starsToSpend(), rg=$('region'); if(rg.dataset.n!==String(pts)){ rg.dataset.n=pts; rg.title=pts?`World map: ${pts} stars to spend at Camp`:'World map'; $('starDot').classList.toggle('hidden',!pts); setRich($('starDot'),`{star}${pts}`); }
   $('lives').textContent=Math.max(0,S.lives); $('livesW').classList.toggle('low',S.lives<=LOW_LIVES);
   $('gold').textContent=shortNum(S.gold);
   const full=partyFull(); $('party').textContent=`${S.towers.length}/${partyCap()}`; $('partyW').classList.toggle('full',full); $('partyW').classList.toggle('room',!!slotOpen());
