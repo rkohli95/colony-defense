@@ -136,7 +136,13 @@ async function play(name, regions, seed) {
         for (const t of S.towers) {
           const nx = nextRank(t);
           if (canAscend(t) && (G.sigils | 0) >= nx.sigils && S.gold >= nx.gold) ascend(t);
-          for (const r of boardOf(t)) { const n = t.pot?.[r] || 0; if (n < potOpen(t) && n < 5 && (t.ins | 0) >= POTENTIAL_COST[n]) buyNode(t, r); }
+          if (typeof followed === 'function') {   // two paths: one of the species' own and one shared, then a taste of the others
+            const own = SPECIES[t.sp].routes, five = r => dps(towerStats({ ...t, pot: { [r]: 5 } }));   // the focused bot's lead takes the two that move its DPS most, and changes when a merge brings a better one
+            const mine = prof.lead && t === leadOf() && t.cls.length ? boardOf(t).sort((a, b) => five(b) - five(a)).slice(0, 2) : [own[0], own[2]];
+            for (const r of followed(t)) if (!mine.includes(r) && begun(t).length >= 2) leavePath(t, r);
+            for (const r of mine) while (canBuyNode(t, r)) buyNode(t, r);
+            if (mine.every(r => t.pot?.[r] > 1)) for (const r of boardOf(t)) if (!t.pot?.[r] && canBuyNode(t, r)) buyNode(t, r); }
+          else for (const r of boardOf(t)) { const n = t.pot?.[r] || 0; if (n < potOpen(t) && n < 5 && (t.ins | 0) >= POTENTIAL_COST[n]) buyNode(t, r); }
         }
         if (prof.lead) { if (spendOnLead()) continue; break; }
         if (prof.fuse) {

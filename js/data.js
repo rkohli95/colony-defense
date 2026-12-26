@@ -125,8 +125,8 @@ const HP_PER_WAVE = 0.3, SIDE_HP_PER_WAVE = 0.2;   // side modes keep their own,
 const HP_GROWTH = 1.011;              // campaign only: x1.4 after 4 regions, x2.4 by the end of Phase 1 (10 regions)
 const STRONGHOLD_HP = 1.27;           // extra HP multiplier per stronghold taken, campaign only (3 strongholds per phase, so Phase 2 opens at x2.05)
 // Campaign only: [global wave, HP x], straight lines between the points. The formula alone multiplies HP by ten in Phase 2, while
-// a party's damage not quite doubles there. With the curve HP climbs into region 10, rests for two regions, then grows about x1.8 a phase.
-const HP_CURVE = [[56,1],[80,1.12],[96,0.6],[160,0.27],[240,0.08]];
+// a party's damage not quite doubles there. With the curve HP climbs to region 10, rests for two regions, then grows about x1.8 a phase.
+const HP_CURVE = [[56,1],[80,1],[90,0.62],[104,0.42],[160,0.24],[240,0.08]];
 const WAVE_SIZE_CAP = 24;             // wave size stops growing at this global wave; HP keeps climbing
 const START_GOLD = 200, REGION_GOLD = 100;   // gold at a new game; bonus gold when entering each new region
 const KILL_GOLD = 0.7;                // campaign only: share of a foe's `reward` a kill pays
@@ -788,44 +788,51 @@ const TRAIN_LATE = 0.2;   // training past Lv6 costs +20% more per level above 6
 // Nodes use the ability vocabulary (mul / add on towerStats fields, species ones under GIFT); `sees` grants true sight; `bounty` = gold per kill.
 const POTENTIAL = {
   might:   { name:'Might',     icon:'swords',   color:'#d9583b', aura:'embers', nodes:[
-    {mul:{dmg:1.05}, blurb:'+5% damage'},{mul:{dmg:1.05}, blurb:'+5% damage'},{mul:{dmg:1.06}, blurb:'+6% damage'},{mul:{dmg:1.06}, blurb:'+6% damage'},
+    {mul:{dmg:1.05}, blurb:'+5% damage'},{mul:{dmg:1.08}, blurb:'+8% damage'},{mul:{dmg:1.08}, blurb:'+8% damage'},{mul:{dmg:1.08}, blurb:'+8% damage'},
     {mul:{dmg:1.12}, add:{pierce:2}, blurb:'Capstone: +12% damage, ignores 2 more armor'}] },
   swift:   { name:'Swiftness', icon:'wing',     color:'#5fb3d9', aura:'wind', nodes:[
-    {mul:{rate:0.97}, blurb:'Attacks 3% faster'},{mul:{rate:0.97}, blurb:'Attacks 3% faster'},{mul:{rate:0.96}, blurb:'Attacks 4% faster'},{mul:{rate:0.96}, blurb:'Attacks 4% faster'},
+    {mul:{rate:0.97}, blurb:'Attacks 3% faster'},{mul:{rate:0.93}, blurb:'Attacks 7% faster'},{mul:{rate:0.93}, blurb:'Attacks 7% faster'},{mul:{rate:0.93}, blurb:'Attacks 7% faster'},
     {mul:{rate:0.9, slow:0.9}, blurb:'Capstone: attacks 10% faster, slows 10% harder'}] },
   reach:   { name:'Reach',     icon:'spyglass', color:'#6fcf7a', aura:'leaves', nodes:[
     {mul:{range:1.03}, blurb:'+3% range'},{mul:{range:1.03}, blurb:'+3% range'},{mul:{range:1.04, splash:1.1}, blurb:'+4% range, +10% splash'},{mul:{range:1.04, splash:1.1}, blurb:'+4% range, +10% splash'},
     {mul:{range:1.06}, add:{chain:1}, sees:true, blurb:'Capstone: +6% range, chains +1, sees invisible'}] },
   fortune: { name:'Fortune',   icon:'clover',   color:'#e7c25a', aura:'motes', nodes:[
-    {add:{crit:0.02}, blurb:'+2% crit'},{add:{crit:0.02}, blurb:'+2% crit'},{add:{crit:0.03}, blurb:'+3% crit'},{add:{crit:0.03}, blurb:'+3% crit'},
-    {add:{crit:0.05, bounty:1}, blurb:'Capstone: +5% crit, +1 gold per kill'}] },
+    {add:{crit:0.02}, blurb:'+2% crit'},{add:{crit:0.07}, blurb:'+7% crit'},{add:{crit:0.07}, blurb:'+7% crit'},{add:{crit:0.07}, blurb:'+7% crit'},
+    {add:{crit:0.08, critX:0.15, bounty:1}, blurb:'Capstone: +8% crit, +15% crit damage, +1 gold per kill'}] },
   banner:  { name:'Banner', sp:'human', icon:'flag', color:'#e0a63a', aura:'embers', nodes:[
-    {add:{rally:0.02}, blurb:'Nearby heroes 2% faster'},{mul:{rallyR:1.12}, blurb:'Rally reaches 12% further'},{add:{rally:0.03}, blurb:'Nearby heroes 3% faster'},{mul:{rallyR:1.12}, blurb:'Rally reaches 12% further'},
-    {add:{rallyDmg:0.08}, blurb:'Capstone: nearby heroes hit 8% harder'}] },
+    {add:{rally:0.02}, blurb:'Nearby heroes 2% faster'},{mul:{dmg:1.08, rallyR:1.15}, blurb:'+8% damage, rally reaches 15% further'},{mul:{dmg:1.08}, add:{rally:0.05}, blurb:'+8% damage, nearby heroes 5% faster'},{mul:{dmg:1.08, rallyR:1.15}, blurb:'+8% damage, rally reaches 15% further'},
+    {mul:{dmg:1.09}, add:{rallyDmg:0.12}, blurb:'Capstone: +9% damage, nearby heroes +12%'}] },
   trades:  { name:'Many Trades', sp:'human', icon:'book', color:'#c99a6a', aura:'motes', nodes:[
-    {add:{study:0.1}, blurb:'Skills charge 10% faster'},{add:{study:0.1}, blurb:'Skills charge 10% faster'},{add:{study:0.15}, blurb:'Skills charge 15% faster'},{add:{study:0.15}, blurb:'Skills charge 15% faster'},
-    {add:{encore:4}, blurb:'Capstone: using a skill charges nearby heroes by 4'}] },
+    {add:{study:0.1}, blurb:'Skills charge 10% faster'},{mul:{dmg:1.06}, add:{study:0.25}, blurb:'+6% damage, skills charge 25% faster'},{mul:{dmg:1.06}, add:{study:0.25}, blurb:'+6% damage, skills charge 25% faster'},{mul:{dmg:1.06}, add:{study:0.25}, blurb:'+6% damage, skills charge 25% faster'},
+    {mul:{dmg:1.05}, add:{encore:5}, blurb:'Capstone: +5% damage, a skill charges nearby heroes by 5'}] },
   deadeye: { name:'Deadeye', sp:'elf', icon:'bow', color:'#4fae7c', aura:'wind', nodes:[
-    {add:{far:0.05}, blurb:'+5% damage from afar'},{add:{far:0.05}, blurb:'+5% damage from afar'},{add:{far:0.06}, blurb:'+6% damage from afar'},{add:{far:0.06}, blurb:'+6% damage from afar'},
-    {add:{opener:1}, blurb:'Capstone: double damage to unhurt foes'}] },
+    {add:{far:0.05}, blurb:'+5% damage from afar'},{add:{far:0.17}, blurb:'+17% damage from afar'},{add:{far:0.17}, blurb:'+17% damage from afar'},{add:{far:0.17}, blurb:'+17% damage from afar'},
+    {add:{far:0.15, opener:1}, blurb:'Capstone: +15% from afar, double damage to unhurt foes'}] },
   starlight:{ name:'Starlight', sp:'elf', icon:'sparkle', color:'#9db7f0', aura:'sparks', nodes:[
-    {add:{mark:0.02}, blurb:'Foes it hits take 2% more from all'},{add:{mark:0.02}, blurb:'Foes it hits take 2% more from all'},{add:{mark:0.02}, blurb:'Foes it hits take 2% more from all'},{add:{mark:0.02}, blurb:'Foes it hits take 2% more from all'},
-    {add:{mark:0.04, lit:1}, blurb:'Capstone: 4% more, and all heroes see foes it hit'}] },
+    {add:{mark:0.02}, blurb:'Foes it hits take 2% more from all'},{add:{mark:0.08}, blurb:'Foes it hits take 8% more from all'},{add:{mark:0.08}, blurb:'Foes it hits take 8% more from all'},{add:{mark:0.08}, blurb:'Foes it hits take 8% more from all'},
+    {add:{mark:0.08, lit:1}, blurb:'Capstone: 8% more, and all heroes see foes it hit'}] },
   hammer:  { name:'Hammer', sp:'dwarf', icon:'anvil', color:'#c8743c', aura:'sparks', nodes:[
-    {add:{stun:0.05}, blurb:'Stagger lasts 0.05 s longer'},{add:{stun:0.05}, blurb:'Stagger lasts 0.05 s longer'},{add:{stun:0.1}, blurb:'Stagger lasts 0.1 s longer'},{add:{stun:0.1}, blurb:'Stagger lasts 0.1 s longer'},
-    {add:{quake:45}, blurb:'Capstone: the stagger hits every foe within 45'}] },
+    {add:{stun:0.05}, blurb:'Stagger lasts 0.05 s longer'},{add:{stun:0.1, exploit:0.2}, blurb:'Stagger +0.1 s, +20% vs. slowed or stopped foes'},{add:{stun:0.1, exploit:0.2}, blurb:'Stagger +0.1 s, +20% vs. slowed or stopped foes'},{add:{stun:0.15, exploit:0.2}, blurb:'Stagger +0.15 s, +20% vs. slowed or stopped foes'},
+    {add:{quake:45, exploit:0.15}, blurb:'Capstone: the stagger hits every foe within 45, +15%'}] },
   stonewall:{ name:'Stonewall', sp:'dwarf', icon:'shield', color:'#9aa3ad', aura:'stone', nodes:[
-    {mul:{hp:1.1}, blurb:'+10% HP'},{add:{thorns:0.3}, blurb:'Strikes back for 30% of a blow'},{mul:{hp:1.12}, blurb:'+12% HP'},{add:{thorns:0.3}, blurb:'Strikes back 30% harder'},
+    {mul:{hp:1.1}, blurb:'+10% HP'},{mul:{dmg:1.06}, add:{thorns:0.3}, blurb:'+6% damage, strikes back for 30% of a blow'},{mul:{hp:1.2, dmg:1.06}, blurb:'+20% HP, +6% damage'},{mul:{dmg:1.05}, add:{thorns:0.3}, blurb:'+5% damage, strikes back 30% harder'},
     {add:{ward:0.3, draws:1}, blurb:'Capstone: draws fire, takes 30% less damage'}] },
   lucky:   { name:'Lucky Streak', sp:'halfling', icon:'dice', color:'#8fc257', aura:'leaves', nodes:[
-    {add:{again:0.06}, blurb:'Crits strike again 6% more often'},{add:{again:0.06}, blurb:'Crits strike again 6% more often'},{add:{again:0.08}, blurb:'Crits strike again 8% more often'},{add:{again:0.08}, blurb:'Crits strike again 8% more often'},
-    {add:{critX:0.5}, blurb:'Capstone: crits deal x2.5 damage'}] },
+    {add:{again:0.06}, blurb:'Crits strike again 6% more often'},{add:{again:0.1, critX:0.4}, blurb:'+40% crit damage, 10% more second strikes'},{add:{again:0.1, critX:0.4}, blurb:'+40% crit damage, 10% more second strikes'},{add:{again:0.1, critX:0.4}, blurb:'+40% crit damage, 10% more second strikes'},
+    {add:{critX:0.6}, blurb:'Capstone: +60% crit damage'}] },
   cheap:   { name:'Dirty Tricks', sp:'halfling', icon:'dagger', color:'#b0705a', aura:'wind', nodes:[
-    {add:{exploit:0.06}, blurb:'+6% vs. slowed or stopped foes'},{add:{exploit:0.06}, blurb:'+6% vs. slowed or stopped foes'},{add:{exploit:0.08}, blurb:'+8% vs. slowed or stopped foes'},{add:{exploit:0.08}, blurb:'+8% vs. slowed or stopped foes'},
-    {add:{finish:0.12}, blurb:'Capstone: foes left under 12% HP fall (not bosses)'}] },
+    {add:{exploit:0.06}, blurb:'+6% vs. slowed or stopped foes'},{add:{exploit:0.25}, blurb:'+25% vs. slowed or stopped foes'},{add:{exploit:0.25}, blurb:'+25% vs. slowed or stopped foes'},{add:{exploit:0.25}, blurb:'+25% vs. slowed or stopped foes'},
+    {add:{exploit:0.15, finish:0.12}, blurb:'Capstone: +15%, and foes left under 12% HP fall (not bosses)'}] },
 };
-const POTENTIAL_COST = [20, 40, 70, 110, 160];   // Insight per node, by depth (a full board is 4 x 400 = 1600)
-const INSIGHT = { kill:1, boss:20, wave:3, region:10, talk:8, talkAll:3 };   // earned by the hero that lands the blow / every hero on the field
+// What the nodes of a path add up to, on its card: [field, text(n, st)], n = the sum (add) or the change in % (mul), st = the hero's stats.
+const PATH_SAYS = [
+  ['dmg',n=>`+${n}% damage`],['rate',n=>`attacks ${n}% faster`],['range',n=>`+${n}% range`],['far',n=>`+${n}% from afar`],['crit',n=>`+${n}% crit`],['critX',n=>`+${n}% crit damage`],['again',n=>`${n}% more second strikes`],
+  ['stun',(n,st)=>`stops a foe for ${+st.stun.toFixed(2)} s`],['exploit',n=>`+${n}% vs. slowed or stopped`],['mark',n=>`foes it hits take ${n}% more`],['rally',(n,st)=>`rallies others by ${Math.round(st.rally*100)}%`],['study',n=>`skills charge ${n}% faster`],
+  ['hp',n=>`+${n}% HP`],['thorns',n=>`strikes back for ${n}%`],['splash',n=>`+${n}% splash`],['finish',n=>`fells foes under ${n}% HP`],['ward',n=>`takes ${n}% less damage`],['rallyDmg',n=>`nearby heroes +${n}% damage`],
+];
+const POTENTIAL_COST = [20, 50, 110, 200, 340];   // Insight per node, by depth (a whole path is 720, and a hero follows two)
+const POTENTIAL_PATHS = 2;   // how many paths a hero may take past the first node
+const INSIGHT = { kill:1, boss:20, wave:3, region:10, talk:0.25, talkAll:0.1 };   // earned by the hero that lands the blow / every hero on the field; talk = a share of the next node (talkPay()), for one hero / for each
 // Practice lessons (js/lessons.js): a minute on a practice road with your own heroes' faces, at campaign rules and prices.
 // heroes: at [x,y], sp when you have no such hero yet; wave: [role, count]; hp: foe HP x. steps: text(X) (X.a / X.b are the
 // heroes, {icon} tokens work), el: selectors to light up, the first one on screen wins; done: the event that completes it, if
@@ -849,7 +856,7 @@ const LESSONS = {
       ['rings','Two classes, both at the right level',Object.entries(MERGE_RULES).slice(0,3).map(([n,r])=>`${n} classes: Lv${r.level}, ${r.gold}{coin}`).join(' · ')],
       ['star','Nothing is lost','The new hero keeps every class, ability and skill, and leaves a free place in the party.'],
       ['anvil',`Stop the helper at Lv${MERGE_RULES[2].level}`,'The new hero keeps the higher of the two levels, so put your gold into one of them.'],
-      ['flag','Lead with the play style you want',`The lead keeps its species, gift and paths. The other's gift comes along weaker. A path the helper has opened stays open too, so buy its first node (${POTENTIAL_COST[0]}{orb}) before you merge. Your main character always leads.`],
+      ['flag','Lead with the play style you want',`The lead keeps its species, gift and paths. The other's gift comes along weaker. A path the helper has opened can be followed too, so buy its first node (${POTENTIAL_COST[0]}{orb}) before you merge. Your main character always leads.`],
       ['book','Choose the first pair with care','Each pair has its own perk, and a hero keeps the perk of its first pair for good.'],
     ],
     next:()=>{ const [a,b]=mergePairs()[0]||[]; if(!a) return 'Post a second hero and give it a class your first one does not have (Lv3).';
@@ -866,7 +873,7 @@ const LESSONS = {
         el:['#shClose','#bWave'], wave:true, sigils:SIGIL_GAIN.region, done:'clear' },
       { text:()=>`Region held: +${SIGIL_GAIN.region}{sigil}. Level, sigils and gold are all there. ${cardHas('#shAscend')?'Ascend!':'Tap Ascend.'}`, pick:'a', el:['#shAscend','#bUp'], gold:ASCENSION[1].gold, done:'ascend' },
       { text:X=>`The rank is the door, the new levels are the prize. Train ${X.a.look.name} to Lv${ASCENSION[0].cap+2} and watch the DPS.`, pick:'a', el:['#shTrain','#bUp'], gold:600, done:'level', when:(d,X)=>X.a.level>=ASCENSION[0].cap+2 },
-      { text:X=>`${X.a.look.name} earned Insight by fighting. Spend it on a path: it is permanent.`, pick:'a', ins:POTENTIAL_COST[0]*2, el:['#paneGrowth .pot .buy.can','.tabs [data-tab="growth"]','#bSheet'], done:'potential' },
+      { text:X=>`${X.a.look.name} earned Insight by fighting. Spend it on a path. You can follow two, and change them later.`, pick:'a', ins:POTENTIAL_COST[0]*2, el:['#paneGrowth .pot .buy.can','.tabs [data-tab="growth"]','#bSheet'], done:'potential' },
     ],
     offer:()=>!S.towers.some(t=>t.rank) && G.sigils>=ASCENSION[1].sigils && (S.towers.some(canAscend) || S.regionIdx>=2 || G.phase>1),
     cast:()=>[growthPick()],

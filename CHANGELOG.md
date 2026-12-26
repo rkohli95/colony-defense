@@ -6,6 +6,10 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Potential is now a choice of two paths.** Every hero can still try the first node of all its paths. A second node follows that path, and a hero follows two. Leave one between waves, free, and all the Insight past its first node comes back.
+  - A merged hero follows two paths as well, picked from every path either hero had begun.
+  - Older saves lose nothing. A hero that is further than one node on more than two paths keeps all of it: the two furthest go on, the others are marked "from before" and can be left for their Insight.
+  - Each path's card says what it does for this hero now ("Stops a foe for 0.75 s", "+22% from afar") and what comes next.
 - **A scene when the line breaks.** The first time you lose a region, Retry plays one painting (about 8 seconds, a tap skips it): the enemy on the ridge before the moon, your heroes on the broken road, one line from the villain and one answer. Whoever was knocked down most speaks first. The second loss there gets one short line, and after that Retry is instant. Win after all, and somebody at the next fire has counted your tries. It follows the Story scenes setting, and dark regions stay dark.
 - **Outriders.** From region 5, waves 3 and 6 of every region bring one named foe (Snaggle the Quick, Old Lope or Cinderwing): fast, 17 times as tough as a scout, and worth 3 lives if it gets through. The wave strip warns of it. Regions used to end in a perfect clear or a loss, with little between.
 - **Halflings are giant slayers:** +50% damage to tanks, bosses and outriders, from level 1.
@@ -105,6 +109,15 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - A run in progress is safe: the region you are in keeps its road, heroes and forts until you finish it, and the next region is a new one. Daily quest and Expedition keep the first maps.
 
 ### Changed
+- **Potential balance.** Two whole paths are now worth about what four were, and a species' own paths are worth as much as Might or Swiftness. Over three classes at Lv20, one whole path used to add between 0% (Hammer) and 38% (Might); now nearly all of them add about 30% to 50%.
+  - Foe HP eases a little sooner to match: x1.12 -> x1 at the end of Phase 1, x0.6 -> x0.53 in Phase 2 region 2, x0.27 -> x0.24 at the end of Phase 2. A single strong hero used to live off six or seven paths.
+  - Insight per node 20 / 40 / 70 / 110 / 160 -> 20 / 50 / 110 / 200 / 340. Two whole paths cost 1,440; the old full board cost 1,600.
+  - Might 5 / 5 / 6 / 6 / 12% -> 5 / 8 / 8 / 8 / 12%. Swiftness 3 / 3 / 4 / 4 / 10% -> 3 / 7 / 7 / 7 / 10%. Fortune crit 2 / 2 / 3 / 3 / 5% -> 2 / 7 / 7 / 7 / 8%, and its capstone adds 15% crit damage. Reach is unchanged.
+  - Banner: rally 2 / 3% -> 2 / 5%, reach 12% -> 15% twice, capstone 8% -> 12%, and the Human gains 8 / 8 / 8 / 9% damage too. Many Trades: skill charge 10 / 10 / 15 / 15% -> 10 / 25 / 25 / 25%, capstone charge 4 -> 5, plus 6 / 6 / 6 / 5% damage.
+  - Deadeye 5 / 5 / 6 / 6% -> 5 / 17 / 17 / 17 / 15%. Starlight 2 / 2 / 2 / 2 / 4% -> 2 / 8 / 8 / 8 / 8%.
+  - Hammer: stagger +0.05 / 0.05 / 0.1 / 0.1 s -> +0.05 / 0.1 / 0.1 / 0.15 s, plus 20 / 20 / 20 / 15% against slowed or stopped foes. Stonewall: +12% HP -> +20%, plus 6 / 6 / 5% damage on nodes 2 to 4.
+  - Lucky Streak: second strikes 6 / 6 / 8 / 8% -> 6 / 10 / 10 / 10%, crit damage +40% on nodes 2 to 4 and +50% -> +60% at the end. Dirty Tricks 6 / 6 / 8 / 8% -> 6 / 25 / 25 / 25 / 15%.
+- **Answers at the campfire are worth something.** A hero gets a quarter of its next Potential node (was a flat 8 Insight), everyone a tenth of theirs (was 3).
 - **Phase 2 is no longer a wall.** Foes knocked heroes out faster than anyone could grow. In bot runs on five seeds, the bot that multiclasses well got stuck at Phase 2 regions 5-6 every time and now clears the phase on all five; the bot that puts everything into one hero got stuck at regions 3-6 and now reaches regions 7-10.
   - Foes' attack damage stops growing after region 7 of Phase 1 (it grew 7% of its base per wave forever: at Phase 2 region 5, x9.3 of the first wave -> x4.9).
   - Foe HP follows a curve on top of the old formula: x1 -> x1.12 by region 10, x0.6 at Phase 2 region 2, x0.27 by the end of Phase 2, x0.08 by the end of Phase 3. HP climbs into region 10, rests for two regions, then grows about x1.8 a phase (before: about x10).

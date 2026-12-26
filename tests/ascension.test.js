@@ -22,8 +22,8 @@ run('ascension', async ({ page }) => {
 
   // Potential board
   check(await page.evaluate(() => { const t = S.towers[0]; t.ins = 1000;
-    return buyNode(t, 'might') === true && buyNode(t, 'might') === true && typeof buyNode(t, 'might') === 'string' && t.pot.might === 2 && t.ins === 1000 - 60; }), 'rank opens nodes: Adept buys two per route');
-  check(await page.evaluate(() => { const t = S.towers[0], a = towerStats(t).dmg; t.pot.might = 0; const b = towerStats(t).dmg; t.pot.might = 2; return Math.abs(a / b - 1.05 * 1.05) < 1e-9; }), 'Might nodes raise damage');
+    return buyNode(t, 'might') === true && buyNode(t, 'might') === true && typeof buyNode(t, 'might') === 'string' && t.pot.might === 2 && t.ins === 1000 - 70; }), 'rank opens nodes: Adept buys two per route');
+  check(await page.evaluate(() => { const t = S.towers[0], a = towerStats(t).dmg; t.pot.might = 0; const b = towerStats(t).dmg; t.pot.might = 2; return Math.abs(a / b - 1.05 * 1.08) < 1e-9; }), 'Might nodes raise damage');
   check(await page.evaluate(() => { const t = S.towers[0]; t.rank = 4; t.pot.reach = 5; const ok = towerStats(t).sees; delete t.pot.reach; t.rank = 1; return ok; }), 'Reach capstone grants true sight');
 
   // Insight and sigils from play

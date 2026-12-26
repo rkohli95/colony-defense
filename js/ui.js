@@ -480,7 +480,7 @@ function chooseAbility(t, swap){
 }
 // Upgrade feedback on the sheet: the DPS plate under the portrait rolls to its new value, the gain floats up, sparks fly.
 // Call after openSheet(t) has redrawn; `was` is the DPS before the upgrade.
-let nodeAt=0, sheetOf=null;
+let nodeAt=-1e3, sheetOf=null;
 function rollNum(el, a, b, secs=0.6){
   if(!el) return; if(reducedMotion() || Math.round(a)===Math.round(b)){ el.textContent=Math.round(b); return; }
   const t0=performance.now(); el.textContent=Math.round(a);
@@ -502,7 +502,13 @@ function sheetGain(t, was, txt){
 }
 // Character sheet (F32): Stats (numbers first, as tiles and chips), Growth (Ascension and the Potential board) and Look
 // (cosmetics). sheetTab remembers the last one; a dot on Growth means something there can be bought now.
-const potReady = t => boardOf(t).some(r=>{ const n=t.pot?.[r]||0; return n<potOpen(t) && n<POTENTIAL[r].nodes.length && (t.ins|0)>=POTENTIAL_COST[n]; });
+// The end of a path's row: buy the next node, or why not.
+function pathBuy(t,r,nd,n){
+  const R=POTENTIAL[r], c=POTENTIAL_COST[n], can=canBuyNode(t,r), word=n===1?'Follow':'Unlock';
+  return !nd?`<div class="buy full">${ic('check')}</div>`:pathShut(t,r)?`<div class="buy shut">${ic('lock')}<small>${POTENTIAL_PATHS} chosen</small></div>`:n>=potOpen(t)?`<div class="buy shut">${ic('lock')}<small>${ASCENSION[n].name}</small></div>`
+    :`<button class="buy${can?' can':''}" data-r="${r}"${can?'':' disabled'} aria-label="${word} ${R.name} ${n+1}: ${esc(nd.blurb)}">${can?word:`${t.ins|0}/${c}`}<small>${can?c:'Insight'}${can?ic('orb'):''}</small></button>`;
+}
+const potReady = t => boardOf(t).some(r=>canBuyNode(t,r));
 let sheetTab='stats';
 // Moving between heroes without leaving the sheet: a row of faces, a sideways swipe or the arrow keys. The tab and the scroll
 // position stay, so the same numbers line up from hero to hero. A lesson keeps to its own hero.
@@ -567,7 +573,7 @@ function openSheet(t, focus){
   if(st.again && st.crit) chips.push(['clover',`Crits repeat ${Math.round(againP(st)*100)}%`]);
   if(st.exploit) chips.push(['dagger',`+${Math.round(st.exploit*100)}% vs slowed or stopped`]);
   if(st.opener) chips.push(['bow',`+${Math.round(st.opener*100)}% vs unhurt`]);
-  if(st.critX) chips.push(['burst',`Crits deal x${2+st.critX}`]);
+  if(st.critX) chips.push(['burst',`Crits deal x${+(2+st.critX).toFixed(2)}`]);
   if(st.finish) chips.push(['skull',`Fells foes under ${Math.round(st.finish*100)}% HP`]);
   if(st.hidden) chips.push(['eye','Struck last']);
   if(st.pierce) chips.push(['pick',`Ignores ${st.pierce} armor`]);
@@ -604,6 +610,7 @@ function openSheet(t, focus){
   const needs=ascNeeds(t), miss=needs.find(n=>n.have<n.need), ready=ascReady(t);
   const needTxt=flatRules()?'Campaign heroes only':!miss?'':miss.k==='level'?`Train ${miss.need-miss.have} more level${miss.need-miss.have>1?'s':''} first`:`Needs ${miss.need-miss.have} more ${ic(miss.icon)}`;
   const gain=(label,a,b)=>`<div class="gain"><small>${label}</small><span>${a}</span><i></i><b>${b}</b></div>`;
+  const mineP=followed(t), oldP=fromBefore(t), left=Math.max(0,POTENTIAL_PATHS-mineP.length);
   const growthPane=`
     <div class="asc">
       <div class="ranks">${ASCENSION.map((r,i)=>`<div class="rk${i<(t.rank|0)?' done':i===(t.rank|0)?' now':i===(t.rank|0)+1?' next':''}" style="--rc:${r.color}"><span>${i<=(t.rank|0)?ic('star'):ic('lock')}</span><b>${r.name}</b></div>`).join('')}</div>
@@ -613,13 +620,13 @@ function openSheet(t, focus){
         <button id="shAscend"${ready?' class="pri"':' class="wait" disabled'}>${ready?`${ic('sigil')}Ascend to ${nx.name}`:needTxt}</button>
         ${!flatRules()&&(G.sigils|0)<nx.sigils?`<div class="hint">Earn sigils by clearing regions (+${SIGIL_GAIN.region}), Heroic laurels (+${SIGIL_GAIN.laurel}) and strongholds (+${SIGIL_GAIN.stronghold}).</div>`:''}</div>`
       :`<div class="ascCard" style="--rc:${rk.color}"><div class="ascT"><b>${rk.name}</b>, the highest rank</div><div class="hint">${rk.form||''}</div></div>`}</div>
-    <div class="sec potH"><span>Potential</span><span class="ins">${ic('orb')}<b>${t.ins|0}</b> Insight</span></div>
-    <div class="pot">${boardOf(t).map(r=>{ const R=POTENTIAL[r], n=t.pot?.[r]||0, nd=R.nodes[n], lock=n>=potOpen(t), c=POTENTIAL_COST[n], can=nd&&!lock&&(t.ins|0)>=c;
-      return `<div class="route" style="--rc:${R.color}"><div class="rt"><b>${ic(R.icon)} ${R.name}${R.sp?` <em>${SPECIES[R.sp].name}</em>`:''}</b><span>${nd?nd.blurb.replace(/^Capstone: ./,x=>x.slice(10).toUpperCase()):'Path complete'}</span>
-        <div class="nodes">${R.nodes.map((_,i)=>`<i class="node${i<n?' on':i===n&&!lock?' open':''}${i===R.nodes.length-1?' cap':''}"></i>`).join('')}</div></div>
-        ${!nd?`<div class="buy full">${ic('check')}</div>`:lock?`<div class="buy shut">${ic('lock')}<small>${ASCENSION[n].name}</small></div>`
-          :`<button class="buy${can?' can':''}" data-r="${r}"${can?'':' disabled'} aria-label="Unlock ${R.name} ${n+1}: ${esc(nd.blurb)}">${can?'Unlock':`${t.ins|0}/${c}`}<small>${can?c:'Insight'}${can?ic('orb'):''}</small></button>`}</div>`; }).join('')}</div>
-    <div class="hint" id="potTip">${potReady(t)?`Each unlock is permanent for ${esc(t.look.name)}.`:`Heroes earn Insight by fighting: kills (+${INSIGHT.kill}), bosses (+${INSIGHT.boss}), waves (+${INSIGHT.wave}), regions (+${INSIGHT.region}).`}</div>`;
+    <div class="sec potH"><span>Potential <em>${mineP.length} of ${POTENTIAL_PATHS} paths</em></span><span class="ins">${ic('orb')}<b>${t.ins|0}</b> Insight</span></div>
+    <div class="hint potRule">${left?`${left===POTENTIAL_PATHS?'Two paths':'One more path'} can go past the first node. Try any of them first.`:'Both paths are chosen.'} ${mineP.length?'Leave one between waves to change it: all its Insight comes back.':''}</div>
+    <div class="pot">${boardOf(t).map(r=>{ const R=POTENTIAL[r], n=t.pot?.[r]||0, nd=R.nodes[n], shut=pathShut(t,r), mine=mineP.includes(r), old=oldP.includes(r), now=n?pathNow(t,r,st):'';
+      return `<div class="route${mine?' mine':shut&&!old?' dim':''}" style="--rc:${R.color}"><div class="rt"><b>${ic(R.icon)} ${R.name}${R.sp?` <em>${SPECIES[R.sp].name}</em>`:''}${old?' <em>from before</em>':''}</b>${now?`<span class="now">${now[0].toUpperCase()+now.slice(1)}</span>`:''}${nd&&!shut?`<span>${n?'Next: ':''}${nd.blurb.replace(/^Capstone: ./,x=>n?x.slice(10):x.slice(10).toUpperCase())}</span>`:''}
+        <div class="nodes">${R.nodes.map((_,i)=>`<i class="node${i<n?' on':i===n&&!shut&&n<potOpen(t)?' open':''}${i===R.nodes.length-1?' cap':''}"></i>`).join('')}</div>${mine||old?`<button class="leave" data-r="${r}"${S.waveActive?' disabled':''}>Leave this path</button>`:''}</div>
+        ${pathBuy(t,r,nd,n)}</div>`; }).join('')}</div>
+    <div class="hint" id="potTip">Heroes earn Insight by fighting: kills (+${INSIGHT.kill}), bosses (+${INSIGHT.boss}), waves (+${INSIGHT.wave}), regions (+${INSIGHT.region}).</div>`;
   const extra=joined(t), pair=lookPair(t), regalia=extra.length?`
     <div id="regalia" aria-label="${esc(t.look.name)} in full regalia"></div><div class="regRows">
       <div style="--rc:${CLASSES[pair.split('+')[0]].color}"><b>${MULTICLASS_NAMES[pair]}</b><span>outfit and headgear</span></div>
@@ -674,6 +681,7 @@ function openSheet(t, focus){
   if($('shAscend')) $('shAscend').onclick=()=>{ if(ascend(t)) openSheet(t,'asc'); };   // the scene plays over the redrawn sheet
   emit('sheet',{t});
   if(focus) (focus==='pot'?$('card').querySelector('.pot'):$('shAscend'))?.scrollIntoView({block:'nearest'});
+  $('card').querySelectorAll('.pot button.leave').forEach(b=>b.onclick=()=>{ if(performance.now()-nodeAt<280) return; nodeAt=performance.now(); const r=b.dataset.r, i=t.ins|0, ok=leavePath(t,r); openSheet(t); setRich($('potTip'),ok===true?`${t.look.name} left ${POTENTIAL[r].name}. +${t.ins-i}{orb} back.`:ok); });
   $('card').querySelectorAll('.pot button.buy').forEach(b=>b.onclick=()=>{   // one tap unlocks; the pause stops a double tap buying two
     if(performance.now()-nodeAt<280) return;
     const r=b.dataset.r, i=t.pot?.[r]||0, was=dps(towerStats(t)), ok=buyNode(t,r); if(ok!==true){ setRich($('potTip'),ok); return; }
