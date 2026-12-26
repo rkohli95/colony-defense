@@ -14,6 +14,7 @@ const PANEL_TIME = {
   arrive:{ rise:0.45, march:0.6, roar:1.35, word:0.2, say:2.1, end:3.6, snd:[['rise','wave'],['march','drums'],['roar','boss']] },
   stand: { rise:0.3, raise:0.95, word:0.4, say:1.3, end:2.8, snd:[['rise','stand'],['raise','fuseChord']] },
   dawn:  { walk:0.2, word:0.5, say:1.9, end:3.4, snd:[['walk','panelWind']] },
+  broke: { ridge:0.3, light:4.2, word:0.4, say:1.2, end:2.8, snd:[['ridge','panelLow'],['light','flameStrike']] },
   ending:{ word:0.5, say:1.7, end:3.4, snd:[['word','panelLow']] },
 };
 // A row is { when(f), w (weight), m (the hero it is about), say:[...] }. The heaviest row that fits is used, and its next line each time.
@@ -32,12 +33,60 @@ const PANEL_TIME = {
 // friends round a fire: they tease, and mean it kindly. Never a speech or a slogan.
 // LENGTH: three bubbles at most, 16 words a bubble. Heroes can be anyone: no gender, and no species except where the row is keyed by it.
 const PANEL_WORDS = {
+  broke:[[f=>f.tries>1,'It broke again.'],[()=>true,'The line broke.']],
   held:[[f=>f.grim===2,'Nobody spoke.'],[f=>f.clean,'Nobody passed.'],[f=>f.close,'You barely held.'],[()=>true,'You held.']],
   healed:[[f=>f.joined,'You made room.'],[f=>f.grim&&!f.over,'Nobody slept.'],[f=>f.downs>0||f.close,'You healed.'],[()=>true,'You rested.']],
   rose:[[f=>f.news==='fused'&&f.star.cls.length===2,'Two became one.'],[f=>f.news==='rank','You rose.'],[()=>true,'You grew.']],
   stranger:[[()=>true,'Somebody came.']],
   they:[[f=>f.over,'It is over.'],[f=>f.news==='fused','They became many.'],[()=>true,'So did they.']],
 };
+// The line fell (`broke`, before Retry): the villain says one thing, one hero answers, and you go again. f.tries = times it broke here.
+const PANEL_BROKE = {
+  villain:{
+    nib:'We won? We won! Quick, somebody write down what we did.',
+    treaty:'It gives me no joy, Warden. Go home. Let this be the end of it.',
+    foundling:'You can stay down, you know. Nobody here would think less of you.',
+    rollcall:'That is how mine went, too. On your feet. The watch is not over.',
+    nights:'There. Now you know how quickly it goes.',
+    welcome:'Hush. You tried so hard. Lie still, and I will come to you.',
+    hatchling:'Get up, dear. The ones who stay down are no use to me.',
+    tithe:'One road, lost. Sign here, please. No? Then I shall sign for you.',
+    chosen:'They fell, and it was you they looked at. How heavy that must be.',
+  },
+  first:[
+    { when:f=>f.solo, w:20, say:['c: Well. Nobody saw that but me. Once more.'] },
+    { m:f=>f.downed, when:f=>f.downed, w:9, say:{
+      human:['m: That was me, flat in the mud. It won\'t be me next time.'],
+      elf:['m: I fell, and the road went with me. I should like to try that again.'],
+      dwarf:['m: I went down. Line went with me. Won\'t happen twice.'],
+      halfling:['m: I\'m sorry! I kept getting up, and they kept being there! Let me try again.'],
+    } },
+    { when:()=>true, w:1, say:{
+      human:['o: We lost it by minutes. I know which ones. Come on.','o: Everyone breathing? Then we\'ve got till morning to put it right.'],
+      elf:['o: I saw where it broke. I will stand there this time.','o: I have lost better roads than this, and taken them back.'],
+      dwarf:['o: Four gaps. I can mend four gaps.','o: Road\'s still there. So are we.'],
+      halfling:['o: That was horrible! Is everyone here? Good. Then we\'re doing it again, properly.','o: I was so frightened I forgot to run away. So that\'s something.'],
+    } },
+  ],
+  second:[
+    { when:f=>f.solo, w:20, say:['c: Again, then.'] },
+    { when:()=>true, w:1, say:{
+      human:['o: That\'s twice. We do it differently now.'],
+      elf:['o: Twice is not yet a habit.'],
+      dwarf:['o: Move one thing. Then again.'],
+      halfling:['o: Right. Supper first. Then them.'],
+    } },
+  ],
+  won:[   // at the next fire, once it was held after all
+    { when:()=>true, w:1, say:{
+      human:['o: [nth] time. I counted. | c: Did you have to?'],
+      elf:['o: We held it the [nth] time. | c: You\'ll remember that for ever, won\'t you? | o: The third bend in particular.'],
+      dwarf:['o: [nth] time. | c: You counted? | o: I count everything.'],
+      halfling:['o: We did it! [nth] go, but we did it! | c: Nobody has to know that. | o: ...I\'ve told the cook.'],
+    } },
+  ],
+};
+const NTH = ['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'];
 const PANEL_HELD = [   // on the road that was just held
   { when:f=>f.solo, w:20, say:[
     'c: Well held, everyone. ...Everyone being me.',
@@ -209,6 +258,38 @@ const PANEL_PRAISE = {   // a friend (c) calls up the hill to the hero who has g
 };
 // When the story is dark, the same moments without the jokes.
 const PANEL_GRIM = {
+  first:[
+    { when:f=>f.solo, w:20, say:['c: Get up. There\'s nobody else to do it.'] },
+    { m:f=>f.downed, when:f=>f.downed, w:9, say:{
+      human:['m: I heard it break. I couldn\'t get up in time. Help me up now.'],
+      elf:['m: I lay there and listened to them pass. I will not do that again.'],
+      dwarf:['m: Should have held. Didn\'t. Give me your arm.'],
+      halfling:['m: I couldn\'t get up. I tried and tried. Don\'t leave me here.'],
+    } },
+    { when:()=>true, w:1, say:{
+      human:['o: Don\'t look at the gate. Look at the road. We can still take it back.','o: Get up. Please. There are still people behind us.'],
+      elf:['o: I know this quiet. Stand up, before it settles.','o: I will not carry this one as well. We go back.'],
+      dwarf:['o: Give me your hand. We\'re not finished.','o: Up. We mourn it after.'],
+      halfling:['o: I don\'t want to go back up there. I\'m going, though. I\'m going.','o: Hold on to me a minute. All right. All right, now.'],
+    } },
+  ],
+  second:[
+    { when:f=>f.solo, w:20, say:['c: Again.'] },
+    { when:()=>true, w:1, say:{
+      human:['o: Once more. I\'m not leaving it like this.'],
+      elf:['o: Again. I will not leave them this road.'],
+      dwarf:['o: Up.'],
+      halfling:['o: Stay close to me this time. Please.'],
+    } },
+  ],
+  won:[
+    { when:()=>true, w:1, say:{
+      human:['o: [nth] time. I counted. | c: So did I.'],
+      elf:['o: I remember each time we lost it. | c: Remember this one as well.'],
+      dwarf:['o: It held. | c: In the end. | o: That\'s when it counts.'],
+      halfling:['o: I didn\'t think I could go back up there. | c: You went first. | o: I had my eyes shut.'],
+    } },
+  ],
   held:[
     { when:f=>f.solo, w:20, say:['c: It\'s done. I\'d thought I would feel better about it.'] },
     { m:f=>f.bossBy, when:f=>f.bossBy, w:9, say:{

@@ -769,7 +769,7 @@ $('bWave').onclick=()=>{
   if(G.side && S.state==='done') G.side.mode==='expedition' && !G.side.done ? expeditionNext() : leaveSide();
   else if(G.side && S.state==='lost') SIDE[G.side.mode].retry();
   else if(S.state==='lost' && S.heroic) endHeroic();
-  else if(S.state==='lost') loadRegion(S.regionIdx,S.start,S.map);
+  else if(S.state==='lost') openBroke(()=>loadRegion(S.regionIdx,S.start,S.map));
   else if(S.state==='cleared'||S.state==='world') openWorldMap();
   else startWave();
 };
