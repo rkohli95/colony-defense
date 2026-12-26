@@ -45,8 +45,8 @@ const install = () => {
   // plays the open film to its end: nothing clipped, the bubble, the plate, the cards and the hint clear of each other and of the caption
   T.film = (at, note) => { const R = e => e.getBoundingClientRect(); let was = '', n = 0;
     while (panels && n++ < 300) { const m = panels; if (!m.ready) panelStep(0); m.T += 1; const key = m.i + ':' + m.line + m.ask;
-      if (key !== was && (m.line >= 0 || m.ask)) { was = key; const b = $('pnSay').firstChild, rows = [b, $('pnInfo'), $('pnPick').children.length ? $('pnPick') : $('pnTap')].filter(e => e && e.getClientRects().length).map(R), k = `${at} ${m.list[m.i].kind}`;
-        const low = Math.min(...rows.slice(1).map((q, j) => q.top - rows[j].bottom), innerHeight - rows.at(-1).bottom, rows[0].top - R($('panels')).top - m.V.top); if (low < -0.5) note(k + ' overlaps', Math.round(-low) + ' px: ' + (b?.textContent || ''));
+      if (key !== was && (m.line >= 0 || m.ask)) { was = key; const b = $('pnSay').firstChild, rows = [$('pnInfo'), b, $('pnPick').children.length ? $('pnPick') : $('pnTap')].filter(e => e && e.getClientRects().length).map(R), k = `${at} ${m.list[m.i].kind}`;
+        const low = Math.min(...rows.slice(1).map((q, j) => q.top - rows[j].bottom), innerHeight - rows.at(-1).bottom, rows[0].top - R($('panels')).top - (m.list[m.i].cine ? 0 : m.V.top - 10)); if (low < -0.5) note(k + ' overlaps', Math.round(-low) + ' px: ' + (b?.textContent || ''));
         if ($('pnPick').scrollHeight > $('pnPick').clientHeight + 1 && $('pnPick').querySelectorAll('button').length < 6) note(k + ' cards scroll', $('pnPick').textContent.slice(0, 60)); T.dom('#panels').forEach(q => note(k, q)); }
       if (m.ask) $('pnPick').querySelector('button[data-i]').click(); else panelTap(); }
     if (panels) { note(at, 'never ends'); dropFilm(); } };

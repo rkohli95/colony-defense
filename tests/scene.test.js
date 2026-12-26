@@ -15,7 +15,7 @@ const { open, newRun, check, films } = require('./lib');
     await page.evaluate(() => { panelStep(0); panels.T = 0.1; panels.line = -1; panelTap(); });
     check(await page.evaluate(() => panels?.line === -1), 'a double tap on the last button does not skip it');
     check(/King Nib/.test(await say()), 'a tap goes to the villain\'s words');
-    check(await page.evaluate(() => { const R = k => $(k).getBoundingClientRect(), b = $('pnSay').firstChild.getBoundingClientRect(); return b.top >= panels.V.top && b.bottom < R('pnInfo').top && R('pnInfo').bottom <= R('pnTap').top + 1; }), 'the words, the boss\'s plate and the hint keep clear of each other');
+    check(await page.evaluate(() => { const R = k => $(k).getBoundingClientRect(), b = $('pnSay').firstChild.getBoundingClientRect(); return R('pnInfo').top >= panels.V.top - 10 && b.top > R('pnInfo').bottom && b.bottom < R('pnTap').top; }), 'the words, the boss\'s plate and the hint keep clear of each other');
     await page.evaluate(() => readFilm());
     check(!(await on()) && await page.evaluate(() => !S.paused), 'the next taps read the lines and start the map');
 

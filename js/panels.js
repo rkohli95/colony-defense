@@ -5,8 +5,9 @@
 // openFilm(list, end) plays a list of panels and then calls end(). A panel is { kind, word (caption), lines, feed, d (for the painter), info }.
 //   lines  bubbles that are known when the film opens; feed = story items still to come (lines, `@pick` choices, a question, a name), read
 //          one at a time by feedNext(), because an answer decides what follows. While something is asked, m.ask is set and nothing moves on.
-//   cine   a shot without a caption plate: the picture fills the screen, a line is narration at the foot of it, and the next shot fades in.
+//   cine   a shot without a caption plate: the picture fills the screen, a line is narration at the top of it, and the next shot fades in.
 //          It moves on after PANEL_TIME[kind].shot seconds. `word` is its title, at the beat `title` or `name`, with `sub` under it.
+// Ravi's rule (2026-12-26): words stay above the people in a picture. panelTop() makes room for what belongs to the whole panel, panelLay() places the rest.
 // openPanels(after)  after a region: the fire with the campaign story and its choices, then one scene to close on: a part of a friendship (HEARTS)
 //          after regions 2, 4, 6, 8, 10, the villain at home (VIGILS) after the others; a newcomer comes last. After region 10 the ending is in place of the fire.
 //          Ravi's rule (2026-12-26): a line is here only if it moves the story, asks something, or pays off a choice. No chatter.
@@ -130,13 +131,18 @@ function panelView(){ const el=$('panels'), w=el.clientWidth, h=el.clientHeight,
   const k=Math.min(w/PANEL_W,room/PANEL_H,Math.max(h/PA.H,Math.min(w/PA.W,h/PA.H*1.1))), dpr=Math.min(2,window.devicePixelRatio||1); return { w, h, k, dpr, row, cap, top, x:(w-PA.W*k)/2, y:Math.max(top-PANEL_TIME.lip,h-PA.H*k) }; }
 // A cine shot covers the height of the screen; on a wide one the sides stay dark.
 function cineView(V){ const k=Math.max(V.h/PA.H,Math.min(V.w/PA.W,V.h/PA.H*1.12)); return { ...V, k, x:(V.w-PA.W*k)/2, y:(V.h-PA.H*k)/2 }; }
-function panelSize(){ const m=panels, V=m.V=panelView(), c=$('pnCv'); m.VC=cineView(V); c.width=Math.round(V.w*V.dpr); c.height=Math.round(V.h*V.dpr); PA.setQ(Math.min(1,(m.list.some(p=>p.cine)?m.VC:V).k*V.dpr)); for(const p of m.list) p.art=null; }
+// Where this panel's picture stands. Words go above it, so it moves down for them: a cine shot for its narration, an arrival for the boss's plate (`info`),
+// which is a second row under the caption.
+function panelTop(){ const m=panels, V=m.V, p=m.list[m.i]; if(!p) return; const C=m.VC;
+  if(p.cine){ const nar=V.row+4, foot=nar+Math.min(96,V.h*.2), d=p.lines.length?clampN(foot-250*C.k-C.y,0,V.h*.1):0; m.VP={ ...C, y:C.y+d, nar, foot }; return; }
+  const e=p.info?$('pnInfo').offsetHeight:0; m.VP={ ...V, top:V.top+e, y:V.y+e*.5 }; if(p.info) $('pnInfo').style.top=V.top-8+'px'; }
+function panelSize(){ const m=panels, V=m.V=panelView(), c=$('pnCv'); m.VC=cineView(V); c.width=Math.round(V.w*V.dpr); c.height=Math.round(V.h*V.dpr); PA.setQ(Math.min(1,(m.list.some(p=>p.cine)?m.VC:V).k*V.dpr)); for(const p of m.list) p.art=null; panelTop(); }
 // Paints the next panel a step at a time: one step a frame while another plays, a frame's worth (12 ms) when it is waited for.
 function panelPrep(p,wait){ const t0=performance.now(); if(!p) return true; if(!p.art){ p.art=PA.panel(p.kind,p.d); p.step=0; } const L=p.art.prep; do{ if(p.step>=L.length) return true; if(L[p.step]()===false) return false; p.step++; } while(wait && performance.now()-t0<12); return p.step>=L.length; }
 function panelNext(){
   const m=panels, c=$('pnCv'); m.snd.forEach(s=>s.stop()); m.snd=[]; if(m.i>=0){ const o=m.old=document.createElement('canvas'); o.width=c.width; o.height=c.height; o.getContext('2d').drawImage(c,0,0); m.list[m.i].art=null; }
   m.i++; m.T=0; m.line=-1; m.done={}; m.ask=false; $('pnSay').innerHTML=$('pnPick').innerHTML=$('pnTap').textContent=''; if(m.i>=m.list.length) return closePanels();
-  const p=m.list[m.i]; m.ready=false; m.fade=!!p.cine||!!m.list[m.i-1]?.cine; $('panels').classList.toggle('cine',!!p.cine); panelInfo(p.info); p.open?.(); $('pnDots').innerHTML=m.list.length>1?m.list.map((_,i)=>`<i class="${i<=m.i?'on':''}"></i>`).join(''):'';
+  const p=m.list[m.i]; m.ready=false; m.fade=!!p.cine||!!m.list[m.i-1]?.cine; $('panels').classList.toggle('cine',!!p.cine); panelInfo(p.info); $('pnInfo').classList.toggle('row',!!p.info); panelTop(); p.open?.(); $('pnDots').innerHTML=m.list.length>1?m.list.map((_,i)=>`<i class="${i<=m.i?'on':''}"></i>`).join(''):'';
 }
 function closePanels(){ const m=panels; if(!m) return; panels=null; m.snd.forEach(s=>s.stop()); $('panels').classList.add('hidden'); $('pnSay').innerHTML=$('pnPick').innerHTML=$('pnInfo').innerHTML=''; if(m.S===S) m.end(); }
 const panelInfo = html => { const e=$('pnInfo'); e.innerHTML=html||''; e.classList.toggle('hidden',!html); };
@@ -155,28 +161,36 @@ function panelOn(){   // the next line of this panel, or a question. false = not
 function panelSay(n){ const m=panels, p=m.list[m.i], l=p.lines[n]; m.line=n; m.at=m.T; if(!l) return; if(l.uid&&!l.elf&&(l.sp||[mcLook(),...S.towers].find(t=>t?.uid===l.uid)?.sp)==='elf'){ l.text=elvish(l.text); l.elf=1; } if(!m.calm) sfx(l.note?'star':'tick');
   const el=document.createElement('div'); el.className='bub '+(p.cine?'cine':l.soul?'soul':l.nar?'nar':l.foe||l.dark?'foe':l.voice?'npc':''); el.innerHTML=`${l.voice?`<span class="pnFace">${l.voice}</span>`:''}<div>${l.name?`<b>${esc(l.name)}</b>`:''}<p>${esc(l.text)}</p></div>${l.uid||(l.big&&!l.voice)?'<svg class="tail" viewBox="0 0 30 26" preserveAspectRatio="none" aria-hidden="true"><path d="M3 0C6 10 9 18 15 25C17 16 22 8 27 0"/></svg>':''}`;
   if(l.note) panelInfo(`<p>${rich(l.note)}</p>`); $('pnSay').innerHTML=''; $('pnSay').append(el);
-  if(l.ask) askHero(p,l); else $('pnTap').textContent=panelLast()?m.last:'';
-  if(!p.cine) panelPlace(el,l); }
-function panelPlace(el,l){   // over the head of whoever speaks, higher if somebody else's head is in the way, with a tail long enough to reach them
-  const m=panels, V=m.V, art=m.list[m.i].art, X=x=>V.x+x*V.k, Y=y=>V.y+y*V.k, w=el.offsetWidth, h=el.offsetHeight, H=art&&l.uid&&art.heads[l.uid]||null, tail=el.querySelector('.tail'), foe=l.big&&art?.heads.foe;
+  if(l.ask) askHero(p,l); else { const last=panelLast()?m.last:''; $('pnTap').textContent=['healed','hearts','vigil','stranger'].includes(p.kind)?last:''; $('pnGo').setAttribute('aria-label',last||'Go on'); }   // where people stand at the foot of the picture, the glowing arrow says it alone
+  panelLay(); }
+// Everything that is said, asked or announced stands above the heads: a note under the caption, then the bubble, then the cards. Only a screen too low for
+// that lets the cards come down over the picture.
+function panelLay(){
+  const m=panels, p=m.list[m.i], V=m.VP, el=$('pnSay').firstChild, l=p.lines[m.line], pick=$('pnPick'), info=$('pnInfo'), note=!p.info&&info.offsetHeight; if(p.cine){ if(el) el.style.top=V.nar+'px'; return; }
+  if(note) info.style.top=V.top+8+'px'; const top=V.top+8+(note?note+8:0), bh=el&&l?el.offsetHeight+10:0; let y=0;
+  if(pick.firstChild){ pick.style.maxHeight=V.h-top-bh-12+'px'; const h=pick.offsetHeight, head=Math.min(V.h,...Object.entries(p.art?.heads||{}).filter(([k,q])=>Array.isArray(q)&&!['foe','fire','below','torch'].includes(k)).map(([,q])=>V.y+q[1]*V.k)); y=clampN(head-16-h,top+bh,V.h-12-h); pick.style.top=y+'px'; }
+  if(el&&l) panelPlace(el,l,top,y); }
+function panelPlace(el,l,top,cards){   // over the head of whoever speaks, higher if somebody else's head is in the way, with a tail long enough to reach them. cards = the top of the answers: then right above those
+  const m=panels, V=m.VP, art=m.list[m.i].art, X=x=>V.x+x*V.k, Y=y=>V.y+y*V.k, w=el.offsetWidth, h=el.offsetHeight, H=art&&art.heads[l.big?'foe':l.uid]||null, tail=el.querySelector('.tail'), above=m.list[m.i].kind==='arrive'&&!l.uid;   // on arrival whoever holds the land fills the sky: a voice stays above them
   const hx=H?X(H[0]):V.w/2; let x=clampN(hx-w/2,10,V.w-w-10), y, len=22;
-  if(foe) y=Y(foe[1])+18; else if(!H) y=m.list[m.i].kind==='arrive'?V.top+8:Math.max(V.top+8,Y(300));   // on arrival a voice stays above the giant face
+  if(cards) y=cards-10-h; else if(above) y=top; else if(!H) y=Math.max(top,Y(300));
   else { const want=Y(H[1])-h-20, near=Object.entries(art.heads).filter(([k,p])=>Array.isArray(p)&&k!=='foe'&&p!==H&&Y(p[1])<Y(H[1])+60&&Math.abs(X(p[0])-(x+w/2))<w/2+75*V.k).map(([,p])=>Y(p[1])-h-8); y=Math.min(want,...near); }
-  const pick=$('pnPick').offsetHeight, info=$('pnInfo').offsetHeight, y1=clampN(y,V.top+6,V.h-h-(pick?pick+18:info?info+90:80)); if(H) len=clampN(Y(H[1])-y1-h+2,16,150); el.style.left=x+'px'; el.style.top=y1+'px';
-  if(tail){ const tx=clampN(hx-x-15,14,w-44); tail.style.left=tx+'px'; tail.style.height=len+4+'px'; tail.style.bottom=-len+'px'; tail.classList.toggle('up',!!foe); el.style.transformOrigin=`${tx+15}px ${foe?0:h}px`; } }
+  const y1=clampN(y,top-2,V.h-h-80); if(H) len=clampN(Y(H[1])-y1-h+2,16,150); el.style.left=x+'px'; el.style.top=y1+'px';
+  if(tail){ const tx=clampN(hx-x-15,14,w-44); tail.style.display=cards?'none':''; tail.style.left=tx+'px'; tail.style.height=len+4+'px'; tail.style.bottom=-len+'px'; el.style.transformOrigin=`${tx+15}px ${h}px`; } }
 const clampN = (v,a,b) => Math.max(a,Math.min(Math.max(a,b),v));
 
-// ---- questions: cards at the foot of the picture ----
+// ---- questions: cards above the heads ----
 // L = [{label, note, art}]; go(i) runs once one is tapped. Nothing else on the screen reacts until then.
 function askCards(head,L,go){
   const m=panels, el=$('pnPick'); m.ask=true; $('pnTap').textContent=''; $('pnSkip').classList.add('hidden'); m.asked=m.T;
   el.innerHTML=(head?`<h3>${esc(head)}</h3>`:'')+`<div class="${L.length>3&&L[0].art?'two':''}">`+L.map((o,i)=>`<button data-i="${i}">${o.art?`<span class="pv">${o.art}</span>`:''}<span><b>${esc(o.label)}</b>${o.note?`<small>${rich(o.note)}</small>`:''}</span></button>`).join('')+'</div>';
   el.querySelectorAll('button').forEach(b=>b.onclick=ev=>{ ev.stopPropagation(); if(m.T-m.asked<0.25) return; askDone(); go(+b.dataset.i); });   // 0.25 s: the tap that opened it must not choose
+  panelLay();
 }
 function askDone(){ panels.ask=false; $('pnPick').innerHTML=''; $('pnSkip').classList.remove('hidden'); sfx('tick'); }
 function askWrite(head,ideas,max,go){   // a few ideas to tap, or the player's own words
   askCards(head,ideas.map(t=>({label:t})),i=>go(ideas[i])); $('pnPick').insertAdjacentHTML('beforeend',`<form><input id="tkOwn" maxlength="${max}" placeholder="Or write your own" aria-label="Write your own" enterkeyhint="done"><button type="submit">Say it</button></form>`);
-  $('pnPick').querySelector('form').onsubmit=ev=>{ ev.preventDefault(); const v=$('tkOwn').value.trim().slice(0,max); if(!v) return $('tkOwn').focus(); $('tkOwn').blur(); askDone(); go(v); };
+  panelLay(); $('pnPick').querySelector('form').onsubmit=ev=>{ ev.preventDefault(); const v=$('tkOwn').value.trim().slice(0,max); if(!v) return $('tkOwn').focus(); $('tkOwn').blur(); askDone(); go(v); };
 }
 const goOn = () => { if(panels && !panelOn()) panelNext(); };
 function askName(){ $('pnSay').innerHTML=''; askWrite('What do they call you?',[G.mc.look.name],16,v=>{ v=v.replace(/[<>&"]/g,'').trim()||G.mc.look.name; G.mc.look.name=v; const t=mcHero(); if(t) t.look.name=v; saveGame(); goOn(); }); }
@@ -206,7 +220,7 @@ function panelStep(dt){
   const m=panels; if(!m){ if(S.result?.t>TALK_WAIT && !S.paused && !G.home && !merge && !S.selected && !S.drag && talkDue()) openPanels(); return; }
   if(m.S!==S){ closePanels(); return; }
   const V=panelView(); if(V.w!==m.V.w||V.h!==m.V.h){ panelSize(); m.ready=false; }   // turned the phone: paint again at the new size
-  const p=m.list[m.i], B=PANEL_TIME[p.kind]; if(!m.ready){ m.ready=panelPrep(p,true); if(!m.ready) return; if(m.line>=0){ const e=$('pnSay').firstChild; if(e&&!p.cine) panelPlace(e,p.lines[m.line]); } }
+  const p=m.list[m.i], B=PANEL_TIME[p.kind]; if(!m.ready){ m.ready=panelPrep(p,true); if(!m.ready) return; panelLay(); }
   m.T+=dt; const T=m.T; if(m.calm){ if(m.line<0&&!m.ask&&!m.done.go){ m.done.go=true; panelOn(); } }
   else { for(const [b,k] of B.snd) if(!m.done[k] && T>=B[b]){ m.done[k]=true; m.snd.push(...sfx(k)); }
     if(m.ask); else if(m.line<0){ if(T>=B.say && !panelOn() && m.i<m.list.length-1 && T>=B.end) return panelNext(); }
@@ -219,13 +233,13 @@ function panelArrow(){   // the arrow at the lower right: its ring fills until t
   const m=panels, b=$('pnGo'); if(!m) return; const p=m.list[m.i], on=!m.ask&&(m.line>=0||m.T>=PANEL_TIME[p.kind].say), last=on&&panelLast(), f=last||m.calm||m.line<0?0:clamp01(p.cine?m.T/PANEL_TIME[p.kind].shot:(m.T-m.at)/PANEL_TIME.wait), k=[on,last,Math.round(f*60)].join(); if(m.arrow===k) return; m.arrow=k;
   b.classList.toggle('hidden',!on); b.classList.toggle('last',last); b.style.setProperty('--f',f*360+'deg'); }
 function panelDraw(){
-  const m=panels, p=m?.list[m.i]; if(!p||!m.ready) return; const V=m.V, A=p.cine?m.VC:V, g=$('pnCv').getContext('2d'), T=m.calm?9:m.T, l=p.lines[m.line], B=PANEL_TIME[p.kind], z=A.k*V.dpr, W=V.w*V.dpr, H=V.h*V.dpr;
+  const m=panels, p=m?.list[m.i]; if(!p||!m.ready) return; const V=m.V, A=m.VP, g=$('pnCv').getContext('2d'), T=m.calm?9:m.T, l=p.lines[m.line], B=PANEL_TIME[p.kind], z=A.k*V.dpr, W=V.w*V.dpr, H=V.h*V.dpr;
   const q=m.calm||!m.old||m.fade?1:easeOut(clamp01(T/PANEL_TIME.slide)), gap=PANEL_TIME.gap*W*0.2, ox=(W+gap)*(1-q), black=a=>{ g.setTransform(1,0,0,1,0,0); g.fillStyle=`rgba(13,7,3,${a})`; g.fillRect(0,0,W,H); };
   if(m.fade&&m.old&&!m.calm&&T<PANEL_TIME.fade){ g.setTransform(1,0,0,1,0,0); g.globalAlpha=1; g.drawImage(m.old,0,0); return black(T/PANEL_TIME.fade); }   // a cine shot: out to black, and in from it
   g.setTransform(1,0,0,1,0,0); g.fillStyle='#120904'; g.fillRect(0,0,W,H); if(q<1) g.drawImage(m.old,-(W+gap)*q,0); else m.old=null;   // any other panel slides in like a turned page
   g.save(); g.beginPath(); g.rect(Math.max(0,A.x*V.dpr)+ox,Math.max(0,A.y*V.dpr),Math.min(W,PA.W*z),Math.min(H,PA.H*z)); g.clip(); g.setTransform(z,0,0,z,A.x*V.dpr+ox,A.y*V.dpr);
   const speaking=l?.uid&&(m.calm||m.T-m.at<holdFor(l.text)*0.8)?l.uid:null; p.art.draw(g,T,speaking); g.restore();
-  g.setTransform(V.dpr,0,0,V.dpr,0,0); if(p.cine) PA.title(g,p.word,p.sub,clamp01((T-(B.title||B.name||0))/0.9),V.w,V.h,p.kind==='one'); else { PA.plate(g,V.w,V.top); PA.words(g,p.word,clamp01((T-B.word)/0.4),V.w/2,V.row+V.cap*0.8,V.w-28,V.cap); }
+  g.setTransform(V.dpr,0,0,V.dpr,0,0); if(p.cine){ if(p.lines.length) PA.scrim(g,V.w,A.foot,A.y); PA.title(g,p.word,p.sub,clamp01((T-(B.title||B.name||0))/0.9),V.w,V.h,p.lines.length?A.foot:V.row); } else { PA.plate(g,V.w,A.top); PA.words(g,p.word,clamp01((T-B.word)/0.4),V.w/2,V.row+V.cap*0.8,V.w-28,V.cap); }
   const f=m.fade?PANEL_TIME.fade*(m.i?1:0):0; if(!m.calm&&(m.i===0||m.fade)&&T-f<0.4) black(1-clamp01((T-f)/0.4)); g.globalAlpha=1;
 }
 $('panels').addEventListener('click',panelTap);

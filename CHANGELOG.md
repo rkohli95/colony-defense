@@ -123,6 +123,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - A run in progress is safe: the region you are in keeps its road, heroes and forts until you finish it, and the next region is a new one. Daily quest and Expedition keep the first maps.
 
 ### Changed
+- **Words stay above the characters** in every story scene: questions and answers, notes, narration and the name of a merged hero used to cover them. On a new map the boss's name is a second row under the region's name, and the boss's words are above the boss.
 - **The scenes between regions are much shorter.** At a steady reading pace: 62 -> about 36 seconds, 16 -> 9 lines, 6 -> 3 scenes on average. What is left moves the story, asks you something, or pays off a choice.
   - Gone: the banter on the road, the scene where a hero shows how much they have grown, the villain's reply with your heroes' answers, small talk at the fire, and "The Watch stands" with its card of upgrades (they are on the hero sheet).
   - After a region you now get the fire, then one closing scene: a friend after even regions, the villain at home after odd ones. A new hero's arrival is one line.
