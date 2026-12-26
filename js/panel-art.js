@@ -226,7 +226,7 @@ return { W, H, lib:LIB, add:o=>Object.assign(KINDS,o), panel:(kind,d)=>KINDS[kin
   // behind the narration of a cine shot: dark from the top of the screen, and gone a little under the words (which end at `foot`; the picture begins at y)
   scrim(c,w,foot,y){ const h=foot+70, g=c.createLinearGradient(0,0,0,h), a=clamp(y/h); g.addColorStop(0,'rgba(12,6,16,1)'); g.addColorStop(Math.min(.9,a+.02),'rgba(12,6,16,.96)'); g.addColorStop(clamp((foot-10)/h,Math.min(.92,a+.04),.97),'rgba(12,6,16,.62)'); g.addColorStop(1,'rgba(12,6,16,0)'); c.fillStyle=g; c.fillRect(0,0,w,h); },
   // the title of a cine shot, straight on the picture under `top`, with an optional second line
-  title(c,s,sub,k,w,h,top){ if(!s||k<=0) return; const z0=Math.min(h*.078,w*.17,84), y=Math.max(h*.2,top+z0*.95); let z=z0; c.save(); const f=()=>c.font=`700 ${z}px 'Grenze Gotisch',Georgia,serif`; f(); while(c.measureText(s).width>w-36&&z>22){ z-=1; f(); } c.textAlign='center'; c.lineJoin='round'; c.globalAlpha=ease(k);
+  title(c,s,sub,k,w,h){ if(!s||k<=0) return; const z0=Math.min(h*.078,w*.17,84), y=h*.2; let z=z0; c.save(); const f=()=>c.font=`700 ${z}px 'Grenze Gotisch',Georgia,serif`; f(); while(c.measureText(s).width>w-36&&z>22){ z-=1; f(); } c.textAlign='center'; c.lineJoin='round'; c.globalAlpha=ease(k);
     c.shadowColor='rgba(12,5,10,.9)'; c.shadowBlur=z*.4; c.strokeStyle='rgba(18,8,14,.75)'; c.lineWidth=z*.1; c.fillStyle='#fff1cc'; c.strokeText(s,w/2,y); c.fillText(s,w/2,y); const n=Math.min(w*.36,150)*ease(k); c.shadowBlur=0; c.fillStyle='#e0a94e';
     if(sub){ c.font=`700 ${Math.max(17,z0*.44)}px 'Grenze Gotisch',Georgia,serif`; c.shadowBlur=8; c.fillStyle='#ffd27a'; c.fillText(sub,w/2,y+z0*.62); } else c.fillRect(w/2-n,y+z*.36,2*n,2.5); c.restore(); } };
 })();

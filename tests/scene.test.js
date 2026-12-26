@@ -38,7 +38,7 @@ const { open, newRun, check, films } = require('./lib');
     await page.click('#card .opt[data-k="dragonkin"]');
     check(!(await on()), 'a new phase still asks for the decree');
     await page.click('#card .opt[data-k="twin"]');
-    check(await page.evaluate(() => panels?.intro && panels.list.map(p => p.kind).join() === 'beacons,deed,cost,gate,dawn' && panels.list[4].d.party[0].sp === 'elf' && panels.list[3].lines[0].text === OPENING_YOU.again && !panels.list[4].feed.some(x => x.name)), 'a new phase opens its story on the same main character');
+    check(await page.evaluate(() => panels?.intro && panels.list.map(p => p.kind).join() === 'beacons,deed,cost,gate,dawn' && panels.list[4].d.party[0].sp === 'elf' && panels.list[3].lines[0].text === plainLine(OPENING_YOU.again) && !panels.list[4].feed.some(x => x.name)), 'a new phase opens its story on the same main character');
     await page.click('#pnSkip');
     check(await on() && /and a second Young Red Dragon/.test(await info()) && /Phase 2/.test(await info()) && await page.evaluate(() => panels.list[0].d.twin), 'and the decree shows: twin warlords bring two bosses');
     await page.evaluate(() => dropFilm());

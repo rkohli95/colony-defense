@@ -82,6 +82,12 @@ const { open, newRun, check, films } = require('./lib');
         reset(); return [...bad]; });
       check(!bad.length, `all 90 regions, arrivals and openings fit ${w}x${h}: ${bad.length ? bad.length + ': ' + bad.slice(0, 14).join('\n') : 'ok'}`); }
     await page.setViewportSize({ width: 393, height: 795 }); await page.waitForTimeout(60);
+    // the narrator's lettering: every word there, wide enough to read, inside its box
+    const set = await page.evaluate(async () => { await document.fonts.load("700 40px 'Grenze Gotisch'"); const bad = [], box = { x: 14, y: 100, w: 365, h: 230 }; let n = 0, least = 99;
+      const lines = [...Object.values(OPENINGS).flat(), ...Object.values(OPENING_YOU.first), OPENING_YOU.again, ...JSON.stringify([STORIES, ENDINGS, TONGUES]).match(/(?<=\\nn: )[^\\"@]+/g).map(t => t.replace(/\[\w+\]/g, 'Wilhelmina Thorn').trim())];
+      for (const l of lines) { const s = Lettering.set(l, box, 'goblins', 1), b = s.box; n++; least = Math.min(least, s.small); if (Lettering.rowsOf(l).flat().map(r => r.t).join(' ') !== plainLine(l)) bad.push('words lost: ' + l); if (b.x < 13 || b.x + b.w > 380 || b.y < 99 || b.y + b.h > 336) bad.push('too big: ' + l); if (s.small < 15) bad.push(s.small.toFixed(1) + ' px: ' + l); }
+      return { bad, n, least }; });
+    check(set.n > 60 && !set.bad.length, `${set.n} narrated lines are lettered whole, ${set.least.toFixed(1)} px at the least ${set.bad.slice(0, 8).join('\n')}`);
     check(await page.evaluate(() => { reset(); settings.motion = 'reduce'; stage('nib', 2); openPanels(); for (let n = 0; panels && !panels.ready && n < 400; n++) panelStep(0); panelStep(0); const ok = panels.line === 0; for (let n = 0; n < 60; n++) panelStep(1); const still = panels.i === 0; settings.motion = 'auto'; return ok && still; }), 'reduced motion: still pictures that wait for a tap');
     check(await page.evaluate(() => { reset(); settings.scenes = false; stage('nib', 2); const off = !talkDue(); settings.scenes = true; return off; }), 'Story scenes off: no panels');
     if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
