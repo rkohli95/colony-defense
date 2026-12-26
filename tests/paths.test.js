@@ -17,6 +17,6 @@ run('paths', async ({ page }) => {
   check(s.pot === '{"banner":4,"trades":4,"might":4,"swift":4}' && s.same && s.before === 2 && s.go === true && s.no, 'an older save keeps every node; two paths grow on, the rest stay as they are');
   check(s.tag === 2 && s.leave === 4 && s.paid === 360 && /left/.test(s.tip), 'the sheet marks them "from before", and leaving one pays its Insight back');
   const w = await page.evaluate(() => { const t = S.towers[0]; set(t, { pot: { might: 3 } }); const one = talkPay(t, INSIGHT.talk); t.pot = {}; const none = talkPay(t, INSIGHT.talk); t.sp = 'dwarf'; t.pot = { hammer: 3, might: 3 }; return [one, none, pathNow(t, 'hammer'), pathNow(t, 'might')]; });
-  check(w[0] === 50 && w[1] === 5, 'an answer at the fire is worth a quarter of the next node');
+  check(w[0] === 80 && w[1] === 8, 'an answer at the fire is worth two fifths of the next node');
   check(/stops a foe for 0\.75 s/.test(w[2]) && /\+22% damage/.test(w[3]), 'a path says what it does now: ' + w.slice(2).join(' / '));
 });

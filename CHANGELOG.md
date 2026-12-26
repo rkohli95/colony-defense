@@ -6,6 +6,8 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Every story opens like a film.** Four painted shots with a narrator, about 30 seconds: the fires along the road go out one by one, the thing that starts the story, what it costs people, and your hero walking out of the gate as the title appears. Each of the nine stories has its own. After the title you name your hero. Skip takes you straight there.
+- **A merge gets its own shot.** After you multiclass, the next story scene opens on the two heroes as figures of light walking into one, and then the new hero, full height, with only a name and a class.
 - **Heroes use their skills by themselves.** A charged skill now goes off when it counts: Fireball, Ice Storm and Chain Lightning wait for 3 foes or a big one, Action Surge also needs somebody to hit, and Mass Cure waits until 2 lives are lost, a hero is down or somebody has lost 40% of their health. After 3 seconds with any use for it, they use it anyway. Settings > Hero skills turns this to Manual for everyone, and each hero's sheet has its own switch. Tapping the bubble early still works. No numbers change, and the balance bots now play this way.
 - **Your stars are easier to spend.** The cleared-region screen has a "Spend stars" button, the top bar shows how many you can spend, and the first time there is something to buy a short card explains it.
 - **An arrow moves the talk on** in the story scenes. Its ring fills as time passes.
@@ -121,6 +123,11 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - A run in progress is safe: the region you are in keeps its road, heroes and forts until you finish it, and the next region is a new one. Daily quest and Expedition keep the first maps.
 
 ### Changed
+- **Words stay above the characters** in every story scene: questions and answers, notes, narration and the name of a merged hero used to cover them. On a new map the boss's name is a second row under the region's name, and the boss's words are above the boss.
+- **The scenes between regions are much shorter.** At a steady reading pace: 62 -> about 36 seconds, 16 -> 9 lines, 6 -> 3 scenes on average. What is left moves the story, asks you something, or pays off a choice.
+  - Gone: the banter on the road, the scene where a hero shows how much they have grown, the villain's reply with your heroes' answers, small talk at the fire, and "The Watch stands" with its card of upgrades (they are on the hero sheet).
+  - After a region you now get the fire, then one closing scene: a friend after even regions, the villain at home after odd ones. A new hero's arrival is one line.
+- **Answers to a friend pay more Insight,** because the small talk that paid some is gone: a hero gets 25% -> 40% of its next Potential node, everyone 10% -> 16% of theirs.
 - **You set the pace of the story scenes.** A line used to move on after 1.5 to 5 seconds, by its length. Now it stays up to 10 seconds unless you tap or use the arrow, and the last line always waits for you.
 - "Research points" are now simply stars, and Camp Research is Camp upgrades. What they cost and do is the same.
 - **Potential balance.** Two whole paths are now worth about what four were, and a species' own paths are worth as much as Might or Swiftness. Over three classes at Lv20, one whole path used to add between 0% (Hammer) and 38% (Might); now nearly all of them add about 30% to 50%.

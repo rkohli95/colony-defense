@@ -35,14 +35,13 @@ run('party', async ({ page }) => {
       dropFilm(); P.tutorial = 999;
       const fill = n => { S.gold = 99999; for (let y = 120; y < 640 && S.towers.length < n; y += 30) for (let x = 40; x < 450 && S.towers.length < n; x += 30) { G.build = ['elf', 'human', 'dwarf', 'halfling'][S.towers.length % 4]; tryPlace(x, y); } };
       const camp = () => { S.state = 'cleared'; G.told = ''; openPanels(); return readFilm().map(([who, text, , kind, note]) => ({ who, text, kind, note })); };
-      const strangers = {}, news = {}; let off = null; fill(4);
-      for (let i = 0; i < 10; i++) { if (i) { S.state = 'cleared'; loadRegion(i, carryOver()); beginStory(); fill(partyCap()); } const L = camp(), h = L.findIndex(l => /hood/.test(l.who)); if (h >= 0) { strangers[i] = { ...L[h], last: h === L.length - 1 }; news[i] = L[h - 1].who; } if (i === 2) off = L.some(l => l.text === HOODS_OFF[S.towers[4].sp]); }
-      const words = [...NEWCOMERS.flatMap(o => [o.news, o.hello]), ...Object.values(HOODS_OFF)].filter(t => t.split(/\s+/).length > 18);
-      return { strangers, news, off, words, rows: NEWCOMERS.length === PARTY.max - PARTY.base && Object.keys(SPECIES).every(k => HOODS_OFF[k]) };
+      const strangers = {}; let off = null; fill(4);
+      for (let i = 0; i < 10; i++) { if (i) { S.state = 'cleared'; loadRegion(i, carryOver()); beginStory(); fill(partyCap()); } const L = camp(), h = L.findIndex(l => /hood/.test(l.who)); if (h >= 0) { strangers[i] = { ...L[h], last: h === L.length - 1 }; } if (i === 2) off = L.some(l => l.text === HOODS_OFF[S.towers[4].sp]); }
+      const words = [...NEWCOMERS, ...Object.values(HOODS_OFF)].filter(t => t.split(/\s+/).length > 18);
+      return { strangers, off, words, rows: NEWCOMERS.length === PARTY.max - PARTY.base && Object.keys(SPECIES).every(k => HOODS_OFF[k]) };
     });
     check(Object.keys(s.strangers).join() === '1,3,5,7', 'a stranger comes to the campfire before regions 3, 5, 7 and 9, and no other');
     check([1, 3, 5, 7].every((i, n) => s.strangers[i].last && s.strangers[i].note.includes(`Room for ${n + 5} heroes`)), 'they speak last, and the new party size is written under it');
-    check(/^Fenn/.test(s.news[1]) && /^Marl/.test(s.news[3]) && /^Odo/.test(s.news[5]), 'the camp crew brings the news even when companions hold their parts');
     check(s.off, 'the hero posted in the new place takes the hood off at the next campfire');
     check(s.rows && !s.words.length, 'every new place and species has its line, none over 18 words ' + s.words);
     if (errors.length) throw new Error('page errors: ' + errors.join(' | '));

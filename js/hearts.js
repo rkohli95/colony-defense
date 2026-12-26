@@ -7,7 +7,7 @@
 //   1 they let you in   2 they trust you with something   3 the war comes between you, through something you did and what you answered before
 //   4 a chance to mend it   5 mended, or not. It stays broken only if parts 3 and 4 both got the second answer: (2=b&3=b)
 //   cap  the caption; say = lines `m: ...` (the friend) or `c: ...` (you); `(1=a) m: ...` only if part 1 (from 0) got the first answer; & joins two, a leading ! negates the lot
-//   ask  [your answer, what they say to it, reward], as in FIRESIDE. Every answer must be heard again in a later part (a test checks it).
+//   ask  [your answer, what they say to it, reward]: 'hero' gives that hero INSIGHT.talk, 'all' shares it round the party. Every answer must be heard again in a later part (a test checks it).
 //   inside  [words, words instead]: how the part goes once the friend was merged into another hero and has no hands or legs of their own (together.js).
 //        The answers mean the same, and a part must also make sense if the merge came between two evenings
 // VOICE as in panel-lines.js, each species its own; LENGTH: at most five short bubbles before the answer. No gender, no class.
