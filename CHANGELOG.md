@@ -6,6 +6,12 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Each species wears its gear in its own way.** From the first class on, you can tell who is who at a glance, on the portrait, the character sheet, the map and in the story paintings. Looks only, no stats change.
+  - Humans carry the Watch's red and cream shield with the tower on it.
+  - Elves wear pale moon-silver grown in long leaves.
+  - Dwarves wear dark iron cut in square slabs, with horned helmets and a cuff on the beard.
+  - Halflings carry a pack, a bedroll and a frying pan, with a knitted scarf and a feather in the hat.
+  - A merged hero keeps the gear of its lead, and the portrait adds a small charm for every other species in it: a shield, a leaf, a rune or a clover.
 - **Every story scene between regions is now a painting.** The old campfire screen, the arrival scene and the hero line-up are gone. One film takes you from the last wave to the next map: the road you held, the fire, a close scene, the enemy, who holds the next land, and your answer. A new campaign and the last gate of each story have paintings of their own.
 - **Friendships that can break.** One companion per phase becomes your friend, over five evenings on a wall under a moon that fills as you get to know each other. On the third evening the war comes between you, because of something you did. What you answer decides whether it is mended by the end of the phase. Each species has its own story.
 - **Your own hero has a question.** Once, after dark, somebody opened the Watch's gate for a small child: you. Who, and why does the Watch turn everybody else away? The answer comes over the first phases, and every story adds a line to the gate book.

@@ -49,7 +49,8 @@ const ARMS = {
 };
 
 // ---- shoulders, worn over the cloak ----
-const shoulder = (p,fill,o={}) => { const x=60+p.sh*.74, y=p.bodyTop+11, k=1+p.r*0.07, w=12.5*k, h=9*k;   // one steel plate a side, layered, with spikes
+const shoulder = (p,fill,o={}) => { const x=60+p.sh*.74, y=p.bodyTop+11, k=1+p.r*0.07, w=12.5*k, h=9*k, own=SPECIES_GEAR[p.sp]?.plate;   // one steel plate a side, layered, with spikes; most species have a shape of their own
+  if(own) return mirror120(own(p,fill,o,x,y,k));
   return mirror120(`<g>${o.spike?svgP(`M${x-1},${y-h+2} L${x+w*.8},${y-h-9-p.r*2} L${x+w*.75},${y-1}Z`,o.spike,1.8):''}${svgE(x+1,y+5,w+1,h,shade(fill,-0.2))}${svgE(x,y,w,h,fill)}${svgL(`M${x-w+2},${y+3} Q${x},${y-4} ${x+w-2},${y+3}`,p.r?p.m:shade(fill,-0.35),p.r?2.2:1.3)}${svgL(`M${x-7},${y-5} Q${x-2},${y-8} ${x+3},${y-7.5}`,'#fff',1.6,'opacity=".6"')}${o.gem?gemAt(x,y+1,3.2,o.gem,1.1):''}</g>`); };
 const furMantle = (p,a,b) => { let s=''; const n=9; for(let i=0;i<n;i++){ const q=(i-(n-1)/2)/((n-1)/2), x=60+q*p.sh*.92, y=p.bodyTop+4+Math.abs(q)*9; s+=svgP(`M${x-7},${y-3} Q${x},${y-8} ${x+7},${y-3} L${x+5},${y+7} L${x+1.5},${y+3.5} L${x-1},${y+10} L${x-3},${y+4} L${x-6},${y+7}Z`,i%2?a:b,1.5); } return s; };
 
@@ -58,7 +59,7 @@ const furMantle = (p,a,b) => { let s=''; const n=9; for(let i=0;i<n;i++){ const 
 const GEAR = {
   fighter:{ arm:p=>ARMS.sword(p), mood:'bold',
     body:p=>shoulder(p,'#a3adb8',{spike:p.r>2&&p.m,gem:p.r>1&&p.gem})+(p.r?svgL(`M${60-p.sh*.42},${p.bodyTop+13} Q60,${p.bodyTop+22} ${60+p.sh*.42},${p.bodyTop+13}`,p.m,2.6):'')+(p.r>1?gemAt(60,p.bodyTop+18,4,p.gem):''),
-    head:p=>{ const t=p.cy-p.ry, r=60+p.rx, y=p.eyeY-9; return (p.r>1?mirror120(feathers(r+1,y+1,14+p.r*5,p.r>2?4:3,p.r>3?'#fff3c0':'#f4f0e6')+svgE(r+2,y+1,3.6,4.4,p.m,1.6)):'')
+    head:p=>{ const t=p.cy-p.ry, r=60+p.rx, y=p.eyeY-9; const S=SPECIES_GEAR[p.sp]; return (S?.side?mirror120(S.side(p)):p.r>1?mirror120(feathers(r+1,y+1,14+p.r*5,p.r>2?4:3,p.r>3?'#fff3c0':'#f4f0e6')+svgE(r+2,y+1,3.6,4.4,p.m,1.6)):'')+(S?.crest?S.crest(p,t):'')
       + (p.r?svgL(`M${60-p.rx-3},${y+2} Q60,${y-1.5} ${60+p.rx+3},${y+2}`,p.m,3.2):'')+(p.r>2?gemAt(60,y-4,4.4,p.gem):'')+(p.r>3?shine(p,[-13,0,13].map(d=>svgP(`M${60+d-4},${t-6+Math.abs(d)*.3} L${60+d},${t-18+Math.abs(d)*.4} L${60+d+4},${t-6+Math.abs(d)*.3}Z`,p.m,1.6)).join('')):''); } },
   wizard:{ arm:p=>ARMS.staff(p), mood:'curious',
     body:p=>(p.r>1?mirror120(svgP(`M${60+9},${p.bodyTop+2} L${60+p.sh*.7},${p.bodyTop+4} L${60+p.sh+7},${p.bodyTop+14-p.r*2} L${60+p.sh*.8},${p.bodyTop+20} L${60+p.sh*.4},${p.bodyTop+17}Z`,'#4a4fb8',2)+svgL(`M${60+p.sh+4},${p.bodyTop+14-p.r*2} L${60+p.sh*.78},${p.bodyTop+18} L${60+p.sh*.42},${p.bodyTop+15}`,p.m,2)+star4(60+p.sh*.62,p.bodyTop+10,3.4,'#ffd98a')):''),
@@ -192,7 +193,8 @@ const MOODS = {
 // Drawn in the figure's own space: feet at y 0, head at (0,-20) radius 7.2, facing right; `r` = rank, `m` = its metal. Few, bold shapes: it is seen about 60 px tall.
 const pathCache=new Map();
 const pathOf = d => { let p=pathCache.get(d); if(!p){ if(pathCache.size>600) pathCache.clear(); pathCache.set(d,p=new Path2D(d)); } return p; };
-function pd(d,fill,lw=1.4,ink=MAP_INK){ const p=pathOf(d); if(fill){ ctx.fillStyle=fill; ctx.fill(p); } if(lw){ ctx.strokeStyle=ink; ctx.lineWidth=lw; ctx.stroke(p); } }
+let figSp='';   // the species whose gear is being drawn: its steel has its own colour (alloyed() in species-gear.js)
+function pd(d,fill,lw=1.4,ink=MAP_INK){ const p=pathOf(d); if(fill){ ctx.fillStyle=figSp?alloyed(figSp,fill,RANK_METAL[1]):fill; ctx.fill(p); } if(lw){ ctx.strokeStyle=ink; ctx.lineWidth=lw; ctx.stroke(p); } }
 const dot = (x,y,r,fill,lw=1) => { circle(x,y,r); if(lw) inked(fill,lw); else { ctx.fillStyle=fill; ctx.fill(); } };
 const both = fn => { fn(); ctx.save(); ctx.scale(-1,1); fn(); ctx.restore(); };
 const wingFig = (r0,c='#fbf6e8',r=Math.min(0,r0-1)) => both(()=>pd(`M7,-22 L${10+r},${-31-r} L${11.5+r},-26 L${13.4+r},-27 L11,-20Z`,c,1.2));
@@ -213,7 +215,7 @@ const FIG_ARM = {
 };
 // tunic = robe colour, arm = held weapon (FIG_ARM), hat = headgear, plate = shoulder pieces and from which rank, cover = hair hidden, back = behind the figure, top = how high the headgear reaches (a Legend's crown floats above it)
 const FIG = {
-  fighter:{ top:38, tunic:'#a3adb8', arm:'sword', plate:['#b9c3cf',0], cover:'all', hat(r,m){ if(r>1) wingFig(r-1); pd('M-8,-19 A8,8 0 0 1 8,-19Z','#a3adb8',1.6); pd('M-5.4,-24 Q-3.4,-27.4 0,-27.8','',1.6,'#e6edf4'); if(r) pd('M-8.4,-20.6 H8.4 V-18.4 H-8.4Z',m,1.1); if(r<4&&r) pd('M-1,-28.6 Q-6,-37 -12,-32 Q-7,-32 -3,-26.6Z','#c0392b',1.3); if(r>3) pd('M-6,-26 L-5,-33 L-2,-29 L0,-36 L2,-29 L5,-33 L6,-26Z',m,1.2); } },
+  fighter:{ top:38, tunic:'#a3adb8', arm:'sword', plate:['#b9c3cf',0], cover:'all', hat(r,m){ if(r>1&&figSp==='human') wingFig(r-1); pd('M-8,-19 A8,8 0 0 1 8,-19Z','#a3adb8',1.6); pd('M-5.4,-24 Q-3.4,-27.4 0,-27.8','',1.6,'#e6edf4'); if(r) pd('M-8.4,-20.6 H8.4 V-18.4 H-8.4Z',m,1.1); if(r<4&&r&&figSp==='human') pd('M-1,-28.6 Q-6,-37 -12,-32 Q-7,-32 -3,-26.6Z','#c0392b',1.3); if(r>3) pd('M-6,-26 L-5,-33 L-2,-29 L0,-36 L2,-29 L5,-33 L6,-26Z',m,1.2);  SPECIES_GEAR[figSp]?.fig.helm?.(r,m); } },
   wizard:{ top:42, tunic:'#3b3f9e', arm:'staff', plate:['#5a60c8',2], cover:'top', hat(r,m){ ell(0,-25.5,11.5,3.2); inked('#3b3f9e',1.5); pd('M-6.8,-26 Q-3,-33 0,-38.5 Q5,-42 10,-37.5 Q5,-36 5.4,-32 L6.8,-26Z','#3b3f9e',1.5); pd('M-6.4,-28.6 H6.2 L6.8,-25.8 H-6.8Z',m,1); if(r>1) dot(0,-27.2,1.9,'#ff9f40',.9); if(r>2) figFlame(10,-38,.6); else if(r) star5(-.5,-32.5,2,'#ffd98a'); } },
   druid:{ top:44, tunic:'#4f7a36', arm:'branch', plate:['#8a6a44',2], cover:'', hat(r,m){ const k=[.7,1,1.12,1.2,1.28][r], d=`M3,-26 L${7*k},${-26-7.5*k} L${6*k},${-26-12*k} M${7*k},${-26-7.5*k} L${12.5*k},${-26-9*k}`; both(()=>{ pd(d,'',3.4); pd(d,'',1.8,r>3?'#d8f6ff':'#e2cfa6'); }); for(const s of [-2,-1,0,1,2]){ ell(s*3.2,-26.4+Math.abs(s)*.9,2.7,1.7,s*.45); inked(s%2?'#6dbb54':'#a4d860',.9); } if(r>2) dot(0,-27,1.8,'#8fe6ff',.9); } },
   sorcerer:{ top:37, tunic:'#5a3384', arm:'orb', plate:['#a45be8',2], cover:'', hat(r,m){ pd('M-7,-22.5 Q0,-28 7,-22.5','',3.4); pd('M-7,-22.5 Q0,-28 7,-22.5','',1.8,r?m:'#8a6ab0'); if(r>1) both(()=>pd(`M4,-26 Q6,-31 ${10+r},${-33-r} Q9,-28 7,-23Z`,m,1.1)); pd(`M1,${-29-r} L3.6,-25.5 L1,-22.5 L-1.6,-25.5Z`,'#e3b8ff',1.1); } },
