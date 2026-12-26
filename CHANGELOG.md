@@ -8,6 +8,12 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ### Added
 - **Outriders.** From region 5, waves 3 and 6 of every region bring one named foe (Snaggle the Quick, Old Lope or Cinderwing): fast, 17 times as tough as a scout, and worth 3 lives if it gets through. The wave strip warns of it. Regions used to end in a perfect clear or a loss, with little between.
 - **Halflings are giant slayers:** +50% damage to tanks, bosses and outriders, from level 1.
+- **Each species wears its gear in its own way.** From the first class on, you can tell who is who at a glance, on the portrait, the character sheet, the map and in the story paintings. Looks only, no stats change.
+  - Humans carry the Watch's red and cream shield with the tower on it.
+  - Elves wear pale moon-silver grown in long leaves.
+  - Dwarves wear dark iron cut in square slabs, with horned helmets and a cuff on the beard.
+  - Halflings carry a pack, a bedroll and a frying pan, with a knitted scarf and a feather in the hat.
+  - A merged hero keeps the gear of its lead, and the portrait adds a small charm for every other species in it: a shield, a leaf, a rune or a clover.
 - **Every story scene between regions is now a painting.** The old campfire screen, the arrival scene and the hero line-up are gone. One film takes you from the last wave to the next map: the road you held, the fire, a close scene, the enemy, who holds the next land, and your answer. A new campaign and the last gate of each story have paintings of their own.
 - **Friendships that can break.** One companion per phase becomes your friend, over five evenings on a wall under a moon that fills as you get to know each other. On the third evening the war comes between you, because of something you did. What you answer decides whether it is mended by the end of the phase. Each species has its own story.
 - **Your own hero has a question.** Once, after dark, somebody opened the Watch's gate for a small child: you. Who, and why does the Watch turn everybody else away? The answer comes over the first phases, and every story adds a line to the gate book.
@@ -140,6 +146,9 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 - Balance harness: runs 13 regions (was 12), so the "one super-hero is no walkover" check still reaches that wall. Its bots are now fully repeatable: combat luck in the first region was not seeded, so the same seed could pass once and fail the next time. Each band now runs on 5 seeds and must hold on 4 (was 3 of 3), because about 1 run in 24 the bot that never multiclasses loses Phase 1 region 3 to bad luck, before and after these maps.
 
 ### Fixed
+- Elves speak in whole sentences again. Their way of never shortening a word garbled some lines ("If she would only asked"); 10 lines read right now.
+- The Foundling no longer shuts a gate the Watch had already opened. From the third story on, the last gate is the school's, the one that is still shut at night.
+- An elf main character, left at the gate as a child, no longer talks of two hundred years of practice or a grandmother.
 - **Scene titles are easier to read** (arrival, muster, campfire, class, multiclass and Ascension scenes). The small line above a big name no longer sits under the name's shadow, is brighter, and stays full size when the arrival title moves to the top. Big names have an outline about half as thick. On iPhone, titles start below the strip that Safari blurs under the status bar.
 
 ### Added

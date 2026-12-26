@@ -242,21 +242,25 @@ function drawHero(t, sel, o={}){
     const hy=y+3-size*21, R=12.5*size; ctx.save(); ctx.fillStyle='#fff3b0'; ctx.globalAlpha=reducedMotion()?0.45:0.4+Math.sin(S.time*4)*0.12; circle(x,hy,R); ctx.fill(); ctx.globalAlpha=1;
     circle(x,hy,R); ctx.strokeStyle=MAP_INK; ctx.lineWidth=3.6; ctx.stroke(); ctx.strokeStyle=ASCENSION[t.rank].color; ctx.lineWidth=1.9; ctx.stroke(); ctx.restore(); }
   ctx.save(); ctx.translate(x,y+3); ctx.scale(size*f,size); ctx.translate(0,-kick*1.6);
-  const skin=L.skin, hair=L.hair, tunic=F?.tunic||'#8a6a46';
+  const skin=L.skin, hair=L.hair, tunic=F?.tunic||'#8a6a46', own=F?speciesGear(t):null, W=own?.fig;   // W = the species' own make of the gear (js/species-gear.js)
+  figSp=own?t.sp:'';
   if(legend && !o.weapon){ for(const k of extra.slice(1).reverse()) REGALIA[k].fig(metal); figNimbus(metal,t.cls); }
   else if(F?.back && !o.weapon && !(extra.length&&F.arm==='twin')) F.back(rank,metal);   // not at the tavern table, where there is no room
+  if(W && !o.weapon) W.back?.(rank,metal);
   if(L.style==='long'){ ctx.beginPath(); ctx.ellipse(0,-20,8.5,10,0,0,Math.PI*2); inked(hair,1.8); }
   // legs, cloak body, tunic front, belt
   ctx.fillStyle=MAP_INK; ctx.fillRect(-4.5,-4,3.5,4); ctx.fillRect(1,-4,3.5,4);
   ctx.beginPath(); ctx.moveTo(-8,-2); ctx.quadraticCurveTo(-9.5,-12,-5,-15); ctx.lineTo(5,-15); ctx.quadraticCurveTo(9.5,-12,8,-2); ctx.closePath(); inked(L.cloak,1.8);
-  ctx.beginPath(); ctx.moveTo(-4,-2); ctx.lineTo(-3.5,-14); ctx.lineTo(3.5,-14); ctx.lineTo(4,-2); ctx.closePath(); inked(tunic,1.4);
+  ctx.beginPath(); ctx.moveTo(-4,-2); ctx.lineTo(-3.5,-14); ctx.lineTo(3.5,-14); ctx.lineTo(4,-2); ctx.closePath(); inked(own?alloyed(t.sp,tunic):tunic,1.4);
   ctx.fillStyle='#5a3a1e'; ctx.fillRect(-4,-8,8,1.8); ctx.fillStyle='#e7c25a'; ctx.fillRect(-1,-8.2,2,2.2);
   // weapon arm (in front), head, face
   if(F && rank) pd('M-4,-2.4 H4','',1.6,metal);   // hem
-  if(F && (extra.length||rank>=F.plate[1])) both(()=>{ ell(6,-13.6,4+rank*0.25,3); inked(extra.length?REGALIA[extra[0]].plate:F.plate[0],1.3); if(rank>1){ ell(6,-14,1.5,1.2); ctx.fillStyle=metal; ctx.fill(); } });   // shoulders
+  W?.body?.(rank,metal);
+  if(F && (extra.length||rank>=F.plate[1]||W?.always)) both(()=>{ const c=alloyed(figSp,extra.length?REGALIA[extra[0]].plate:rank>=F.plate[1]?F.plate[0]:W.always); if(W?.plate) W.plate(rank,c,metal); else { ell(6,-13.6,4+rank*0.25,3); inked(c,1.3); } if(rank>1){ ell(6,-14,1.5,1.2); ctx.fillStyle=metal; ctx.fill(); } });   // shoulders
   if(t.cls.length>2) for(const i of [-2,-1,0,1,2]) dot(i*3.1,-14+Math.abs(i)*0.5,2.4,i%2?'#efe8da':'#fffdf6',1);   // Champions and Legends: a fur mantle
   if(extra.length && !o.weapon){ const k=REGALIA[extra[0]].off; ctx.save(); ctx.translate(-9,-9); ctx.rotate(-0.3); ctx.scale(-0.92,0.92); FIG_ARM[k](rank,metal,k==='orb'?kick:undefined); ctx.restore(); dot(-8.6,-9.6,2.1,skin,1.1); }
-  drawWeapon(o.weapon||SF.weapon, kick, skin, o.weapon?null:F, rank);
+  W?.neck?.(rank,metal);
+  drawWeapon(o.weapon||SF.weapon, kick, skin, o.weapon?null:F, rank, own?.grip);
   if(SPECIES_ART[t.sp]?.ear==='pointy'){ ctx.beginPath(); ctx.moveTo(-5,-21); ctx.lineTo(-11.5,-25); ctx.lineTo(-5.5,-18); ctx.closePath(); inked(skin,1.4);
     ctx.beginPath(); ctx.moveTo(5,-21); ctx.lineTo(11.5,-25); ctx.lineTo(5.5,-18); ctx.closePath(); inked(skin,1.4); }
   else if(SPECIES_ART[t.sp]?.ear==='round'){ circle(-7,-19.5,2.6); inked(skin,1.3); circle(7,-19.5,2.6); inked(skin,1.3); }
@@ -267,7 +271,8 @@ function drawHero(t, sel, o={}){
   ctx.fillStyle=MAP_INK; ell(1.2,-19.5,1.1,1.5); ctx.fill(); ell(4.6,-19.5,1.1,1.5); ctx.fill();
   if(SF.beard){ ctx.beginPath(); ctx.moveTo(-5.5,-18); ctx.quadraticCurveTo(-4,-9,2.5,-9.5); ctx.quadraticCurveTo(7.5,-11,6.8,-17.5); ctx.quadraticCurveTo(2,-15,-5.5,-18); ctx.closePath(); inked(hair,1.4); }
   else { ctx.strokeStyle=MAP_INK; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(3,-16.5,1.8,0.3,Math.PI-0.3); ctx.stroke(); }
-  if(F) F.hat(rank,metal,L.cloak);
+  if(F){ const [hx,hy,ha=0]=own?.hat||[1,1]; ctx.save(); ctx.translate(0,-20); ctx.rotate(ha*Math.PI/180); ctx.scale(hx,hy); ctx.translate(0,20); F.hat(rank,metal,L.cloak); ctx.restore(); W?.head?.(rank,metal); }
+  figSp='';
   ctx.restore();
   if(!o.bare){ const k=view.k||1; ctx.save(); ctx.translate(x,Math.min(y+11+7*k,y+(view.bot-t.y)/1.3-8*k)); ctx.scale(k,k); drawLevel(t); ctx.restore(); }   // keeps its size in px on small maps, and stays above the bottom edge
   if(!o.bare && settings.icons && t.cls.length){   // damage-type badges, so damage type never depends on colour alone
@@ -290,9 +295,10 @@ function drawLevel(t){   // the level on a small plaque around (0,0), after one 
   ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff'; ctx.fillText(n,rk?x0+w-4-tw/2:0,0.9); ctx.textBaseline='alphabetic';
 }
 function star5(x,y,r,fill){ ctx.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, rr=i%2?r*0.45:r; ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr); } ctx.closePath(); inked(fill,1.1); }
-function drawWeapon(w, kick, skin, F, rank){   // F = the class look whose weapon this is (FIG); w = a plain item by name
+function drawWeapon(w, kick, skin, F, rank, grip){   // F = the class look whose weapon this is (FIG); w = a plain item by name
   ctx.save(); ctx.translate(8,-10); ctx.rotate(0.22+kick*0.7);   // tips forward on attack
   const stick=(len,col)=>{ ctx.beginPath(); ctx.roundRect(-1.2,-len,2.4,len+4,1); inked(col,1.2); };
+  if(F&&grip) ctx.scale(...grip);
   if(F) FIG_ARM[F.arm](rank, RANK_METAL[rank], F.blade||(F.arm==='orb'?kick:undefined));
   else if(w==='bow'){ ctx.strokeStyle=MAP_INK; ctx.lineWidth=2.6; ctx.beginPath(); ctx.arc(-3,-8,9,-1.1,1.1); ctx.stroke(); ctx.strokeStyle='#a0703a'; ctx.lineWidth=1.4; ctx.stroke();
     ctx.strokeStyle='#f1e6cf'; ctx.lineWidth=0.7; ctx.beginPath(); ctx.moveTo(-3+9*Math.cos(-1.1),-8+9*Math.sin(-1.1)); ctx.lineTo(-3+9*Math.cos(1.1),-8+9*Math.sin(1.1)); ctx.stroke(); }

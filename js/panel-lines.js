@@ -140,7 +140,7 @@ const PANEL_REST = [   // only when the campaign story has nothing to say by thi
 const PANEL_PRAISE = {   // a friend (c) calls up the hill to the hero who has grown the most (m), by what is new (heroNews in heroes.js)
   rank:{
     human:['c: Look at you! When did that happen? | m: While I was busy. I\'d have liked to watch.'],
-    elf:['c: You\'re glowing, [m]. There\'s a light. | m: It has taken me two hundred years. I am trying not to look pleased.'],
+    elf:['c: You\'re glowing, [m]. There\'s a light. | m: My people take centuries over this. I am trying not to look pleased.'],
     dwarf:['c: Do we bow to you now, or will a nod do? | m: Nod.'],
     halfling:['c: You\'re glowing, [m]! | m: I know! It\'s murder trying to sleep. I can see my own feet all night.'],
   },
@@ -151,13 +151,13 @@ const PANEL_PRAISE = {   // a friend (c) calls up the hill to the hero who has g
   ],
   boss:{
     human:['c: Weren\'t you frightened of [boss]? | m: There wasn\'t time. I\'ll do it later.'],
-    elf:['c: Weren\'t you frightened of [boss]? | m: Yes. I had thought I was too old for it. It was almost nice.'],
+    elf:['c: Weren\'t you frightened of [boss]? | m: Yes. I had thought I was past that. It was almost nice.'],
     dwarf:['c: They\'ll be drinking to you for that one, [m]. | m: They can drink to the axe.'],
     halfling:['c: Weren\'t you frightened of [boss]? | m: Terrified! But you were all watching, and I\'d have never heard the end of it.'],
   },
   pot:{
     human:['c: You\'ve been practising at night. | m: When else is there?'],
-    elf:['c: Where have you been hiding that? | m: I have been practising it since before you were born.'],
+    elf:['c: Where have you been hiding that? | m: In plain sight. I practise while the rest of you are asleep.'],
     dwarf:['c: You\'ve been practising at night. | m: Four hundred swings. Then bed.'],
     halfling:['c: You\'ve been practising. We could all hear you. | m: You said you were asleep! Oh, how embarrassing.'],
   },
@@ -360,7 +360,12 @@ const PANEL_ANSWER = [   // then somebody else, about the road ahead and who is 
 ];
 const KIND_NAMES = { human:'humans', elf:'elves', dwarf:'dwarves', halfling:'halflings' };
 // ELVISH: an elf never shortens a word, in any scene of any story ("Don't you" -> "Do you not"). Anything quoted is left as it was written.
+// 's and 'd each stand for two words: 's is "has" before a word in ELV_HAS, else "is"; 'd is "had" before "better", a noun ("I'd a plan") or a word in ELV_DONE, else "would".
+const ELV_HAS='been|got|gone|come|had|taken|left|lost|given|made|sent|seen|done|asked|stopped|noticed|always been|ever done|cut out';
+const ELV_DONE='had|been|got|made|seen|thought|planned|gone|come|taken|left|lost|said|forgotten|given|asked|told|met|done|worked|stopped|heard|known|found';
+const elvRule = (who,next,to) => [new RegExp(`\\b(${who})'${to==='had'?'d':'s'} (?=(${next})\\b)`,'gi'),`$1 ${to} `];
 const ELVISH = [[/\b(can|won|shan)'t\b/gi,(m,a)=>({can:'cannot',won:'will not',shan:'shall not'})[a.toLowerCase()].replace(/^./,x=>a[0]===a[0].toUpperCase()?x.toUpperCase():x)],
-  [/\b(\w+)n't (I|you|he|she|it|we|they|anybody|anyone|somebody)\b/g,'$1 $2 not'],[/n't\b/g,' not'],[/\bI'm\b/g,'I am'],[/'re\b/g,' are'],[/'ll\b/g,' will'],[/'ve\b/g,' have'],[/\b([Ll]et)'s\b/g,'$1 us'],
-  [/\b(it|that|there|what|who|he|she|where|here)'s (?=(been|got|gone|come|had|taken|drawn|left|lost|given|made|sent|seen|done|asked|always been)\b)/gi,'$1 has '],[/\b(it|that|there|what|who|he|she|where|here)'s\b/gi,'$1 is'],[/\b(I|you|he|she|we|they)'d (?=(had|been|got|made|a|an|seen|thought|planned|never|gone|come|taken|left|lost|said|forgotten|given)\b)/gi,'$1 had '],[/\b(I|you|he|she|we|they)'d\b/gi,'$1 would']];
+  [/\b(Does|Is|Was|Did)n't that\b/g,'$1 that not'],[/\b(\w+)n't (I|you|he|she|it|we|they|anybody|anyone|somebody)\b/g,'$1 $2 not'],[/n't\b/g,' not'],[/\bI'm\b/g,'I am'],[/'re\b/g,' are'],[/'ll\b/g,' will'],[/'ve\b/g,' have'],[/\b([Ll]et)'s\b/g,'$1 us'],
+  elvRule('he|she','drawn','has'),elvRule('it|that|there|what|who|he|she|where|here|somebody|nobody|everybody|anybody',ELV_HAS,'has'),[/\b(it|that|there|what|who|he|she|where|here)'s\b/gi,'$1 is'],elvRule('somebody|nobody|everybody|anybody','a|an|the|not|always|on|in|at|here|there|\\w+ing','is'),
+  elvRule('I|you|he|she|we|they',`(?:(?:only|already|never|just|always|only just) )?(?:${ELV_DONE})|better|an?`,'had'),[/\b(I|you|he|she|we|they)'d\b/gi,'$1 would']];
 const elvish = t => t.split('"').map((x,i)=>i%2?x:ELVISH.reduce((a,[r,w])=>a.replace(r,w),x)).join('"');
