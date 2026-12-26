@@ -104,7 +104,7 @@ function cleanStory(d){   // from a save
 }
 
 // ---- lines ----
-const storyFacts = () => ({ multi:(castHero('sworn')?.cls.length>1)?'y':'n', downs:castHero('shield')?.downs>0?'y':'n', sp:G.mc?.sp||'' });
+const storyFacts = () => ({ multi:(castHero('sworn')?.cls.length>1)?'y':'n', downs:castHero('shield')?.downs>0?'y':'n', sp:G.mc?.sp||'', open:(G.story?.gate|0)>=GATE_OPEN?'y':'b' });
 const condOk = (c,p={...G.story?.p,...storyFacts()}) => { if(!c) return true; const not=c[0]==='!', ok=c.replace('!','').split('&').every(q=>{ const [k,v]=q.split('='); return (p[k]??'b')===v; }); return not?!ok:ok; };   // a pick from before you joined the story counts as b
 const storyTok = (t,h) => { const g=G.story||{c:{}}   /* h = the hero who says it */, nm=k=>castHero(k)?.look.name||(k==='captain'||k==='guard'||k==='burnt'?mcLook()?.look.name:CREW[k]?.name)||'Odo', w=castHero('sworn');
   const V={ captain:nm('captain'), shield:nm('shield'), recruit:nm('recruit'), sworn:nm('sworn'), guard:nm('guard'), burnt:nm('burnt'), second:(h||w)?.with?.[0]||nm('shield'), pet:g.pet||'The hatchling', lost:g.lost||'mother',

@@ -132,6 +132,9 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 - Balance harness: runs 13 regions (was 12), so the "one super-hero is no walkover" check still reaches that wall. Its bots are now fully repeatable: combat luck in the first region was not seeded, so the same seed could pass once and fail the next time. Each band now runs on 5 seeds and must hold on 4 (was 3 of 3), because about 1 run in 24 the bot that never multiclasses loses Phase 1 region 3 to bad luck, before and after these maps.
 
 ### Fixed
+- Elves speak in whole sentences again. Their way of never shortening a word garbled some lines ("If she would only asked"); 10 lines read right now.
+- The Foundling no longer shuts a gate the Watch had already opened. From the third story on, the last gate is the school's, the one that is still shut at night.
+- An elf main character, left at the gate as a child, no longer talks of two hundred years of practice or a grandmother.
 - **Scene titles are easier to read** (arrival, muster, campfire, class, multiclass and Ascension scenes). The small line above a big name no longer sits under the name's shadow, is brighter, and stays full size when the arrival title moves to the top. Big names have an outline about half as thick. On iPhone, titles start below the strip that Safari blurs under the status bar.
 
 ### Added
