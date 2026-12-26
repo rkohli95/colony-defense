@@ -118,12 +118,15 @@ const RANGE_PER_LEVEL = 0.035;         // range gained per level
 const SIDE_MERGE = { level:3, gold:60 };
 // Heroes and gold carry over between regions and phases, so difficulty runs on one continuous curve:
 // global wave = (phase-1)*regions*waves + region*waves + wave. Enemy HP = (1 + HP_PER_WAVE*(gw-1)) x HP_GROWTH^(gw-1)
-// x STRONGHOLD_HP^(strongholds taken).
+// x STRONGHOLD_HP^(strongholds taken) x the HP_CURVE point of that wave (hpCurve()).
 // The compounding term keeps pace with Ascension (heroes multiply level x rank x Potential); side modes skip it,
 // since they run short flat curves tuned on their own. Tune with `node tests/balance.js`.
 const HP_PER_WAVE = 0.3, SIDE_HP_PER_WAVE = 0.2;   // side modes keep their own, gentler slope
 const HP_GROWTH = 1.011;              // campaign only: x1.4 after 4 regions, x2.4 by the end of Phase 1 (10 regions)
 const STRONGHOLD_HP = 1.27;           // extra HP multiplier per stronghold taken, campaign only (3 strongholds per phase, so Phase 2 opens at x2.05)
+// Campaign only: [global wave, HP x], straight lines between the points. The formula alone multiplies HP by ten in Phase 2, while
+// a party's damage not quite doubles there. With the curve HP climbs into region 10, rests for two regions, then grows about x1.8 a phase.
+const HP_CURVE = [[56,1],[80,1.12],[96,0.6],[160,0.27],[240,0.08]];
 const WAVE_SIZE_CAP = 24;             // wave size stops growing at this global wave; HP keeps climbing
 const START_GOLD = 200, REGION_GOLD = 100;   // gold at a new game; bonus gold when entering each new region
 const KILL_GOLD = 0.7;                // campaign only: share of a foe's `reward` a kill pays
@@ -272,6 +275,7 @@ const AAR_TIPS = {
   raider:    'Raiders shoot heroes. Post a Fighter in front, a Cleric beside the party, or set a hero to target Raiders.',
   healer:    'Healers keep the pack alive. Set a hero to target Strong, or splash the pack with a Wizard.',
   split:     'Splitters burst into swarms when they fall. Wizard splash and a Spike Pit clean up the pieces.',
+  outrider:  'An outrider costs 3 lives. Slow it with frost, hold it with Entangle or a Barricade, and keep a skill ready.',
   boss:      'The boss costs 5 lives. Save Flame Strike and skills for it; a Barricade holds it in range.',
   tank:      'Tanks wear armour. Dwarves ignore some of it; Flame Strike and Spike Pits ignore all of it.',
   rush:      'Too many slipped past. Caltrops and Druid frost slow the road, a Barricade holds it, and Entangle roots a pack.',
@@ -280,6 +284,7 @@ const AAR_TIPS = {
 // in AAR_TIPS; threatOf(queue) picks one (boss, then the most common trait, then a heavy tank or swarm share).
 const THREAT_COUNTER = {
   boss:      'save Flame Strike and skills for it',
+  outrider:  'slow it, hold it, worth 3 lives',
   flying:    'Elves on the flight line',
   invisible: 'Elves, Clerics or True Sight see them',
   shield:    'Sorcerers and Dwarves break shields',
@@ -289,11 +294,12 @@ const THREAT_COUNTER = {
   tank:      'Dwarves pierce armour',
   rush:      'Caltrops, frost and splash',
 };
-const THREAT_NAME = { boss:'the boss', flying:'flyers', invisible:'invisible foes', shield:'shields', raider:'raiders', healer:'healers', split:'splitters', tank:'armoured tanks', rush:'a swarm' };
+const THREAT_NAME = { boss:'the boss', outrider:'outrider', flying:'flyers', invisible:'invisible foes', shield:'shields', raider:'raiders', healer:'healers', split:'splitters', tank:'armoured tanks', rush:'a swarm' };
 const THREAT_ICON = { boss:'skull', rush:'burst', tank:'anvil' };   // the trait's own icon otherwise
 function threatOf(q){
   if(!q || !q.length) return null;
   if(q.some(x=>x.role==='boss')) return {k:'boss', n:1};
+  if(q.some(x=>x.traits?.includes('outrider'))) return {k:'outrider', n:1};
   const tc={}; for(const {traits} of q) for(const k of traits||[]) if(THREAT_COUNTER[k]) tc[k]=(tc[k]||0)+1;
   const top=Object.entries(tc).sort((a,b)=>b[1]-a[1])[0];
   if(top && top[1]>=2) return {k:top[0], n:top[1]};
@@ -341,14 +347,14 @@ const SPECIES = {
   human:    { name:'Human',    cost:50, hp:100, range:105, rate:0.5,  dmg:11, color:'#d9c7a3', upDiscount:0.2,
     gift:{rally:0.08}, routes:['banner','trades','might','swift'], trait:'Rallies allies: nearby heroes attack 8% faster. Training costs 20% less.',
     kin:{ add:{rally:0.04}, blurb:'nearby heroes attack 4% faster' } },
-  elf:      { name:'Elf',      cost:60, hp:80, range:135, rate:0.35, dmg:8,  color:'#8fd18a', sees:true, traitMul:{flying:1.5},
+  elf:      { name:'Elf',      cost:60, hp:80, range:128, rate:0.35, dmg:7,  color:'#8fd18a', sees:true, traitMul:{flying:1.5},
     gift:{far:0.25}, routes:['deadeye','starlight','reach','fortune'], trait:'Strikes from afar: up to +25% damage at the edge of its range. Sees invisible foes, +50% vs. flyers.',
     kin:{ add:{far:0.12}, blurb:'up to +12% damage at the edge of range' } },
   dwarf:    { name:'Dwarf',    cost:70, hp:140, range:85,  rate:0.9,  dmg:20, color:'#c48b5a', pierce:4, traitMul:{shield:2},
     gift:{stun:0.5}, routes:['hammer','stonewall','might','reach'], trait:'Staggers foes: every 4th blow stops its target for 0.5 s. Ignores 4 armor, smashes shields (x2).',
     kin:{ add:{stun:0.2}, blurb:'every 4th blow staggers for 0.2 s' } },
-  halfling: { name:'Halfling', cost:45, hp:90, range:95,  rate:0.3,  dmg:6,  color:'#e8b86b', crit:0.2, hidden:true,
-    gift:{again:0.5}, routes:['lucky','cheap','fortune','swift'], trait:'Lucky strikes: 20% crit, and half its crits strike again at once. Foes attack other heroes first.',
+  halfling: { name:'Halfling', cost:45, hp:90, range:95,  rate:0.3,  dmg:6.5, color:'#e8b86b', crit:0.2, hidden:true,
+    gift:{again:0.5, big:0.5}, routes:['lucky','cheap','fortune','swift'], trait:'Giant slayer: +50% damage to tanks, bosses and outriders. 20% crit, and half its crits strike again. Foes attack others first.',
     kin:{ add:{crit:0.05, again:0.25}, blurb:'+5% crit; a quarter of crits strike again' } },
 };
 // Species gifts and what their routes and abilities add, all plain towerStats() fields in the add / mul vocabulary:
@@ -359,6 +365,7 @@ const SPECIES = {
 //   stun      every `blows`th attack stops its target this many seconds (bosses x `boss`, then `rest` s of immunity); quake = its radius
 //   thorns    share of its own hit dealt back to a foe that strikes it; ward = share of damage it shrugs off; draws = draws fire
 //   again     chance that a crit strikes again at once; critX = added to the x2 of a crit
+//   big       extra damage to big foes: tanks, bosses and outriders (isBig())
 //   exploit   extra damage to slowed, rooted or staggered foes; finish = foes (not bosses) left under this share of HP fall
 const GIFT = { rallyR:90, near:0.4, markFor:3, blows:4, boss:0.4, rest:1.5, againMax:0.5 };
 
@@ -479,7 +486,7 @@ const ABILITIES = {
   sharpshooter:{ name:'Sharpshooter',      sp:'human',     blurb:'+25% range',                      mul:{range:1.25} },
   longShot:    { name:'Long Shot',         sp:'elf',       blurb:'+10% range, +15% far damage',     add:{far:0.15}, mul:{range:1.1} },
   starArrow:   { name:'Star Arrows',       sp:'elf',       blurb:'Foes hit take 6% more from all',  add:{mark:0.06} },
-  ambush:      { name:'Ambush',            sp:'elf',       blurb:'+75% damage to unhurt foes',      add:{opener:0.75} },
+  ambush:      { name:'Ambush',            sp:'elf',       blurb:'+50% damage to unhurt foes',      add:{opener:0.5} },
   earthshaker: { name:'Earthshaker',       sp:'dwarf',     blurb:'Stagger hits all foes nearby',    add:{stun:0.1, quake:35} },
   grudge:      { name:'Old Grudge',        sp:'dwarf',     blurb:'+25% HP, strikes back when hit',  add:{thorns:0.5}, mul:{hp:1.25} },
   hammerfall:  { name:'Hammerfall',        sp:'dwarf',     blurb:'+15% crit, crits deal x2.5',      add:{crit:0.15, critX:0.5} },
@@ -515,21 +522,21 @@ const FACTION_ART = {
 const factionCrest = k => { const A=FACTION_ART[k]||{bg:'#6b4423',art:ICONS.shield}; return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" fill="none" stroke="#2a1608" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">`
   +`<circle cx="32" cy="32" r="30" fill="${A.bg}"/><circle cx="32" cy="32" r="26.5" stroke="#e7c25a" stroke-width="1.6" opacity=".7"/><g>${A.art}</g><circle cx="32" cy="32" r="30" stroke-width="2.4"/></svg>`; };
 const FACTIONS = {
-  goblins: { name:'Goblin Horde', difficulty:1, blurb:'Fast and numerous. No resistances.', weak:[], resist:[], units:{
+  goblins: { name:'Goblin Horde', outrider:'Snaggle the Quick', difficulty:1, blurb:'Fast and numerous. No resistances.', weak:[], resist:[], units:{
     scout:{ name:'Wolf Rider',        hp:28,  speed:78, reward:4,  r:8,  color:'#b9a47e' },
     grunt:{ name:'Goblin',            hp:60,  speed:45, reward:6,  r:9,  color:'#7fbf4d' },
     tank: { name:'Bugbear',           hp:230, speed:28, reward:14, r:13, color:'#a0673a', armor:4 },
     swarm:{ name:'Goblin Rabble',     hp:14,  speed:62, reward:2,  r:5,  color:'#c6e07a' },
     boss: { name:'Hobgoblin Warlord', hp:900, speed:24, reward:60, r:18, color:'#d9583b', armor:6, cry:'Rally to me!',
             phases:[ {at:0.66, act:'summon', role:'swarm', n:5, say:'Rally to me!'}, {at:0.33, act:'dash', mul:2, dur:2.5, say:'Charge!'} ] } } },
-  undead: { name:'Restless Dead', difficulty:2, blurb:'Slow and tough.', weak:['radiant'], resist:['cold'], units:{
+  undead: { name:'Restless Dead', outrider:'Old Lope', difficulty:2, blurb:'Slow and tough.', weak:['radiant'], resist:['cold'], units:{
     scout:{ name:'Ghoul',          hp:32,  speed:68, reward:4,  r:8,  color:'#9aa58a' },
     grunt:{ name:'Skeleton',       hp:66,  speed:42, reward:6,  r:9,  color:'#e8e2cf' },
     tank: { name:'Ogre Zombie',    hp:270, speed:24, reward:14, r:14, color:'#6f7f5c', armor:2 },
     swarm:{ name:'Crawling Claw',  hp:14,  speed:58, reward:2,  r:5,  color:'#cfc4a8' },
     boss: { name:'Wight',          hp:950, speed:22, reward:60, r:17, color:'#7a8fb0', armor:4, cry:'Rise, my servants!',
             phases:[ {at:0.66, act:'summon', role:'grunt', n:3, say:'Rise, my servants!'}, {at:0.33, act:'shield', amt:0.25, say:'A ward of shadow!'} ] } } },
-  dragonkin: { name:'Dragon Cult', difficulty:3, blurb:'Kobolds and drakes.', weak:[], resist:['fire'], units:{
+  dragonkin: { name:'Dragon Cult', outrider:'Cinderwing', difficulty:3, blurb:'Kobolds and drakes.', weak:[], resist:['fire'], units:{
     scout:{ name:'Winged Kobold',  hp:24,  speed:86, reward:4,  r:7,  color:'#d97a4a' },
     grunt:{ name:'Kobold',         hp:52,  speed:50, reward:6,  r:8,  color:'#c4553a' },
     tank: { name:'Guard Drake',    hp:240, speed:30, reward:14, r:13, color:'#8c2f2f', armor:5 },
@@ -555,10 +562,10 @@ const BOSS_ACTS = {
 // `from` (8 waves per region, so Phase 1 meets one new trait per region). Bosses never roll traits.
 // Counters live on species/abilities: traitMul (damage x vs. that trait) and sees (can target invisible foes).
 // Foes that fight back: raiders (a trait) and every boss strike heroes as they pass. dmg by role grows by perWave for each
-// global wave; a hero has HP (species hp x class hpMul x level, see towerStats) and is knocked down for `down` seconds at 0, then
+// global wave up to `until` (region 7 of Phase 1: hero HP only grows with level, so past it every blow would fell); a hero has HP (species hp x class hpMul x level, see towerStats) and is knocked down for `down` seconds at 0, then
 // stands up with `back` of its HP. All wounds heal when the field is clear. Slows slow their attacks and roots stop them; a thicket
 // blocks the shot. They pick Fighters (guard) first, then the nearest hero. Clerics heal heroes in their aura by `aura` of max HP per s.
-const FOE_ATTACK = { range:{grunt:105, tank:85, boss:130}, every:{grunt:2, tank:2.6, boss:2.4}, dmg:{grunt:13, tank:22, boss:34}, targets:{boss:2}, perWave:0.07 };
+const FOE_ATTACK = { range:{grunt:105, tank:85, boss:130}, every:{grunt:2, tank:2.6, boss:2.4}, dmg:{grunt:13, tank:22, boss:34}, targets:{boss:2}, perWave:0.07, until:56 };
 const HERO_HP = { perLevel:0.1, perClass:0.1, down:10, back:0.5, aura:0.03 };
 const TRAITS = {
   shield:    { name:'Shielded',  icon:'shield', from:5,  roles:['grunt','tank'],  chance:0.3,  shield:0.6, breakBy:{lightning:2},
@@ -571,6 +578,9 @@ const TRAITS = {
                blurb:'Heals nearby allies 8% every 2 s. Kill it first.' },
   split:     { name:'Splitter',  icon:'burst',  from:21, roles:['tank'],          chance:0.5,  splitInto:2,
                blurb:'Bursts into 2 swarm enemies when it falls. Splash cleans up.' },
+  // Never rolled: one named foe (FACTIONS[*].outrider) rides in on these waves of every region. `lives` = what it costs if it gets through.
+  outrider:  { name:'Outrider',  icon:'flag', from:33, roles:['scout'], waves:[3,6], lives:3, hpMul:17, speedMul:1.1, size:1.5, reward:5,
+               blurb:'Fast and tough. Costs 3 lives if it gets through.' },
   invisible: { name:'Invisible', icon:'eye', from:25, roles:['scout','grunt'], chance:0.15,
                blurb:'Unseen. Only Elves, True Sight, Clerics and heroes in a Cleric aura can target it.' },
 };

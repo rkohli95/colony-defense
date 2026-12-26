@@ -1,7 +1,8 @@
 // Balance harness (F19). Scripted bots play the campaign headless and the result is checked against target bands.
-//   node tests/balance.js                 all profiles x SEEDS, 13 regions (Phase 1 and into Phase 2), report + check enforced bands (exit 1 on a miss)
+//   node tests/balance.js                 all profiles x SEEDS, 20 regions (two phases), report + check enforced bands (exit 1 on a miss)
 //   node tests/balance.js typical 2       one profile, 2 regions
 //   node tests/balance.js --json          machine-readable output
+//   TRY='FOE_ATTACK.until=60' node ...    runs that line in the game first, to try a number without editing the tables
 // Math.random is seeded (SEEDS), so a run is repeatable. It is not a *.test.js file, so tests/run.js doesn't pick it
 // up; CI runs it as its own step (about 2 min). Change PROFILES / BANDS here, never the game, to tune the bots.
 const path = require('path');
@@ -43,8 +44,12 @@ const BANDS = [
     test: r => r.avgLives >= 15 && r.rows.length >= 10 },
   { id: 'focused-clears', profile: 'focused', enforce: true,  why: 'pouring everything into one hero still clears Phase 1',
     test: r => r.rows.length >= 10 },
-  { id: 'focused-tested', profile: 'focused', enforce: true,  why: '...but is no walkover: it loses at least once in 13 regions, and heroes are knocked down 60+ times',
+  { id: 'focused-tested', profile: 'focused', enforce: true,  why: '...but is no walkover: it loses at least once in two phases, and heroes are knocked down 60+ times',
     test: r => !!r.firstLoss && r.rows.reduce((a, w) => a + w.downs, 0) >= 60 },
+  { id: 'focused-phase2', profile: 'focused', enforce: true,  why: '...and gets past region 5 of Phase 2, where it hit a wall at region 3 until 2026-12-26',
+    test: r => r.rows.length >= 15 },
+  { id: 'skilled-phase2', profile: 'skilled', enforce: true,  why: 'skilled bot clears Phase 2 as well, with at most 2 retries on any region',
+    test: r => r.rows.length >= 20 && r.maxRetries <= 2 },
 ];
 
 async function play(name, regions, seed) {
@@ -62,6 +67,7 @@ async function play(name, regions, seed) {
   await page.click('#card .face');   // the bots post whom they like, so the main character is dropped and their cost returned
   await page.click('#card .opt[data-k="goblins"]');
   await page.evaluate(() => { S.gold = S.start.gold += placeCost(G.mc.sp); G.mc = null; });
+  if (process.env.TRY) await page.evaluate(process.env.TRY);
   const res = await page.evaluate(({ regions, prof, wantSrc, seed }) => {
     // Seed Math.random here, after the tavern's frames have drawn from it, so every run starts from the same state.
     // The whole run is one synchronous call, so no animation frame runs (or draws randomness) in the middle of it.
@@ -69,6 +75,10 @@ async function play(name, regions, seed) {
     // The first region was loaded before the seed: reseed its wave rolls and its combat luck, or runs of one seed drift apart.
     S.rand = Math.random; S.crand = rng(seed ^ 0x5bd1e995); S.nextQueue = rollNext();
     const want = eval(wantSrc);
+    // Heroes don't change while a wave is on, except for who is down, so their stats are worked out once per wave (3x faster, same result).
+    const freshStats = towerStats; let memo = new Map();
+    towerStats = (t, own) => { if (!S.waveActive || !memo.has(t)) return freshStats(t, own);
+      const m = memo.get(t), k = own ? 'own' : S.towers.reduce((a, o, i) => o.downT > 0 ? a | 1 << i : a, 0); return { ...(m[k] ||= freshStats(t, own)) }; };
     const CL = ['fighter', 'wizard', 'druid', 'sorcerer', 'cleric']; let ci = 0;
     const rows = [], retries = {}; let firstLoss = null, fusions = 0, forts = 0, stuck = false;
     const modalOpen = () => !$('modal').classList.contains('hidden');
@@ -183,7 +193,7 @@ async function play(name, regions, seed) {
         marchOn(); handleModal(); continue;
       }
       spend();
-      const t0 = S.time; startWave(); lastShot = S.time;
+      memo = new Map(S.towers.map(t => [t, {}])); const t0 = S.time; startWave(); lastShot = S.time;
       for (let n = 0; S.waveActive && S.state === 'play' && n < 30 * 400; n++) {
         update(1 / 30); idle = Math.max(idle, S.time - lastShot);
         if (prof.skills) for (const t of S.towers) for (const b of skillBubbles(t)) if (b.ready) useSkill(t, b.k);
@@ -204,7 +214,7 @@ async function play(name, regions, seed) {
 
 (async () => {
   const args = process.argv.slice(2), json = args.includes('--json');
-  const names = args.filter(a => PROFILES[a]); const regions = +(args.find(a => /^\d+$/.test(a)) || 13);   // 13: up to Phase 2 region 3, where pouring everything into one hero stops working
+  const names = args.filter(a => PROFILES[a]); const regions = +(args.find(a => /^\d+$/.test(a)) || 20);
   const list = names.length ? names : Object.keys(PROFILES);
   const todo = list.flatMap(n => SEEDS.map(seed => ({ n, seed }))), runs = [], lane = async () => { for (let i; (i = todo.findIndex(x => !x.on)) >= 0;) { const x = todo[i]; x.on = true; runs[i] = { n: x.n, seed: x.seed, r: await play(x.n, regions, x.seed) }; } };
   await Promise.all(Array.from({ length: Math.max(2, require('os').cpus().length) }, lane));   // one browser per core
