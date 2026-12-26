@@ -6,6 +6,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **A scene when the line breaks.** The first time you lose a region, Retry plays one painting (about 8 seconds, a tap skips it): the enemy on the ridge before the moon, your heroes on the broken road, one line from the villain and one answer. Whoever was knocked down most speaks first. The second loss there gets one short line, and after that Retry is instant. Win after all, and somebody at the next fire has counted your tries. It follows the Story scenes setting, and dark regions stay dark.
 - **Outriders.** From region 5, waves 3 and 6 of every region bring one named foe (Snaggle the Quick, Old Lope or Cinderwing): fast, 17 times as tough as a scout, and worth 3 lives if it gets through. The wave strip warns of it. Regions used to end in a perfect clear or a loss, with little between.
 - **Halflings are giant slayers:** +50% damage to tanks, bosses and outriders, from level 1.
 - **Each species wears its gear in its own way.** From the first class on, you can tell who is who at a glance, on the portrait, the character sheet, the map and in the story paintings. Looks only, no stats change.

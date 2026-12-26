@@ -12,7 +12,7 @@ const { open, newRun, check, films } = require('./lib');
       window.reset = () => { panels = null; $('panels').classList.add('hidden'); $('pnSay').innerHTML = $('pnPick').innerHTML = ''; G.heart = null; };
       window.stage = (id, i, { lives = 20, party = [['elf', []], ['human', ['wizard']], ['dwarf', []], ['halfling', []]], downs = 0, boss = -1 } = {}) => {
         reset(); P.tales = {}; const L = storiesOf(STORIES[id].foe); for (const k of L.slice(0, L.indexOf(id))) P.tales[k] = { n: 1, p: {} };
-        G.mc = null; G.phase = 1; G.faction = STORIES[id].foe; G.story = null; G.told = ''; if (!i) G.said = {}; G.needFaction = G.needMutator = false; loadRegion(i); beginStory(); S.gold = 99999;
+        G.losses = null; G.mc = null; G.phase = 1; G.faction = STORIES[id].foe; G.story = null; G.told = ''; if (!i) G.said = {}; G.needFaction = G.needMutator = false; loadRegion(i); beginStory(); S.gold = 99999;
         for (const [sp, cls, rank = 0] of party) { G.build = sp; const m = S.towers.length; for (let y = 120; y < 640 && S.towers.length === m; y += 30) for (let x = 40; x < 450 && S.towers.length === m; x += 30) tryPlace(x, y);
           const t = S.towers.at(-1); t.look.name = 'ABCDEFGH'[S.towers.length - 1] + 'da'; Object.assign(t, { cls: [...cls], rank, level: 3 + rank * 4, met: true }); t.uid ||= newUid(); t.was = heroMark(t); }
         cancelMode(true); const t = S.towers[0]; G.mc = { uid: t.uid, sp: t.sp, look: { ...t.look } }; castParty();
@@ -40,6 +40,20 @@ const { open, newRun, check, films } = require('./lib');
       stage('welcome', 3); for (const go of [() => openScene(), () => openIntro(() => {})]) { reset(); go(); for (const p of panels.list) { panels.i = panels.list.indexOf(p) - 1; panelNext(); for (let n = 0; !panels.ready && n < 600; n++) { panelStep(0); await new Promise(r => setTimeout(r)); } panels.T = 9; panelDraw(); if (!panels.ready) out.push({ open: true, id: p.kind }); } } reset(); return out; });
     check(run.every(o => !o.open && o.told) && run.map(o => o.seen).join(' ') === 'held,healed,rose,vigil held,healed,hearts,they,stranger held,ending,hearts,they held,healed,rose,vigil', 'films play by themselves for every foe and stop only for an answer: ' + run.map(o => o.t + ' s').join(', '));
 
+    // the line fell: a scene the first time, one line the second, nothing after; the next fire remembers it
+    const fell = await page.evaluate(async () => { const o = {}, lose = () => { S.state = 'lost'; emit('lost'); }, retry = () => { $('bWave').click(); const p = panels?.list[0]; return p ? [p.kind, p.word, ...p.lines.map(l => l.text)] : null; };
+      fresh('nib', 1); S.start.towers = structuredClone(S.towers); lose(); o.first = retry(); o.waits = S.state; o.t = 0; while (panels && o.t < 60) { if (!panels.ready) await new Promise(r => setTimeout(r)); else o.t += 0.25; const last = panels.ready && panels.line === panels.list[0].lines.length - 1 && panels.T - panels.at > 3; if (last) { panelTap(); break; } panelStep(panels.ready ? 0.25 : 0); } o.after = [S.state, S.regionIdx, !!panels];
+      const s = structuredClone(serialize()); G.losses = null; hydrate(s); o.saved = lossesHere(); requestAnimationFrame = () => 0;
+      lose(); o.second = retry(); closePanels(); lose(); o.third = retry(); o.play = S.state;
+      S.state = 'cleared'; S.lives = 15; o.won = said().healed; loadRegion(2, { gold: 0, towers: S.towers }); S.state = 'cleared'; o.next = lossesHere();
+      fresh('nib', 1, { downs: 3 }); lose(); o.down = retry(); reset(); fresh('nib', 1, { party: [['elf', []]] }); lose(); o.solo = retry(); reset();
+      o.bad = []; for (const id of Object.keys(STORIES)) for (let i = 0; i < 10; i++) { fresh(id, i); lose(); const L = retry(), P = panels.list[0].lines; if (L.some(x => /\[\w+\]|undefined/.test(x)) || P.length !== (storyNow().road[i].grim === 2 ? 0 : 2) || P.some(l => l.text.split(' ').length > 18)) o.bad.push(id + i); reset(); }
+      fresh('nib', 1); settings.scenes = false; lose(); o.off = [retry(), S.state]; settings.scenes = true; reset(); return o; });
+    check(fell.first[0] === 'broke' && fell.first.length === 4 && fell.waits === 'lost' && fell.after.join() === 'play,1,false', `the first loss plays a scene, then the region starts again (${fell.t} s)`);
+    check(fell.saved === 1 && fell.second.length === 3 && /again/.test(fell.second[1]) && fell.third === null && fell.play === 'play', 'the second loss gets one line, the third none, and a save keeps count');
+    check(/fourth/i.test(fell.won) && fell.next === 0, 'the next fire remembers the losses: ' + fell.won);
+    check(/went down|mud|I fell|getting up/.test(fell.down[3]) && fell.solo.length === 4 && !fell.bad.length && fell.off[0] === null && fell.off[1] === 'play', 'whoever fell most answers, a lone hero answers alone, and Story scenes off skips it ' + fell.bad);
+
     // every region of every story, at three sizes: no broken text, nothing off the screen (the pictures themselves are not painted here)
     await films(page);
     for (const [w, h] of [[393, 795], [320, 480], [844, 390]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(60);
@@ -55,7 +69,8 @@ const { open, newRun, check, films } = require('./lib');
         const play = (at, way) => { let n = 0; while (panels && n++ < 200) { const m = panels; if (!m.ready) panelStep(0); m.T += 1; if (m.ask) { look(at); const B = $('pnPick').querySelectorAll('button[data-i]'); B[way % B.length].click(); } else panelTap(); if (panels) look(at); } if (panels) bad.add(at + ' never ends'); };
         const five = [['elf', ['cleric'], 2], ['human', ['wizard'], 4], ['dwarf', ['fighter'], 1], ['halfling', ['druid'], 3], ['elf', ['sorcerer'], 2]];
         for (const id of Object.keys(STORIES)) { let H = null; for (let i = 0; i < 10; i++) { const keep = H; stage(id, i, { lives: [20, 14, 3][i % 3], downs: i % 3, party: i > 3 ? five : undefined }); if (keep) { const t = S.towers.find(t => t.sp === keep.sp && !isMC(t)); G.heart = { ...keep, uid: t.uid }; }
-          S.towers.forEach(t => { t.look.name = 'Wilhelmina Thorn'; }); openPanels(); play(`${id} ${i}`, i); H = G.heart; loadRegion(i, { gold: 0, towers: S.towers }); beginStory(); reset(); S.towers.forEach((t, n) => { if (n < 2) t.was = { lv: 1, rank: 0, cls: 0, abil: [], pot: {} }; }); openScene(); play(`${id} ${i} arrival`, 0); }
+          S.towers.forEach(t => { t.look.name = 'Wilhelmina Thorn'; }); openPanels(); play(`${id} ${i}`, i); H = G.heart; loadRegion(i, { gold: 0, towers: S.towers }); beginStory(); reset(); S.towers.forEach((t, n) => { if (n < 2) t.was = { lv: 1, rank: 0, cls: 0, abil: [], pot: {} }; }); openScene(); play(`${id} ${i} arrival`, 0);
+          reset(); S.state = 'lost'; for (const n of [1, 2]) { G.losses = { at: talkKey(), n }; openBroke(() => {}); play(`${id} ${i} loss ${n}`, 0); reset(); } }
           stage(id, 0); G.mc.look.name = 'Wilhelmina Thorn'; openIntro(() => {}); play(id + ' opening', 0); }
         reset(); return [...bad]; });
       check(!bad.length, `all 90 regions, arrivals and openings fit ${w}x${h}: ${bad.length ? bad.length + ': ' + bad.slice(0, 14).join('\n') : 'ok'}`); }
