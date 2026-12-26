@@ -6,6 +6,7 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **What's new, in the game.** A slip in the corner of the tavern, also under Settings, opens a page with the latest update on top and everything so far folded into eight topics. It has a dot while there is an update you haven't read, and those entries are marked New.
 - **Every story opens like a film.** Four painted shots with a narrator, about 30 seconds: the fires along the road go out one by one, the thing that starts the story, what it costs people, and your hero walking out of the gate as the title appears. Each of the nine stories has its own. After the title you name your hero. Skip takes you straight there.
 - **The narrator's words are painted into the picture.** Each line of the openings is set by hand like a poster: brushed letters arrive word by word, and the words that matter are large and burn in the colour of the enemy. In the first shot they cool as the fires go out, the treaty is written on its parchment, and the foundling's line stands on the barred gate. The narrator in every other story scene is lettered the same way, instead of in a box.
 - **A merge gets its own shot.** After you multiclass, the next story scene opens on the two heroes as figures of light walking into one, and then the new hero, full height, with only a name and a class.

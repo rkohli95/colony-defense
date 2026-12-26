@@ -403,6 +403,7 @@ function showHome(){
   setRich($('hDailySub'),best?`Cleared ${starText(best)}`:streak?`Streak ${streak} · new today`:'New today');
   $('hExpSub').textContent=P.expedition.best?`Best ${P.expedition.best} waves`:'Roguelite run';
   $('hNewGame').classList.toggle('hidden',!G.started);
+  newsDot();
   saveGame(); home.rumor=pick([...TAVERN_RUMORS,...taleRumors(),...taleRumors()]);
 }
 function confirmNewGame(){   // New game from the tavern dock: a confirm card, since it ends the run in progress
@@ -439,3 +440,16 @@ function openCodex(){
   openModal(h+`</div>`,'parch',{close:true});
 }
 $('hCodex').onclick=openCodex;
+function newsDot(){ $('hNews').classList.toggle('unseen',P.news<NEWS_DATES.length); $('hNews').setAttribute('aria-label',P.news<NEWS_DATES.length?"What's new: there is an update":"What's new"); }
+function openNews(back){   // the latest update in full, then every topic folded; back = where closing it leads (Settings)
+  const seen=P.news, row=(r,tag)=>`<li><b>${r[1]}${tag&&r[0]>seen?'<i>New</i>':''}</b><span>${r[2]}</span></li>`;
+  openModal(`<h2>${ic('scroll')}What's new</h2>
+    <section class="newsTop"><h3>${ic('sparkle')}Latest update<small>${NEWS_DATES[NEWS_DATES.length-1]}</small></h3>
+      <ul>${newsLatest().map(([k,r])=>row(r)).join('')}</ul></section>
+    <div class="sub">Everything so far, by topic</div>
+    ${Object.entries(NEWS).map(([k,T])=>{ const fresh=T.rows.filter(r=>r[0]>seen).length;
+      return `<details class="news" data-k="${k}"><summary>${ic(T.icon)}<b>${T.name}</b>${fresh?`<i>${fresh} new</i>`:''}</summary><ul>${T.rows.map(r=>row(r,true)).join('')}</ul></details>`; }).join('')}`,
+    'parch',{close:typeof back==='function'?back:true});
+  if(P.news!==NEWS_DATES.length){ P.news=NEWS_DATES.length; saveProfile(); newsDot(); }
+}
+$('hNews').onclick=()=>openNews();
