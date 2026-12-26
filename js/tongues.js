@@ -130,7 +130,7 @@ welcome:{
     dwarf:`This is killing you, [captain]. There. It's said.`, halfling:`I'm frightened, [captain]. It's killing you. I didn't want to be the one to say it.` },
   oldman:{ human:`I knocked an old man down today. I helped him up, and he was younger than me.`, elf:`I helped an old man to his feet today. I own boots that are older than he was.`,
     dwarf:`Knocked an old man down. Picked him up. He was thirty.`, halfling:`I knocked an old man down, and I said sorry, and he was younger than ME.` },
-  noticed:{ human:`She gave away every year she had. And she's still rushing about. She hasn't noticed.`, elf:`She sat up with all of them. Nobody sat up with her. She has not noticed that she died.`,
+  noticed:{ human:`She gave away every year she had. And she's still rushing about. She hasn't noticed.`, elf:`She sat up with all of them. Nobody sat up with her. She has not noticed she died.`,
     dwarf:`Gave it all away. Never kept count. She doesn't know.`, halfling:`She's given every bit of it away! And not one of us ever asked if she'd eaten.` } },
 hatchling:{
   cage:{ human:`It was in a cage, [shield]. It hasn't even started yet, and it was in a cage.`, elf:`It was in a cage, [shield]. It may live a thousand years, and that was its first day.`,

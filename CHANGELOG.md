@@ -6,6 +6,9 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Merged heroes stay in the story.** A hero you multiclass into another keeps their voice, their part in the story and their friendship with you. They say goodbye to their body before the merge, and afterwards speak from the hero who carries them, with their own name and face on the bubble. In the close scenes of a friendship they appear as a figure of light. The character sheet and the Multiclass card say who is carried by whom. Combat, prices and merge rules do not change. Heroes merged before this update are still named, but stay silent.
+- **People react to your species.** In every story the villain and one other person say something about your main character being a human, an elf, a dwarf or a halfling (72 lines).
+- **The three weightiest lines of each story are told four ways**, one per species of the hero who says them (108 lines).
 - **Every story scene between regions is now a painting.** The old campfire screen, the arrival scene and the hero line-up are gone. One film takes you from the last wave to the next map: the road you held, the fire, a close scene, the enemy, who holds the next land, and your answer. A new campaign and the last gate of each story have paintings of their own.
 - **Friendships that can break.** One companion per phase becomes your friend, over five evenings on a wall under a moon that fills as you get to know each other. On the third evening the war comes between you, because of something you did. What you answer decides whether it is mended by the end of the phase. Each species has its own story.
 - **Your own hero has a question.** Once, after dark, somebody opened the Watch's gate for a small child: you. Who, and why does the Watch turn everybody else away? The answer comes over the first phases, and every story adds a line to the gate book.
