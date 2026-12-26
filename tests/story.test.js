@@ -45,7 +45,7 @@ const { open, newRun, check, films } = require('./lib');
     await page.evaluate(() => { panelTap(); panelStep(0.1); panels.T += 60; panelStep(0.1); }); check(await page.evaluate(() => panels.ask), 'and nothing moves on until you do');
     await page.click('#pnPick button');
     const gain = await page.evaluate(b => S.towers.reduce((a, t) => a + (t.ins || 0), 0) - b, ins.sum);
-    check(gain === 8 || gain === 12, 'the answer gives Insight to that hero or to everyone (' + gain + ')');
+    check(gain === 5 || gain === 8, 'the answer gives Insight to that hero or to everyone (' + gain + ')');
     check(await page.evaluate(() => { const saved = JSON.parse(localStorage.getItem('wardens-watch:save:v1')); return saved.G.told === '0' && saved.G.story.id === 'nib'; }), 'and is saved at once, so it cannot be asked twice');
     await page.evaluate(() => readFilm());
     check(await page.evaluate(() => { panelStep(9); S.result.t = 99; panelStep(9); return !panels && !S.paused; }), 'it does not come back');

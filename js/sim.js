@@ -130,6 +130,25 @@ const potNodes = t => Object.entries(t.pot||{}).flatMap(([r,n])=>POTENTIAL[r]?PO
 // bought before 2026-12-24, when every species had the same four). Those stay open to the end.
 const boardOf = t => { const own=SPECIES[t.sp].routes; return [...own, ...Object.keys(POTENTIAL).filter(r=>!own.includes(r) && t.pot?.[r]>0)]; };
 const potOpen = t => (t.rank|0)+1;   // nodes per route the hero's rank allows
+// A hero follows POTENTIAL_PATHS paths. The first node of any path is a taste, open to all; a second node commits to it. A hero from an older
+// save may have gone further on more of them: the furthest two are followed, the rest keep what they have but grow no more (fromBefore()).
+const begun = t => boardOf(t).filter(r=>t.pot?.[r]>1).sort((a,b)=>t.pot[b]-t.pot[a]);
+const followed = t => begun(t).slice(0,POTENTIAL_PATHS), fromBefore = t => begun(t).slice(POTENTIAL_PATHS);
+const pathShut = (t,r) => (t.pot?.[r]|0)>0 && !followed(t).includes(r) && begun(t).length>=POTENTIAL_PATHS;   // both paths are chosen, and this is not one of them
+const canBuyNode = (t,r) => { const n=t.pot?.[r]|0; return n<potOpen(t) && n<POTENTIAL[r].nodes.length && !pathShut(t,r) && (t.ins|0)>=POTENTIAL_COST[n]; };
+// What a path gives this hero now, in words: the first three things in PATH_SAYS its nodes change.
+function pathNow(t,r,st=towerStats(t)){
+  const sum={}, mul={}; for(const nd of POTENTIAL[r].nodes.slice(0,t.pot?.[r]|0)){ for(const [k,v] of Object.entries(nd.add||{})) sum[k]=(sum[k]||0)+v; for(const [k,v] of Object.entries(nd.mul||{})) mul[k]=(mul[k]||1)*v; }
+  return PATH_SAYS.filter(([k])=>sum[k]||mul[k]).slice(0,3).map(([k,say])=>say(Math.round((k==='rate'?1/mul.rate-1:mul[k]?mul[k]-1:sum[k])*100),st)).join(', '); }
+// Back to the first node of a path, for all the Insight spent past it. Free between waves, like ability swaps.
+function leavePath(t,r){
+  const n=t.pot?.[r]|0, no=w=>(msg(w),w); if(n<2) return no(`${t.look.name} does not follow that path`);
+  if(S.waveActive) return no('Paths can change between waves');
+  const back=POTENTIAL_COST.slice(1,n).reduce((a,c)=>a+c,0); t.pot={...t.pot, [r]:1}; t.ins=(t.ins|0)+back; if(t.was?.pot?.[r]>1) t.was.pot[r]=1;
+  emit('pathLeft',{t,r,back}); return true;
+}
+// What an answer at the fire is worth to a hero: a share of the next node on its way (INSIGHT.talk / talkAll).
+function talkPay(t,share){ const L=followed(t).length?followed(t):boardOf(t), c=L.map(r=>t.pot?.[r]|0).filter(n=>n<POTENTIAL_COST.length).map(n=>POTENTIAL_COST[n]); return Math.ceil((c.length?Math.min(...c):POTENTIAL_COST.at(-1))*share); }
 function gainInsight(t,n){ if(t && n) t.ins=(t.ins||0)+n; }
 // What the next rank asks for, in the order a player meets it: the sheet's checklist and the Ascend button read this.
 const ascNeeds = t => { const nx=nextRank(t); return nx?[
@@ -143,6 +162,7 @@ function buyNode(t,r){   // true, or the reason it can't (also shown in the mess
   const n=t.pot?.[r]||0, route=POTENTIAL[r], no=w=>(msg(w),w); if(!route || n>=route.nodes.length) return no('That route is complete');
   if(!boardOf(t).includes(r)) return no(`${route.name} is not on ${t.look.name}'s board`);
   if(n>=potOpen(t)) return no(`${t.look.name} must ascend to ${ASCENSION[n].name} to open this node`);
+  if(pathShut(t,r)) return no(`${t.look.name} follows ${followed(t).map(k=>POTENTIAL[k].name).join(' and ')}. Leave one of them to follow ${route.name}.`);
   const c=POTENTIAL_COST[n]; if((t.ins||0)<c) return no(`Needs ${c}{orb} Insight (has ${t.ins|0}). Heroes earn Insight by fighting.`);
   t.ins-=c; t.pot={...(t.pot||{}), [r]:n+1}; emit('potential',{t, r, n:n+1});
   msg(`${t.look.name}: ${route.name} ${n+1} unlocked (${route.nodes[n].blurb}).`); saveGame(); return true;
@@ -269,10 +289,12 @@ function whyNoFuse(a,b){   // what stops these two from merging, as a sentence
   return 'Too far apart. During a wave, heroes must stand close to multiclass.';
 }
 // The merged hero keeps the higher rank and the better of each Potential route; Insight spent on the nodes that
-// don't carry over comes back, on top of both heroes' unspent Insight.
+// don't carry over comes back, on top of both heroes' unspent Insight. It follows two paths like anyone else: the furthest ones, unless the
+// lead brings more from an older save. Every other path either had begun stays on the board at its first node, so the choice is open.
 const potSpent = pot => Object.values(pot||{}).reduce((a,n)=>a+POTENTIAL_COST.slice(0,n).reduce((x,y)=>x+y,0),0);
 function fusedHero(a,b){
   const pot=Object.fromEntries(Object.keys(POTENTIAL).map(r=>[r,Math.max(a.pot?.[r]|0,b.pot?.[r]|0)]).filter(([,n])=>n));
+  const far=Object.keys(pot).filter(r=>pot[r]>1).sort((x,y)=>pot[y]-pot[x]||(a.pot?.[y]|0)-(a.pot?.[x]|0)), old=begun(a); for(const r of far) if(old.length>POTENTIAL_PATHS?!old.includes(r):far.indexOf(r)>=POTENTIAL_PATHS) pot[r]=1;
   const kin=[...new Set([...(a.kin||[]), b.sp, ...(b.kin||[])])].filter(k=>k!==a.sp);   // a leads and keeps its species; the others' gifts come along, weaker
   const cls=fusedCls(a,b), perk=perkOf(a)||perkOf(b)||(cls.length===2?cls.join('+'):null);
   return {...a, skip:[a,b], cls, perk, kin, abil:[...new Set([...a.abil,...b.abil])], level:Math.max(a.level,b.level),
@@ -1192,6 +1214,7 @@ const UP_SCALE = [0,2,4,5,7,9,11,12], upPitch = i => 2**(UP_SCALE[Math.max(0,Mat
 on('move', ()=>sfx('place'));
 on('level', d=>{ if(!d.t) return sfx('level'); const lo=(d.t.rank|0)?ASCENSION[(d.t.rank|0)-1].cap:1;
   if(d.t.level>=levelCap(d.t)) sfx('laurel'); else sfx('level',0,upPitch(d.t.level-lo-1)); });
+on('pathLeft', ()=>sfx('place'));
 on('potential', d=>d.n>=POTENTIAL[d.r].nodes.length ? sfx('laurel') : sfx('level',0,upPitch(d.n)));
 on('sigils', d=>msg(`+${d.n}{sigil} sigils (${G.sigils} in hand). Spend them in a hero's sheet to Ascend past its level cap.`));
 on('lost', ()=>syncRoster());

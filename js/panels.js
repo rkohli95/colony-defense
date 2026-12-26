@@ -188,8 +188,8 @@ function askWrite(head,ideas,max,go){   // a few ideas to tap, or the player's o
 const goOn = () => { if(panels && !panelOn()) panelNext(); };
 function askName(){ $('pnSay').innerHTML=''; askWrite('What do they call you?',[G.mc.look.name],16,v=>{ v=v.replace(/[<>&"]/g,'').trim()||G.mc.look.name; G.mc.look.name=v; const t=mcHero(); if(t) t.look.name=v; saveGame(); goOn(); }); }
 function askHero(p,l){   // a companion asks, and the answer earns them (or everyone) Insight
-  askCards('',l.ask.map(([label,,pay])=>({ label:mcLook()?.sp==='elf'?elvish(label):label, note:pay==='hero'?`${hostOf(l.by).look.name} +${INSIGHT.talk}{orb}`:`Everyone +${INSIGHT.talkAll}{orb}` })),i=>{ const [,back,pay]=l.ask[i], reply=back[l.by.sp]||back; l.took?.(i);
-    if(pay==='hero') gainInsight(hostOf(l.by),INSIGHT.talk); else for(const t of S.towers) gainInsight(t,INSIGHT.talkAll);
+  askCards('',l.ask.map(([label,,pay])=>({ label:mcLook()?.sp==='elf'?elvish(label):label, note:pay==='hero'?`${hostOf(l.by).look.name} +${talkPay(hostOf(l.by),INSIGHT.talk)}{orb}`:`Everyone +${Math.min(...S.towers.map(t=>talkPay(t,INSIGHT.talkAll)))}{orb} or more` })),i=>{ const [,back,pay]=l.ask[i], reply=back[l.by.sp]||back; l.took?.(i);
+    if(pay==='hero') gainInsight(hostOf(l.by),talkPay(hostOf(l.by),INSIGHT.talk)); else for(const t of S.towers) gainInsight(t,talkPay(t,INSIGHT.talkAll));
     G.told=talkKey(); if(!l.took) G.spoke=l.by.uid; saveGame(); sfx('star'); const {ask,...rest}=l; p.lines.splice(panels.line+1,0,{ ...rest, elf:0, name:l.by.look.name, text:storyTok(reply,l.by) }); panelSay(panels.line+1); }); }
 function askPick(p,key,K){
   const g=G.story, cap=castHero('captain'), took=(v,o)=>{ g.p[key]=v; applyFx(o?.fx||K.fx); o?.act?.(g,cap); if(o?.lost) g.lost=o.lost; p.feed.unshift(...storyLines(o?.say||K.say||'')); saveGame(); goOn(); }; $('pnSay').innerHTML='';
