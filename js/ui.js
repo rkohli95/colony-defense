@@ -606,7 +606,7 @@ function openSheet(t, focus){
     <div class="chips">${t.cls.length?t.cls.map(k=>`<span style="border-color:${CLASSES[k].color}"><i class="dot" style="background:${CLASSES[k].color}"></i>${CLASSES[k].name} ${ic(DTYPES[CLASSES[k].dtype].icon)}</span>`).join(''):'<span class="dim">Picks a class at Lv3</span>'}</div>
     <div class="sec">Abilities</div>${abilRows.join('')||'<div class="li dim"><span>None</span></div>'}
     ${skillRows.length?`<div class="sec">Skills</div>${skillRows.join('')}<div class="li"><b>${ic(sp.twist.icon)} ${sp.twist.name}</b><span>${sp.twist.blurb}</span></div>`:''}
-    ${(t.deeds||[]).length?`<div class="sec">Their story</div><div class="deeds">${t.with?.length?`<div>${ic('rings')}<span>Carries ${esc(t.with.join(', '))}</span></div>`:''}${t.deeds.map(d=>`<div${d.burn?' class="burnt"':''}>${ic(DEEDS[d.k].icon)}<span>${esc(deedText(d))}${d.by?`<small>as ${esc(d.by)} tells it</small>`:''}</span></div>`).join('')}${t.downs?`<div>${ic('stun')}<span>Knocked down ${times(t.downs)}</span></div>`:''}</div>`:''}`;
+    ${togetherRow(t)}${(t.deeds||[]).length?`<div class="sec">Their story</div><div class="deeds">${t.deeds.map(d=>`<div${d.burn?' class="burnt"':''}>${ic(DEEDS[d.k].icon)}<span>${esc(deedText(d))}${d.by?`<small>as ${esc(d.by)} tells it</small>`:''}</span></div>`).join('')}${t.downs?`<div>${ic('stun')}<span>Knocked down ${times(t.downs)}</span></div>`:''}</div>`:''}`;
   const needs=ascNeeds(t), miss=needs.find(n=>n.have<n.need), ready=ascReady(t);
   const needTxt=flatRules()?'Campaign heroes only':!miss?'':miss.k==='level'?`Train ${miss.need-miss.have} more level${miss.need-miss.have>1?'s':''} first`:`Needs ${miss.need-miss.have} more ${ic(miss.icon)}`;
   const gain=(label,a,b)=>`<div class="gain"><small>${label}</small><span>${a}</span><i></i><b>${b}</b></div>`;
@@ -941,7 +941,7 @@ function openMergeCard(a,b,o={}){
       ${h.kin.length?`<div class="hint">${h.kin.map(k=>`<b>${SPECIES[k].name} blood</b>: ${SPECIES[k].kin.blurb}`).join('. ')}.</div>`:''}
       <div class="needs">${needs.map(n=>`<div class="need${n.have>=n.need?' ok':''}"><span>${ic(n.icon)}${n.name}</span><div class="bar"><i style="width:${Math.min(100,n.have/n.need*100)}%"></i></div><em>${n.have>=n.need?n.need:`${n.have}/${n.need}`}</em>${n.have>=n.need?ic('check'):'<u></u>'}</div>`).join('')}</div>
       <button id="mcGo"${ok?' class="pri"':' class="wait" disabled'}>${ok?`Multiclass for ${cost}${ic('coin')}`:wait}</button>
-      <div class="hint">${esc(other.look.name)} joins ${esc(lead.look.name)} for good. This frees a place in the party.</div></div>`,'',{close:o.back||true});
+      <div class="hint">${esc(other.look.name)} joins ${esc(lead.look.name)} for good. This frees a place in the party. ${comesAlong(lead,other)}</div></div>`,'',{close:o.back||true});
   $('card').querySelectorAll('.mcH').forEach((x,i)=>x.onclick=()=>openMergeCard(a,b,{...o, lead:i?b:a}));
   $('mcGo').onclick=()=>{ closeModal(); tryFuse(lead,other,o.spot); };
 }
@@ -1094,11 +1094,12 @@ function openCalling(t){
   document.activeElement?.blur?.(); $('merge').setAttribute('aria-label','A new class'); $('merge').classList.remove('hidden'); S.paused=true; mergeDraw();
 }
 function openMerge(d){
-  const {t,from,fresh}=d, calm=reducedMotion(), cols=t.cls.map(k=>CLASSES[k].color), spin=fresh?MERGE.spin:MERGE.spinKnown;
+  const {t,from,fresh}=d, calm=reducedMotion(), cols=t.cls.map(k=>CLASSES[k].color), spin=fresh?MERGE.spin:MERGE.spinKnown, M=MERGE.fare; let fare=0;
+  const say=farewell(...from).map(l=>({ ...l, at:MERGE.gather+fare, end:MERGE.gather+(fare+=Math.max(M.min,M.base+M.perChar*l.text.length)*(settings.bigText?1.15:1)) }));   // first they say goodbye
   const pk=MULTICLASS_PERKS[perkOf(t)], pages=Object.keys(CODEX_LORE), found=pages.filter(k=>P.codex[k]||k===codexKey(t.cls)).length;
-  merge={ ...d, calm, cols, spin, hit:calm?0:MERGE.gather+spin, tier:MERGE.tiers[Math.min(4,t.cls.length)], T:0, done:{}, S, snd:[], shown:-1 };
+  merge={ ...d, calm, cols, spin, say, fare, line:-1, hit:(calm?fare&&fare+MERGE.gather:MERGE.gather+fare+spin), tier:MERGE.tiers[Math.min(4,t.cls.length)], T:0, done:{}, S, snd:[], shown:-1 };
   from.forEach((h,i)=>{ $(i?'mgB':'mgA').innerHTML=`${portraitSVG(h)}<b style="background:${CLASSES[h.cls[0]].color}">${className(h.cls)}</b>`; });
-  $('mgHero').innerHTML=portraitSVG(t);
+  $('mgSay').innerHTML=''; $('mgHero').innerHTML=portraitSVG(t);
   $('mgText').innerHTML=`<div class="mgKick">${merge.tier.kicker}</div><div class="mgName">${className(t.cls)}</div>
     <div class="mgWho">${esc(t.look.name)} the ${SPECIES[t.sp].name}</div>
     <div class="mgCls">${t.cls.map(k=>`<span style="background:${CLASSES[k].color}">${CLASSES[k].name}</span>`).join('')}</div>
@@ -1114,6 +1115,7 @@ function closeMerge(){
 }
 function mergeTap(){   // first tap skips to the reveal, the next one goes back to the map
   const m=merge; if(!m) return;
+  if(m.fare && m.T<MERGE.gather+m.fare && !m.calm){ if(m.T>0.3){ m.T=MERGE.gather+m.fare; mergeStep(0); } return; }   // past the farewell first
   if(m.T<m.hit){ if(m.T>0.3){ m.snd.forEach(s=>s.stop()); m.snd=[]; m.T=m.hit; mergeStep(0); } }   // 0.3 s: ignore a double tap on Confirm
   else if(m.T>m.hit+MERGE.tapAfter) closeMerge();
 }
@@ -1123,7 +1125,7 @@ window.addEventListener('keydown',ev=>{ if(!merge) return; ev.stopImmediatePropa
 function mergeStep(dt){
   const m=merge; if(!m) return; m.T+=dt;
   const once=(k,at,fn)=>{ if(!m.done[k] && m.T>=at){ m.done[k]=true; fn(); } };
-  if(!m.calm && m.T<m.hit) once('rise',MERGE.gather*0.6,()=>{ const d=m.hit-m.T; m.snd=[...sfx('fuseRise',d),...sfx('fuseWind',d)]; });
+  if(!m.calm && m.T<m.hit) once('rise',m.fare?MERGE.gather+m.fare:MERGE.gather*0.6,()=>{ const d=m.hit-m.T; m.snd=[...sfx('fuseRise',d),...sfx('fuseWind',d)]; });
   if(m.asc && !m.calm) for(let i=0;i<m.asc.sigils;i++) if(m.T<m.hit) once('sig'+i,ASCEND.gather+i*ascPer(m.asc)+ASCEND.fly,()=>sfx('sigil',0,upPitch(i*2)));
   once('hit',m.hit,()=>{ m.snd=[]; sfx('fuseHit'); sfx('fuseBoom'); sfx('fuseChord');
     if(!m.calm && navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate([25,40,70]); });
@@ -1131,6 +1133,11 @@ function mergeStep(dt){
   if(m.asc ? m.asc.form : m.fresh || m.t.cls.length>2) once('new',m.hit+1.5,()=>sfx('laurel'));
   mergeDraw();
 }
+// The farewell: one bubble at a time under the two portraits, its tail on whoever speaks.
+function mergeSay(m,cx,cy,R,ps,w){
+  const n=m.say?m.say.findIndex(l=>m.T>=l.at&&m.T<l.end):-1; if(n===m.line&&(n<0||w===m.sayW)) return; const el=$('mgSay'), l=m.say?.[n]; if(n!==m.line&&n>=0&&!m.calm) sfx('tick'); m.line=n; m.sayW=w; if(!l){ el.innerHTML=''; return; }
+  el.innerHTML=`<div class="bub"><div><b>${esc(l.name)}</b><p>${esc(l.text)}</p></div><svg class="tail up" viewBox="0 0 30 26" preserveAspectRatio="none" aria-hidden="true"><path d="M3 0C6 10 9 18 15 25C17 16 22 8 27 0"/></svg></div>`;
+  const b=el.firstChild, bw=b.offsetWidth, hx=cx+(l.i?R:-R), x=clampN(hx-bw/2,10,w-bw-10); b.style.left=x+'px'; b.style.top=cy+ps/2+34+'px'; const tx=clampN(hx-x-15,14,bw-44); b.querySelector('.tail').style.left=tx+'px'; b.style.transformOrigin=`${tx+15}px 0`; }
 function mergePos(m,i,T,R){   // where hero i (0 left, 1 right) stands at time T, relative to the ring's centre
   const g=easeOut(T/MERGE.gather), u=clamp01((T-MERGE.gather)/m.spin), a=Math.PI*(1-i)+Math.PI*2*MERGE.turns*u**2.2, r=(R+(1-g)*R*2.5)*(1-u**3);
   return [Math.cos(a)*r, Math.sin(a)*r, 1-0.45*u*u];
@@ -1159,8 +1166,9 @@ function ascendRite(m,g,dot,w,h,cx,cy,hs){
 function mergeDraw(){
   const m=merge, el=$('merge'), c=$('mgCv'), w=el.clientWidth, h=el.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1);
   if(c.width!==Math.round(w*dpr) || c.height!==Math.round(h*dpr)){ c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); }
-  const g=c.getContext('2d'), T=m.T, q=T-m.hit, cx=w/2, cy=h*0.33, R=Math.min(w*0.32,h*0.22), ps=R*0.95, hs=Math.min(w*0.46,h*0.27,210);
+  const g=c.getContext('2d'), T=m.T<MERGE.gather||!m.fare?m.T:Math.max(MERGE.gather,m.T-m.fare), q=m.T-m.hit, cx=w/2, cy=h*0.33, R=Math.min(w*0.32,h*0.22), ps=R*0.95, hs=Math.min(w*0.46,h*0.27,210);
   const dot=(x,y,r,col,a)=>{ g.globalAlpha=clamp01(a); g.fillStyle=col; g.beginPath(); g.arc(x,y,Math.max(0,r),0,7); g.fill(); };
+  mergeSay(m,cx,cy,R,ps,w);
   g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
   el.style.background=`rgba(13,7,3,${(m.asc?0.96:0.9)*(m.calm?1:clamp01(T/0.3))})`;   // on the element, so the shake never bares an edge
   const [ca,cb]=m.asc?m.cols:m.from.map(f=>CLASSES[f.cls[0]].color);
@@ -1171,7 +1179,7 @@ function mergeDraw(){
     const glow=g.createRadialGradient(0,0,0,0,0,R*1.5); glow.addColorStop(0,'#fff3c8'); glow.addColorStop(0.25,ca+'99'); glow.addColorStop(1,cb+'00');
     g.globalAlpha=0.15+0.75*pow; g.fillStyle=glow; g.beginPath(); g.arc(0,0,R*1.5,0,7); g.fill();
     const ink=g.createLinearGradient(-R,0,R,0); ink.addColorStop(0,ca); ink.addColorStop(1,cb); g.strokeStyle=ink; g.lineJoin=g.lineCap='round';
-    const spinA=T*0.6+u*u*5;
+    const spinA=m.T*0.6+u*u*5;
     for(const [r,lw] of [[1.22,3],[1.02,1.5],[0.6,1.5]]){ g.globalAlpha=on*(0.55+0.45*u); g.lineWidth=lw; g.beginPath(); g.arc(0,0,R*r,-Math.PI/2,-Math.PI/2+Math.PI*2*on); g.stroke(); }
     g.save(); g.rotate(spinA); g.lineWidth=2;
     for(let i=0;i<16;i++){ g.save(); g.rotate(i/16*Math.PI*2); g.translate(0,-R*1.12); g.globalAlpha=on*(i/16<=u*1.15?1:0.3); g.beginPath();   // runes light up one by one
@@ -1179,7 +1187,7 @@ function mergeDraw(){
     g.restore();
     g.save(); g.rotate(-spinA*0.8); g.globalAlpha=on*(0.35+0.5*u); g.lineWidth=2;
     for(let k=0;k<2;k++){ g.beginPath(); for(let i=0;i<3;i++){ const a=k*Math.PI/3+i*Math.PI*2/3; g.lineTo(Math.cos(a)*R*1.02,Math.sin(a)*R*1.02); } g.closePath(); g.stroke(); } g.restore();
-    for(let i=0;i<70;i++){ const f=(hash(i)+T*(0.6+hash(i+9)*0.7))%1, a=hash(i+200)*6.28+f*2.4, r=R*2.1*(1-f); dot(Math.cos(a)*r,Math.sin(a)*r,1+2.2*f,i%2?ca:cb,on*Math.sqrt(f)*(0.5+0.8*u)); }
+    for(let i=0;i<70;i++){ const f=(hash(i)+m.T*(0.6+hash(i+9)*0.7))%1, a=hash(i+200)*6.28+f*2.4, r=R*2.1*(1-f); dot(Math.cos(a)*r,Math.sin(a)*r,1+2.2*f,i%2?ca:cb,on*Math.sqrt(f)*(0.5+0.8*u)); }
     for(let i=0;i<2;i++) for(let k=16;k>0;k--){ const [x,y,s]=mergePos(m,i,Math.max(0,T-k*0.014),R); dot(x,y,ps*0.42*s*(1-k/22),i?cb:ca,0.13); }
     g.restore();
   } else {   // the reveal: light rays, shockwaves, debris, confetti, embers

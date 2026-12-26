@@ -6,6 +6,9 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Merged heroes stay in the story.** A hero you multiclass into another keeps their voice, their part in the story and their friendship with you. They say goodbye to their body before the merge, and afterwards speak from the hero who carries them, with their own name and face on the bubble. In the close scenes of a friendship they appear as a figure of light. The character sheet and the Multiclass card say who is carried by whom. Combat, prices and merge rules do not change. Heroes merged before this update are still named, but stay silent.
+- **People react to your species.** In every story the villain and one other person say something about your main character being a human, an elf, a dwarf or a halfling (72 lines).
+- **The three weightiest lines of each story are told four ways**, one per species of the hero who says them (108 lines).
 - **Class skills feel different for each species.** Whatever the class, using a skill now also does this:
   - Human, Battle cry: nearby heroes attack 25% faster for 4 s.
   - Elf, Starfall: every foe in range takes 15% more damage for 3 s.

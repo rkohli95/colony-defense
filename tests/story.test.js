@@ -92,6 +92,16 @@ const { open, newRun, check, films } = require('./lib');
       return [...new Set(bad)]; });
     check(long.length === 0, 'no scene or line runs long ' + long.join('\n'));
 
+    // people notice what you are, and the heaviest lines are said in the speaker's own way
+    const seen = await page.evaluate(() => { const bad = [], K = Object.keys(SPECIES), long = t => t.split(/\s+/).length > 18, all = new Set();
+      const add = (at, o) => { const L = K.map(k => o[k]); if (L.some(t => !t) || new Set(L).size !== K.length) bad.push(at + ' is not said four ways'); for (const t of L) { if (long(t)) bad.push(at + ' runs long: ' + t); if (all.has(t)) bad.push('twice: ' + t); all.add(t); } };
+      for (const [id, s] of Object.entries(STORIES)) { const T = TONGUES[id], text = JSON.stringify(s); if (Object.keys(T).length !== 3) bad.push(id + ' has not three lines by species'); for (const k in T) { add(id + ' ' + k, T[k]); if (text.split(': #' + k).length !== 2) bad.push(id + ' never says ' + k); }
+        for (const [, k] of text.matchAll(/: #(\w+)/g)) if (!T[k]) bad.push(`${id}: no line ${k}`); if (SEEN[id].length !== 2 || SEEN[id][0].who !== 'v') bad.push(id + ': the villain and one other should notice you');
+        for (const x of SEEN[id]) { add(`${id} ${x.who}`, x); G.story = { id, c: {}, p: {}, fx: [] }; const n = storyLines(s.road[x.at].in).length; if (n > 2 || s.road[x.at].grim === 2) bad.push(`${id} ${x.at} is full`); } }
+      S.towers = []; deal('foundling'); for (const sp of K) { G.mc = { uid: 'x', sp, look: newLook(sp) }; stage(2); if (!storyIn().some(l => l.text === SEEN.foundling[0][sp])) bad.push('Wick does not see ' + sp); }
+      stage(0); S.towers = []; G.mc = null; party(4); adoptMC(); for (const t of S.towers.slice(1)) { G.story.c = { captain: S.towers[0].uid, recruit: t.uid }; if (storyLines('r: #monster')[0].text !== TONGUES.foundling.monster[t.sp]) bad.push(t.sp + ' speaks for somebody else'); } G.story.c = {}; if (storyLines('r: #monster')[0].text !== TONGUES.foundling.monster.human) bad.push('Fenn is human'); return bad; });
+    check(!seen.length, 'the villain and one more see your species, and each story has three lines that every species says its own way ' + seen.join('\n'));
+
     // nothing you choose is forgotten: every choice changes a later line, and so does every answer to a friend
     const echo = await page.evaluate(() => { const bad = [], after = (id, i, p) => { G.story = { id, c: {}, p, fx: [] }; const t = L => storyLines(L).map(l => l.text || '').join('|'), s = STORIES[id]; let out = '';
         s.road.forEach((r, k) => { if (k > i) out += t(r.in) + t(r.out); }); VIGILS[id].forEach((v, k) => { if (k * 2 >= i) out += t(v.say); }); return out + t(GATE_LINK[id].entry) + storyLines(ECHO[id], p).map(l => l.text).join('|') + s.rumors.filter(([c]) => condOk(c, p)).map(r => r[1]).join('|'); };
@@ -139,8 +149,8 @@ const { open, newRun, check, films } = require('./lib');
     // names and history through a merge, and a save in the middle of a story
     const kept = await page.evaluate(() => { S.towers = []; deal('rollcall'); stage(0); party(4); const [a, b] = S.towers; castParty(); G.mc = null; adoptMC(); G.mc.uid = S.towers[2].uid; G.story.c = { shield: b.uid, recruit: S.towers[3].uid }; a.downs = 1; b.downs = 2;
       a.level = b.level = 6; a.cls = ['fighter']; b.cls = ['wizard']; const n = b.look.name; tryFuse(a, b); if (merge) { while (merge) { merge.T = 99; mergeTap(); } } const t = S.towers.find(t => t.cls.length > 1);
-      return { shield: castHero('shield') === t, with: t.with.includes(n), downs: t.downs, deed: t.deeds.some(d => d.k === 'fuse' && d.x === n) }; });
-    check(kept.shield && kept.with && kept.downs === 3 && kept.deed, 'a merged hero keeps the part, the name and the knockdowns ' + JSON.stringify(kept));
+      return { shield: isSoul(castHero('shield')) && castHero('shield').uid === b.uid && hostOf(castHero('shield')) === t, with: t.with.includes(n), downs: t.downs, deed: t.deeds.some(d => d.k === 'fuse' && d.x === n) }; });
+    check(kept.shield && kept.with && kept.downs === 3 && kept.deed, 'whoever is merged keeps their part, and the hero who carries them their name and the knockdowns ' + JSON.stringify(kept));
     const same = await page.evaluate(() => { G.story.p = { x: 'no', ...G.story.p }; applyFx({ hp: 0.9, lives: 2, n: 2 }); saveGame(); G.started = false; loadSave(); const a = JSON.stringify([{ ...G.story, p: {} }, S.towers.map(t => [t.deeds, t.with, t.downs])]); G.started = false; loadSave(); const b = JSON.stringify([{ ...G.story, p: {} }, S.towers.map(t => [t.deeds, t.with, t.downs])]); return a === b && !('x' in G.story.p) || a + ' / ' + b; });
     check(same === true, 'story, history and names come back from a save, and unknown picks are dropped ' + same);
     check(await page.evaluate(() => cleanStory({ id: 'nope' }) === null && cleanStory('x') === null && cleanStory({ id: 'nib', c: 5, p: [], fx: 'x' }).fx.length === 0 && cleanDeeds([{ k: 'constructor' }, null, { k: 'join', r: 99 }]).length === 1), 'a broken save cannot break the story');

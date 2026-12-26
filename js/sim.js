@@ -748,7 +748,7 @@ function serialize(){
 const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, target:t.target, cls:[...t.cls], abil:[...t.abil], level:t.level,
   baseCost:t.baseCost, spent:t.spent, look:{...t.look}, uid:t.uid, renown:t.renown||0, charge:{...(t.charge||{})},
   rank:t.rank|0, sig:sigilsSpent(t), pot:{...(t.pot||{})}, ins:t.ins|0, perk:t.perk||null, kin:[...(t.kin||[])], tally:cleanTally(t.tally?.r),
-  deeds:(t.deeds||[]).map(d=>({...d})), downs:t.downs|0, met:t.met!==false, was:t.was||heroMark(t), with:[...(t.with||[])], ...(t.mark?{mark:t.mark}:{}) });   // tally: this region so far
+  deeds:(t.deeds||[]).map(d=>({...d})), downs:t.downs|0, met:t.met!==false, was:t.was||heroMark(t), with:[...(t.with||[])], ...(t.souls?.length?{souls:t.souls.map(soulFrom)}:{}), ...(t.mark?{mark:t.mark}:{}) });   // tally: this region so far
 function saveGame(){
   if(!G.started || G.side) return;   // side modes (daily quest, expedition) are never saved over the campaign
   try{ const next=S.waveActive && S.checkpoint ? S.checkpoint : JSON.stringify(serialize()), prev=localStorage.getItem(SAVE_KEY);
@@ -792,6 +792,7 @@ function hydrate(d){
     pot:Object.fromEntries(Object.entries(t.pot&&typeof t.pot==='object'?t.pot:{}).filter(([r])=>POTENTIAL[r])
       .map(([r,n])=>[r,num(n,0,POTENTIAL[r].nodes.length,0)|0]).filter(([,n])=>n)),
     deeds:cleanDeeds(t.deeds), met:t.met!==false, downs:num(t.downs,0,1e6,0)|0, was:t.was, with:(Array.isArray(t.with)?t.with:[]).filter(n=>typeof n==='string').slice(0,4).map(n=>n.slice(0,16)),
+    ...(Array.isArray(t.souls)&&t.souls.length?{souls:cleanSouls(t.souls)}:{}),
     ...(['aged','scales','gold'].includes(t.mark)?{mark:t.mark}:{}),
     look:{...newLook(t.sp), ...(t.look&&typeof t.look==='object'?t.look:{})} }));
   const heroes = a => heroList(a).map(t=>({...t, was:cleanWas(t.was,t)}));

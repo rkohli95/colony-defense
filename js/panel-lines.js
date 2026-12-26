@@ -28,6 +28,8 @@ const PANEL_TIME = {
 //   dwarf     few words, mostly numbers and facts; never says what they feel, says what they will do about it
 //   halfling  talks in a rush, of home and supper, and is the only one who says they were frightened
 //   any       in a keyed row: lines that would suit any of the four, used as well
+// WITHIN: a row with m = f.soul is about a hero who was merged into another (together.js) and speaks from inside. It must read right whoever carries
+// them, c or somebody else, so say "somebody's heart", not "your heart". o is always a hero with a body of their own.
 // MOOD: a region with `grim` in STORIES uses PANEL_GRIM instead of the tables here: nobody jokes beside a grave. grim:2 = nobody speaks at all.
 // VOICE (Ravi: natural talk, with Ed Greenwood's dialogue as the inspiration, craft only: never his names, places or wording). Old
 // friends round a fire: they tease, and mean it kindly. Never a speech or a slogan.
@@ -61,6 +63,12 @@ const PANEL_BROKE = {
       dwarf:['m: I went down. Line went with me. Won\'t happen twice.'],
       halfling:['m: I\'m sorry! I kept getting up, and they kept being there! Let me try again.'],
     } },
+    { m:f=>f.soul, when:f=>f.soul&&f.n<2, w:9, say:{   // everybody is in one hero: the voice comes from inside
+      human:['m: That was both of us. Up. I know which minutes we lost.'],
+      elf:['m: I saw where it broke, through your eyes. Stand there this time.'],
+      dwarf:['m: Still in one piece. Good. Go again.'],
+      halfling:['m: I\'m still here! Are you still here? Good. Again, then.'],
+    } },
     { when:()=>true, w:1, say:{
       human:['o: We lost it by minutes. I know which ones. Come on.','o: Everyone breathing? Then we\'ve got till morning to put it right.'],
       elf:['o: I saw where it broke. I will stand there this time.','o: I have lost better roads than this, and taken them back.'],
@@ -70,6 +78,12 @@ const PANEL_BROKE = {
   ],
   second:[
     { when:f=>f.solo, w:20, say:['c: Again, then.'] },
+    { m:f=>f.soul, when:f=>f.soul&&f.n<2, w:9, say:{   // everybody is in one hero: the voice comes from inside
+      human:['m: That\'s twice. Let me pick the spot.'],
+      elf:['m: Twice is not yet a habit.'],
+      dwarf:['m: Move one thing. Then again.'],
+      halfling:['m: Right. Eat something. I can\'t, so you\'ll have to.'],
+    } },
     { when:()=>true, w:1, say:{
       human:['o: That\'s twice. We do it differently now.'],
       elf:['o: Twice is not yet a habit.'],
@@ -78,6 +92,12 @@ const PANEL_BROKE = {
     } },
   ],
   won:[   // at the next fire, once it was held after all
+    { m:f=>f.soul, when:f=>f.soul&&f.n<2, w:9, say:{   // everybody is in one hero: the voice comes from inside
+      human:['m: [nth] time. I counted. | c: You had nothing else to do.'],
+      elf:['m: We held it the [nth] time. | c: I was there.'],
+      dwarf:['m: [nth] time. | c: You counted? | m: It\'s quiet in here.'],
+      halfling:['m: We did it! [nth] go! | c: Not so loud. You\'re in my head.'],
+    } },
     { when:()=>true, w:1, say:{
       human:['o: [nth] time. I counted. | c: Did you have to?'],
       elf:['o: We held it the [nth] time. | c: You\'ll remember that for ever, won\'t you? | o: The third bend in particular.'],
@@ -100,6 +120,28 @@ const PANEL_HELD = [   // on the road that was just held
     elf:['o: You walked up to [boss] alone. | c: It seemed quicker. | o: I have seen that done four times. You are the first to walk back.'],
     dwarf:['o: You went for [boss] on your own. | c: It seemed quicker. | o: Next time, two of us.'],
     halfling:['o: You went right up to [boss]! On your own! I couldn\'t look! | c: It seemed quicker. | o: Don\'t you ever do that again.'],
+  } },
+  { m:f=>f.soul, when:f=>f.soul&&f.close, w:6.2, say:{
+    human:['m: That was near. Somebody\'s heart was going like a drum. | c: Whose? | m: I can\'t always tell, now.'],
+    elf:['m: I thought that we were finished. Then I noticed I had thought "we". | c: And? | m: I have not said that in a long time.'],
+    dwarf:['m: Two of us behind one shield. That\'s the right number. | c: Did it hurt? | m: Half each.'],
+    halfling:['m: I was ever so frightened! And then I wasn\'t, because there\'s always somebody there now. | c: There is. | m: It\'s a bit squashed, mind.'],
+  } },
+  { m:f=>f.soul, when:f=>f.soul&&f.clean, w:5.4, say:{
+    human:['c: Nobody got by, [m]. | m: I know. I was there. It just wasn\'t me with the sore feet.'],
+    elf:['m: Nobody passed. I felt that last stroke from the inside. | c: Was it good? | m: It was a little early.'],
+    dwarf:['c: Not one got past, [m]. | m: Aye. Left foot\'s too far forward. | c: ...We\'ll see to it.'],
+    halfling:['m: Not one! And I could see EVERYTHING from up here! | c: You always could. | m: Not without a box!'],
+  } },
+  { m:f=>f.soul, when:f=>f.soul, w:4.2, say:{
+    human:['c: Are you still in there, [m]? | m: Where would I go? I\'ve no boots on.',
+      'm: I never did like this road. | c: You haven\'t got to walk it any more. | m: No. I miss the complaining.'],
+    elf:['c: Is it strange in there, [m]? | m: I have lived in a good many houses. This one hums.',
+      'm: I saw that blow coming. I said so. | c: I heard you. | m: Yes. That is the part I like.'],
+    dwarf:['c: Anything to report, [m]? | m: Strap\'s loose. Third one down. | c: You can feel that?',
+      'm: Good arm, this. Needs oil. | c: It\'s an arm. | m: Needs oil.'],
+    halfling:['m: I waved to them! Did you see? I borrowed a hand! | c: So that\'s what that was.',
+      'm: Can we stop for something to eat? | c: You can still get hungry? | m: I can still get BORED.'],
   } },
   { m:f=>f.bossBy, when:f=>f.bossBy, w:9, say:{
     human:['m: That\'s [boss] down. And I\'d planned a much better last word. | c: What did you say? | m: "Ha." It\'s been a long day.',
@@ -175,6 +217,12 @@ const PANEL_HELD = [   // on the road that was just held
   } },
 ];
 const PANEL_REST = [   // only when the campaign story has nothing to say by this fire
+  { m:f=>f.soul, when:f=>f.soul, w:4.2, say:{
+    human:['m: What\'s for supper? | c: You can\'t taste it. | m: Then tell me about it. Slowly.'],
+    elf:['m: Somebody ought to sit nearer to the fire. | c: You can feel it? | m: I can feel that one of us is cold.'],
+    dwarf:['m: Fire wants another log. | c: I was about to say so. | m: Aye. I know.'],
+    halfling:['m: Is that onions? Somebody tell me that\'s onions! | c: It\'s onions. | m: I KNEW it.'],
+  } },
   { when:f=>f.solo, w:9, say:[
     'c: It\'s a quiet fire with one. I\'ve already heard all my stories.',
   ] },
@@ -256,6 +304,13 @@ const PANEL_PRAISE = {   // a friend (c) calls up the hill to the hero who has g
     ],
   },
 };
+// Up the hill with nobody at the foot of it: whoever the hero carries answers from inside. By the species of who speaks; grim = in a dark place.
+const PANEL_WITHIN = {
+  human:{ any:'I pushed. You\'re welcome.', grim:'I\'ve got you. Keep going.' },
+  elf:{ any:'I never climbed so high by myself. I would not have admitted that before.', grim:'I am here. Look at the light, not at the road.' },
+  dwarf:{ any:'Good climb. Mind the drop.', grim:'Steady. I\'m here.' },
+  halfling:{ any:'Look how HIGH we are! Don\'t look down! I looked down!', grim:'I\'m holding on. You hold on too.' },
+};
 // When the story is dark, the same moments without the jokes.
 const PANEL_GRIM = {
   first:[
@@ -266,6 +321,12 @@ const PANEL_GRIM = {
       dwarf:['m: Should have held. Didn\'t. Give me your arm.'],
       halfling:['m: I couldn\'t get up. I tried and tried. Don\'t leave me here.'],
     } },
+    { m:f=>f.soul, when:f=>f.soul&&f.n<2, w:9, say:{   // everybody is in one hero: the voice comes from inside
+      human:['m: Get up. I can\'t do it for you. There are still people behind us.'],
+      elf:['m: I know this quiet. Stand up, before it settles.'],
+      dwarf:['m: I\'d give you my hand. Get up without it.'],
+      halfling:['m: I\'m frightened too. I can feel your heart going. Come on.'],
+    } },
     { when:()=>true, w:1, say:{
       human:['o: Don\'t look at the gate. Look at the road. We can still take it back.','o: Get up. Please. There are still people behind us.'],
       elf:['o: I know this quiet. Stand up, before it settles.','o: I will not carry this one as well. We go back.'],
@@ -275,6 +336,12 @@ const PANEL_GRIM = {
   ],
   second:[
     { when:f=>f.solo, w:20, say:['c: Again.'] },
+    { m:f=>f.soul, when:f=>f.soul&&f.n<2, w:9, say:{   // everybody is in one hero: the voice comes from inside
+      human:['m: Once more. I\'m not leaving it like this.'],
+      elf:['m: Again. I will not leave them this road.'],
+      dwarf:['m: Up.'],
+      halfling:['m: I\'m with you. I\'m always with you now. Go on.'],
+    } },
     { when:()=>true, w:1, say:{
       human:['o: Once more. I\'m not leaving it like this.'],
       elf:['o: Again. I will not leave them this road.'],
@@ -283,6 +350,12 @@ const PANEL_GRIM = {
     } },
   ],
   won:[
+    { m:f=>f.soul, when:f=>f.soul&&f.n<2, w:9, say:{   // everybody is in one hero: the voice comes from inside
+      human:['m: [nth] time. I counted. | c: So did I.'],
+      elf:['m: I remember each time we lost it. | c: Remember this one as well.'],
+      dwarf:['m: It held. | c: In the end. | m: That\'s when it counts.'],
+      halfling:['m: I didn\'t think we could go back up there. | c: I had you with me.'],
+    } },
     { when:()=>true, w:1, say:{
       human:['o: [nth] time. I counted. | c: So did I.'],
       elf:['o: I remember each time we lost it. | c: Remember this one as well.'],
@@ -291,6 +364,12 @@ const PANEL_GRIM = {
     } },
   ],
   held:[
+    { m:f=>f.soul, when:f=>f.soul, w:4.2, say:{
+      human:['m: I keep looking for my own hands. | c: Are you all right? | m: Ask me tomorrow. I\'ll still be here.'],
+      elf:['m: I felt that one fall. | c: I\'m sorry. | m: Do not be. It is better than feeling it alone.'],
+      dwarf:['c: You\'re quiet, [m]. | m: Aye. | c: Stay close. | m: Can\'t do other.'],
+      halfling:['m: I shut my eyes, and I could still see. | c: I\'d have spared you that. | m: I know. Keep talking to me.'],
+    } },
     { when:f=>f.solo, w:20, say:['c: It\'s done. I\'d thought I would feel better about it.'] },
     { m:f=>f.bossBy, when:f=>f.bossBy, w:9, say:{
       human:['c: You finished it. | m: Somebody had to be quick about it.'],
@@ -333,6 +412,18 @@ const PANEL_GRIM = {
       'c: It\'s cold up there. Come down. | m: In a while. I want to look at something that isn\'t burning.'],
   },
   answer:[
+    { m:f=>f.soul, when:f=>f.over&&f.soul, w:18, say:{
+      human:['m: So that\'s it. I thought I\'d see it with my own eyes. | c: You did. | m: I suppose I did.'],
+      elf:['m: It is finished. I should like to sit down. | c: So would I. | m: Then we need only one chair.'],
+      dwarf:['m: Road\'s quiet. | c: Shall we go in? | m: In a minute. I want to look.'],
+      halfling:['m: Is it over? You\'re sure? | c: I\'m sure. | m: Then I\'m having a little cry. I\'ll need to borrow somebody\'s eyes.'],
+    } },
+    { m:f=>f.soul, when:f=>f.soul, w:1.5, say:{
+      human:['m: I\'m still here. I thought you\'d want to know.'],
+      elf:['m: I shall be awake. Say my name, if you want company.'],
+      dwarf:['m: I said I\'d see this through. Still will.'],
+      halfling:['m: Don\'t go quiet tomorrow, will you? I can\'t always see your face, now.'],
+    } },
     { when:f=>f.over, w:19, say:{
       human:['o: So that\'s it. What do we do tomorrow? | c: Get up. See who else is up.'],
       elf:['o: Listen. | c: I can\'t hear anything. | o: No. I had forgotten what that was like.'],
@@ -375,6 +466,22 @@ const PANEL_VILLAIN = {
     road:['One of you is lying awake, wondering how to leave. Shall I say who? | o: ...Don\'t listen to it.','You talk in your sleep, [c]. I answer. We have such good talks. | o: Who have you been talking to?','I remember all their hands. Little Ro\'s were always cold. | c: Don\'t you say that name.','I am not your enemy. I am only what comes afterwards. | c: Then you can wait your turn.'] },
 };
 const PANEL_ANSWER = [   // then somebody else, about the road ahead and who is there to walk it
+  { m:f=>f.soul, when:f=>f.over&&f.soul, w:18, say:{
+    human:['m: So what do we do tomorrow? | c: Sleep late. | m: You do that. I\'ll listen to the birds.'],
+    elf:['m: I thought that I would want to leave, when it was over. | c: Do you? | m: No. I looked for the door, and I did not want it.'],
+    dwarf:['m: Job\'s done. | c: What now? | m: Sit down. Somebody\'s knees are tired.'],
+    halfling:['m: We did it! Jump up and down! I can\'t, so you\'ll have to! | c: ...Was that enough? | m: Once more!'],
+  } },
+  { m:f=>f.soul, when:f=>f.soul, w:1.5, say:{
+    human:['m: Go to sleep, [c]. Somebody ought to, and I can\'t.',
+      'm: [next] tomorrow. I won\'t have to pack, at least.'],
+    elf:['m: I will wake you if anything moves. I do not seem to sleep now.',
+      'm: I know the road to [next]. Turn where I tell you.'],
+    dwarf:['m: I\'ll take the watch. Don\'t need legs for it.',
+      'm: [next]. I\'ll count the steps.'],
+    halfling:['m: I\'ll listen out for them. I\'m ever so good at it, now there\'s nothing else to do.',
+      'm: Is there a bakery on the way to [next]? I only want to smell it.'],
+  } },
   { when:f=>f.over&&f.solo, w:20, say:[
     'c: Listen to that. Nothing at all. It\'s wonderful.',
   ] },

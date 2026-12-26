@@ -13,10 +13,12 @@
 //   act        on an option: (g, captain's hero) => {} when it is taken
 //   finish     (g, cast) => {} once, when the ending has been read; rumors = [condition, tavern line] from then on
 // A line is `who: text`. who: n narrator, v villain, b this region's boss (dropped if another army marches), c the main character, s Shield, r Recruit,
-// odo the camp cook, who is there whoever joins, w Sworn (companions; until one joins, the camp crew in CREW speaks the part), g guardian, or an npc. Extra conditions: multi, downs, sp, open (y once the Watch leaves its own gate open at night, see GATE). `(key=a) who: text` shows only after that pick; & joins two, a leading ! negates the lot.
+// odo the camp cook, who is there whoever joins, w Sworn (companions; until one joins, the camp crew in CREW speaks the part), g guardian, or an npc. Extra conditions: multi, downs, sp, inS inR inW inG (y when that companion is carried by another hero, see together.js), open (y once the Watch leaves its own gate open at night, see GATE). `(key=a) who: text` shows only after that pick; & joins two, a leading ! negates the lot.
+// `s: #key` = one of the story's three weightiest lines, worded by the species of whoever says it (TONGUES in tongues.js, which also holds SEEN:
+// how the villain and one other person look at the main character's species).
 // LENGTH (Ravi's rule: the least that still tells the plot): one or two lines on arrival, two to five at a campfire, at most nine in an ending, up to 18 words a line.
 // Each line must carry the plot, a choice or a character; tests/story.test.js checks the limits.
-// `*deeds` and `*hall` are filled in from the player's own heroes. Text may use [captain] [shield] [recruit] [sworn] [second] [guard]
+// `*deeds` and `*hall` are filled in from the player's own heroes. Text may use [captain] [shield] [recruit] [sworn] [second] [guard], [shieldAt] [guardAt]... (whose body it is, if they were merged)
 // [villain] [region] [foe] [pet] [lost]. Heroes can be anyone: never give them a gender, a species or a class here.
 const NPC_LOOK = (skin,hair,style,cloak,eyes) => ({ skin, hair, style, cloak, eyes });
 const STORIES = {
@@ -45,7 +47,7 @@ s: That's a goblin. In a cage. ...Oh, the poor little beast.` },
     { in:`v: The forge is mine, the forts are mine, and everyone is still laughing.`,
       out:`n: Behind the forge stands the royal tax wagon, full of coins and hats.
 r: We could just... borrow it.
-s: That's bread money, and you know it.
+s: #bread
 @wagon` },
     { in:`n: A gull drops a letter that smells of jam. HELP, it says. YOURS, THE KING.`,
       out:`r: "Dear outlaws. I am not let out. A man watches me eat."
@@ -64,7 +66,7 @@ tam: You go left at the fat one.
       out:`n: Something small falls out of a tree and into the stew.
 (letters=a) nib: Hello. I am the King. You used my map! Also I bit a man.
 (!letters=a) nib: Hello. I am the King. I waited at the fat duck. You never came. I bit a man.
-s: Did you, now? Then you'll want something to take the taste away.
+s: #bit
 nib: ...Is anybody going to watch me eat?
 s: Not a soul. Budge up, you lot.` },
     { in:`v: There you are, little majesty. You have something of mine on your head.`,
@@ -72,7 +74,7 @@ s: Not a soul. Budge up, you lot.` },
 (wagon=a) nib: I'm good at running. But my name's on that wagon, and the bread money's gone.
 (!wagon=a) nib: I'm good at running. But you gave the wagon back. In MY name. People waved at me.
 nib: ...Can I have a sword? A small one?
-s: You can have my bread knife.` },
+s: #knife` },
     { in:`v: Kneel, all of you. This is a coronation.
 nib: No! I'm the king, and I say NO!`,
       out:`(wagon=a) n: No one comes to help you. They think the outlaws are worse. Vosk falls, but he has Nib.
@@ -115,7 +117,7 @@ s: You've folded it very carefully, though.` },
       out:`r: She wasn't lying. Twenty letters, all in the post house. Nobody even opened them.
 s: Well, open one.
 r: "I am getting old. I would like to see the trees again. Please advise."
-s: ...Put it back the way it was.` },
+s: #letters` },
     { in:`v: That forge armed the men who drove us out. Go in. Read the order book.`,
       out:`r: Here it is. "Four hundred spears, to clear the Wildwood." Signed for the crown, and...
 s: And who?
@@ -127,9 +129,10 @@ s: He'd had a few, I expect.
 c: Then read this. "Oska Tallow, who walks with a limp."
 s: Oh, hells.` },
     { grim:1, in:`n: Smoke rises behind the goblin lines. The crown's men are burning the clans' winter grain.`,
-      out:`n: [shield] picks up a bucket and walks across the road.
+      out:`(inS=b) n: [shield] picks up a bucket and walks across the road.
+(inS=y) n: [shieldAt] picks up a bucket. It is [shield] who walks it across the road.
 r: Where are you off to? That's the enemy over there!
-s: That's a fire over there. Bring the other bucket.` },
+s: #bucket` },
     { grim:1, in:`v: The realm keeps its copy down there, in the wet. I would like someone to see it.`,
       out:`r: Same treaty, same seal. But look, somebody's scratched the promise out.
 c: And we've just let their grain burn.
@@ -144,7 +147,7 @@ s: And very politely.` },
     { in:`(order=a) d: You read the order book out loud. My mother asked me to read it to her again. Twice.
 (!order=a) d: We know about the order book. We know you hid it. Mother only said, "Well. There it is."`,
       out:`s: Did you see her fight? You'd think she couldn't go home without that paper.
-w: She hasn't got a home, [shield]. That's what the paper's for.` },
+w: #home` },
     { in:`v: I will sit in that chair until somebody signs. You may try to move me.
 c: I'm sorry it has to be this way round.`,
       out:`n: Oska sits down on the steps. Her bad leg has had enough. She holds out the treaty.
@@ -186,7 +189,7 @@ s: Ah. The candle.` },
     { in:`v: Third bell, change the watch. Fourth bell, check the ford. You see, I still do the rounds.`,
       out:`s: You knew it was him, didn't you? From the first day.
 c: From the candle.
-s: And you didn't think to mention it?
+s: #mention
 c: I was hoping to be wrong.` },
     { in:`v: You always did drop back to the bridge. Come out and meet me on it.`,
       out:`n: They fight on the bridge. Each knows the other's every move. They learned them together.
@@ -210,7 +213,7 @@ c: On the other side of the door. They told me to keep quiet, so I did.
 @truth` },
     { in:`(truth=a) v: You told them. I didn't think you would. It doesn't change the plan.
 (truth=b) v: They don't know? Listen, all of you! Ask who heard me knock!`,
-      out:`(truth=b) r: A hundred miles we've called him a monster, and you let us.
+      out:`(truth=b) r: #monster
 (truth=a) r: I don't think he even wants to win. I think he wants somebody to answer him.
 s: Then where will he knock next?
 (open=b) w: The Watch's school. It's the last gate left.
@@ -219,7 +222,7 @@ s: Then where will he knock next?
 v: Nobody moves until they're across. NOBODY MOVES.`,
       out:`r: He had us beaten. And he stood there in the road till the last child was over.
 s: I'll tell you something, and you're not to repeat it.
-s: If he'd come to my village first, I'd have followed him.` },
+s: #follow` },
     { grim:1, in:`v: Last gate. Are you going to keep quiet for this one too?
 c: No. This time I'm going to open it.`,
       out:`n: Wick kneels in the snow outside the closed gate. He does not knock.
@@ -267,7 +270,7 @@ r: Every one.` },
 c: She thinks we're the invaders.`,
       out:`n: At dusk the roll begins again. It ends differently.
 v: ...Brandt. Teague. [shield].
-s: She said my name. Why has she got my name?
+s: #name
 c: Don't answer her. Not until we've thought about it.
 @answer` },
     { in:`(answer=a) v: There is a voice missing from the wall. I heard it. It is close.
@@ -281,12 +284,12 @@ w: Not even slightly.` },
       out:`r: I've been through the old records. They did send somebody to relieve her.
 s: Then what happened to them?
 r: They got within a day of her, and they turned round.
-s: And nobody told her. Three hundred years, and nobody told her.` },
+s: #nobody` },
     { grim:1, in:`v: The road is quiet, so they will make good time.`,
       out:`r: It's her watch-book. "Seven on the wall. Relief is promised by the new moon."
 s: And at the new moon?
 r: "Four on the wall."
-s: Close it, would you? Gently.
+s: #close
 @wall` },
     { grim:1, in:`v: Quist, take the left. Quist? ...Quist is dead. Take the left anyway.`,
       out:`c: Twice we've put her down, and twice she's got up again. What did she swear, exactly?
@@ -296,7 +299,8 @@ n: [captain] says it again, quietly, like someone trying a door.` },
 (!wall=a) v: Four hundred on my list, and not one name on your wall. Why is that, Captain?`,
       out:`s: You've got a look on you. What are you going to do?
 c: What somebody ought to have done three hundred years ago. Is my collar straight?
-s: No. Come here.` },
+(inS=b) s: No. Come here.
+(inS=y) s: No. Left a bit. There.` },
     { grim:1, in:`v: Last roll. Stand up straight, all of you. They may come tonight.
 c: They're here, Warden. They came.`,
       out:`n: Edda reads the roll one last time. Her dead are all lying down. Nobody answers.
@@ -343,7 +347,7 @@ c: It'd cost every morning there is. For everybody.` },
       out:`r: This reminds me of the harvest fair. You remember, the pig got loose, and...
 n: The flame leaps up, bright as noon.
 r: ...Sorry, what was I saying?
-s: Oh, no. So that's what it burns.
+s: #burns
 @first` },
     { grim:1, in:`v: You gave it something. I felt it. They say it doesn't hurt.`,
       out:`n: [burnt] tells a joke about a day you all shared, as if it had happened to a stranger.
@@ -351,7 +355,7 @@ n: Later, [shield] borrows a pencil and starts writing things down.` },
     { in:`n: Eleven bells. This is the hour when the king's little girl used to wake.`,
       out:`r: His little girl was with the rescuers, you know. She was riding out to him.
 c: Don't you go feeling sorry for him.
-w: Why, don't you?
+w: #sorry
 c: ...Pass the bread.` },
     { grim:1, in:`v: I have noon now. You cannot imagine how warm it is.`,
       out:`s: The lantern's going again. Somebody has to feed it.
@@ -366,7 +370,7 @@ s: You'll do no such thing until we've talked about it.
     { grim:1, in:`v: I can hear the horses. Listen. Can you hear the horses?`,
       out:`n: They tell each other everything, so that somebody will have it.
 *deeds
-s: Slower, slower, I've only the one pencil. ...There. Got it. All of it.` },
+s: #pencil` },
     { grim:1, in:`v: The tenth night. All my hours in a row. Stand aside, and let me have it.
 c: You'd burn every tomorrow for one yesterday.
 v: Yes. Wouldn't you?`,
@@ -381,7 +385,7 @@ n: Nobody can quite look at [burnt].` , o:{} },
     second:{ ask:'The flame is dying again.', o:{
       a:{ label:'[recruit] gives a song', fx:{ lives:2, range:1.04 }, say:`n: The light comes back. [recruit] starts to hum something, and stops, and frowns.`, act:g=>burnMemory(castHero('recruit')) },
       b:{ label:'Nobody else pays. March in the dark', fx:{ range:0.93, n:3, gold:30 }, say:`n: The light shrinks until it only covers everyone if they walk close. They walk close.` } } } },
-  finish:(g)=>{ for(const t of S.towers) for(const d of t.deeds||[]) if(d.burn) d.by=(G.story.c?.shield&&S.towers.find(o=>o.uid===G.story.c.shield&&o!==t)||S.towers.find(o=>o!==t))?.look.name||'a friend'; },
+  finish:(g)=>{ const T=folk(); for(const t of T) for(const d of t.deeds||[]) if(d.burn) d.by=(T.find(o=>o.uid===g.c?.shield&&o!==t)||T.find(o=>o!==t))?.look.name||'a friend'; },
   rumors:[['','"Bank the fire and bar the door... Everyone sings it now. Nobody\'s sure who wrote it. Somebody\'s always sure."']] },
 
 welcome: { foe:'undead', dark:6, name:'The Welcome Dead', icon:'mug', hook:'The dead come home politely. Their families open the door.',
@@ -422,21 +426,21 @@ c: I lost the taste for it.`,
 c: They look at everyone like that. It's the pay.
 n: Nobody mentions [captain]'s grey hair. It was not there at the coast.` },
     { grim:1, in:`v: The whole town comes to hear the dead sing. Tell me I was wrong.`,
-      out:`w: Somebody's got to say it, so I will. This is killing you, [captain].
+      out:`w: #killing
 c: I know. I've been counting since the beach.
 l: ...I didn't know. I thought you were only tired.
 @bye` },
     { grim:2, in:`(tell=a) n: Half the town stands in front of its dead with kitchen knives. The other half stands with you.
 (!tell=a) n: The whole town stands in front of its dead with kitchen knives. Nobody told them the price.
 v: I did not ask them to. They love them. That is all.`,
-      out:`s: I knocked an old man down today. I helped him up, and he was younger than me.
+      out:`s: #oldman
 (bye=b) n: In the morning there is no colour left in [captain]'s hair.
 (bye=a) r: Do you ever wish you hadn't said goodbye?
 (bye=a) c: About once an hour. Go to sleep.` },
     { grim:1, in:`v: I am so tired. Isn't it strange? I never seem to sleep.`,
       out:`r: I got close to Ilsabet today. It's a cold morning, and there's no breath when she talks.
 s: You mean she's dead as well?
-w: She gave away every year she had. I don't think she's noticed.` },
+w: #noticed` },
     { grim:1, in:`v: Put down the sword, and I will give them back to you. For ever.
 c: ...`,
       out:`n: [captain] cannot say no.
@@ -472,7 +476,7 @@ v: Keep it, then. In a month you will ask me where I buy the chains.`,
       out:`s: What have you got under your coat?
 r: It's an egg. I just picked it up. I didn't think.
 s: Then go and put it back.
-r: It was in a cage, [shield]. Who puts an egg in a cage?` },
+r: #cage` },
     { in:`b: Sister. Give. Give sister.
 v: I taught it four words. It earned them.`,
       out:`s: That dragon had scars under its wings, all in neat rows. Somebody did that to it.
@@ -489,24 +493,26 @@ v: It's time! Whoever it sees first, it will never stop trying to please.`,
       out:`n: The shell splits. Something small and furious falls out, sneezes a spark, and opens its eyes.
 @first
 g: Hello, you. Oh, you're so small.` },
-    { in:`n: [pet] jumps off a sea cliff, flaps twice, and lands on [shield].
+    { in:`n: [pet] jumps off a sea cliff, flaps twice, and lands on [shieldAt].
 v: Enjoy this part. It is short.`,
-      out:`s: It's got my boot. Give me back my boot!
+      out:`(inS=b) s: It's got my boot. Give me back my boot!
+(inS=y) s: It's got our boot. We only have the two!
 g: That means it likes you.
 s: I liked it better as an egg.
-n: When nobody is looking, [shield] gives it the other boot.` },
+(inS=b) n: When nobody is looking, [shield] gives it the other boot.
+(inS=y) n: When nobody is looking, [shield] talks [shieldAt] out of the other boot.` },
     { grim:1, in:`v: It is watching you fight, dear. What do you suppose it is learning?`,
-      out:`n: At dawn [pet] lays a shepherd's hat at [guard]'s feet. There is blood on its mouth.
-r: That's a nice hat. ...Where's the rest of the shepherd?
+      out:`n: At dawn [pet] lays a shepherd's hat at [guardAt]'s feet. There is blood on its mouth.
+r: #hat
 n: It looks up, waiting to be told it did well.` },
     { grim:1, in:`n: Under the temple there is a pit. The collars hang on the wall in order of size.`,
       out:`n: [pet] sniffs the smallest collar, and hides behind the nearest leg.
 s: I liked that shepherd. We can't have it wandering about at night.
 g: So you'd put a chain on it. Here. In front of that wall.
-s: I didn't say I'd enjoy it.
+s: #wall
 @chain` },
     { in:`(chain=a) n: [pet] lies at the end of its chain and watches the road.
-(chain=b) n: [pet] walks at [guard]'s heel, very carefully.
+(chain=b) n: [pet] walks at [guardAt]'s heel, very carefully.
 kar: SEAR SAYS YOU TOOK THE LITTLE ONE.`,
       out:`r: Karrath went round and round over our camp last night. I didn't sleep a wink.
 s: She could have burned us in our beds. Why didn't she?
@@ -516,7 +522,7 @@ g: I watched her. She was listening to the little one purr.` },
 n: [pet] ran and pressed its head to her side. Nobody had ever touched her kindly. She fled.` },
     { grim:1, in:`v: Burn it, Karrath. Then you may eat.
 g: You don't have to do what she says.`,
-      out:`n: Karrath falls. She drags herself round, and puts her great head in [guard]'s lap.
+      out:`n: Karrath falls. She drags herself round, and puts her great head in [guardAt]'s lap.
 kar: THIS?
 g: Yes. This. That's all it is. Close your eyes.
 v: What a waste. Well. There's still the other one.
@@ -559,7 +565,7 @@ s: That's a long way from the sea.` },
     { grim:1, in:`n: Pell keeps his ledgers here, by town and by year.
 v: Please don't touch those. They are in order.`,
       out:`r: "Millbrook. Wheat, forty sacks. Silver, two hundred. Persons, four."
-r: That's her name, there. That's my aunt. They told us she'd gone to sea.
+r: #aunt
 n: In the next room lie thirty years of grain and silver. The dragon never touched it.
 @silver` },
     { in:`n: Behind you, on Millbrook hill, somebody has lit a signal fire.
@@ -584,7 +590,7 @@ r: Look at the streets they lived in. Never once a daughter from the big houses.
 v: I am burning the towns in alphabetical order. It is only fair.`,
       out:`(truth=a) s: They've hanged the reeve at Millbrook.
 (truth=a) c: Was that our doing?
-(truth=a) s: All we did was read a letter out. So, yes.
+(truth=a) s: #reeve
 (truth=b) r: Two days, you knew. Two days, and you never said a word.
 (truth=b) c: I thought I could keep it from turning into this.
 (truth=b) r: I expect that's what they said, too.` },
@@ -603,7 +609,7 @@ n: The miller. The ferryman. The gatekeeper who shut you out. They stand in the 
 n: When it is over, Pell sits on the step, adding something up. Everyone is looking at him.
 @pell
 n: [captain] opens the first book, and reads the names aloud. All thirty years.
-r: "Millbrook. Twelfth year." ...She used to do voices. She did a really good duck.` } ],
+r: #duck` } ],
   picks:{
     silver:{ ask:'What happens to the silver?', o:{
       a:{ label:'Give it back', fx:{ forts:0.6 }, say:`n: Nobody thanks you. But in the morning there are people digging your ditches.` },
@@ -646,7 +652,7 @@ c: Leave it.` },
     { grim:1, in:`b: Are you the new one? Oh, you poor thing. Is anybody with you?
 v: Hush, Wen.`,
       out:`n: In the dream something enormous is breathing. It knows [captain]'s name. It is very kind.
-n: [captain] wakes with a mouth full of smoke. [shield] is sitting there, waiting to be told.
+n: [captain] wakes with a mouth full of smoke. [shield] is awake, waiting to be told.
 @told` },
     { grim:1, in:`(told=a) v: You told them! How brave. We'll see how long they stay.
 (told=b) v: You haven't told them. That's all right. It can be ours.`,
@@ -673,7 +679,7 @@ v: Do ask them what they say when you are not there.`,
 n: Somebody says, "We could just go." Nobody at the fire had spoken.` },
     { grim:1, in:`v: That was nearly all of them, my dear. Everyone who went before you.`,
       out:`c: Listen. If there comes a day when I don't know your names...
-s: Then I know what to do. Don't make me say it at supper.
+s: #supper
 v: That one has already chosen the knife.` },
     { grim:1, in:`v: Shall I tell you a secret? There is no chosen blood. There never was.
 v: I only ever pick the one the others would follow.`,
@@ -681,7 +687,7 @@ v: I only ever pick the one the others would follow.`,
 n: There are wings under [captain]'s skin, looking for the way out.
 v: Look round. See who's still there.
 (told=a&gift=b) *deeds
-(told=a&gift=b) s: That's all of us. Your name's [captain], and you snore.
+(told=a&gift=b) s: #snore
 (told=a&gift=b) v: But they always
 (told=a&gift=b) n: The door shuts. Omber was very old. In the end he weighs hardly anything.
 (!told=a&gift=b) n: Some of them have come forward. Some are afraid, and have not moved.
@@ -692,7 +698,7 @@ n: They stop at the temple. Beside each of the chosen, they carve a friend's nam
   picks:{
     told:{ ask:'Who does [captain] tell about the dreams?', o:{
       a:{ label:'Everyone', fx:{ gold:-20, lives:3 }, say:`n: [recruit] ties a cord on [captain]'s wrist, and one by one they all add a knot.
-r: So you know which one's you.` },
+r: #knot` },
       b:{ label:'Only [shield]', fx:{ gold:35 }, say:`s: The others should know.
 c: The others should sleep. Promise me.` } } },
     gift:{ ask:'Omber holds out his fire.', o:{
@@ -707,8 +713,10 @@ c: The others should sleep. Promise me.` } } },
 // holds wins (o = facts about the hero's region, see firesideFacts()). say = the line for their species, or one of a list that suits anybody; ask = [answer, their reply, reward]:
 // a reply may be keyed by species too. 'hero' gives that hero INSIGHT.talk, 'all' shares it round the party.
 const FIRESIDE = [
-  { id:'grim', when:o=>o.grim, say:{ human:'I keep thinking there was a quicker way. There wasn\'t, was there?', elf:'I have forgotten a great deal, on purpose. I would like you to remember today with me.', dwarf:'I dug a grave. It seemed wrong to leave it.', halfling:'Will you sit here till I\'m asleep? You needn\'t say anything.' },
+  { id:'grim', when:o=>o.grim&&!o.soul, say:{ human:'I keep thinking there was a quicker way. There wasn\'t, was there?', elf:'I have forgotten a great deal, on purpose. I would like you to remember today with me.', dwarf:'I dug a grave. It seemed wrong to leave it.', halfling:'Will you sit here till I\'m asleep? You needn\'t say anything.' },
     ask:[['I\'m not going anywhere.','...Good.','hero'],['Come in closer, all of you.','There\'s room. There\'s always room.','all']] },
+  { id:'withinDark', when:o=>o.soul&&o.grim, say:{ human:'I saw all that through somebody else\'s eyes. It didn\'t make it any further away.', elf:'There were two of us to carry today. I do not think that one could have.', dwarf:'I\'d have dug the grave. Somebody had to lend me the hands.', halfling:'Can we leave the fire lit? I know I don\'t need it. I\'d just like it.' },
+    ask:[['I\'m not going anywhere.',{ human:'Nor am I. I can promise that, now.', elf:'Good. Then there are two of us who are not.', dwarf:'Nor me.', halfling:'Me neither. Me neither.' },'hero'],['We\'ll keep the fire up for you.','...Thank you. All of you.','all']] },
   { id:'downed', when:o=>o.downs>1, say:{ human:'Knocked flat, [downsHere]. I don\'t have that many days to spend in ditches.', elf:'I was down [downsHere]. The last time, I thought about staying there.', dwarf:'Down [downsHere]. The shield\'s bent. I\'m not.', halfling:'Down [downsHere]! I heard you shouting to get up. It was you, wasn\'t it?' },
     ask:[['You got up every time.','I had to. Somebody was watching.','hero'],['Next time, we cover you.','I\'ll hold you to that. All of you.','all']] },
   { id:'fused', when:o=>o.fused, say:['[second] wants the window side. So do I.','I used [second]\'s hand today, not mine. It worked better.'],
@@ -723,6 +731,13 @@ const FIRESIDE = [
     ask:[['We held. That\'s what counts.','Only just. But all right. We held.','hero'],['It was my plan. Blame me.','No. We\'ll all fix it.','all']] },
   { id:'new', when:o=>o.isNew, say:{ human:'Is it always that quick? I\'d only just worked out where to stand.', elf:'You sing while you work. All of you. Badly. Is that usual?', dwarf:'Which peg\'s mine?', halfling:'Is it always like that? Nobody mentioned the smell!' },
     ask:[['You did well today.',{ human:'Really? I mean. Yes. Naturally.', elf:'I know. But it is pleasant to be told.', dwarf:'Aye.', halfling:'Did I? Did I really? Say it again!' },'hero'],['You\'re one of us now.',{ human:'That was quick.', elf:'I see. I had better learn what you are all called.', dwarf:'Then I\'ll need a peg.', halfling:'Does that mean I get a blanket?' },'all']] },
+  { id:'within', when:o=>o.soul, say:{   // a hero carried by another (together.js); a list is one line at a time
+      human:['Do you know what I miss? Being late. I\'ve nowhere to be late to.','I can feel it when somebody\'s worried, you know. It\'s like weather.'],
+      elf:['I had forgotten that two can be quiet together. It is not the same as being alone.','I was afraid of being forgotten in here. You said my name today. Twice.'],
+      dwarf:['It\'s dry. It\'s warm. There\'s somebody on watch. I\'ve had worse rooms.','Don\'t ask if I\'m all right. I\'m all right.'],
+      halfling:['I put my half of the supper out, and then I remembered! So somebody had better eat it.','Do you think Mum would still know me? I think she\'d know my voice.'] },
+    ask:[['I\'m glad you\'re still here.',{ human:'So am I. I\'d always thought I\'d be the one to go.', elf:'Then I shall go on being here.', dwarf:'Aye. Well. Good.', halfling:'Say it again! I like it when you say it!' },'hero'],
+      ['Pull up closer, all of you.',{ human:'Closer than this? Go on, then.', elf:'I am as near as anybody has ever been.', dwarf:'Can\'t get closer. You lot can.', halfling:'Ooh, is it a story? Is it a long one?' },'all']] },
   { id:'learned', when:o=>o.up.abil.length>0 || o.up.pot.length>0, say:{ human:'I tried the new thing. Please say somebody saw. I shan\'t have time to do it twice.', elf:'I tried something new today. That does not happen to me often.', dwarf:'It works. Took four hundred goes.', halfling:'I practised until the fire went out! And then in the dark! And then I fell over Odo!' },
     ask:[['I saw. It was brilliant.','Good. I\'m never doing it that well again.','hero'],['Teach us in the morning.','Early, then. Bring something you don\'t mind losing.','all']] },
   { id:'top', when:o=>o.top && o.n>2, say:{ human:'I think I pulled something. Worth it.', elf:'You were all watching me today. I did not dislike it.', dwarf:'Good day\'s work. I could eat a horse. Not yours.', halfling:'Somebody owes me a pudding. By my count, everybody does.' },

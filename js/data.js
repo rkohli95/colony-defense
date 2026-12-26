@@ -435,7 +435,8 @@ const perkOf = t => t.cls.length<2 ? null : MULTICLASS_PERKS[t.perk] ? t.perk : 
 const CODEX_REWARD = 25;
 // Merge scene: seconds for the two heroes to walk in, circle each other (first find of a multiclass / one you know)
 // and lift the reveal. Tiers by class count: kicker line, number of light rays, confetti.
-const MERGE = { gather:0.45, spin:1.5, spinKnown:0.7, turns:2.25, count:0.8, tapAfter:0.6,
+// fare: the farewell before the light takes over (FAREWELLS in together.js), base + perChar * its length seconds for each line, at least min.
+const MERGE = { fare:{ base:0.7, perChar:0.03, min:1.6 }, gather:0.45, spin:1.5, spinKnown:0.7, turns:2.25, count:0.8, tapAfter:0.6,
   tiers:{ 2:{ kicker:'Multiclass', rays:14, confetti:0 }, 3:{ kicker:'Three classes in one', rays:20, confetti:60 }, 4:{ kicker:'A legend is born', rays:28, confetti:110 } } };
 // Ascension scene (same stage as the merge scene): the hero's sigils fly in one every `per` seconds, then `charge` seconds
 // of build-up, so higher ranks take longer. rays / confetti of the reveal are indexed by the new rank.

@@ -20,10 +20,10 @@ const cleanLosses = l => l&&typeof l==='object'&&typeof l.at==='string' ? { at:l
 const startLives = () => 20+((S.tale?.lives)|0);
 const panelStar = () => S.towers.reduce((a,t)=>!a||newsScore(t)>newsScore(a)||(newsScore(t)===newsScore(a)&&t.level>a.level)?t:a,null);
 function panelFacts(){
-  const T=S.towers, sum=battleSummary('r'), top=sum.rows[0], all=(sum.total.dmg||0)+(sum.field.dmg||0), over=S.regionIdx===REGIONS.length-1, mc=mcHero(), by=S.towers.find(t=>t.uid===S.bossBy);
+  const T=S.towers, souls=allSouls(), sum=battleSummary('r'), top=sum.rows[0], all=(sum.total.dmg||0)+(sum.field.dmg||0), over=S.regionIdx===REGIONS.length-1, mc=mcHero(), by=S.towers.find(t=>t.uid===S.bossBy);
   const foe=storyNow()?.foe||G.faction, next=over?S.region:regionMap(S.regionIdx+1,mapFor(G.phase)), march=S.region.stronghold||over?null:G.faction, has=c=>T.find(t=>t.cls.includes(c));
   const downs=Object.values(S.downed||{}).reduce((a,n)=>a+n,0), downed=T.reduce((a,t)=>(S.downed?.[t.uid]|0)>(a?S.downed[a.uid]|0:0)?t:a,null), lost=Math.max(0,startLives()-S.lives), star=panelStar();
-  return { tries:lossesHere(), grim:storyNow()?.road[S.regionIdx].grim|0, lives:S.lives, lost, clean:lost===0, close:S.lives<=6, n:T.length, solo:T.length<2, over, next, foe, mc, star, news:star&&heroNews(star)[0]?.k, downs, downed,
+  return { tries:lossesHere(), grim:storyNow()?.road[S.regionIdx].grim|0, lives:S.lives, lost, clean:lost===0, close:S.lives<=6, n:T.length, solo:T.length<2&&!souls.length, soul:souls.length?souls[S.regionIdx%souls.length]:null, over, next, foe, mc, star, news:star&&heroNews(star)[0]?.k, downs, downed,
     bossBy:by||null, bossMC:!!by&&by===mc, top:top?.t, topMC:!!top&&top.t===mc, share:all>0?(top?.v.dmg||0)/all:0, traps:all>0?(sum.field.dmg||0)/all:0,
     joined:taleAt()>0&&(S.joined||[]).some(u=>T.some(t=>t.uid===u)), kinds:new Set(T.map(t=>t.sp)).size, same:new Set(T.map(t=>t.sp)).size===1, plain:T.every(t=>!t.cls.length), multis:T.filter(t=>t.cls.length>1).length,
     heal:!!has('cleric'), slow:!!has('druid'), fighters:T.filter(t=>t.cls.includes('fighter')).length, weak:march==='undead'?has('cleric'):null, chill:march==='dragonkin'?has('druid'):null, muted:march==='dragonkin'?T.find(t=>t.cls.length===1&&t.cls[0]==='wizard'):null };
@@ -39,12 +39,14 @@ const landOf = (r,i) => ({ name:r.name, i, stronghold:!!r.stronghold, art:region
 
 // ---- who is in the picture, and who says what ----
 // The figure of whoever speaks as `who`, for the painters: a hero, a hero-like spec, or one of FIGS. null = nobody to paint.
-function figure(who,o=speaker(who)){ if(o.hero) return o.hero.uid?o.hero:null; const name=(o.name||'').split(',')[0], uid=who.crew?'crew:'+who.crew:CREW[PARTS[who]]?'crew:'+PARTS[who]:'npc:'+who;
+function figure(who,o=speaker(who)){ if(o.hero) return o.hero.uid?hostOf(o.hero):null; const name=(o.name||'').split(',')[0], uid=who.crew?'crew:'+who.crew:CREW[PARTS[who]]?'crew:'+PARTS[who]:'npc:'+who;
   return o.fig?{ fig:o.fig, uid, look:{name} }:o.art&&typeof o.art!=='string'?{ ...o.art, uid, look:{...o.art.look, name} }:null; }
+// A hero who was merged into another: their own name and face, on a bubble over the head of whoever carries them.
+const soulBub = s => isSoul(s) ? { voice:portraitSVG(s), soul:true, sp:s.sp } : {};
 function lineOf(x,seats){   // a story item as a bubble: over a head if they are in the picture, else a voice with a face
   const o=speaker(x.who), text=storyTok(x.text,o.hero), f=x.who.hood?{uid:'hood'}:figure(x.who,o), more={ ...(x.ask?{ask:x.ask, by:o.hero}:{}), ...(x.note?{note:x.note}:{}) };
   if(o.kind==='nar') return { nar:true, text, ...more };
-  return f&&seats.some(t=>t.uid===f.uid)?{ uid:f.uid, name:o.name, text, ...more }:{ voice:speakerArt(o), foe:o.kind==='foe', name:o.name, text, ...more }; }
+  return f&&seats.some(t=>t.uid===f.uid)?{ uid:f.uid, name:o.name, text, ...soulBub(o.hero), ...more }:{ voice:speakerArt(o), foe:o.kind==='foe', name:o.name, text, ...more }; }
 function speakers(items){   // everybody who may speak in a feed, whatever is answered
   const s=STORIES[G.story?.id], all=items.flatMap(x=>x.pick?(K=>[K,...Object.values(K.o)].flatMap(o=>storyLines(o.say||'').filter(l=>l.who)))(s.picks[x.pick]):x.who?[x]:[]), L=[];
   for(const x of all){ if(x.who==='v'||x.who==='n'||x.who==='b') continue; const f=figure(x.who); if(f&&!L.some(t=>t.uid===f.uid)) L.push(f); } return L; }
@@ -52,23 +54,23 @@ function speakers(items){   // everybody who may speak in a feed, whatever is an
 // ---- the friendship ----
 const cleanHeart = h => h&&typeof h==='object'?{ uid:typeof h.uid==='string'?h.uid.slice(0,24):'', sp:Object.hasOwn(HEARTS,h.sp)?h.sp:'', n:num(h.n,0,5,0)|0, at:typeof h.at==='string'?h.at.slice(0,8):'', p:(Array.isArray(h.p)?h.p:[]).slice(0,5).map(v=>v==='a'?'a':'b'), told:(Array.isArray(h.told)?h.told:[]).filter(k=>Object.hasOwn(HEARTS,k)).slice(0,4) }:null;
 function heartNow(){   // the friend and the part that is due after this region, or null
-  const mc=mcHero(); if(!mc || !HEART_AT.includes(S.regionIdx)) return null; let h=G.heart, t=h&&S.towers.find(t=>t.uid===h.uid&&t!==mc);
+  const mc=mcHero(); if(!mc || !HEART_AT.includes(S.regionIdx)) return null; let h=G.heart, t=h&&h.uid!==mc.uid&&heroBy(h.uid);   // a friend who was merged into somebody is still your friend
   const again=t&&h.sp&&h.n&&h.at===talkKey();   // closed in the middle of this one: the same part again
-  if(!again && (!t || !h.sp || h.n>=5)){ const told=h?.told||[]; t=S.towers.find(o=>o!==mc&&o.uid&&!told.includes(o.sp)); if(!t) return null; h=G.heart={ uid:t.uid, sp:t.sp, n:0, p:[], told }; }
-  const n=again?h.n-1:h.n; return { t, mc, n, row:HEARTS[h.sp][n] }; }
+  if(!again && (!t || !h.sp || h.n>=5)){ const told=h?.told||[]; t=folk().find(o=>o!==mc&&o.uid&&!told.includes(o.sp)); if(!t) return null; h=G.heart={ uid:t.uid, sp:t.sp, n:0, p:[], told }; }
+  const n=again?h.n-1:h.n; return { t, mc, n, row:isSoul(t)?insideRow(HEARTS[h.sp][n]):HEARTS[h.sp][n] }; }
 function heartPanel(H,land){
-  const p={}; G.heart.p.forEach((v,i)=>p[i]=v); const tok=x=>x.replace(/\[c\]/g,H.mc.look.name).replace(/\[m\]/g,H.t.look.name), lines=storyLines(H.row.say,p).map(l=>{ const t=l.who==='c'?H.mc:H.t; return { uid:t.uid, name:t.look.name, text:tok(l.text) }; });
+  const p={}; G.heart.p.forEach((v,i)=>p[i]=v); const tok=x=>x.replace(/\[c\]/g,H.mc.look.name).replace(/\[m\]/g,H.t.look.name), lines=storyLines(H.row.say,p).map(l=>{ const t=l.who==='c'?H.mc:H.t; return { uid:t.uid, sp:t.sp, name:t.look.name, text:tok(l.text) }; });
   if(H.row.ask) Object.assign(lines.at(-1),{ by:H.t, ask:H.row.ask.map(([a,b,r])=>[tok(a),tok(b),r]), took:i=>{ G.heart.p[H.n]='ab'[i]; } });
   return { kind:'hearts', word:H.row.cap, lines, d:{ party:[H.mc,H.t], n:H.n, land, far:H.n===2||(H.n>2&&p[2]==='b'&&(H.n<4||p[3]==='b')) }, open:()=>{ const h=G.heart; h.n=H.n+1; h.at=talkKey(); if(h.n>=5&&!h.told.includes(h.sp)) h.told.push(h.sp); } }; }
 
 // ---- after a region ----
 function buildPanels(keep,fell){   // fell = the line broke: only that scene
-  const f=panelFacts(), s=storyNow(), used=[], T=S.towers, lead=f.mc||f.star||mcLook(), others=T.filter(t=>t!==lead), spoke={}, i=S.regionIdx, land=landOf(S.region,i), next=f.over?land:landOf(f.next,i+1);
+  const f=panelFacts(), s=storyNow(), used=[], T=S.towers, lead=f.mc||f.star||mcLook(), others=T.filter(t=>t!==lead), within=soulsOf(f.star), spoke={}, i=S.regionIdx, land=landOf(S.region,i), next=f.over?land:landOf(f.next,i+1);
   const pickOther=not=>{ const L=others.filter(t=>t!==not); if(!L.length) return null; return L.reduce((a,t)=>(spoke[t.uid]|0)<(spoke[a.uid]|0)?t:a); };   // whoever has said the least
   const word=k=>PANEL_WORDS[k].find(([w])=>w(f))[1], w=r=>r.w-5*heard(r), at=l=>l&&T.find(o=>o.uid===l.uid);
   // An exchange between who = {c, m, o}, as bubbles. A hero who is not there cannot answer, so the row is passed over.
   const cast=m=>{ const c=m&&m===lead?pickOther(m):lead; return { c, m, o:others.length?others.filter(t=>t!==m&&t!==c).reduce((a,t)=>!a||(spoke[t.uid]|0)<(spoke[a.uid]|0)?t:a,null):null }; };
-  const chat=(t,who)=>talkParts(t).map(([k,x])=>{ const h=who[k]; spoke[h.uid]=(spoke[h.uid]|0)+1; return { uid:h.uid, name:h.look.name, text:panelTok(x,f,who) }; });
+  const chat=(t,who)=>talkParts(t).map(([k,x])=>{ const h=who[k]; spoke[h.uid]=(spoke[h.uid]|0)+1; return { uid:hostOf(h).uid, name:h.look.name, text:panelTok(x,f,who), ...soulBub(h) }; });
   const say=(L,k)=>{ let best=null; for(const r of L){ if(!r.when(f)) continue; const who=cast(r.m?.(f)||null); const L=sayOf(r.say,who.m||who.o); if(talkParts(L[0]).some(([k])=>!who[k])) continue; if(!best||w(r)>w(best.r)) best={ r, who, L }; }
     if(!best) return []; used.push(...new Set([saidKey(best.r),saidKey(best.L)])); return chat(turn(best.L,k),best.who); };
   const base={ foe:f.foe, story:G.story?.id, i, lead, star:f.star, bad:f.close?2:f.lost>2?1:0, boss:!!f.bossBy, forts:S.forts.length>0, size:Math.min(1,taleAt()/14), over:f.over, land, next }, list=[], add=(kind,o)=>list.push({ kind, lines:[], feed:[], ...o, word:o.word||word(kind), d:{ ...base, ...o.d } });
@@ -84,14 +86,14 @@ function buildPanels(keep,fell){   // fell = the line broke: only that scene
   if(H) list.push(heartPanel(H,land));
   else if(T.length){   // the climb: a friend at the foot of the hill (d.friend) calls up, and the hero answers
     const star=f.star, friend=star===lead?pickOther():lead, P=f.grim?PANEL_GRIM.praise:PANEL_PRAISE[f.news||'any']||PANEL_PRAISE.any, pr=!Array.isArray(P)&&f.news==='cls'&&!f.grim?P[star.cls[star.cls.length-1]]||PANEL_PRAISE.any.human:sayOf(P,star);
-    const grow=friend?chat(turn(pr,4),{ c:friend, m:star }):[{ uid:star.uid, name:star.look.name, text:rallyLine(star) }]; if(friend) used.push(saidKey(pr)); for(const l of grow) if(friend&&l.uid===friend.uid) l.below=true;
+    const grow=friend?chat(turn(pr,4),{ c:friend, m:star }):[{ uid:star.uid, name:star.look.name, text:rallyLine(star) }, ...(within.length?[within[i%within.length]].map(s=>({ uid:star.uid, name:s.look.name, text:PANEL_WITHIN[s.sp][f.grim?'grim':'any'], ...soulBub(s) })):[])]; if(friend) used.push(saidKey(pr)); for(const l of grow) if(friend&&l.uid===friend.uid) l.below=true;
     add('rose',{ lines:grow, d:{ party:T, friend }, open:()=>seenHero(star) }); }   // the stand on the next map brings somebody else forward
   const vig=s&&!f.over&&i%2===0&&VIGILS[G.story.id][i/2], v=s&&!f.over&&PANEL_VILLAIN[G.story.id], how=f.clean?'clean':f.close?'close':'some';
   if(vig){ const seats=[who('v'),...(vig.with?[who(vig.with)]:[])]; add('vigil',{ word:vig.cap, feed:[{late:vig.say}], seats, dark:true, d:{ v:seats[0], x:seats.slice(1) } }); }
   else if(T.length){ const they=[];   // the villain answers how you did, somebody answers back, and somebody else looks at the road
     if(v){ const first=!heard([v[how]]), [line,back]=(first?v[how]:v.road[(i-1)/2|0]||v[how]).split(' | '), c=cast(null); if(first) used.push(saidKey([v[how]]));
       they.push({ foe:true, big:true, voice:s.villain.art===f.foe?'':speakerArt({...s.villain}), name:s.villain.name, text:panelTok(line,f,c) }); they.push(...chat(c[back[0]]?back:'c'+back.slice(1),c)); }
-    if(!v||T.length>1) they.push(...say((f.grim?PANEL_GRIM.answer:PANEL_ANSWER).filter(r=>!v||r.m?.(f)!==lead),5)); add('they',{ lines:they, d:{ party:[...new Set([lead,...they.map(at),...others])].filter(Boolean) } }); }
+    if(!v||T.length>1||f.soul) they.push(...say((f.grim?PANEL_GRIM.answer:PANEL_ANSWER).filter(r=>!v||r.m?.(f)!==lead),5)); add('they',{ lines:they, d:{ party:[...new Set([lead,...they.map(at),...others])].filter(Boolean) } }); }
   if(bye.length) add('stranger',{ feed:bye, seats:[{uid:'hood'}] });
   return done();
 }
@@ -157,8 +159,8 @@ function panelOn(){   // the next line of this panel, or a question. false = not
     p.lines.push({ ...lineOf(x,p.seats||[]), ...(p.dark?{dark:true}:{}) }); panelSay(p.lines.length-1); return true; }
   return false;
 }
-function panelSay(n){ const m=panels, p=m.list[m.i], l=p.lines[n]; m.line=n; m.at=m.T; if(!l) return; if(l.uid&&!l.elf&&[mcLook(),...S.towers].find(t=>t?.uid===l.uid)?.sp==='elf'){ l.text=elvish(l.text); l.elf=1; } if(!m.calm) sfx(l.note?'star':'tick');
-  const el=document.createElement('div'); el.className='bub '+(l.below?'low':l.nar?'nar':l.foe||l.dark?'foe':l.voice?'npc':''); el.innerHTML=`${l.voice?`<span class="pnFace">${l.voice}</span>`:''}<div>${l.name?`<b>${esc(l.name)}</b>`:''}<p>${esc(l.text)}</p></div>${l.uid||(l.big&&!l.voice)?'<svg class="tail" viewBox="0 0 30 26" preserveAspectRatio="none" aria-hidden="true"><path d="M3 0C6 10 9 18 15 25C17 16 22 8 27 0"/></svg>':''}`;
+function panelSay(n){ const m=panels, p=m.list[m.i], l=p.lines[n]; m.line=n; m.at=m.T; if(!l) return; if(l.uid&&!l.elf&&(l.sp||[mcLook(),...S.towers].find(t=>t?.uid===l.uid)?.sp)==='elf'){ l.text=elvish(l.text); l.elf=1; } if(!m.calm) sfx(l.note?'star':'tick');
+  const el=document.createElement('div'); el.className='bub '+(l.soul?'soul':l.below?'low':l.nar?'nar':l.foe||l.dark?'foe':l.voice?'npc':''); el.innerHTML=`${l.voice?`<span class="pnFace">${l.voice}</span>`:''}<div>${l.name?`<b>${esc(l.name)}</b>`:''}<p>${esc(l.text)}</p></div>${l.uid||(l.big&&!l.voice)?'<svg class="tail" viewBox="0 0 30 26" preserveAspectRatio="none" aria-hidden="true"><path d="M3 0C6 10 9 18 15 25C17 16 22 8 27 0"/></svg>':''}`;
   if(l.note) panelInfo(`<p>${rich(l.note)}</p>`); $('pnSay').innerHTML=''; $('pnSay').append(el);
   if(l.ask) askHero(p,l); else $('pnTap').textContent=m.i<m.list.length-1||n<p.lines.length-1||p.feed?.length?'Tap to go on':m.last;
   panelPlace(el,l); }
@@ -186,13 +188,13 @@ function askWrite(head,ideas,max,go){   // a few ideas to tap, or the player's o
 const goOn = () => { if(panels && !panelOn()) panelNext(); };
 function askName(){ $('pnSay').innerHTML=''; askWrite('What do they call you?',[G.mc.look.name],16,v=>{ v=v.replace(/[<>&"]/g,'').trim()||G.mc.look.name; G.mc.look.name=v; const t=mcHero(); if(t) t.look.name=v; saveGame(); goOn(); }); }
 function askHero(p,l){   // a companion asks, and the answer earns them (or everyone) Insight
-  askCards('',l.ask.map(([label,,pay])=>({ label:mcLook()?.sp==='elf'?elvish(label):label, note:pay==='hero'?`${l.by.look.name} +${talkPay(l.by,INSIGHT.talk)}{orb}`:`Everyone +${Math.min(...S.towers.map(t=>talkPay(t,INSIGHT.talkAll)))}{orb} or more` })),i=>{ const [,back,pay]=l.ask[i], reply=back[l.by.sp]||back; l.took?.(i);
-    if(pay==='hero') gainInsight(l.by,talkPay(l.by,INSIGHT.talk)); else for(const t of S.towers) gainInsight(t,talkPay(t,INSIGHT.talkAll));
-    G.told=talkKey(); if(!l.took) G.spoke=l.by.uid; saveGame(); sfx('star'); const {ask,...rest}=l; p.lines.splice(panels.line+1,0,{ ...rest, elf:0, uid:l.by.uid, name:l.by.look.name, voice:'', text:storyTok(reply,l.by) }); panelSay(panels.line+1); }); }
+  askCards('',l.ask.map(([label,,pay])=>({ label:mcLook()?.sp==='elf'?elvish(label):label, note:pay==='hero'?`${hostOf(l.by).look.name} +${talkPay(hostOf(l.by),INSIGHT.talk)}{orb}`:`Everyone +${Math.min(...S.towers.map(t=>talkPay(t,INSIGHT.talkAll)))}{orb} or more` })),i=>{ const [,back,pay]=l.ask[i], reply=back[l.by.sp]||back; l.took?.(i);
+    if(pay==='hero') gainInsight(hostOf(l.by),talkPay(hostOf(l.by),INSIGHT.talk)); else for(const t of S.towers) gainInsight(t,talkPay(t,INSIGHT.talkAll));
+    G.told=talkKey(); if(!l.took) G.spoke=l.by.uid; saveGame(); sfx('star'); const {ask,...rest}=l; p.lines.splice(panels.line+1,0,{ ...rest, elf:0, name:l.by.look.name, text:storyTok(reply,l.by) }); panelSay(panels.line+1); }); }
 function askPick(p,key,K){
   const g=G.story, cap=castHero('captain'), took=(v,o)=>{ g.p[key]=v; applyFx(o?.fx||K.fx); o?.act?.(g,cap); if(o?.lost) g.lost=o.lost; p.feed.unshift(...storyLines(o?.say||K.say||'')); saveGame(); goOn(); }; $('pnSay').innerHTML='';
   if(K.text) return askWrite(storyTok(K.ask),K.text,60,v=>{ g[key]=v; took('own'); });
-  if(K.hero){ const T=[...S.towers].sort((a,b)=>isMC(b)-isMC(a));   // you first
+  if(K.hero){ const T=[...(K.guard?S.towers:folk())].sort((a,b)=>isMC(b)-isMC(a)).slice(0,8);   // you first
     return askCards(storyTok(K.ask),T.map(t=>{ const d=memoryOf(t); return { art:portraitSVG(t), label:t.look.name, note:K.memory?`${d?deedText(d):'The road they grew up on'}`:'' }; }),i=>{ const t=T[i];
       if(K.memory){ g.c.burnt=t.uid; burnMemory(t); return took('hero'); }
       g.c.guard=t.uid; if(g.c.shield===t.uid) [g.c.shield,g.c.sworn]=[g.c.sworn,g.c.shield]; if(!g.c.shield) delete g.c.shield; castParty(); askWrite('What do you call it?',K.name,14,v=>{ g.pet=v; took('hero'); }); }); }
