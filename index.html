@@ -489,6 +489,19 @@
   #homeUi{position:absolute;left:0;right:0;bottom:0;padding:20px 14px max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;
     background:linear-gradient(rgba(16,9,4,0),rgba(16,9,4,.86) 34px,#140b05)}
   #homeUi>*{width:min(360px,100%)}
+  /* what's new: a slip of parchment in the corner, with a dot while there is an update the player has not read */
+  #hNews{position:absolute;right:6px;top:var(--sceneTop);width:68px;min-height:46px;padding:4px 0 3px;display:flex;flex-direction:column;align-items:center;gap:1px;overflow:visible;font-size:var(--t0);letter-spacing:0;white-space:nowrap;color:#3a2414;text-shadow:none;background:linear-gradient(#f8ebcb,#e4c98f);border:2px solid #2a1608;border-radius:var(--r2);box-shadow:0 3px 0 #0a0603}
+  #hNews .ic{width:24px;height:24px;margin:0}
+  #hNews.unseen::after{content:'';position:absolute;right:-5px;top:-5px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:#ff7b54;border:2px solid #1a0f07}
+  .newsTop{padding:10px 12px;border:2px solid #8a6136;border-radius:var(--r2);background:#fff6da;text-align:left}
+  .newsTop h3{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:var(--t6);color:#8a2e1a} .newsTop h3 small{margin-left:auto;font-size:var(--t2);font-weight:normal;color:#6b4a2e}
+  .newsTop ul,.news ul{list-style:none;margin:0;padding:0;text-align:left} .newsTop+.sub{margin:14px 0 8px}
+  .newsTop li,.news li{padding:6px 0;border-top:1px solid rgba(122,82,48,.3);font-size:var(--t3);line-height:1.35} .newsTop li b,.news li b{display:block;font-size:var(--t4);color:#5a2410} .newsTop li span,.news li span{display:block;color:#4a3018}
+  .news{margin:7px 0;border:2px solid #7a5230;border-radius:var(--r2);background:#fff8e6} .news ul{padding:0 12px 6px}
+  .news summary{display:flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;padding:6px 12px;cursor:pointer;list-style:none;font-size:var(--t5);color:#5a2410} .news summary::-webkit-details-marker{display:none}
+  .news summary .ic{width:24px;height:24px;flex:none;margin:0} .news summary::after{content:'';width:8px;height:8px;margin:0 4px 4px auto;border:solid #7a5230;border-width:0 2.5px 2.5px 0;transform:rotate(45deg);flex:none} .news[open] summary::after{transform:rotate(225deg);margin:4px 4px 0 auto}
+  .news i{padding:1px 7px;border-radius:var(--r2);background:#b5452a;color:#fff8e6;font-size:var(--t1);font-style:normal;font-weight:bold;white-space:nowrap} .news li i{margin-left:6px}
+  body.bigText .newsTop li,body.bigText .news li{font-size:var(--t5)} body.bigText .newsTop li b,body.bigText .news li b{font-size:var(--t6)}
   /* the barkeep's greeting: always two rows tall, so the tavern above never changes size between visits */
   #hGreet{margin:0;min-height:calc(2.6em + 14px);box-sizing:border-box;padding:5px 12px;display:flex;align-items:center;justify-content:center;text-align:center;text-wrap:balance;font-style:italic;font-size:var(--t3);line-height:1.3;color:#fff3d6;background:#5e3b1e;border:2px solid #2a1608;border-radius:var(--r3)}
   .sign{flex:none;font-size:var(--t5);padding:11px 8px;letter-spacing:.03em;border:3px solid #1a0f07;border-radius:var(--r3);
@@ -564,6 +577,7 @@
   </div>
   <div id="home" class="hidden">
     <canvas id="hcv"></canvas>
+    <button id="hNews" data-ic="scroll">What's new</button>
     <div id="homeUi">
       <p id="hGreet"></p>
       <button id="hPlay" class="sign big"><span class="med" data-ic="play"></span><span><span class="pt">Take a quest</span><span id="hSub"></span></span></button>
@@ -584,6 +598,7 @@
 <script src="js/tongues.js"></script>
 <script src="js/hearts.js"></script>
 <script src="js/greetings.js"></script>
+<script src="js/news.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/render.js"></script>
 <script src="js/foes.js"></script>

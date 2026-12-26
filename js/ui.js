@@ -717,6 +717,7 @@ function openSettings(){
     <div class="set"><span>Speed<small>Also on the Speed button.</small></span>${chips('speed',[[1,'1x'],[2,'2x'],[3,'3x']])}</div>
     <div class="set"><span>Play stats<small>${(()=>{ const v=Object.values(P.stats.regions); return v.length?`${v.reduce((a,r)=>a+r.tries,0)} region attempts, ${v.reduce((a,r)=>a+r.clears,0)} cleared. Kept on this device only.`:'Nothing recorded yet. Kept on this device only.'; })()}</small></span><button id="setStats">${ic('chart')}Export</button></div>
     <div class="set"><span>Save code<small>Back up your progress or move it to another device.</small></span><button id="setCode">${ic('scroll')}Open</button></div>
+    <div class="set"><span>What's new<small>Changes to the game, by topic.</small></span><button id="setNews">${ic('scroll')}Open</button></div>
     <div class="sub" style="margin-top:10px">Keys: 1-4 pick a hero card · F forts · Space starts or calls the wave · Esc cancels · M mutes</div>
     <div class="row"><button id="setClose" class="pri">Done</button></div>`,'parch',{close:true});
   $('card').querySelector('[data-set="speed"]').querySelectorAll('button').forEach(b=>b.classList.toggle('sel',+b.dataset.v===G.speed));
@@ -731,6 +732,7 @@ function openSettings(){
   $('setClose').onclick=closeModal;
   $('setStats').onclick=exportStats;
   $('setCode').onclick=openSaveCode;
+  $('setNews').onclick=()=>openNews(openSettings);
 }
 $('hSet').onclick=openSettings;
 $('hDaily').onclick=openDaily;
