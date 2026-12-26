@@ -19,8 +19,8 @@ run('species', async ({ page }) => {
   check(await page.evaluate(() => { clean(); const e = hero('elf', 200, 300), a = towerStats(e).rate; const h = hero('human', 240, 300), b = towerStats(e).rate; h.x = 460; const c = towerStats(e).rate;
     return Math.abs(a / b - 1.08) < 1e-9 && a === c && !towerStats(h).rallied; }), 'a Human speeds up heroes nearby, not far ones or themselves');
   check(await page.evaluate(() => { clean(); const h = hero('human', 200, 300, { cls: ['fighter'], abil: ['quickStudy'], pot: { trades: 4 } }), st = towerStats(h); for (let i = 0; i < 20; i++) chargeSkills(h, 'fighter', st); return h.charge.fighter; }) === 30, 'a trained Human charges skills faster (30 from 20 attacks at +85% would be 37, capped at 30)');
-  check(await page.evaluate(() => { clean(); const h = hero('human', 200, 300, { cls: ['fighter'], rank: 4, pot: { trades: 5 }, charge: { fighter: 30 } }), o = hero('dwarf', 230, 300, { cls: ['wizard'] }); useSkill(h, 'fighter'); return o.charge.wizard === 4; }), 'the Many Trades capstone charges allies');
-  check(await page.evaluate(() => { clean(); const o = hero('elf', 200, 300), h = hero('human', 230, 300), d0 = towerStats(o).dmg; h.pot = { banner: 5 }; return Math.abs(towerStats(o).dmg / d0 - 1.08) < 1e-9 && towerStats(h).rallyR > GIFT.rallyR; }), 'the Banner capstone makes allies hit harder');
+  check(await page.evaluate(() => { clean(); const h = hero('human', 200, 300, { cls: ['fighter'], rank: 4, pot: { trades: 5 }, charge: { fighter: 30 } }), o = hero('dwarf', 230, 300, { cls: ['wizard'] }); useSkill(h, 'fighter'); return o.charge.wizard === 5; }), 'the Many Trades capstone charges allies');
+  check(await page.evaluate(() => { clean(); const o = hero('elf', 200, 300), h = hero('human', 230, 300), d0 = towerStats(o).dmg; h.pot = { banner: 5 }; return Math.abs(towerStats(o).dmg / d0 - 1.12) < 1e-9 && towerStats(h).rallyR > GIFT.rallyR; }), 'the Banner capstone makes allies hit harder');
 
   // Elf
   check(await page.evaluate(() => { clean(); const t = hero('elf', 100, 300), st = { ...towerStats(t), crit: 0 }, near = hurt(t, st, foe(100 + st.range * 0.3, 300)), far = hurt(t, st, foe(100 + st.range, 300));
@@ -41,7 +41,7 @@ run('species', async ({ page }) => {
   check(await page.evaluate(() => { clean(); const s = { crit: 0.8, again: 1, dmg: 1, rate: 1 }; return s.crit * againP(s) <= GIFT.againMax + 1e-9; }), 'extra strikes are capped');
   check(await page.evaluate(() => { clean(); const h = hero('halfling', 150, 300), o = hero('elf', 190, 320), e = foe(150, 310); e.traits = ['raider']; e.atkT = 0; foeAttack(e, 0.1); return !h.hurt && o.hurt > 0; }), 'foes strike others before a Halfling');
   check(await page.evaluate(() => { clean(); const t = hero('halfling', 100, 300, { pot: { cheap: 5 } }), s = { ...towerStats(t), crit: 0 }, e = foe(150, 300), a = hurt(t, s, e); e.slowT = 1; const b = hurt(t, s, e); const w = foe(150, 300, 100); w.hp = 11 + s.dmg; const boss = foe(150, 300, 100, 'boss'); boss.hp = 11 + s.dmg; fire(t, s, w); fire(t, s, boss);
-    return Math.abs(b / a - 1.28) < 1e-6 && w.dead && !boss.dead; }), 'Dirty Tricks: more against slowed foes, and the capstone finishes them');
+    return Math.abs(b / a - 1.96) < 1e-6 && w.dead && !boss.dead; }), 'Dirty Tricks: more against slowed foes, and the capstone finishes them');
 
   // Multiclassing two species
   const mg = await page.evaluate(() => { clean(); S.gold = 9999; G.mc = null; const a = hero('elf', 200, 300, { cls: ['wizard'], level: 6 }), b = hero('dwarf', 240, 300, { cls: ['cleric'], level: 6, pot: { hammer: 1 }, kin: ['human'] });
@@ -54,8 +54,8 @@ run('species', async ({ page }) => {
   const sv = await page.evaluate(() => { closeModal(); S.enemies = []; S.waveActive = false; const d = JSON.parse(JSON.stringify(serialize())); hydrate(d); const kin = S.towers[0].kin.join();
     const t = d.S.towers[0]; t.kin = ['elf', 'dragon', 'constructor', 'dwarf', 'dwarf']; hydrate(d); const clean2 = S.towers[0].kin.join();
     delete t.kin; t.sp = 'dwarf'; t.rank = 4; t.level = 20; t.ins = 500; t.pot = { might: 3, swift: 2, reach: 1, fortune: 4 }; hydrate(d); const o = S.towers[0]; o.ins = 500;
-    return { kin, clean2, pot: JSON.stringify(o.pot), old: o.kin.length, crit: towerStats(o).crit, board: boardOf(o).join(), buy: buyNode(o, 'swift') === true, no: buyNode(o, 'lucky') !== true, ins: o.ins }; });
+    return { kin, clean2, pot: JSON.stringify(o.pot), old: o.kin.length, crit: towerStats(o).crit, board: boardOf(o).join(), buy: buyNode(o, 'fortune') === true && typeof buyNode(o, 'swift') === 'string', no: buyNode(o, 'lucky') !== true, ins: o.ins }; });
   check(sv.kin === 'dwarf,human' && sv.clean2 === 'dwarf', 'kin survives a save, and bad kin is dropped');
-  check(sv.pot === '{"might":3,"swift":2,"reach":1,"fortune":4}' && sv.old === 0 && Math.abs(sv.crit - 0.1) < 1e-9, 'a hero from an older save keeps every node and its effect');
-  check(sv.board === 'hammer,stonewall,might,reach,swift,fortune' && sv.buy && sv.no && sv.ins === 430, 'and can go on with those routes, but not with another species\' route');
+  check(sv.pot === '{"might":3,"swift":2,"reach":1,"fortune":4}' && sv.old === 0 && Math.abs(sv.crit - 0.23) < 1e-9, 'a hero from an older save keeps every node and its effect');
+  check(sv.board === 'hammer,stonewall,might,reach,swift,fortune' && sv.buy && sv.no && sv.ins === 160, 'and can go on with the two it went furthest in, but not with another species\' route');
 });
