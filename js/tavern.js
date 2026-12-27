@@ -417,12 +417,12 @@ function confirmNewGame(){   // New game from the tavern dock: a confirm card, s
 }
 function leaveHome(){ G.home=false; $('home').classList.add('hidden'); }
 function newCampaign(){   // your hero, then the foe. Nothing is reset until a foe is picked, so backing out keeps the current run
-  chooseHero(mc=>chooseFaction(()=>{ const f=G.faction;
+  chooseHero(mc=>{ const book=firstBook(), go=()=>{ const f=G.faction;
     if(G.started) syncRoster();   // the heroes of an abandoned run go to the Hall
     clearSave(); G.saveNote='';
     G.phase=1; G.sigils=0; G.started=false; G.needFaction=false; G.mutator=null; G.needMutator=false; G.story=null; G.told=''; G.said={}; G.losses=null; G.mc=mc; G.build=mc.sp; G.faction=f; loadRegion(0); leaveHome();
     S.gold-=placeCost(mc.sp); S.start.gold=S.gold;   // your hero's cost comes out of the starting gold, as if posted first
-    G.started=true; S.banner=3; msg(`${S.region.name}: ${S.region.desc}`); saveGame(); arrive(); }, newCampaign), closeModal);
+    G.started=true; S.banner=3; msg(`${S.region.name}: ${S.region.desc}`); saveGame(); arrive(); }; if(book){ G.faction=book.foe; go(); } else chooseFaction(go,newCampaign); }, closeModal);   // the first time, the saga says who you fight
 }
 $('hPlay').onclick=()=>{ if(G.started){ leaveHome(); resumePending(); } else newCampaign(); };
 document.querySelectorAll('[data-ic]').forEach(e=>e.insertAdjacentHTML('afterbegin',ic(e.dataset.ic)));
