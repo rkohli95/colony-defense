@@ -147,7 +147,7 @@ const { open, newRun, check, films } = require('./lib');
     check(await page.evaluate(() => cleanStory({ id: 'nope' }) === null && cleanStory('x') === null && cleanStory({ id: 'nib', c: 5, p: [], fx: 'x' }).fx.length === 0 && cleanDeeds([{ k: 'constructor' }, null, { k: 'join', r: 99 }]).length === 1), 'a broken save cannot break the story');
 
     // the main character stays: no dismissing, and they keep their name in any merge
-    check(await page.evaluate(() => { const t = mcHero(); S.selected = t; $('bSell').onclick(); $('bSell').onclick(); return S.towers.includes(t) && /can't be dismissed/.test($('msg').textContent); }), 'the main character cannot be dismissed');
+    check(await page.evaluate(() => { const t = mcHero(); S.selected = t; $('bSell').onclick(); updateUI(); return S.towers.includes(t) && $('modal').classList.contains('hidden') && $('bSell').classList.contains('hidden') && /can't be dismissed/.test($('msg').textContent); }), 'the main character cannot be dismissed');
     check(await page.evaluate(() => { const t = mcHero(), o = S.towers.find(x => x !== t && x.cls.length < 2); t.level = o.level = 6; t.cls = ['cleric']; o.cls = ['druid']; S.gold = 9999; const n = t.look.name; tryFuse(o, t); while (merge) { merge.T = 99; mergeTap(); } return mcHero() === t && t.look.name === n && t.cls.length === 2 && !S.towers.includes(o); }), 'and leads any merge they are part of, whoever was dragged');
     check(await page.evaluate(() => { const u = mcHero().uid; G.mc = null; G.story.c.captain = u; saveGame(); G.started = false; loadSave(); return G.mc.uid === u && isMC(mcHero()); }), 'a save from before main characters makes the Captain of its story the lead');
     // what a choice changes, and for how long

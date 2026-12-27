@@ -778,16 +778,24 @@ function cancelMode(quiet){
 }
 refreshBuildCosts();
 $('bUp').onclick=()=>{ if(S.selected) train(S.selected); };
-$('bMore').onclick=()=>{ S.more=true; };   // the selected hero's less-used actions (F28)
-$('bLess').onclick=()=>{ S.more=false; S.sellArm=null; cancelMode(true); };
 $('bDesel').onclick=()=>{ cancelMode(true); S.selected=null; msg('Pick a hero card to post a hero, or tap a hero to train it'); };
 $('bFuse').onclick=()=>{ if(S.selected) openPartners(S.selected); };
 $('bSheet').onclick=()=>{ if(S.selected) openSheet(S.selected); };
-$('bSell').onclick=()=>{ const t=S.selected; if(!t) return;
+$('bSell').onclick=()=>{ if(S.selected) askDismiss(S.selected); };
+// A hero leaves only through this window: who goes, what comes back, and a Confirm button.
+function askDismiss(t){
   if(isMC(t)) return msg(`This is ${t.look.name}'s story. They can't be dismissed.`);
-  if(S.sellArm!==t){ S.sellArm=t; return msg(`Dismiss ${t.look.name} for ${sellVal(t)}{coin}${sigilsSpent(t)&&!G.side?` and ${sigilsSpent(t)}{sigil} back`:''}? Tap Dismiss again.`); }   // two taps: a hero is never lost to a stray tap
-  S.sellArm=null; S.gold+=sellVal(t); if(!G.side) G.sigils=(G.sigils|0)+sigilsSpent(t);   // sigils are never lost
-  S.towers=S.towers.filter(x=>x!==t); S.selected=null; S.moveMode=false; };
+  const sig=G.side?0:sigilsSpent(t), n=esc(t.look.name);
+  openModal(`<h2>Dismiss ${n}?</h2><div class="mcPair offer"><div class="mcH sel"><span class="pv">${portraitSVG(t)}</span><small>${towerName(t)} Lv${t.level}</small></div></div>
+    <div class="pay"><span>You get back</span><span>${sellVal(t)}${ic('coin')}</span>${sig?`<span>${sig}${ic('sigil')}</span>`:''}</div>
+    <div class="sub">${n} leaves for good.</div>
+    <div class="row"><button id="dsKeep">Keep ${n}</button><button id="dsGo" class="bad">Confirm</button></div>`,'parch',{close:true});
+  $('dsKeep').onclick=closeModal;
+  $('dsGo').onclick=()=>{ closeModal(); if(S.towers.includes(t)) dismiss(t); };
+}
+function dismiss(t){
+  S.gold+=sellVal(t); if(!G.side) G.sigils=(G.sigils|0)+sigilsSpent(t);   // sigils are never lost
+  S.towers=S.towers.filter(x=>x!==t); S.selected=null; S.moveMode=false; }
 $('bHeroic').onclick=()=>{ if(canHeroic()) startHeroic(); };
 $('bWave').onclick=()=>{
   if(G.side && S.state==='done') G.side.mode==='expedition' && !G.side.done ? expeditionNext() : leaveSide();
@@ -813,7 +821,7 @@ let aimSaid=0;
 function describe(t){ msgUntil=0; }
 function renderPlate(t){
   const put=(id,h)=>{ const e=$(id); if(e._h!==h){ e._h=h; e.innerHTML=h; } };
-  const now=performance.now(), row=$('msgRow'), say=!t || now<msgUntil || S.moveMode || !!S.drag || !!S.aim || (S.more && S.sellArm===t);
+  const now=performance.now(), row=$('msgRow'), say=!t || now<msgUntil || S.moveMode || !!S.drag || !!S.aim;
   $('msg').classList.toggle('hidden',!say); $('plate').classList.toggle('hidden',say); $('bAim').classList.toggle('hidden',!t);
   const k=say&&t?$('msg').textContent:''; if(row._k!==k){ row._k=k; row.classList.remove('wide'); if(k && $('msg').offsetHeight>34) row.classList.add('wide'); }   // a long message borrows the target button's room
   if(!t) return;
@@ -939,27 +947,28 @@ function openPartners(t){
 }
 // The preview before a merge. a and b are the two heroes, lead the one whose name, species and look stay (tap to change);
 // spot = where the new hero stands (default: the lead's place); back = what the close button does.
+// It shows and does not tell: the new hero, the change in damage, and one tile for each thing that gets better (MERGE_GAINS).
+function mergeGains(was,st){   // was = the lead now, st = the merged hero
+  const rows=MERGE_GAINS.map(g=>{ const x=g.v(was), y=g.v(st), p=x?Math.round((y/x-1)*100):0;
+    return y===x||(g.pct&&!p) ? null : { icon:g.icon, name:g.name, big:g.pct?`${p>0?'+':''}${p}%`:g.say(y), fresh:!x, less:y<x }; }).filter(Boolean);
+  for(const [k,m] of Object.entries(st.traitMul)) if(m>(was.traitMul[k]||1)) rows.unshift({ icon:TRAITS[k].icon, name:`vs. ${TRAITS[k].name.toLowerCase()}`, big:`x${+m.toFixed(1)}`, fresh:!was.traitMul[k] });
+  return rows.slice(0,MERGE_GAINS_MAX);
+}
 function openMergeCard(a,b,o={}){
-  const mc=isMC(a)||isMC(b), lead=mc?(isMC(a)?a:b):o.lead||(lessonOn()?G.side.a:a), other=lead===a?b:a, cls=fusedCls(a,b), before=dps(towerStats(a))+dps(towerStats(b));
-  const make=(x,y)=>{ const h=fusedHero(x,y); if(o.spot) [h.x,h.y]=o.spot; return {h, st:towerStats(h)}; };
-  const {h,st}=make(lead,other), pk=MULTICLASS_PERKS[perkOf(h)], fx=fxText(st), cost=fuseCost(a,b), lv=mergeLevel(a,b);
-  const needs=[{icon:'star',name:'Level',have:Math.min(a.level,b.level),need:lv},{icon:'coin',name:'Gold',have:Math.floor(S.gold),need:cost}];
+  const mc=isMC(a)||isMC(b), lead=mc?(isMC(a)?a:b):o.lead||(lessonOn()?G.side.a:a), other=lead===a?b:a, cls=fusedCls(a,b), was=towerStats(lead), before=dps(towerStats(a))+dps(towerStats(b));
+  const h=fusedHero(lead,other); if(o.spot) [h.x,h.y]=o.spot;
+  const st=towerStats(h), after=dps(st), pct=Math.round((after/before-1)*100), pk=MULTICLASS_PERKS[perkOf(h)], cost=fuseCost(a,b), lv=mergeLevel(a,b);
   const low=[a,b].filter(t=>t.level<lv), ok=canFuse(a,b)&&S.gold>=cost;
   const wait=!mergeAdds(a,b)?whyNoFuse(a,b):low.length>1?`Train both to Lv${lv} first`:low.length?`Train ${esc(low[0].look.name)} to Lv${lv} first`:!inReach(a,b)?'Too far apart until the wave ends':`Needs ${cost-Math.floor(S.gold)} more ${ic('coin')}`;
-  const gain=(l,x,y)=>`<div class="gain"><small>${l}</small><span>${x}</span><i></i><b${+y<+x?' class="less"':''}>${y}</b></div>`;
-  const side=(t,u)=>`<button class="mcH${t===lead?' sel':''}" aria-pressed="${t===lead}"><span class="pv">${portraitSVG(t)}</span><b>${esc(t.look.name)}</b><small>${towerName(t)} Lv${t.level}</small><small>${dps(make(t,u).st).toFixed(0)} DPS as lead</small></button>`;
+  const side=t=>`<button class="mcH${t===lead?' sel':''}" aria-pressed="${t===lead}">${t===lead?'<i>Leads</i>':mc?'':'<i>Tap to lead</i>'}<span class="pv">${portraitSVG(t)}</span><b>${esc(t.look.name)}</b><small>${towerName(t)} Lv${t.level}</small></button>`;
   openModal(`<h2>${ic('rings')}Multiclass</h2>
-    <div class="mcPair">${side(a,b)}<span>+</span>${side(b,a)}</div>
-    <div class="hint">${mc?`${esc(lead.look.name)} is your main character, and keeps name, species and look.`:'Tap a hero to lead. The lead keeps name, species and look.'}</div>
-    <div class="ascCard mcOut" style="--rc:#ffd27a"><div class="ascT"><b>${className(cls)}</b>${newPage(cls)?' <em>New page</em>':''}</div>
-      <div class="mgCls">${cls.map(k=>`<span style="background:${CLASSES[k].color}">${CLASSES[k].name}</span>`).join('')}</div>
-      <div class="gains">${gain('DPS, both now',before.toFixed(0),dps(st).toFixed(0))}${gain('Range',towerStats(lead).range|0,st.range|0)}</div>
-      ${pk?`<div class="hint">${ic('star')}<b>${pk.name}</b>: ${pk.blurb}</div>`:''}${fx?`<div class="hint">${fx}</div>`:''}
-      ${h.kin.length?`<div class="hint">${h.kin.map(k=>`<b>${SPECIES[k].name} blood</b>: ${SPECIES[k].kin.blurb}`).join('. ')}.</div>`:''}
-      <div class="needs">${needs.map(n=>`<div class="need${n.have>=n.need?' ok':''}"><span>${ic(n.icon)}${n.name}</span><div class="bar"><i style="width:${Math.min(100,n.have/n.need*100)}%"></i></div><em>${n.have>=n.need?n.need:`${n.have}/${n.need}`}</em>${n.have>=n.need?ic('check'):'<u></u>'}</div>`).join('')}</div>
-      <button id="mcGo"${ok?' class="pri"':' class="wait" disabled'}>${ok?`Multiclass for ${cost}${ic('coin')}`:wait}</button>
-      <div class="hint">${esc(other.look.name)} joins ${esc(lead.look.name)} for good. This frees a place in the party. ${comesAlong(lead,other)}</div></div>`,'',{close:o.back||true});
-  $('card').querySelectorAll('.mcH').forEach((x,i)=>x.onclick=()=>openMergeCard(a,b,{...o, lead:i?b:a}));
+    <div class="mrg">${side(a)}<div class="mrgNew">${portraitSVG(h)}</div>${side(b)}</div>
+    <div class="mrgName"><b>${className(cls)}</b>${pk?`<small>${ic('star')}${pk.name}</small>`:''}</div>
+    <div class="gainDps${pct<0?' less':''}">${ic('swords')}<strong>${pct<0?'':'+'}${pct}%</strong><span>damage<b>${shortNum(before)}<i></i>${shortNum(after)}</b></span></div>
+    <div class="gainTiles">${mergeGains(was,st).map(g=>`<div class="gainT${g.less?' less':''}">${g.fresh?'<em>New</em>':''}<strong>${ic(g.icon)}${g.big}</strong><small>${g.name}</small></div>`).join('')}</div>
+    <div class="ascCard mcOut"><button id="mcGo"${ok?' class="pri"':' class="wait" disabled'}>${ok?`Multiclass for ${cost}${ic('coin')}`:wait}</button></div>
+    <div class="mrgFoot"><span>${ic('flag')}Frees 1 party place</span><span>${ic('lock')}Can't be undone</span>${comesAlong(other)}</div>`,'',{close:o.back||true});
+  $('card').querySelectorAll('.mcH').forEach((x,i)=>x.onclick=()=>{ if(!mc) openMergeCard(a,b,{...o, lead:i?b:a}); });
   $('mcGo').onclick=()=>{ closeModal(); tryFuse(lead,other,o.spot); };
 }
 
@@ -1054,13 +1063,11 @@ function updateUI(){
   $('bSheet').disabled=!t; if(t) sheetButton(t);
   if(S.waveActive) S.moveMode=false;
   $('bMove').disabled=!t||S.waveActive; setRich2($('bMove'),S.moveMode?'Cancel':'{move}Move',S.moveMode?'':S.waveActive?'after wave':'or drag'); $('bMove').classList.toggle('sel',!!S.moveMode);
-  if(S.sellArm && S.sellArm!==t) S.sellArm=null;
   renderPlate(t);
-  bs.disabled=!t; setRich2(bs,!t?'Dismiss':S.sellArm===t?'Confirm':'Dismiss',t?`+${sellVal(t)}{coin}`:'');
+  bs.disabled=!t; bs.classList.toggle('hidden',!!t&&isMC(t));   // the main character stays
   bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly();
   const h=canHeroic(); $('bHeroic').classList.toggle('hidden',!h); $('bDesel').classList.toggle('hidden',!t);
-  $('build').classList.toggle('hidden',!!t||!!G.fortRow); $('forts').classList.toggle('hidden',!!t||!G.fortRow); $('heroRow').classList.toggle('hidden',!t||!!S.more); $('heroMore').classList.toggle('hidden',!t||!S.more);
-  if(!t) S.more=false;
+  $('build').classList.toggle('hidden',!!t||!!G.fortRow); $('forts').classList.toggle('hidden',!!t||!G.fortRow); $('heroRow').classList.toggle('hidden',!t);
   setRich($('bForts'),G.fortRow?'Heroes':'{anvil}Forts'); $('bForts').classList.toggle('hidden',!!t||S.state!=='play');
   if(G.fortRow) for(const [k,b] of Object.entries(fortBtns)){ const on=S.fortPlacing===k, c=fortCost(k);
     b.classList.toggle('sel',on); b.classList.toggle('poor',!on && (S.gold<c || S.forts.length>=FORT_MAX));

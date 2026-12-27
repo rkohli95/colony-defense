@@ -41,6 +41,7 @@ const card = page => page.evaluate(() => $('modal').classList.contains('hidden')
     check(/Paladin/.test(c) && /120/.test(c) && (await heroes(page)).length === 2, 'dropping a hero on another opens the preview; nothing is merged yet');
     await page.click('.mcH:nth-of-type(2)');
     check(await page.evaluate(() => $('card').querySelectorAll('.mcH')[1].classList.contains('sel')), 'tapping the other hero makes it lead');
+    check(await page.evaluate(() => { const t = $('card').textContent; return /damage/.test(t) && $('card').querySelectorAll('.gainT').length > 0 && t.length < 330; }), 'the card shows gains as figures, with little to read');
     await page.click('#mcGo'); await page.evaluate(() => closeMerge());
     h = await heroes(page);
     check(h.length === 1 && h[0].sp === 'elf' && h[0].name === 'Bo' && h[0].cls === 'cleric+fighter' && h[0].x === 310, 'the lead keeps its species and name, at the drop place');

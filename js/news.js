@@ -13,7 +13,7 @@ const NEWS_DATES = ['December 25', 'December 26', 'December 27'];
 const NEWS = {
   story:{ name:'Story', icon:'book', rows:[
     [3, 'Book One: ten chapters', 'Your first campaign is one story now, a chapter per region. Each chapter ends on what starts the next.'],
-    [3, 'People talk during a battle', 'In Book One, a line or two is heard over the map while the waves come. The fight goes on.'],
+    [3, 'People talk during a battle', 'In Book One, a line or two shows in the strip above the map while the waves come. The fight goes on.'],
     [3, 'Read a chapter again', 'Open the realm map and tap Story. Every chapter you have reached is in the list.'],
     [2, 'Openings like a film', 'Every story opens with four painted shots and a narrator, then you name your hero.'],
     [2, 'Shorter scenes, at your pace', 'About half as long as before. A line waits for you: tap, or use the arrow, to go on.'],
@@ -36,7 +36,7 @@ const NEWS = {
   ]},
   merge:{ name:'Multiclassing', icon:'rings', rows:[
     [2, 'A scene for the new hero', 'After a merge, the next story scene shows two heroes of light walking into one.'],
-    [1, 'Drag one hero onto another', 'Possible partners light up. A card shows the new class, its DPS and the cost before you say yes.'],
+    [3, 'See what a merge gains', 'Drag one hero onto another: a card shows the new hero and what gets better, in big figures.'],
     [1, 'Up to five classes in one hero', `Two classes need both heroes at Lv${MERGE_RULES[2].level}, three Lv${MERGE_RULES[3].level}, four Lv${MERGE_RULES[4].level} and five Lv${MERGE_RULES[5].level}.`],
     [1, 'A perk for every pair', 'Each of the ten class pairs has its own bonus and its own page in the Codex.'],
     [1, 'Choose who leads', 'The lead keeps its name, species and look. The other brings a weaker form of its species\' gift.'],
@@ -54,6 +54,7 @@ const NEWS = {
     [1, 'Your own spells', 'Entangle roots a pack and Flame Strike burns one. They sit at the bottom left of the map.'],
     [1, 'Traps and barricades', `Spend gold on the road itself, up to ${FORT_MAX} at a time. Tap Forts.`],
     [1, 'Know what is coming', 'The strip at the top shows the next wave and how to answer it. Tap it for the full report.'],
+    [3, 'Dismiss asks first', 'A small button beside Move. You see what you get back, and nobody leaves until you confirm.'],
     [1, 'Choose who heroes attack', 'First, last, strongest, raiders or closest: one tap beside the selected hero.'],
     [1, 'See who does the work', 'Tap the party flag for each hero\'s damage, control, support and healing.'],
   ]},

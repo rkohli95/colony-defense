@@ -77,7 +77,6 @@
   #bWave .ic{width:1.05em;height:1.05em}
   #hud .ic{vertical-align:-.2em;width:1.2em;height:1.2em;margin-top:-4px;margin-bottom:-4px}
   #panel .ic{width:1.2em;height:1.2em;vertical-align:-.25em;margin-top:-4px;margin-bottom:-4px}
-  #heroMore #bLess{flex:none;width:34px;padding:7px 0;font-size:var(--t5)}
   #msgRow{display:flex;align-items:center;gap:5px;min-height:32px} #msg{flex:1;min-width:0} #bDesel{flex:none;width:36px;height:31px;padding:0;font-size:var(--t4)}
   /* the selected hero at a glance: level, name, DPS, and who it attacks first. A message takes its place for a few seconds */
   #plate{flex:1;min-width:0;display:flex;align-items:center;gap:7px;line-height:1.1;text-shadow:0 1px 0 #000}
@@ -90,8 +89,8 @@
   #msgRow.wide #bAim{display:none}
   #build button{touch-action:none}
   #heroRow #bSheet{flex:none;width:44px;height:40px;padding:0;position:relative;overflow:hidden} #bSheet svg{width:100%;height:100%;display:block} #bSheet span{position:absolute;left:0;right:0;bottom:0;font-size:var(--t0);line-height:12px;background:rgba(18,10,4,.82);color:#ffe9b8} #bSheet .dotNew{position:absolute;right:3px;top:3px;width:9px;height:9px;border-radius:50%;background:#ff7b54;border:1.5px solid #1a0f07}
-  #heroRow #bUp{flex:1.5} #heroMore #bSell{flex:1.4}
-  #heroRow #bMore{flex:none;width:44px;padding:7px 0;font-weight:bold;letter-spacing:1px}
+  #heroRow #bUp{flex:1.5}
+  #heroRow #bSell{flex:none;width:50px;height:40px;padding:2px 0 0;font-size:var(--t0)} #panel #bSell .ic{display:block;width:18px;height:18px;margin:0 auto 1px}
   button{flex:1;background:linear-gradient(#4f3a22,#2e2214);color:#fff3d6;border:2px solid #120c06;border-radius:var(--r3);padding:7px 3px;font-size:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:bold;line-height:1.2;font-family:inherit;box-shadow:inset 0 1px 0 rgba(255,230,180,.25),0 3px 0 #0a0603;text-shadow:0 1px 0 #000}
   button:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,230,180,.25),0 1px 0 #0a0603}
   button.sel{border-color:#ffd27a;box-shadow:0 0 10px #ffd27a88}
@@ -415,8 +414,28 @@
   /* merge and ascension scenes: positions and timing come from mergeDraw() */
   .mcPair{display:flex;align-items:center;gap:8px;margin-top:4px} .mcPair>span{font-size:var(--t8);font-weight:bold;color:#ffd27a}
   .mcH{min-width:0;padding:7px 4px;white-space:normal} .mcH .pv{display:block;width:64px;height:64px;margin:0 auto 3px} .mcH .pv svg{width:100%;height:100%;display:block} .mcH b{display:block;font-size:var(--t4)} .mcH small{display:block;font-size:var(--t1);font-weight:normal;color:#c9b48a} .mcH:not(.sel){opacity:.72}
-  .mcOut{margin-top:8px} .mcOut .hint{margin-top:4px} .mcOut .mgCls{margin:5px 0} .mcOut .mgCls span{font-size:var(--t2);padding:1px 9px} .mcOut .ascT em,.mcRow em{font-style:normal;font-size:var(--t1);background:#a5432a;color:#fff3d6;border-radius:var(--r2);padding:1px 6px;vertical-align:2px}
+  .mcOut{margin-top:8px} .mcRow em{font-style:normal;font-size:var(--t1);background:#a5432a;color:#fff3d6;border-radius:var(--r2);padding:1px 6px;vertical-align:2px}
   #card .mcOut #mcGo.pri{color:#2a1608;text-shadow:0 1px 0 rgba(255,240,200,.6);border:3px solid #1a0f07;background:linear-gradient(#ffe39a,#d99a3a);animation:ascGlow 1s ease-in-out infinite alternate} body.calm #card .mcOut #mcGo.pri{animation:none}
+  .ascCard.mcOut{border:0;background:none;padding:0}
+  /* the Multiclass card: both heroes beside the one they become, then what gets better as figures */
+  .mrg{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;margin-top:4px} .mrgNew svg{width:clamp(104px,35vw,142px);height:clamp(104px,35vw,142px);display:block;filter:drop-shadow(0 0 14px rgba(255,210,122,.6))}
+  #card .mrg .mcH{padding:0;background:none;border:0;box-shadow:none;overflow:visible;overflow-wrap:anywhere;opacity:1} .mrg .mcH .pv{width:56px;height:56px} .mrg .mcH b{font-size:var(--t2)}
+  .mrg .mcH i{display:block;width:max-content;max-width:100%;margin:0 auto 4px;padding:1px 6px;border:1px solid #8a7350;border-radius:var(--r2);font-style:normal;font-size:var(--t0);color:#e8d3a0;text-shadow:none} .mrg .mcH.sel i{background:#ffd27a;border-color:#ffd27a;color:#2a1608}
+  .mrgName{text-align:center;margin:6px 0 8px} .mrgName b{display:block;font-size:var(--t8);line-height:1.1;color:#ffd27a} .mrgName small{font-size:var(--t2);color:#e8d3a0} .mrgName .ic{margin-right:3px}
+  .gainDps{display:flex;align-items:center;justify-content:center;gap:10px;padding:5px 8px;border:2px solid #7cc968;border-radius:var(--r3);background:radial-gradient(ellipse at 50% 0,rgba(140,220,110,.28),transparent 75%),#22200f} .gainDps .ic{width:32px;height:32px}
+  .gainDps strong{font-size:var(--t9);line-height:1.1;color:#a9e08a} .gainDps span{font-size:var(--t3);color:#e8d3a0} .gainDps span b{display:block;color:#fff3d6;white-space:nowrap} .gainDps i{display:inline-block;margin:0 5px 1px;border:4px solid transparent;border-left:6px solid #a8946c;border-right:0}
+  .gainTiles{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 7px;margin:9px 0 4px} .gainT{position:relative;box-sizing:border-box;flex:0 1 calc((100% - 14px)/3);min-width:0;padding:6px 2px 5px;text-align:center;border:2px solid #5c4a2e;border-radius:var(--r3);background:#2a2014}
+  .gainT .ic{width:18px;height:18px;margin-right:3px;vertical-align:-.15em} .gainT strong{display:block;white-space:nowrap;font-size:var(--t6);line-height:1.1;color:#a9e08a} .gainT small{display:block;font-size:var(--t1);color:#e8d3a0} .gainT em{position:absolute;right:-4px;top:-8px;padding:0 6px;border-radius:var(--r2);background:#3f6b2c;color:#d8ffc0;font-style:normal;font-weight:bold;font-size:var(--t1)}
+  @media (max-width:340px){ .gainT strong{font-size:var(--t5)} }
+  .gainDps.less{border-color:#b8743a;background:#2a1c10} .less strong{color:#ffb27a!important}
+  .mrgFoot{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 14px;margin-top:10px;font-size:var(--t2);color:#c9b48a} .mrgFoot .ic{margin-right:3px}
+  /* the Ascension offer: every rank with its level cap, and what the next one costs */
+  .road{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:14px 0 10px;text-align:center} .road:before{content:'';position:absolute;left:10%;right:10%;top:18px;height:6px;border-radius:var(--r1);background:linear-gradient(90deg,#8a4a20 12%,#c9a874 25%)}
+  .road div{position:relative} .road span{display:flex;align-items:center;justify-content:center;width:36px;height:36px;margin:0 auto 4px;border:3px solid #2a1608;border-radius:50%;background:var(--rc);color:#2a1608;font-family:Arial,Helvetica,sans-serif;font-weight:900;font-size:var(--t5)} 
+  .road b{display:block;font-size:var(--t1);color:#5a2410} .road em{display:block;font-style:normal;font-weight:bold;font-size:var(--t1);color:#8a4a20} .road .nx span{transform:scale(1.22);margin-bottom:10px;box-shadow:0 0 0 3px #fff3c0,0 0 16px 4px rgba(255,170,40,.9)} .road .far span{opacity:.6}
+  @media (max-width:399px){ .road b{font-size:var(--t0)} } @media (max-width:352px){ .road b{font-size:9px;letter-spacing:-.02em} }
+  .pay{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 9px;width:max-content;max-width:100%;box-sizing:border-box;margin:8px auto 4px;padding:6px 14px;border:2px solid #7a5230;border-radius:var(--r3);background:#fff8e6;font-size:var(--t4);font-weight:bold;color:#5a2410} .pay .ic{width:22px;height:22px} .pay em{font-style:normal;color:#3a6f28} .pay span .ic{margin-left:3px}
+  #card .row button.two .bsub{display:block;font-size:var(--t2);font-weight:normal;color:#5a2e12} #card.parch .row button.bad:not(.pri):not(.opt){color:#fff3d6;background:linear-gradient(#c4502f,#8a2e1a)}
   .mcRow .st{color:#a9e08a!important;font-weight:bold} .mcRow.no .st{color:#ffb27a!important} .mcRow.no .pv{opacity:.55} .mcRow .st .ic{margin-right:3px}
   #heroRow #bUp.hot,#heroRow #bFuse.hot{color:#2a1608;text-shadow:0 1px 0 rgba(255,240,200,.6);border-color:#1a0f07;background:linear-gradient(#ffd27a,#d99a3a);box-shadow:0 0 14px 2px rgba(255,210,122,.8)}
   #heroRow #bUp.hot .bsub,#heroRow #bFuse.hot .bsub{color:#5a2e12}
@@ -464,7 +483,8 @@
   #pnPick>div{display:grid;grid-template-columns:minmax(0,1fr);gap:8px} #pnPick>div.two{grid-template-columns:repeat(2,minmax(0,1fr))} #pnPick>div button{display:flex;align-items:center;gap:10px;min-height:52px;padding:7px 14px;text-align:left;white-space:normal;font-size:var(--t6);line-height:1.2;color:#22130c;text-shadow:none;border:3px solid #1c1016;border-radius:18px 15px 20px 14px / 16px 19px 14px 18px;background:#fdf1d6;box-shadow:3px 4px 0 rgba(18,7,16,.5);animation:bubIn .22s} #pnPick>div button:active{transform:translate(2px,3px);box-shadow:none;background:#ffe2a0} #pnPick small{display:block;margin-top:2px;font-size:var(--t3);font-weight:normal;color:#7a3a1c;line-height:1.3} #pnPick .pv{flex:none;width:44px;height:44px} #pnPick .pv svg{display:block;width:100%;height:100%} #pnPick b{overflow-wrap:anywhere}
   #pnPick form{display:flex;gap:8px;margin-top:8px} #pnPick form button{min-width:0;padding:7px 12px} #pnPick input{flex:1;min-width:0;font:inherit;font-size:var(--t6);padding:8px 12px;border-radius:var(--r2);border:3px solid #1c1016;background:#fff8e6;color:#22130c} body.calm #pnPick button{animation:none} body.bigText #pnPick small,body.bigText #pnInfo small,body.bigText .chips span{font-size:var(--t5)}
   @media (max-height:660px){ #pnPick .pv{width:32px;height:32px} #pnPick>div{gap:5px} #pnPick>div button{min-height:44px;padding:4px 10px;font-size:var(--t5)} #pnPick h3{margin-bottom:6px;padding:5px 10px;font-size:var(--t6)} #pnInfo{padding:5px 11px} #pnInfo b{font-size:var(--t6)} #pnInfo small,#pnInfo .new,#pnInfo .new b,.chips span{font-size:var(--t3)} #pnInfo .crest{width:34px;height:34px} }
-  #talk{position:absolute;left:50%;transform:translateX(-50%);z-index:4;pointer-events:none;box-sizing:border-box;width:max-content;max-width:min(88%,360px);padding:6px 13px 8px;border:3px solid #1c1016;border-radius:20px 17px 22px 16px;background:#fdf1d6;color:#22130c;box-shadow:3px 5px 0 rgba(18,7,16,.45);display:flex;gap:9px;align-items:center;animation:talkIn .22s} #talk.hidden{display:none} #talk b{font-size:var(--t4);color:#9a4a1a} #talk p{margin:0;font-size:var(--t6);line-height:1.22;font-weight:700} #talk .pnFace{width:40px;height:40px} #talk.foe{background:#3a1018;color:#ffe9cf;border-color:#12060a} #talk.foe b{color:#ffa06a} body.calm #talk{animation:none} @keyframes talkIn{from{transform:translateX(-50%) scale(.7);opacity:0}}
+  /* a line said during a battle lies exactly over the wave strip and lets taps through to it */
+  #talk{position:absolute;left:0;right:0;z-index:4;pointer-events:none;box-sizing:border-box;padding:0 10px;overflow:hidden;border-bottom:2px solid #1a0f07;background:#fdf1d6;color:#22130c;display:flex;gap:10px;align-items:center;animation:talkIn .22s} #talk.hidden{display:none} #talk b{display:block;font-size:var(--t1);line-height:1.15;color:#9a4a1a} #talk p{margin:0;font-size:var(--t4);line-height:1.12;font-weight:700} #talk .pnFace{width:42px;height:42px} #talk.foe{background:linear-gradient(#5a1a12,#38100b);color:#fff3d6;border-bottom-color:#c0402a} #talk.foe b{color:#ffa06a} body.calm #talk{animation:none} @keyframes talkIn{from{transform:translateY(-12px);opacity:0}}
   .chaps{display:grid;gap:8px;margin-top:10px} .chap{display:flex;align-items:center;gap:12px;min-height:52px;text-align:left;padding:7px 14px} .chap i{font-style:normal;font-size:var(--t8);min-width:26px;text-align:center} .chap b,.chap small{display:block}
   body.bigText .bub p{font-size:var(--t7)} body.calm .bub{animation:none} @keyframes bubIn{from{transform:scale(.6);opacity:0}} @media (max-height:600px){ .bub{padding:5px 11px 6px} .bub p{font-size:var(--t5);line-height:1.2} .pnFace{width:44px;height:44px} }
   .faces{display:grid;grid-template-columns:1fr 1fr;gap:10px} #card .opt.face{margin:0;padding:8px 8px 9px;display:flex;flex-direction:column;align-items:center;text-align:center;border-left:3px solid var(--sc)} #card .opt.face:before{display:none} #card .opt.face b{font-size:var(--t7);margin-top:5px} .face small{font-size:var(--t4)} .fcArt{width:min(100%,130px);display:block} .fcArt svg{width:100%;height:auto;display:block}
@@ -526,15 +546,15 @@
   #hDock .ib .ic{width:28px;height:28px;margin:0}
   #hDock .ib i{position:absolute}
   body.bigText .mode small{font-size:var(--t3)} body.bigText #hDock button{font-size:var(--t2);letter-spacing:0}
-  body.bigText #heroRow button,body.bigText #heroMore button{font-size:var(--t3)} body.bigText #hud{font-size:var(--t3);gap:4px} body.bigText #hud #region{font-size:var(--t1)} body.bigText #hud #region .bsub{font-size:var(--t1)} body.bigText #hSub{font-size:var(--t4)}
-  @media (max-width:399px){ #heroRow button,#heroMore button{padding-left:1px;padding-right:1px} #hud,body.bigText #hud{gap:3px;font-size:var(--t2)} #hud #bHome,#hud #bMute{min-width:31px;padding:0 3px} #hud .st{padding:0 5px 0 4px;gap:3px} #hud #region{font-size:var(--t1)} #hud #region .bsub{font-size:var(--t0)} }
-  @media (max-width:374px){ #plate{gap:5px} #plWho b{font-size:var(--t2)} #plDps b{font-size:var(--t5)} #msgRow #bAim{width:74px;gap:3px;padding:0 3px} }
+  body.bigText #heroRow button{font-size:var(--t3)} body.bigText #hud{font-size:var(--t3);gap:4px} body.bigText #hud #region{font-size:var(--t1)} body.bigText #hud #region .bsub{font-size:var(--t1)} body.bigText #hSub{font-size:var(--t4)}
+  @media (max-width:399px){ #heroRow button{padding-left:1px;padding-right:1px} #hud,body.bigText #hud{gap:3px;font-size:var(--t2)} #hud #bHome,#hud #bMute{min-width:31px;padding:0 3px} #hud .st{padding:0 5px 0 4px;gap:3px} #hud #region{font-size:var(--t1)} #hud #region .bsub{font-size:var(--t0)} }
+  @media (max-width:374px){ #heroRow #bFuse{flex:1.2} #heroRow #bSheet{width:40px} #plate{gap:5px} #plWho b{font-size:var(--t2)} #plDps b{font-size:var(--t5)} #msgRow #bAim{width:74px;gap:3px;padding:0 3px} }
   @media (min-width:386px) and (max-width:399px){ body.bigText #hud{font-size:var(--t3)} }
   /* the narrowest phones (under 360 px): tighter type and fewer columns, so nothing is cut */
   @media (max-width:359px){
     #hud,body.bigText #hud{gap:3px;font-size:var(--t1);padding-left:4px;padding-right:4px} #hud #bHome,#hud #bMute{min-width:27px;padding:0 2px;font-size:var(--t3)} #hud .st{padding:0 4px 0 3px;gap:2px} #hud #region{font-size:var(--t0)} #hud #region .bsub{font-size:var(--t0)}
     #plate{gap:5px} #plWho b{font-size:var(--t1);letter-spacing:-.02em} #plWho small{font-size:var(--t0);letter-spacing:-.02em} #plDps b{font-size:var(--t5)} #msgRow #bAim{width:58px;padding:0;text-align:center} #panel #bAim .ic{display:none} #msgRow #bDesel{width:30px}
-    #heroRow button,#heroMore button{font-size:var(--t0);padding-left:1px;padding-right:1px} #heroRow #bMore{width:26px} #heroRow #bSheet{width:38px} #heroRow #bUp{flex:1.2} #heroRow #bFuse{flex:1.3}
+    #heroRow button{font-size:var(--t0);padding-left:1px;padding-right:1px} #heroRow #bSell{width:47px} #heroRow #bSheet{width:38px} #heroRow #bUp{flex:1.2} #heroRow #bFuse{flex:1.3}
     #build button,#forts button{font-size:var(--t1);padding-left:1px;padding-right:1px} #bHeroic,#bForts,#bSpeed{font-size:var(--t1);padding-left:1px;padding-right:1px}
     #next,body.bigText #next{font-size:var(--t0);column-gap:5px;padding-left:5px;padding-right:5px} #next .foes{gap:1px} #next .foe img,#next .foe b{width:31px} #next .foe img{height:31px;margin:0} #next.idle{font-size:var(--t1)}
     .camp{grid-template-columns:minmax(0,1fr)} .codex{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -568,10 +588,7 @@
     <div class="row" id="build"></div>
     <div class="row hidden" id="forts"></div>
     <div class="row hidden" id="heroRow">
-      <button id="bSheet" title="Character sheet" aria-label="Character sheet"></button><button id="bUp">Train</button><button id="bFuse">Multiclass</button><button id="bMove">Move</button><button id="bMore" title="Dismiss" aria-label="More actions">&middot;&middot;&middot;</button>
-    </div>
-    <div class="row hidden" id="heroMore">
-      <button id="bLess" title="Back" aria-label="Back">&lsaquo;</button><button id="bSell">Dismiss</button>
+      <button id="bSheet" title="Character sheet" aria-label="Character sheet"></button><button id="bUp">Train</button><button id="bFuse">Multiclass</button><button id="bMove">Move</button><button id="bSell" title="Dismiss this hero" data-ic="bag">Dismiss</button>
     </div>
     <div class="row">
       <button id="bForts" title="Traps and barricades for the road (F)">Forts</button><button id="bWave" class="pri">Start wave</button><button id="bHeroic" class="hidden" data-ic="swords">Heroic</button><button id="bStats" class="hidden" data-ic="chart">Stats</button><button id="bSpeed">Speed 1x</button>
