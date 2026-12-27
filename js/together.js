@@ -56,9 +56,7 @@ function farewell(a,b){   // [{ i: 0 the one who leads, 1 the one who joins; nam
   if(G.side || !settings.scenes || !a.uid || !b.uid) return [];
   const t=isMC(a)&&G.heart?.uid===b.uid&&heartSore()?FAREWELL_SORE[b.sp]:FAREWELLS[b.sp]?.[a.sp]; if(!t) return [];
   return talkParts(t).map(([k,x])=>{ const h=k==='a'?a:b; return { i:k==='a'?0:1, name:h.look.name, text:h.sp==='elf'?elvish(x):x }; }); }
-function comesAlong(lead,b){   // for the Multiclass card: what does not end with the merge
-  if(G.side || !settings.scenes) return ''; const n=esc(b.look.name), more=soulsOf(b).map(s=>esc(s.look.name));
-  return isFriend(b) ? `${n} keeps talking to you, and your friendship goes on.` : `${more.length?`${n} and ${more.join(', ')} still speak`:`${n} still speaks`} at the campfire, by name.`; }
+const comesAlong = b => !G.side && settings.scenes && isFriend(b) ? `<span>${ic('heart')}Friendship goes on</span>` : '';   // for the Multiclass card: what does not end with the merge
 function togetherRow(t){   // the sheet: everyone inside this hero. A merge from before souls were kept left only a name
   const L=soulsOf(t), names=new Set(L.map(s=>s.look.name)), old=(t.with||[]).filter(n=>!names.has(n)); if(!L.length && !old.length) return '';
   return `<div class="sec">Together with</div>${L.length?`<div class="cast souls">${L.map(s=>`<div class="mcH"><span class="pv">${portraitSVG(s)}</span><b>${esc(s.look.name)}</b><small>${SPECIES[s.sp].name}</small></div>`).join('')}</div>`:''}${old.length?`<div class="li"><span>${ic('rings')} ${esc(old.join(', '))}</span></div>`:''}`; }

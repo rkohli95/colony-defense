@@ -59,13 +59,13 @@ function openBookArrive(){
 function openBookFire(after){ const one=joinShot(), L=bookNow().ch[S.regionIdx].fire.map(bookShot); if(one) L.unshift(one); openFilm(L,()=>endCamp(after),{ last:after?'Tap to march on':'Tap to go on' }); }
 
 // ---- while the waves come ----
-// A line over the top of the map. Nothing stops, it can't be tapped, and it says itself once: not again after a loss.
+// A line in the wave strip's place, so the map stays clear. Nothing stops, it can't be tapped, and it says itself once: not again after a loss.
 on('wave',({n})=>{ const B=bookNow(); if(!B || lossesHere() || S.heroic) return; for(const [w,who,text,t] of B.ch[S.regionIdx].battle) if(w===n) (S.says||=[]).push({ t:t||2, who, text }); });
 let saying=null;   // { S, t = seconds left }
 function bookSay(who,text){
   const el=$('talk'), sp=Object.keys(LEADS_OF_WALK).find(k=>LEADS_OF_WALK[k].id===who), o=sp?leadOf(sp):BOOK_FOLK[who], name=who==='boss'?bossName().split(',')[0]:o.name, say=bookTok(text);
   el.className=o.foe?'foe':''; el.innerHTML=`${sp?`<span class="pnFace">${portraitSVG(o.hero||{ sp, cls:[], look:{ ...o.look, name:o.name } })}</span>`:who==='boss'?`<span class="pnFace">${bossSVG(bossLook())}</span>`:''}<div><b>${esc(name)}</b><p>${esc(say)}</p></div>`;
-  el.style.top=cv.offsetTop+Math.max(0,view.oy)+8+'px'; saying={ S, t:2+say.split(' ').length*.32 }; sfx('tick');
+  const nx=$('next'); el.style.top=nx.offsetTop+'px'; el.style.height=nx.offsetHeight+'px'; saying={ S, t:2+say.split(' ').length*.32 }; sfx('tick');
 }
 const hush = () => { saying=null; $('talk').className='hidden'; };
 function bookStep(dt){

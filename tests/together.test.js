@@ -22,7 +22,7 @@ const { open, newRun, check, films } = require('./lib');
 
     // one merge: the part, the face and the friendship stay with the companion
     const one = await page.evaluate(() => { begin('treaty', ['elf', 'dwarf', 'human', 'halfling']); const o = {}, b = castHero('shield'), n = b.look.name, face = JSON.stringify(b.look); b.downs = 2;
-      G.heart = { uid: b.uid, sp: b.sp, n: 2, p: ['a', 'b'], told: [], at: '' }; openMergeCard(mcHero(), b); o.card = /keeps talking to you, and your friendship goes on/.test($('card').textContent); closeModal();
+      G.heart = { uid: b.uid, sp: b.sp, n: 2, p: ['a', 'b'], told: [], at: '' }; openMergeCard(mcHero(), b); o.card = /Friendship goes on/.test($('card').textContent); closeModal();
       const start = structuredClone(S.towers); S.gold = 1e9; tryFuse(mcHero(), b); o.fare = merge.say.map(l => l.name + ': ' + l.text); skipMerge(); castParty(); const s = castHero('shield');
       o.part = isSoul(s) && s.uid === b.uid && s.look.name === n && JSON.stringify(s.look) === face && s.downs === 2 && hostOf(s) === mcHero(); o.parts = new Set(['captain', 'shield', 'recruit', 'sworn'].map(k => castHero(k)?.uid)).size;
       go(5); const h = heartNow(); o.heart = h.t.uid === b.uid && h.n === 2; const p = heartPanel(h, landOf(S.region, 5)); o.light = p.d.party[1].soul === true && p.lines.some(l => l.uid === b.uid) && /listening out/.test(p.lines[0].text);

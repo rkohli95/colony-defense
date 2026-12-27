@@ -68,7 +68,7 @@ run('ascension', async ({ page }) => {
     a.pot = { might: 2 }; b.pot = { might: 1, reach: 1 }; a.ins = 5; b.ins = 7; G.sigils = 0;
     tryFuse(a, b); const h = S.towers[0];
     return S.towers.length === 1 && h.rank === 1 && h.pot.might === 2 && h.pot.reach === 1 && h.ins === 5 + 7 + 20 && G.sigils === ASCENSION[1].sigils; }), 'fusion keeps the best of both and refunds the rest');
-  check(await page.evaluate(() => { const t = S.towers[0]; S.selected = t; G.sigils = 0; updateUI(); $('bSell').click(); $('bSell').click(); return S.towers.length === 0 && G.sigils === ASCENSION[1].sigils; }), 'Dismiss refunds sigils');
+  check(await page.evaluate(() => { const t = S.towers[0]; S.selected = t; G.sigils = 0; updateUI(); $('bSell').click(); $('dsGo').click(); return S.towers.length === 0 && G.sigils === ASCENSION[1].sigils; }), 'Dismiss refunds sigils');
 
   // v1 save migrates with the sigils already earned
   const mig = await page.evaluate(() => {

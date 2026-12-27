@@ -33,11 +33,13 @@ run('settings', async ({ page }) => {
   await page.evaluate(() => { const t = S.towers[0]; t.level = 3; t.cls = ['wizard']; S.selected = t; });
   await page.waitForTimeout(50);
   const n0 = await page.evaluate(() => S.towers.length);
-  await page.click('#bMore'); await page.waitForTimeout(50);
-  await page.click('#bSell'); await page.waitForTimeout(50);
-  check(await page.evaluate(n => S.towers.length === n && /Confirm/.test($('bSell').textContent), n0), 'first Dismiss tap only arms');
+  const gold = await page.evaluate(() => [S.gold, sellVal(S.selected)]);
   await page.click('#bSell');
-  check(await page.evaluate(n => S.towers.length === n - 1, n0), 'second tap dismisses');
+  check(await page.evaluate(n => S.towers.length === n && $('dsGo').textContent === 'Confirm', n0), 'Dismiss asks first');
+  await page.click('#dsKeep');
+  check(await page.evaluate(n => S.towers.length === n && $('modal').classList.contains('hidden') && !!S.selected, n0), 'Keep changes nothing');
+  await page.click('#bSell'); await page.click('#dsGo');
+  check(await page.evaluate(([n, g]) => S.towers.length === n - 1 && S.gold === g[0] + g[1], [n0, gold]), 'Confirm dismisses and pays the gold back');
 
   await page.reload(); await page.waitForTimeout(100);
   check(await page.evaluate(() => settings.motion === 'reduce' && document.body.classList.contains('bigText')), 'settings survive a reload');

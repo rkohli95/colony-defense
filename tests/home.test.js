@@ -92,7 +92,7 @@ const { open, newRun, check } = require('./lib');
     check(await page.evaluate(() => { msg('Tap the map to post an Elf ({close} or Esc cancels). Keen sight.'); return $('msg').children.length === 1; }), 'an icon in the message line stays inline');
     await page.setViewportSize({ width: 360, height: 700 });
     const cut = await page.evaluate(() => { settings.bigText = true; applySettings(); S.gold = 999; S.selected = S.towers[0] || (G.build = 'elf', tryPlace(240, 180), S.towers[0]); S.selected = S.towers[0];
-      updateUI(); const ids = ['bUp', 'bFuse', 'bSheet', 'bWave', 'bSpeed']; $('heroMore').classList.remove('hidden'); updateUI(); ids.push('bMove', 'bAim', 'bSell');
+      updateUI(); const ids = ['bUp', 'bFuse', 'bSheet', 'bWave', 'bSpeed', 'bMove', 'bAim', 'bSell'];
       return ids.filter(id => { const b = $(id); return b.offsetParent && b.scrollWidth > b.clientWidth + 1; }); });
     check(cut.length === 0, 'hero bar labels fit at 360 px with large text: ' + cut.join(', '));
     if (errors.length) throw new Error(errors.join(' | '));

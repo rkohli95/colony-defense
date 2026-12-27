@@ -83,9 +83,8 @@ on('clear',()=>{
   const k=Object.keys(LESSONS).find(k=>!P.lessons[k] && LESSONS[k].offer()); if(!k) return;
   const L=LESSONS[k], [a,b]=L.cast(); P.lessons[k]=1; saveProfile();
   openModal(`<h2>${ic(L.icon)}${L.name}</h2><div class="mcPair offer">${[a,b].filter(Boolean).map(t=>`<div class="mcH sel"><span class="pv">${portraitSVG(t)}</span><b>${esc(t.look.name)}</b><small>${towerName(t)} Lv${t.level}</small></div>`).join('<span>+</span>')}</div>
-    <div class="sub">${rich(L.pitch(a,b))}</div>
-    <div class="row"><button id="lsLater">Not now</button><button id="lsGo" class="pri">${ic('play')}Practice, 1 minute</button></div>
-    <div class="hint">Your campaign waits where it is. You can also practise from Advice in the tavern.</div>`,'parch',{close:true});
+    ${L.road?L.road(a):`<div class="sub">${rich(L.pitch(a,b))}</div>`}
+    <div class="row"><button id="lsLater">Not now</button><button id="lsGo" class="pri two">${ic('play')}Practice<span class="bsub">1 minute</span></button></div>`,'parch',{close:true});
   $('lsLater').onclick=closeModal; $('lsGo').onclick=()=>startLesson(k,'map');
 });
 $('coachX').innerHTML=ic('close'); $('coachX').onclick=()=>leaveLesson();

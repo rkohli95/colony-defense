@@ -433,6 +433,23 @@ const MULTICLASS_PERKS = {
   'druid+wizard':     { name:'Sundering Hex', blurb:'x1.5 damage vs. shields; slows 10% harder.', traitMul:{shield:1.5}, mul:{slow:0.9} },
   'sorcerer+wizard':  { name:'Overload',      blurb:'+20% damage.',                              mul:{dmg:1.2} },
 };
+// What the Multiclass card shows as gained, most telling first: v(stats) is compared with the hero who leads, say() is the big figure, `name` the
+// words under it. pct = say the change in percent. Rows that stay the same are left out, and at most MERGE_GAINS_MAX show.
+const MERGE_GAINS_MAX = 6, MERGE_GAINS = [
+  { icon:'snow',    name:'slower foes',      v:st=>st.slow?Math.round((1-st.slow)*100):0, say:n=>`${n}%` },
+  { icon:'bolt',    name:'jumps per bolt',   v:st=>st.chain||0,                    say:n=>n },
+  { icon:'burst',   name:'splash size',      v:st=>Math.round(st.splash||0),       say:n=>n },
+  { icon:'sun',     name:'stronger allies',  v:st=>Math.round((st.auraDmg||0)*100), say:n=>`+${n}%` },
+  { icon:'flag',    name:'faster allies',    v:st=>Math.round((st.rally||0)*100),  say:n=>`+${n}%` },
+  { icon:'eye',     name:'invisible foes',   v:st=>st.sees?1:0,                    say:()=>'Sees' },
+  { icon:'stun',    name:'stagger',          v:st=>+(st.stun||0).toFixed(2),       say:n=>`${n} s` },
+  { icon:'bow',     name:'from afar',        v:st=>Math.round((st.far||0)*100),    say:n=>`+${n}%` },
+  { icon:'sparkle', name:'critical hits',    v:st=>Math.round((st.crit||0)*100),   say:n=>`${n}%` },
+  { icon:'clover',  name:'crits hit twice',  v:st=>st.crit?Math.round((st.again||0)*100):0, say:n=>`${n}%` },
+  { icon:'dagger',  name:'armor ignored',    v:st=>st.pierce||0,                   say:n=>n },
+  { icon:'target',  name:'range',            v:st=>st.range,                       pct:true },
+  { icon:'heart',   name:'health',           v:st=>st.hp,                          pct:true },
+];
 const perkOf = t => t.cls.length<2 ? null : MULTICLASS_PERKS[t.perk] ? t.perk : t.cls.slice(0,2).join('+');   // old saves: first two classes
 
 // The tavern codex: one page per multiclass name. Discovering one (first multiclass of that kind, ever) pays
@@ -850,7 +867,7 @@ const INSIGHT = { kill:1, boss:20, wave:3, region:10, talk:0.4, talkAll:0.16 }; 
 // heroes: at [x,y], sp when you have no such hero yet; wave: [role, count]; hp: foe HP x. steps: text(X) (X.a / X.b are the
 // heroes, {icon} tokens work), el: selectors to light up, the first one on screen wins; done: the event that completes it, if
 // when(d, X) holds; pick: hero to select; drag: show the drag; wave: the wave may start; sigils: paid when it completes;
-// gold / ins: topped up to this much, so nobody gets stuck. offer(): when the campaign offers it, cast() and pitch() what
+// gold / ins: topped up to this much, so nobody gets stuck. offer(): when the campaign offers it, cast() and pitch() (words) or road() (a picture) what
 // that card shows. facts(): the guide, [icon, headline, detail]. next(): the player's own next step. Read numbers from the
 // tables, never type them here.
 const LESSONS = {
@@ -890,7 +907,9 @@ const LESSONS = {
     ],
     offer:()=>!S.towers.some(t=>t.rank) && G.sigils>=ASCENSION[1].sigils && (S.towers.some(canAscend) || S.regionIdx>=2 || G.phase>1),
     cast:()=>[growthPick()],
-    pitch:a=>`You hold ${G.sigils}{sigil}. They let ${a.look.name} grow past Lv${levelCap(a)}, all the way to Lv${MAX_LEVEL}.`,
+    road:a=>{ const at=a.rank|0, n=nextRank(a)?.sigils;
+      return `<div class="road" role="img" aria-label="Highest level: ${ASCENSION.map(r=>`${r.name} ${r.cap}`).join(', ')}. ${esc(a.look.name)} is ${ASCENSION[at].name}.">${ASCENSION.map((r,i)=>`<div class="${i<=at?'':i===at+1?'nx':'far'}" style="--rc:${r.color}"><span>${r.cap}</span><b>${r.name}</b>${i===at?'<em>now</em>':i===at+1?'<em>next</em>':''}</div>`).join('')}</div>
+      ${n?`<div class="pay">${ic('sigil')}<span>${n} sigils</span><em>${ic('check')}Ready</em></div>`:''}`; },
     facts:()=>{ const [n,a]=ASCENSION, all=ASCENSION.reduce((s,r)=>s+(r.sigils||0),0), phase=REGIONS.length*SIGIL_GAIN.region+REGIONS.filter(r=>r.stronghold).length*SIGIL_GAIN.stronghold;
       return [
       ['star','The new levels are the prize',`${a.name} gives +${Math.round((a.mul-1)*100)}% damage. The ${a.cap-n.cap} levels it opens give +${Math.round((levelMul(a.cap)/levelMul(n.cap)-1)*100)}%. Keep training after you ascend.`],
