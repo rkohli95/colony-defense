@@ -97,7 +97,7 @@ const bossSVG = k => `<svg xmlns="http://www.w3.org/2000/svg" width="816" height
 
 
 // Called by resumePending() when a region has just been loaded and nothing is left to pick. Then any waiting class or ability picks.
-function arrive(){ S.arrive=false; const was=G.story; beginStory(); castParty();
+function arrive(){ S.arrive=false; const was=G.story; beginStory(); castParty(); if(bookNow()) return openBookArrive();   // a book of the saga (book.js)
   if(G.story!==was && G.mc && !S.regionIdx && storyNow()) return openIntro(()=>openScene());   // a new story opens with its main character
   if(settings.scenes) openScene(); else pendingPick(); }
 const leadHero = () => S.towers.reduce((a,t)=>!a||t.level>a.level?t:a,null);

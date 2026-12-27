@@ -73,7 +73,8 @@ function buildPanels(keep,fell){   // fell = the line broke: only that scene
   const base={ foe:f.foe, story:G.story?.id, i, lead, land }, list=[], add=(kind,o)=>list.push({ kind, lines:[], feed:[], ...o, word:o.word||word(kind), d:{ ...base, ...o.d } });
   const crowd=(items,first)=>[...new Map([...first,...speakers(items),...T].filter(Boolean).map(t=>[t.uid,t])).values()].slice(0,5), who=k=>figure(k);
   const done=()=>{ if(keep){ G.said||={}; for(const k of used) G.said[k]=(G.said[k]|0)+1; } return list; }, bad=f.grim?PANEL_GRIM:PANEL_BROKE;
-  if(fell){ const v=s&&f.tries<2&&f.grim<2&&PANEL_BROKE.villain[G.story.id], says=f.grim===2?[]:say(f.tries<2?bad.first:bad.second,2);
+  if(fell){ const B=bookNow(); if(B&&f.tries<2){ const says=say(PANEL_GRIM.first,2), late=i>6; add('broke',{ lines:[{ foe:true, big:true, voice:'', name:late?'Vosk':'Oska', text:B.broke[+late] },...says], d:{ party:[...new Set([lead,...says.map(at),...others])].filter(Boolean).slice(0,3) } }); return done(); }
+    const v=s&&f.tries<2&&f.grim<2&&PANEL_BROKE.villain[G.story.id], says=f.grim===2?[]:say(f.tries<2?bad.first:bad.second,2);
     add('broke',{ lines:[...(v?[{ foe:true, big:true, voice:s.villain.art===f.foe?'':speakerArt({...s.villain}), name:s.villain.name, text:v }]:[]),...says], d:{ party:[...new Set([lead,...says.map(at),...others])].filter(Boolean).slice(0,3) } }); return done(); }
   const H=T.length?heartNow():null, items=talkItems(), bye=newcomer(), one=joinShot(); if(one) list.push(one);
   if(s&&f.over){ const E=ENDINGS[G.story.id], x=E.with&&who(E.with), v=who('v'), party=crowd(items.filter(l=>l.who!==E.with),[lead]); add('ending',{ word:E.cap, feed:items, seats:[v,x,...party].filter(Boolean), d:{ party, v, x:[x].filter(Boolean) } }); }
@@ -95,7 +96,7 @@ function joinShot(){   // of several, the one with the most classes
 
 // The line fell: Retry plays the scene the first time, one short line the second, and nothing after that.
 function openBroke(after){ if(G.side || S.heroic || !settings.scenes || lossesHere()>2 || !lossesHere()) return after(); openFilm(buildPanels(true,true),after,{ last:'Tap to go again' }); }
-function openPanels(after){ cancelMode(true); openFilm(buildPanels(true),()=>endCamp(after),{ last:after?'Tap to march on':'Tap to break camp' }); }
+function openPanels(after){ cancelMode(true); if(bookNow()) return openBookFire(after); openFilm(buildPanels(true),()=>endCamp(after),{ last:after?'Tap to march on':'Tap to break camp' }); }
 
 // ---- on a new map ----
 function openScene(){
@@ -134,44 +135,47 @@ function cineView(V){ const k=Math.max(V.h/PA.H,Math.min(V.w/PA.W,V.h/PA.H*1.12)
 // Where this panel's picture stands. Words go above it, so it moves down for them: a cine shot for its narration, an arrival for the boss's plate (`info`),
 // which is a second row under the caption.
 function panelTop(){ const m=panels, V=m.V, p=m.list[m.i]; if(!p) return; const C=m.VC;
-  if(p.cine){ const N=p.lines.length&&NARRATION[p.kind], on=N&&WRITTEN_ON[p.kind]?.[p.d.story], y=C.y+(N&&!on?N.drop*V.h:0); m.VP={ ...C, y, on, nar:V.row+2, foot:N?Math.max(V.row+90,y+N.foot*C.k):V.row }; return; }
+  if(p.cine){ const N=(p.lines.length||p.kind==='book')&&NARRATION[p.kind], on=N&&WRITTEN_ON[p.kind]?.[p.d.story], y=C.y+(N&&!on?N.drop*V.h:0); m.VP={ ...C, y, on, nar:V.row+2, foot:N?Math.max(V.row+90,y+N.foot*C.k):V.row }; return; }
   const e=p.info?$('pnInfo').offsetHeight:0; m.VP={ ...V, top:V.top+e, y:V.y+e*.5 }; if(p.info) $('pnInfo').style.top=V.top-8+'px'; }
 function panelSize(){ const m=panels, V=m.V=panelView(), c=$('pnCv'); m.VC=cineView(V); c.width=Math.round(V.w*V.dpr); c.height=Math.round(V.h*V.dpr); PA.setQ(Math.min(1,(m.list.some(p=>p.cine)?m.VC:V).k*V.dpr)); for(const p of m.list) p.art=null; panelTop(); }
 // Paints the next panel a step at a time: one step a frame while another plays, a frame's worth (12 ms) when it is waited for.
 function panelPrep(p,wait){ const t0=performance.now(); if(!p) return true; if(!p.art){ p.art=PA.panel(p.kind,p.d); p.step=0; } const L=p.art.prep; do{ if(p.step>=L.length) return true; if(L[p.step]()===false) return false; p.step++; } while(wait && performance.now()-t0<12); return p.step>=L.length; }
+const panelAt = i => { const L=panels.list; do i++; while(L[i]?.when && !L[i].when()); return i; };   // the panel after this one: a choice can leave some out
+const beatsOf = p => p.beats||PANEL_TIME[p.kind];
 function panelNext(){
   const m=panels, c=$('pnCv'); m.snd.forEach(s=>s.stop()); m.snd=[]; if(m.i>=0){ const o=m.old=document.createElement('canvas'); o.width=c.width; o.height=c.height; o.getContext('2d').drawImage(c,0,0); m.list[m.i].art=null; }
-  m.i++; m.T=0; m.line=-1; m.let=null; m.done={}; m.ask=false; $('pnSay').innerHTML=$('pnPick').innerHTML=$('pnTap').textContent=''; if(m.i>=m.list.length) return closePanels();
-  const p=m.list[m.i]; m.ready=false; m.fade=!!p.cine||!!m.list[m.i-1]?.cine; $('panels').classList.toggle('cine',!!p.cine); panelInfo(p.info); $('pnInfo').classList.toggle('row',!!p.info); panelTop(); p.open?.(); $('pnDots').innerHTML=m.list.length>1?m.list.map((_,i)=>`<i class="${i<=m.i?'on':''}"></i>`).join(''):'';
+  m.i=panelAt(m.i); m.T=0; m.line=-1; m.let=null; m.done={}; m.ask=false; $('pnSay').innerHTML=$('pnPick').innerHTML=$('pnTap').textContent=''; if(m.i>=m.list.length) return closePanels();
+  const p=m.list[m.i]; m.ready=false; m.fade=!p.cut&&(!!p.cine||!!m.list[m.i-1]?.cine); if(p.cut) m.old=null; $('panels').classList.toggle('cine',!!p.cine); panelInfo(p.info); $('pnInfo').classList.toggle('row',!!p.info); panelTop(); p.open?.(); $('pnDots').innerHTML=m.list.length>1?m.list.map((q,i)=>q.when&&!q.when()?'':`<i class="${i<=m.i?'on':''}"></i>`).join(''):'';
 }
 function closePanels(){ const m=panels; if(!m) return; panels=null; m.snd.forEach(s=>s.stop()); $('panels').classList.add('hidden'); $('pnSay').innerHTML=$('pnPick').innerHTML=$('pnInfo').innerHTML=''; if(m.S===S) m.end(); }
 const panelInfo = html => { const e=$('pnInfo'); e.innerHTML=html||''; e.classList.toggle('hidden',!html); };
 const holdFor = t => Math.max(PANEL_TIME.min,PANEL_TIME.base+PANEL_TIME.perChar*t.length)*(settings.bigText?1.15:1);
 function panelOn(){   // the next line of this panel, or a question. false = nothing more to say here
   const m=panels, p=m.list[m.i]; if(m.line<p.lines.length-1){ panelSay(m.line+1); return true; }
-  while(p.feed?.length){ const x=p.feed.shift(), K=x.pick&&STORIES[G.story.id].picks[x.pick], was=x.pick&&G.story.p[x.pick];
+  while(p.feed?.length){ const x=p.feed.shift(), K=x.pick&&taleOf(G.story.id).picks[x.pick], was=x.pick&&G.story.p[x.pick];
     if(x.late){ p.feed.unshift(...storyLines(x.late)); continue; }   // read only now: it may depend on a choice made earlier in this film
     if(x.name){ askName(p); return true; }
     if(x.star){ p.feed.unshift(...starLines(x.star)); continue; }
     if(x.pick){ if(was!==undefined){ p.feed.unshift(...storyLines(K.o[was]?.say||K.say||'')); continue; }   // chosen before the game was closed
       if(K.hero && !S.towers.length) continue; askPick(p,x.pick,K); return true; }
-    p.lines.push({ ...lineOf(x,p.seats||[]), ...(p.dark?{dark:true}:{}) }); panelSay(p.lines.length-1); return true; }
+    p.lines.push({ ...(p.kind==='book'?bookLine(x,p):lineOf(x,p.seats||[])), ...(p.dark?{dark:true}:{}) }); panelSay(p.lines.length-1); return true; }
   return false;
 }
-function panelSay(n){ const m=panels, p=m.list[m.i], l=p.lines[n]; m.line=n; m.at=m.T; m.let=null; if(!l) return; if(l.uid&&!l.elf&&(l.sp||[mcLook(),...S.towers].find(t=>t?.uid===l.uid)?.sp)==='elf'){ l.text=elvish(l.text); l.elf=1; } if(!m.calm) sfx(l.note?'star':'tick');
+function panelSay(n){ const m=panels, p=m.list[m.i], l=p.lines[n]; m.line=n; m.at=m.T; m.let=null; if(!l) return; if(p.kind==='book'){ p.d.at[n]=m.calm?0:m.T; if(l.title) p.beats.title=m.calm?0:m.T; if(p.on[n]&&!m.calm) m.snd.push(...sfx(p.on[n])); } if(l.uid&&!l.elf&&(l.sp||[mcLook(),...S.towers].find(t=>t?.uid===l.uid)?.sp)==='elf'){ l.text=elvish(l.text); l.elf=1; } if(!m.calm) sfx(l.note?'star':'tick');
   const el=document.createElement('div'); el.className='bub '+(l.soul?'soul':l.nar?'nar':l.foe||l.dark?'foe':l.voice?'npc':''); el.innerHTML=`${l.voice?`<span class="pnFace">${l.voice}</span>`:''}<div>${l.name?`<b>${esc(l.name)}</b>`:''}<p>${esc(l.text)}</p></div>${l.uid||(l.big&&!l.voice)?'<svg class="tail" viewBox="0 0 30 26" preserveAspectRatio="none" aria-hidden="true"><path d="M3 0C6 10 9 18 15 25C17 16 22 8 27 0"/></svg>':''}`;
   if(l.note) panelInfo(`<p>${rich(l.note)}</p>`); $('pnSay').innerHTML=''; $('pnSay').append(el);
   if(l.ask) askHero(p,l); else { const last=panelLast()?m.last:''; $('pnTap').textContent=['healed','hearts','vigil','stranger'].includes(p.kind)?last:''; $('pnGo').setAttribute('aria-label',last||'Go on'); }   // where people stand at the foot of the picture, the glowing arrow says it alone
-  panelLay(); }
+  panelLay(); if(p.kind==='book') l.hold=bookHold(p,l,n); }
 // Everything that is said, asked or announced stands above the heads: a note under the caption, then the bubble, then the cards. Only a screen too low for
 // that lets the cards come down over the picture.
 function panelLay(){
-  const m=panels, p=m.list[m.i], V=m.VP, el=$('pnSay').firstChild, l=p.lines[m.line], pick=$('pnPick'), info=$('pnInfo'), note=!p.info&&info.offsetHeight; if(l?.nar&&el){ panelLetters(el,l); if(p.cine) return; }
+  const m=panels, p=m.list[m.i], V=m.VP, el=$('pnSay').firstChild, l=p.lines[m.line], pick=$('pnPick'), info=$('pnInfo'), note=!p.info&&info.offsetHeight; if(l?.nar&&el){ if(l.title) return; panelLetters(el,l); if(p.cine) return; }
   if(note) info.style.top=V.top+8+'px'; const top=V.top+8+(note?note+8:0), bh=el&&l?el.offsetHeight+10:0; let y=0;
   if(pick.firstChild){ pick.style.maxHeight=V.h-top-bh-12+'px'; const h=pick.offsetHeight, head=Math.min(V.h,...Object.entries(p.art?.heads||{}).filter(([k,q])=>Array.isArray(q)&&!['foe','fire','below','torch'].includes(k)).map(([,q])=>V.y+q[1]*V.k)); y=clampN(head-16-h,top+bh,V.h-12-h); pick.style.top=y+'px'; }
   if(el&&l&&!l.nar) panelPlace(el,l,top,y); }
 // The narrator has no bubble: the line is lettered into the free part of the picture, over everybody's head. Its element stays, unseen, for screen readers.
 function panelLetters(el,l){ const m=panels, p=m.list[m.i], V=m.VP, heads=Object.entries(p.art?.heads||{}).filter(([k,q])=>Array.isArray(q)&&!['fire','below','torch'].includes(k)).map(([,q])=>V.y+q[1]*V.k);
+  if(l.card){ m.let=bookCard(l,V); const b=m.let.box; Object.assign(el.style,{ left:b.x+'px', top:b.y+'px', width:b.w+'px', height:b.h+'px' }); return; }
   const y=p.cine?V.nar:V.top+10, h=(p.cine?V.foot:Math.max(y+96,Math.min(V.h*.62,...heads)-26))-y; const o=V.on; m.let=Lettering.set(l.set||l.text,o?{ x:V.x+o.x*V.k, y:V.y+o.y*V.k, w:o.w*V.k, h:o.h*V.k, z:o.z }:{ x:14, w:V.w-28, y, h:p.cine?h:Math.min(h,V.h*.3) },p.d.foe||G.faction,V.dpr,o?.ink); const b=m.let.box; Object.assign(el.style,{ left:b.x+'px', top:b.y+'px', width:b.w+'px', height:b.h+'px' }); }
 function panelPlace(el,l,top,cards){   // over the head of whoever speaks, higher if somebody else's head is in the way, with a tail long enough to reach them. cards = the top of the answers: then right above those
   const m=panels, V=m.VP, art=m.list[m.i].art, X=x=>V.x+x*V.k, Y=y=>V.y+y*V.k, w=el.offsetWidth, h=el.offsetHeight, H=art&&art.heads[l.big?'foe':l.uid]||null, tail=el.querySelector('.tail'), above=m.list[m.i].kind==='arrive'&&!l.uid;   // on arrival whoever holds the land fills the sky: a voice stays above them
@@ -202,49 +206,49 @@ function askHero(p,l){   // a companion asks, and the answer earns them (or ever
     if(pay==='hero') gainInsight(hostOf(l.by),talkPay(hostOf(l.by),INSIGHT.talk)); else for(const t of S.towers) gainInsight(t,talkPay(t,INSIGHT.talkAll));
     G.told=talkKey(); saveGame(); sfx('star'); const {ask,...rest}=l; p.lines.splice(panels.line+1,0,{ ...rest, elf:0, name:l.by.look.name, text:storyTok(reply,l.by) }); panelSay(panels.line+1); }); }
 function askPick(p,key,K){
-  const g=G.story, cap=castHero('captain'), took=(v,o)=>{ g.p[key]=v; applyFx(o?.fx||K.fx); o?.act?.(g,cap); if(o?.lost) g.lost=o.lost; p.feed.unshift(...storyLines(o?.say||K.say||'')); saveGame(); goOn(); }; $('pnSay').innerHTML=''; panels.let=null;
+  const g=G.story, cap=castHero('captain'), book=bookNow(), took=(v,o)=>{ g.p[key]=v; if(book){ for(const t of S.towers) gainInsight(t,talkPay(t,INSIGHT.talkAll*2)); sfx('star'); } applyFx(o?.fx||K.fx); o?.act?.(g,cap); if(o?.lost) g.lost=o.lost; p.feed.unshift(...storyLines(o?.say||K.say||'')); saveGame(); goOn(); }; $('pnSay').innerHTML=''; panels.let=null;
   if(K.text) return askWrite(storyTok(K.ask),K.text,60,v=>{ g[key]=v; took('own'); });
   if(K.hero){ const T=[...(K.guard?S.towers:folk())].sort((a,b)=>isMC(b)-isMC(a)).slice(0,8);   // you first
     return askCards(storyTok(K.ask),T.map(t=>{ const d=memoryOf(t); return { art:portraitSVG(t), label:t.look.name, note:K.memory?`${d?deedText(d):'The road they grew up on'}`:'' }; }),i=>{ const t=T[i];
       if(K.memory){ g.c.burnt=t.uid; burnMemory(t); return took('hero'); }
       g.c.guard=t.uid; if(g.c.shield===t.uid) [g.c.shield,g.c.sworn]=[g.c.sworn,g.c.shield]; if(!g.c.shield) delete g.c.shield; castParty(); askWrite('What do you call it?',K.name,14,v=>{ g.pet=v; took('hero'); }); }); }
-  const ks=Object.keys(K.o); askCards(storyTok(K.ask),ks.map(k=>({ label:storyTok(K.o[k].label), note:fxNote(K.o[k].fx) })),i=>took(ks[i],K.o[ks[i]]));
+  const ks=Object.keys(K.o); askCards(storyTok(K.ask),ks.map(k=>({ label:storyTok(K.o[k].label), note:book&&S.towers.length?`Everyone +${Math.min(...S.towers.map(t=>talkPay(t,INSIGHT.talkAll*2)))}{orb} or more`:fxNote(K.o[k].fx) })),i=>took(ks[i],K.o[ks[i]]));
 }
 
 // ---- taps and the clock ----
-function panelTap(){ const m=panels; if(!m || m.ask || !m.ready || (m.i===0&&!m.calm&&m.T<0.35)) return; const p=m.list[m.i], B=PANEL_TIME[p.kind]; sfx('tick');
+function panelTap(){ const m=panels; if(!m || m.ask || !m.ready || (m.i===0&&!m.calm&&m.T<0.35)) return; const p=m.list[m.i], B=beatsOf(p); sfx('tick');
   if(m.line<0 && !m.calm){ m.T=Math.max(m.T,B.say); m.old=null; } if(!panelOn()) return panelNext(); panelDraw(); }
 function panelSkip(){   // straight to the next choice, or out
-  const m=panels; if(!m || m.ask) return; const open=x=>x.name||(x.pick&&G.story.p[x.pick]===undefined);
-  for(let i=m.i;i<m.list.length;i++){ const p=m.list[i], n=(p.feed||[]).findIndex(open); if(n<0) continue; p.feed.splice(0,n); if(i>m.i){ p.lines=[]; m.i=i-1; panelNext(); m.T=PANEL_TIME[p.kind].say; m.old=null; } else { p.lines.length=m.line+1; panelOn(); } return; }
+  const m=panels; if(!m || m.ask) return; const open=x=>x.name||(x.pick&&taleNow()&&G.story.p[x.pick]===undefined);
+  for(let i=m.i;i<m.list.length;i++){ const p=m.list[i]; if(p.when&&!p.when()) continue; if(p.kind==='book') p.feed=p.feed.flatMap(x=>x.late?storyLines(x.late):[x]); const n=(p.feed||[]).findIndex(open); if(n<0) continue; p.feed.splice(0,n); if(i>m.i){ p.lines=[]; m.i=i-1; panelNext(); m.T=beatsOf(p).say; m.old=null; } else { p.lines.length=m.line+1; panelOn(); } return; }
   m.i=m.list.length-1; panelNext(); }
 const TALK_WAIT = 2.6;   // seconds after the stars before the story panels open by themselves
 function panelStep(dt){
   const m=panels; if(!m){ if(S.result?.t>TALK_WAIT && !S.paused && !G.home && !merge && !S.selected && !S.drag && talkDue()) openPanels(); return; }
   if(m.S!==S){ closePanels(); return; }
   const V=panelView(); if(V.w!==m.V.w||V.h!==m.V.h){ panelSize(); m.ready=false; }   // turned the phone: paint again at the new size
-  const p=m.list[m.i], B=PANEL_TIME[p.kind]; if(!m.ready){ m.ready=panelPrep(p,true); if(!m.ready) return; panelLay(); }
+  const p=m.list[m.i], B=beatsOf(p); if(!m.ready){ m.ready=panelPrep(p,true); if(!m.ready) return; panelLay(); }
   m.T+=dt; const T=m.T; if(m.calm){ if(m.line<0&&!m.ask&&!m.done.go){ m.done.go=true; panelOn(); } }
   else { for(const [b,k] of B.snd) if(!m.done[k] && T>=B[b]){ m.done[k]=true; m.snd.push(...sfx(k)); }
-    if(m.ask); else if(m.line<0){ if(T>=B.say && !panelOn() && m.i<m.list.length-1 && T>=B.end) return panelNext(); }
-    else if((p.cine?T>=B.shot:T-m.at>=PANEL_TIME.wait) && !panelLast() && !panelOn()) return panelNext(); }
+    if(m.ask); else if(m.line<0){ if(T>=B.say && !panelOn() && panelAt(m.i)<m.list.length && T>=B.end) return panelNext(); }
+    else if((p.kind==='book'?T-m.at>=p.lines[m.line].hold:p.cine?T>=B.shot:T-m.at>=PANEL_TIME.wait) && !panelLast() && !panelOn()) return panelNext(); }
   panelArrow();
-  if(panels===m){ if(T>PANEL_TIME.slide) panelPrep(m.list[m.i+1]); panelDraw(); }
+  if(panels===m){ if(T>PANEL_TIME.slide) panelPrep(m.list[panelAt(m.i)]); panelDraw(); }
 }
-const panelLast = () => { const m=panels, p=m.list[m.i]; return m.i===m.list.length-1 && m.line>=p.lines.length-1 && !p.feed?.length; };
+const panelLast = () => { const m=panels, p=m.list[m.i]; return panelAt(m.i)>=m.list.length && m.line>=p.lines.length-1 && !p.feed?.length; };
 function panelArrow(){   // the arrow at the lower right: its ring fills until the line moves on by itself, and it glows on the last one
-  const m=panels, b=$('pnGo'); if(!m) return; const p=m.list[m.i], on=!m.ask&&(m.line>=0||m.T>=PANEL_TIME[p.kind].say), last=on&&panelLast(), f=last||m.calm||m.line<0?0:clamp01(p.cine?m.T/PANEL_TIME[p.kind].shot:(m.T-m.at)/PANEL_TIME.wait), k=[on,last,Math.round(f*60)].join(); if(m.arrow===k) return; m.arrow=k;
+  const m=panels, b=$('pnGo'); if(!m) return; const p=m.list[m.i], on=!m.ask&&(m.line>=0||m.T>=beatsOf(p).say), last=on&&panelLast(), f=last||m.calm||m.line<0?0:clamp01(p.kind==='book'?(m.T-m.at)/p.lines[m.line].hold:p.cine?m.T/PANEL_TIME[p.kind].shot:(m.T-m.at)/PANEL_TIME.wait), k=[on,last,Math.round(f*60)].join(); if(m.arrow===k) return; m.arrow=k;
   b.classList.toggle('hidden',!on); b.classList.toggle('last',last); b.style.setProperty('--f',f*360+'deg'); }
 function panelDraw(){
-  const m=panels, p=m?.list[m.i]; if(!p||!m.ready) return; const V=m.V, A=m.VP, g=$('pnCv').getContext('2d'), T=m.calm?9:m.T, l=p.lines[m.line], B=PANEL_TIME[p.kind], z=A.k*V.dpr, W=V.w*V.dpr, H=V.h*V.dpr;
+  const m=panels, p=m?.list[m.i]; if(!p||!m.ready) return; const V=m.V, A=m.VP, g=$('pnCv').getContext('2d'), T=m.calm?9:m.T, l=p.lines[m.line], B=beatsOf(p), z=A.k*V.dpr, W=V.w*V.dpr, H=V.h*V.dpr;
   const q=m.calm||!m.old||m.fade?1:easeOut(clamp01(T/PANEL_TIME.slide)), gap=PANEL_TIME.gap*W*0.2, ox=(W+gap)*(1-q), black=a=>{ g.setTransform(1,0,0,1,0,0); g.fillStyle=`rgba(13,7,3,${a})`; g.fillRect(0,0,W,H); };
   if(m.fade&&m.old&&!m.calm&&T<PANEL_TIME.fade){ g.setTransform(1,0,0,1,0,0); g.globalAlpha=1; g.drawImage(m.old,0,0); return black(T/PANEL_TIME.fade); }   // a cine shot: out to black, and in from it
   g.setTransform(1,0,0,1,0,0); g.fillStyle='#120904'; g.fillRect(0,0,W,H); if(q<1) g.drawImage(m.old,-(W+gap)*q,0); else m.old=null;   // any other panel slides in like a turned page
   g.save(); g.beginPath(); g.rect(Math.max(0,A.x*V.dpr)+ox,Math.max(0,A.y*V.dpr),Math.min(W,PA.W*z),Math.min(H,PA.H*z)); g.clip(); g.setTransform(z,0,0,z,A.x*V.dpr+ox,A.y*V.dpr);
   const speaking=l?.uid&&(m.calm||m.T-m.at<holdFor(l.text)*0.8)?l.uid:null; p.art.draw(g,T,speaking); g.restore();
-  const letters=()=>{ if(!m.let) return; if(p.art.cam){ const [x,y,a,b,d]=p.art.cam, s=a+(b-a)*PA.lib.ease(T/d), X=A.x+x*A.k, Y=A.y+y*A.k; if(A.on){ g.translate(X,Y); g.scale(s,s); g.translate(-X,-Y); } }   // written on something: it moves with it
+  const letters=()=>{ if(!m.let) return; if(m.let.cards) return bookCards(g,m.let,m.T-m.at); if(p.art.cam){ const [x,y,a,b,d]=p.art.cam, s=a+(b-a)*PA.lib.ease(T/d), X=A.x+x*A.k, Y=A.y+y*A.k; if(A.on){ g.translate(X,Y); g.scale(s,s); g.translate(-X,-Y); } }   // written on something: it moves with it
     Lettering.draw(g,m.let,m.calm?99:m.T-m.at,m.calm?1:NARRATION[p.kind]?.heat(T,B)??.75,p.word&&p.cine&&B.title?1-clamp01((T-B.title+.7)/.6):1); g.setTransform(V.dpr,0,0,V.dpr,0,0); };   // a title takes the place of the words before it
-  g.setTransform(V.dpr,0,0,V.dpr,0,0); if(p.cine){ if(p.lines.length&&!A.on) PA.scrim(g,V.w,A.foot,A.y); letters(); PA.title(g,p.word,p.sub,clamp01((T-(B.title||B.name||0))/0.9),V.w,V.h); } else { PA.plate(g,V.w,A.top); PA.words(g,p.word,clamp01((T-B.word)/0.4),V.w/2,V.row+V.cap*0.8,V.w-28,V.cap); letters(); }
+  g.setTransform(V.dpr,0,0,V.dpr,0,0); if(p.cine){ if(p.kind==='book'){ if(l?.nar&&!l.card&&!l.title) bookScrim(g,V.w,A.foot,m.calm?1:clamp01((T-m.at)*2)); } else if(p.lines.length&&!A.on) PA.scrim(g,V.w,A.foot,A.y); letters(); PA.title(g,p.word,p.sub,clamp01((T-(B.title||B.name||0))/0.9),V.w,V.h); } else { PA.plate(g,V.w,A.top); PA.words(g,p.word,clamp01((T-B.word)/0.4),V.w/2,V.row+V.cap*0.8,V.w-28,V.cap); letters(); }
   const f=m.fade?PANEL_TIME.fade*(m.i?1:0):0; if(!m.calm&&(m.i===0||m.fade)&&T-f<0.4) black(1-clamp01((T-f)/0.4)); g.globalAlpha=1;
 }
 $('panels').addEventListener('click',panelTap);

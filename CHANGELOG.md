@@ -6,6 +6,10 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **Book One, "The House in the Wildwood".** The goblin campaign is one story in ten chapters, one per region, in place of three separate stories. Each chapter has one teller (Rowan, Joss, Hesta, Ilveth, and on the goblins' side Oska, Nim and Vosk), opens on a line from a letter, and ends on what sets off the next. Four choices, each heard again later, including in the last battle and the ending. 24 new painted scenes.
+- **The four species are four people.** With story scenes on you pick who you are out of Joss, Ilveth, Hesta and Rowan, and the first hero you post of each other species is that lead. Names and looks can still be changed, and the story uses yours.
+- **Lines during a battle.** Book One has two short lines per region, shown at the top of the map for about four seconds. They stop nothing, take no taps, and are not repeated after a loss.
+- **Read a chapter again.** Realm map > Story lists every chapter you have reached; tap one to watch it with the choices you made.
 - **What's new, in the game.** A slip in the corner of the tavern, also under Settings, opens a page with the latest update on top and everything so far folded into eight topics. It has a dot while there is an update you haven't read, and those entries are marked New.
 - **Every story opens like a film.** Four painted shots with a narrator, about 30 seconds: the fires along the road go out one by one, the thing that starts the story, what it costs people, and your hero walking out of the gate as the title appears. Each of the nine stories has its own. After the title you name your hero. Skip takes you straight there.
 - **The narrator's words are painted into the picture.** Each line of the openings is set by hand like a poster: brushed letters arrive word by word, and the words that matter are large and burn in the colour of the enemy. In the first shot they cool as the fires go out, the treaty is written on its parchment, and the foundling's line stands on the barred gate. The narrator in every other story scene is lettered the same way, instead of in a box.
@@ -125,6 +129,8 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - A run in progress is safe: the region you are in keeps its road, heroes and forts until you finish it, and the next region is a new one. Daily quest and Expedition keep the first maps.
 
 ### Changed
+- **The first campaign goes straight into Book One.** With story scenes on, the Quest Board is skipped until you have finished the book, and the goblins stay the foe for all ten regions, so strongholds no longer ask for a new one. From Phase 2 on the Quest Board is back; the undead and dragons keep their stories. A campaign already under way finishes its own story.
+- **Nothing beside the story in Book One.** No friendship talk, no villain at home, no stranger at the fire. To make up for the friendship answers, each of the four choices gives every hero twice the Insight of a group answer.
 - **New logo and link cover.** The app icon is now the last beacon burning in front of a horned shadow, and shared links show four heroes on a torch-lit road, both painted in the style of the story scenes. The old split-face logo and cover are gone.
 - **Words stay above the characters** in every story scene: questions and answers, notes, narration and the name of a merged hero used to cover them. On a new map the boss's name is a second row under the region's name, and the boss's words are above the boss.
 - **The scenes between regions are much shorter.** At a steady reading pace: 62 -> about 36 seconds, 16 -> 9 lines, 6 -> 3 scenes on average. What is left moves the story, asks you something, or pays off a choice.

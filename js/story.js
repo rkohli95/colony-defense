@@ -19,15 +19,15 @@ function cleanMC(m){ return m && typeof m==='object' && typeof m.uid==='string' 
 const taleAt = (phase=G.phase, i=S.regionIdx) => (phase-1)*REGIONS.length+i;
 const storyNow = () => !G.side && settings.scenes && G.story && G.story.phase===G.phase ? STORIES[G.story.id]||null : null;
 const storiesOf = f => Object.keys(STORIES).filter(k=>STORIES[k].foe===f);   // lightest first
-const nextStory = f => storiesOf(f).reduce((a,k)=>(P.tales[k]?.n|0)<(P.tales[a]?.n|0)?k:a);   // the first one read least often
+const nextStory = f => bookFor(f) || storiesOf(f).reduce((a,k)=>(P.tales[k]?.n|0)<(P.tales[a]?.n|0)?k:a);   // the first one read least often
 function beginStory(){   // on arrival: a new phase (or a run from before stories) gets its story
   if(G.side || !settings.scenes || (G.story && G.story.phase===G.phase)) return;
   const was=G.story; G.story={ id:nextStory(G.faction), phase:G.phase, from:S.regionIdx, c:{}, p:{}, fx:[], gate:was?Math.min(GATE.length,(was.gate|0)+1):0, ...(was?.done?{last:{ id:was.id, p:{...was.p} }}:{}) }; saveGame();   // the gate and the last story go on into this one
 }
 // The final boss is the story's own, whatever army is on the road.
-const bossFoe = () => { const s=storyNow(); return s && S.regionIdx===REGIONS.length-1 ? s.foe : G.faction; };
+const bossFoe = () => { const s=taleNow(); return s && S.regionIdx===REGIONS.length-1 ? s.foe : G.faction; };
 const unitDef = role => FACTIONS[role==='boss'?bossFoe():G.faction].units[role];
-const bossName = () => { const s=storyNow(); return s && bossFoe()===s.foe ? s.bosses[S.regionIdx] : unitDef('boss').name; };
+const bossName = () => { const s=storyNow(), b=bookNow(); return b?b.ch[S.regionIdx].boss:s && bossFoe()===s.foe ? s.bosses[S.regionIdx] : unitDef('boss').name; };
 
 // ---- casting ----
 // The camp crew: they speak a part until a companion joins and takes it over.
@@ -90,9 +90,9 @@ function storyBreath(e){
   msg(`{fire} ${G.story?.pet||castHero('captain')?.look.name||'Dragonfire'} saves the line!`); return true;
 }
 function cleanStory(d){   // from a save
-  if(!d || typeof d!=='object' || !Object.hasOwn(STORIES,d.id)) return null; const o=v=>v&&typeof v==='object'?v:{}, str=(v,n)=>typeof v==='string'?v.slice(0,n):undefined, K=STORIES[d.id].picks;
-  const picksOf=(p,K)=>Object.fromEntries(Object.entries(o(p)).filter(([k,v])=>Object.hasOwn(K,k)&&typeof v==='string').map(([k,v])=>[k,v.slice(0,24)])), last=d.last&&Object.hasOwn(STORIES,d.last.id)?{ id:d.last.id, p:picksOf(d.last.p,STORIES[d.last.id].picks) }:null;
-  return { id:d.id, phase:num(d.phase,1,999,1)|0, gate:num(d.gate,0,GATE.length,0)|0, ...(last?{last}:{}), from:num(d.from,0,REGIONS.length-1,0)|0, c:Object.fromEntries(Object.entries(o(d.c)).filter(([k,v])=>Object.values(PARTS).includes(k)&&typeof v==='string')),
+  if(!d || typeof d!=='object' || !taleOf(d.id)) return null; const o=v=>v&&typeof v==='object'?v:{}, str=(v,n)=>typeof v==='string'?v.slice(0,n):undefined, K=taleOf(d.id).picks;
+  const picksOf=(p,K)=>Object.fromEntries(Object.entries(o(p)).filter(([k,v])=>Object.hasOwn(K,k)&&typeof v==='string').map(([k,v])=>[k,v.slice(0,24)])), last=d.last&&taleOf(d.last.id)?{ id:d.last.id, p:picksOf(d.last.p,taleOf(d.last.id).picks) }:null;
+  return { id:d.id, phase:num(d.phase,1,999,1)|0, gate:num(d.gate,0,GATE.length,0)|0, ...(last?{last}:{}), from:num(d.from,0,REGIONS.length-1,0)|0, c:Object.fromEntries(Object.entries(o(d.c)).filter(([k,v])=>(Object.values(PARTS).includes(k)||Object.hasOwn(SPECIES,k))&&typeof v==='string')),
     p:picksOf(d.p,K),
     fx:(Array.isArray(d.fx)?d.fx:[]).slice(0,12).map(f=>({ at:num(f?.at,0,1e5,0)|0, n:num(f?.n,1,10,1)|0, hp:num(f?.hp,0.5,2,1), forts:num(f?.forts,0.2,3,1), range:num(f?.range,0.5,2,1), lives:num(f?.lives,-10,20,0)|0, breath:num(f?.breath,0,3,0)|0 })),
     ...Object.fromEntries([['pet',16],['lost',16],['decree',60]].map(([k,n])=>[k,str(d[k],n)]).filter(([,v])=>v)), ...(d.done?{done:true}:{}) };
@@ -104,7 +104,7 @@ const condOk = (c,p={...G.story?.p,...storyFacts()}) => { if(!c) return true; co
 const storyTok = (t,h) => { const g=G.story||{c:{}}   /* h = the hero who says it */, at=k=>hostOf(castHero(k))?.look.name||nm(k), nm=k=>castHero(k)?.look.name||(k==='captain'||k==='guard'||k==='burnt'?mcLook()?.look.name:CREW[k]?.name)||'Odo', w=castHero('sworn');
   const V={ captain:nm('captain'), shield:nm('shield'), recruit:nm('recruit'), sworn:nm('sworn'), guard:nm('guard'), burnt:nm('burnt'), shieldAt:at('shield'), recruitAt:at('recruit'), swornAt:at('sworn'), guardAt:at('guard'), second:(h||w)?.with?.[0]||nm('shield'), pet:g.pet||'The hatchling', lost:g.lost||'mother',
     villain:STORIES[g.id]?.villain.name, region:S.region.name, foe:faction().name, downs:times(castHero('shield')?.downs|0), downsHere:times(S.downed?.[h?.uid]|0) };
-  return t.replace(/\[(\w+)\]/g,(m,k)=>V[k]??m); };
+  return (bookNow()?bookTok(t):t).replace(/\[(\w+)\]/g,(m,k)=>V[k]??m); };
 // The stranger who asks to join (NEWCOMERS): a hooded figure with a lantern, on a night tile.
 const hoodSVG = () => `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 200 200" aria-hidden="true"><rect width="200" height="200" rx="18" fill="#26305a"/><circle cx="152" cy="42" r="17" fill="#f4e7b8"/>
 <g stroke="#1a0f07" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M22 200C24 152 52 128 100 128s76 24 78 72z" fill="#4d5a78"/><path d="M100 18c-42 8-60 50-54 92 4 24 26 36 54 36s50-12 54-36c6-42-12-84-54-92z" fill="#61708f"/>
@@ -169,8 +169,8 @@ function starLines(k){   // lines made from the player's own heroes
   return [];
 }
 function endCamp(after){   // the panels after a region have been read
-  G.told=talkKey(); const g=G.story, s=storyNow();
-  if(s && S.regionIdx===REGIONS.length-1 && !g.done){ g.done=true; s.finish(g,castAll()); const o=P.tales[g.id]; P.tales[g.id]={ n:(o?.n|0)+1, p:{...g.p}, ...(g.keep?{keep:g.keep}:{}) }; delete g.keep; saveProfile(); sfx('laurel'); msg(`{book} ${s.name}: the end. The tavern will be talking about it.`); }
+  G.told=talkKey(); const g=G.story, s=taleNow();
+  if(s && S.regionIdx===REGIONS.length-1 && !g.done){ g.done=true; s.finish?.(g,castAll()); const o=P.tales[g.id]; P.tales[g.id]={ n:(o?.n|0)+1, p:{...g.p}, ...(g.keep?{keep:g.keep}:{}) }; delete g.keep; saveProfile(); sfx('laurel'); msg(`{book} ${s.name}: the end. The tavern will be talking about it.`); }
   if(S.afterClear) S.afterClear={ gold:S.gold, sigils:G.sigils|0, towers:structuredClone(S.towers.map(saveTower)) };   // what a lost Heroic falls back to
   S.paused=!$('modal').classList.contains('hidden'); saveGame();
   if(after) after(); else if(!S.paused) pendingPick();
@@ -178,14 +178,14 @@ function endCamp(after){   // the panels after a region have been read
 const circleOn = (g,x,y,r) => { g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fill(); };
 
 // ---- around the game ----
-const taleRumors = () => Object.entries(P.tales).flatMap(([k,o])=>o.n&&STORIES[k]?STORIES[k].rumors.filter(([c])=>condOk(c,o.p)).map(([,t])=>t):[]);
+const taleRumors = () => Object.entries(P.tales).flatMap(([k,o])=>o.n&&taleOf(k)?taleOf(k).rumors.filter(([c])=>condOk(c,o.p)).map(([,t])=>t):[]);
 const royalDecree = () => P.tales.nib?.keep||'';
 function questText(f){   // one line for a foe on the Quest Board: the story it would start, or whose army it would join
-  if(!settings.scenes) return ''; const s=!G.home && S.regionIdx>0 && storyNow(); if(s) { const n=s.villain.name; return f===s.foe?n:n.length<19?`Joins ${n}`:n; }
-  return STORIES[nextStory(f)].name;
+  if(!settings.scenes) return ''; const s=!G.home && S.regionIdx>0 && storyNow(); if(s && s.villain) { const n=s.villain.name; return f===s.foe?n:n.length<19?`Joins ${n}`:n; }
+  return taleOf(nextStory(f)).name;
 }
 function openJournal(){   // the story so far, from the realm map
-  const s=storyNow(), g=G.story; if(!s) return; const i=S.regionIdx, L=[], done=G.told===talkKey();
+  if(bookNow()) return openBookJournal(); const s=storyNow(), g=G.story; if(!s) return; const i=S.regionIdx, L=[], done=G.told===talkKey();
   castParty(); L.push(`<p>${esc(s.hook)}</p>`); if(i>=3) L.push(`<p>${esc(storyTok(s.so[0]))}</p>`); if(i>=6 && (i>6||done)) L.push(`<p>${esc(storyTok(s.so[1]))}</p>`);
   const picks=Object.entries(s.picks).filter(([k,K])=>g.p[k]!==undefined && K.o[g.p[k]]).map(([k,K])=>`<div class="li"><b>${esc(storyTok(K.ask))}</b><span>${esc(storyTok(K.o[g.p[k]].label))}</span></div>`);
   const part=[['captain','You'],['shield','Shield'],['recruit','Recruit'],['sworn','Sworn'],['guard','Guardian']].filter(([k])=>castHero(k)).map(([k,n])=>`<div class="mcH"><span class="pv">${portraitSVG(castHero(k))}</span><b>${esc(castHero(k).look.name)}</b><small>${n}</small></div>`);

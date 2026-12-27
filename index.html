@@ -464,6 +464,8 @@
   #pnPick>div{display:grid;grid-template-columns:minmax(0,1fr);gap:8px} #pnPick>div.two{grid-template-columns:repeat(2,minmax(0,1fr))} #pnPick>div button{display:flex;align-items:center;gap:10px;min-height:52px;padding:7px 14px;text-align:left;white-space:normal;font-size:var(--t6);line-height:1.2;color:#22130c;text-shadow:none;border:3px solid #1c1016;border-radius:18px 15px 20px 14px / 16px 19px 14px 18px;background:#fdf1d6;box-shadow:3px 4px 0 rgba(18,7,16,.5);animation:bubIn .22s} #pnPick>div button:active{transform:translate(2px,3px);box-shadow:none;background:#ffe2a0} #pnPick small{display:block;margin-top:2px;font-size:var(--t3);font-weight:normal;color:#7a3a1c;line-height:1.3} #pnPick .pv{flex:none;width:44px;height:44px} #pnPick .pv svg{display:block;width:100%;height:100%} #pnPick b{overflow-wrap:anywhere}
   #pnPick form{display:flex;gap:8px;margin-top:8px} #pnPick form button{min-width:0;padding:7px 12px} #pnPick input{flex:1;min-width:0;font:inherit;font-size:var(--t6);padding:8px 12px;border-radius:var(--r2);border:3px solid #1c1016;background:#fff8e6;color:#22130c} body.calm #pnPick button{animation:none} body.bigText #pnPick small,body.bigText #pnInfo small,body.bigText .chips span{font-size:var(--t5)}
   @media (max-height:660px){ #pnPick .pv{width:32px;height:32px} #pnPick>div{gap:5px} #pnPick>div button{min-height:44px;padding:4px 10px;font-size:var(--t5)} #pnPick h3{margin-bottom:6px;padding:5px 10px;font-size:var(--t6)} #pnInfo{padding:5px 11px} #pnInfo b{font-size:var(--t6)} #pnInfo small,#pnInfo .new,#pnInfo .new b,.chips span{font-size:var(--t3)} #pnInfo .crest{width:34px;height:34px} }
+  #talk{position:absolute;left:50%;transform:translateX(-50%);z-index:4;pointer-events:none;box-sizing:border-box;width:max-content;max-width:min(88%,360px);padding:6px 13px 8px;border:3px solid #1c1016;border-radius:20px 17px 22px 16px;background:#fdf1d6;color:#22130c;box-shadow:3px 5px 0 rgba(18,7,16,.45);display:flex;gap:9px;align-items:center;animation:talkIn .22s} #talk.hidden{display:none} #talk b{font-size:var(--t4);color:#9a4a1a} #talk p{margin:0;font-size:var(--t6);line-height:1.22;font-weight:700} #talk .pnFace{width:40px;height:40px} #talk.foe{background:#3a1018;color:#ffe9cf;border-color:#12060a} #talk.foe b{color:#ffa06a} body.calm #talk{animation:none} @keyframes talkIn{from{transform:translateX(-50%) scale(.7);opacity:0}}
+  .chaps{display:grid;gap:8px;margin-top:10px} .chap{display:flex;align-items:center;gap:12px;min-height:52px;text-align:left;padding:7px 14px} .chap i{font-style:normal;font-size:var(--t8);min-width:26px;text-align:center} .chap b,.chap small{display:block}
   body.bigText .bub p{font-size:var(--t7)} body.calm .bub{animation:none} @keyframes bubIn{from{transform:scale(.6);opacity:0}} @media (max-height:600px){ .bub{padding:5px 11px 6px} .bub p{font-size:var(--t5);line-height:1.2} .pnFace{width:44px;height:44px} }
   .faces{display:grid;grid-template-columns:1fr 1fr;gap:10px} #card .opt.face{margin:0;padding:8px 8px 9px;display:flex;flex-direction:column;align-items:center;text-align:center;border-left:3px solid var(--sc)} #card .opt.face:before{display:none} #card .opt.face b{font-size:var(--t7);margin-top:5px} .face small{font-size:var(--t4)} .fcArt{width:min(100%,130px);display:block} .fcArt svg{width:100%;height:auto;display:block}
   @media (max-height:600px){ .fcArt{width:96px} #card .opt.face b{font-size:var(--t6);margin-top:2px} }
@@ -588,6 +590,7 @@
     </div>
   </div>
   <div id="merge" class="hidden" role="dialog" aria-label="Multiclass"><div id="mgShake"><canvas id="mgCv"></canvas><div id="mgA"></div><div id="mgB"></div><div id="mgHero"></div><div id="mgSay" aria-live="polite"></div><div id="mgText"></div></div><div id="mgFlash"></div><div id="mgTap">Tap to continue</div></div>
+  <div id="talk" class="hidden" aria-live="polite"></div>
   <div id="panels" class="hidden" role="dialog" aria-label="Story"><canvas id="pnCv"></canvas><div id="pnDots" aria-hidden="true"></div><button id="pnSkip">Skip</button><div id="pnInfo" class="hidden"></div><div id="pnSay" aria-live="polite"></div><div id="pnTap"></div><button id="pnGo" class="hidden" aria-label="Go on"></button><div id="pnPick"></div></div>
   <div id="modal" class="hidden"><div id="frame"><div id="card"></div><button id="mX" class="hidden" aria-label="Close"></button></div></div>
 </div>
@@ -597,6 +600,7 @@
 <script src="js/stories.js"></script>
 <script src="js/tongues.js"></script>
 <script src="js/hearts.js"></script>
+<script src="js/books.js"></script>
 <script src="js/greetings.js"></script>
 <script src="js/news.js"></script>
 <script src="js/sim.js"></script>
@@ -612,7 +616,10 @@
 <script src="js/lettering.js"></script>
 <script src="js/panel-scenes.js"></script>
 <script src="js/opening-art.js"></script>
+<script src="js/saga-art.js"></script>
+<script src="js/saga-scenes.js"></script>
 <script src="js/panels.js"></script>
+<script src="js/book.js"></script>
 <script src="js/lessons.js"></script>
 <script src="js/gear.js"></script>
 <script src="js/species-gear.js"></script>
