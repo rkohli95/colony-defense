@@ -5,7 +5,7 @@ const WM_W = 480, WM_H = 590;   // the map's own space; each region's `pos` is a
 function marchOn(){
   if(talkDue()){ closeModal(); return openPanels(marchOn); }   // the story panels first (panels.js)
   closeModal();
-  if(S.state==='cleared'){ if(S.region.stronghold) G.needFaction=true;   // past a stronghold the player picks the next foe
+  if(S.state==='cleared'){ if(S.region.stronghold && !bookNow()) G.needFaction=true;   // past a stronghold the player picks the next foe
     loadRegion(S.regionIdx+1,carryOver()); }
   else if(S.state==='world'){ G.phase++; G.needFaction=true; G.needMutator=true; G.mutator=null; loadRegion(0,carryOver()); }
   S.arrive=true; resumePending();
@@ -21,7 +21,7 @@ function wmSplit(name){ const w=name.split(' '); return [w[0], w.slice(1).join('
 const wmRegion = i => i===S.regionIdx ? S.region : regionMap(i, mapFor(G.phase));
 function wmInfo(i){
   const r=wmRegion(i), bits=[r.desc, r.hazard].filter(Boolean).join(' ');
-  return `<b>${i+1}. ${r.name}${r.place?`: ${r.place}`:''}</b>${r.stronghold?` ${ic('flag')}Stronghold: +${SIGIL_GAIN.stronghold}${ic('sigil')}, then a new foe.`:''}<br>${bits}`;
+  return `<b>${i+1}. ${r.name}${r.place?`: ${r.place}`:''}</b>${r.stronghold?` ${ic('flag')}Stronghold: +${SIGIL_GAIN.stronghold}${ic('sigil')}${bookNow()?"":", then a new foe"}.`:''}<br>${bits}`;
 }
 function openWorldMap(){
   const done=S.state==='cleared'||S.state==='world', cur=S.regionIdx, next=S.state==='world'?0:cur+1, focus=S.state==='cleared'?next:cur;
@@ -47,7 +47,7 @@ function openWorldMap(){
     <div class="wmBox"><svg viewBox="0 0 ${WM_W} ${WM_H}" class="wm"><filter id="wmSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="13"/></filter>
       <g filter="url(#wmSoft)">${land}</g><g opacity=".3">${doodles}</g><g fill="none" stroke-linecap="round">${road}</g>${stops}</svg></div>
     <div id="wmInfo">${wmInfo(focus)}</div>${go}
-    <div class="row"><button id="wmCamp" class="${pts?'hot':''}">${ic('tent')}Camp${pts?` · spend ${pts}${ic('star')}`:''}</button>${storyNow()?`<button id="wmTale">${ic(storyNow().icon)}Story</button>`:''}</div>`,'parch realm',{close:true});
+    <div class="row"><button id="wmCamp" class="${pts?'hot':''}">${ic('tent')}Camp${pts?` · spend ${pts}${ic('star')}`:''}</button>${taleNow()?`<button id="wmTale">${ic(taleNow().icon)}Story</button>`:''}</div>`,'parch realm',{close:true});
   const box=$('card').querySelector('.wmBox');   // a short screen scrolls the map: open it on the stop that matters
   box.scrollTop=REGIONS[focus].pos[1]/WM_H*box.scrollHeight-box.clientHeight/2;
   $('card').querySelectorAll('.stop').forEach(g=>g.addEventListener('click',()=>{ $('wmInfo').innerHTML=wmInfo(+g.dataset.i); }));
@@ -457,13 +457,13 @@ function questPoster(k){
       <span class="tags">${types('Weak','weak',f.weak)}${types('Resists','res',f.resist)}</span></span></button>`;
 }
 // Who are you? The start of a campaign: one tap on one of four faces picks the main character. after({uid, sp, look}).
-function chooseHero(after, back){
-  const L=Object.keys(SPECIES).map(sp=>({uid:newUid(), sp, look:newLook(sp)}));
+function chooseHero(after, back, other){   // with stories on, each species is one of the four leads of the saga (LEADS_OF_WALK); `other` = new faces for them
+  const saga=settings.scenes, L=Object.keys(SPECIES).map(sp=>{ const o=LEADS_OF_WALK[sp]; return { uid:newUid(), sp, look:saga?{ ...(other?newLook(sp):o.look), name:o.name }:newLook(sp) }; });
   openModal(`<h2>${ic('shield')}Who are you?</h2><div class="sub">This hero leads your story.</div><div class="faces">${L.map((m,i)=>{ const s=SPECIES[m.sp], [t]=s.trait.split(':');
-    return `<button class="opt face" data-sp="${m.sp}" data-i="${i}" style="--sc:${s.color}" aria-label="${esc(`${s.name}. ${s.trait}`)}"><span class="fcArt">${portraitSVG({...m,cls:[]})}</span><b>${s.name}</b><small>${t}</small></button>`; }).join('')}</div>
+    return `<button class="opt face" data-sp="${m.sp}" data-i="${i}" style="--sc:${s.color}" aria-label="${esc(`${s.name}. ${s.trait}`)}"><span class="fcArt">${portraitSVG({...m,cls:[]})}</span>${saga?`<b>${esc(m.look.name)}</b><small>${s.name}. ${t}</small><small>${esc(LEADS_OF_WALK[m.sp].say)}</small>`:`<b>${s.name}</b><small>${t}</small>`}</button>`; }).join('')}</div>
     <div class="row"><button id="fcNew">Other faces</button></div>`,'parch',back?{close:back}:{});
   $('card').querySelectorAll('.face').forEach(b=>b.onclick=()=>{ closeModal(); after(L[+b.dataset.i]); });
-  $('fcNew').onclick=()=>chooseHero(after,back);
+  $('fcNew').onclick=()=>chooseHero(after,back,true);
 }
 function chooseFaction(after, back){
   openModal(`<h2>${ic('shield')}The Quest Board</h2><div class="posters">${Object.keys(FACTIONS).map(questPoster).join('')}</div>`,'parch quest',back?{close:back}:{});
@@ -1268,7 +1268,7 @@ function frame(now){
   if(G.home) drawTavern(now);
   else { if(!S.paused) simAdvance(dt); fitView(); draw(); }
   dragCheck();
-  mergeStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); panelStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt)));
+  bookStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); mergeStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); panelStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt)));
   updateUI();
   requestAnimationFrame(frame);
 }

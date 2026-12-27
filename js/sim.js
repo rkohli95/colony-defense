@@ -856,7 +856,7 @@ const P = (()=>{ const d={v:1, realm:REALM_V3, stars:{}, laurels:{}, seen:{}, co
       roster:o.roster&&typeof o.roster==='object'?{...o.roster}:{},
       research:Object.fromEntries(Object.entries(o.research||{}).filter(([k,v])=>RESEARCH[k]&&Number.isInteger(v)&&v>0)
         .map(([k,v])=>[k,Math.min(v,RESEARCH[k].cost.length)])), seals:{...(o.seals||{})},
-      tales:Object.fromEntries(Object.entries(o.tales&&typeof o.tales==='object'?o.tales:{}).filter(([k,v])=>STORIES[k]&&v&&typeof v==='object').map(([k,v])=>[k,{n:v.n|0, p:v.p&&typeof v.p==='object'?{...v.p}:{}, ...(typeof v.keep==='string'?{keep:v.keep.slice(0,60)}:{})}])),
+      tales:Object.fromEntries(Object.entries(o.tales&&typeof o.tales==='object'?o.tales:{}).filter(([k,v])=>taleOf(k)&&v&&typeof v==='object').map(([k,v])=>[k,{n:v.n|0, p:v.p&&typeof v.p==='object'?{...v.p}:{}, ...(typeof v.keep==='string'?{keep:v.keep.slice(0,60)}:{})}])),
       greet:cleanGreet(o.greet), news:cleanNews(o.news), expedition:{best:o.expedition?.best|0, runs:o.expedition?.runs|0, wins:o.expedition?.wins|0},
       stats:{since:typeof o.stats?.since==='string'?o.stats.since:null, regions:o.stats?.regions&&typeof o.stats.regions==='object'?{...o.stats.regions}:{}},
       daily:{best:{...(o.daily?.best||{})}, streak:o.daily?.streak|0, bestStreak:o.daily?.bestStreak|0, last:typeof o.daily?.last==='string'?o.daily.last:null}, tutorial:Number.isInteger(o.tutorial)?o.tutorial:999}; }catch(e){}   // profiles from before the tutorial = returning players

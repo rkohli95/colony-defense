@@ -9,17 +9,20 @@
 //     Take numbers from the tables, so a balance change can't make a row wrong.
 //   - A new update = one more date, and that number on the rows that are new. Leave out fixes nobody would notice.
 // Rows of updates the player has not seen yet are tagged New, and the button in the tavern gets a dot (P.news = last update seen).
-const NEWS_DATES = ['December 25', 'December 26'];
+const NEWS_DATES = ['December 25', 'December 26', 'December 27'];
 const NEWS = {
   story:{ name:'Story', icon:'book', rows:[
+    [3, 'Book One: ten chapters', 'Your first campaign is one story now, a chapter per region. Each chapter ends on what starts the next.'],
+    [3, 'People talk during a battle', 'In Book One, a line or two is heard over the map while the waves come. The fight goes on.'],
+    [3, 'Read a chapter again', 'Open the realm map and tap Story. Every chapter you have reached is in the list.'],
     [2, 'Openings like a film', 'Every story opens with four painted shots and a narrator, then you name your hero.'],
     [2, 'Shorter scenes, at your pace', 'About half as long as before. A line waits for you: tap, or use the arrow, to go on.'],
     [2, 'Merged heroes stay in the story', 'They keep their voice and their friendship with you, and speak from the hero who carries them.'],
     [2, 'People react to your species', 'Villains and others have their own words for a human, an elf, a dwarf or a halfling.'],
-    [1, 'Nine campaign stories', 'Three for each foe, with their own villain, ten named bosses, choices and an ending.'],
+    [3, 'Six stories: undead and dragons', 'Three for each of them, with their own villain, ten named bosses, choices and an ending.'],
     [1, 'You lead the story', 'Pick your main character at the start. The heroes you recruit take the other parts.'],
-    [1, 'Painted scenes between regions', 'The fire, a friend, the villain at home and the land ahead, all in animated paintings.'],
-    [1, 'Friendships that can break', 'One companion per phase becomes your friend. What you answer decides if it lasts.'],
+    [1, 'Painted scenes between regions', 'What happened at the fire, and what waits on the road ahead, all in animated paintings.'],
+    [1, 'Friendships that can break', 'Against the undead and dragons, one companion becomes your friend. Your answers decide if it lasts.'],
     [1, 'Choices that come back', 'What you choose changes gold, lives or foes, and people remember it later, even in the next phase.'],
   ]},
   heroes:{ name:'Heroes and growth', icon:'star', rows:[
