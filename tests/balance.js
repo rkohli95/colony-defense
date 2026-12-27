@@ -99,8 +99,12 @@ async function play(name, regions, seed) {
         const [ax, ay] = posAt(0), [bx, by] = posAt(S.path.total), n = Math.ceil(dist(ax, ay, bx, by) / 10);
         for (let k = prof.move ? 2 : 1; k--;) for (let i = 0; i <= n; i++) pts.push([ax + (bx - ax) * i / n, ay + (by - ay) * i / n]);
       }
+      // Many spots are equal and the first one wins, so a turned road (save v4) is searched in the order it had before it turned.
+      // Otherwise the bots would stand elsewhere on the same ground, and the bands would measure that instead of the balance.
+      const [fx, fy] = typeof turnedBy === 'function' ? turnedBy(S.map, S.regionIdx) : [];
       let best = null;
-      for (let x = 24; x <= W - 24; x += 16) for (let y = 24; y <= H - 24; y += 16) {
+      for (let i = 24; i <= W - 24; i += 16) for (let j = 24; j <= H - 24; j += 16) {
+        const x = fx ? W - i : i, y = fy ? H - j : j;
         if (!canStand(x, y)) continue;
         let cov = 0; for (const [px, py] of pts) if (dist(px, py, x, y) < 100) cov++;
         if (!best || cov > best.cov) best = { x, y, cov };
