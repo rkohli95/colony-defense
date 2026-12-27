@@ -6,6 +6,7 @@ run('remix', async ({ page }) => {
 
   const bad = await page.evaluate(() => MAPS.flatMap((_, m) => REGIONS.flatMap((_, i) => {
     loadRegion(i, null, m); const r = S.region, out = [], no = w => out.push(`map ${m} ${r.name}: ${w}`), h = r.hazards || {};
+    const [[sx, sy]] = r.path; if (!(sx < 0 && sy > 0 && sy < H) && !(sy < 0 && sx > 0 && sx < W)) no(`foes come in at ${sx},${sy}, not from the top or the left`);
     if (S.path.total < 1700 || S.path.total > 2000) no('road length ' + S.path.total);
     for (const b of h.blocks || []) { if (!HAZARD_KINDS[b.kind]) no('kind ' + b.kind);
       for (let a = 0; a < 32; a++) if (onPath(b.x + Math.cos(a / 16 * Math.PI) * b.rx, b.y + Math.sin(a / 16 * Math.PI) * b.ry, 20)) { no(`${b.kind} on the road`); break; } }
@@ -22,7 +23,7 @@ run('remix', async ({ page }) => {
 
   const kinds = await page.evaluate(() => ({ all: REGIONS.every(r => REMIXES[r.name]?.path && REMIXES[r.name].place && REMIX_ART[r.name]), stray: Object.keys(REMIXES).length === REGIONS.length,
     roads: new Set(MAPS.map((_, m) => JSON.stringify(regionMap(0, m).path))).size, same: regionMap(0, 0) === REGIONS[0],
-    twice: JSON.stringify(flipRegion(flipRegion(REGIONS[1]))) === JSON.stringify(REGIONS[1]) }));
+    twice: REGIONS.every(r => JSON.stringify(flipRegion(flipRegion(r))) === JSON.stringify(r)) }));
   check(kinds.all && kinds.stray, 'every region has a remixed road, name and colours');
   check(kinds.roads === 4 && kinds.same && kinds.twice, 'four different roads per region; Phase 1 is untouched');
 
@@ -58,4 +59,12 @@ run('remix', async ({ page }) => {
 
   const side = await page.evaluate(() => { startDaily(); const m = S.map; leaveSide(); return { m, back: S.map, phase: G.phase }; });
   check(side.m === 0 && side.back === 1 && side.phase === 2, 'side modes keep the first roads and give the campaign back its own');
+
+  // a v3 save from when some roads came in from the right or the bottom: heroes and forts keep their place beside the road
+  const turned = await page.evaluate(() => { const base = serialize(), hero = base.S.towers[0];
+    const at = (regionIdx, map, hx, hy, fx, fy) => { const d = structuredClone(base), t = { ...hero, x: hx, y: hy }; d.v = 3;
+      Object.assign(d.S, { regionIdx, map, wave: 3, state: 'play', heroic: false, towers: [t], forts: [{ k: 'spikes', x: fx, y: fy, d: 300, cost: 90, uses: 5 }], start: { gold: 1, sigils: 0, towers: [t] }, afterClear: null });
+      hydrate(d); const h = S.towers[0], f = S.forts[0], [px, py] = posAt(f.d); return [h.x, h.y, S.start.towers[0].x, S.start.towers[0].y, f.x === px && f.y === py].join(); };
+    return [at(2, 0, 200, 130, 200, 90), at(7, 0, 100, 600, 180, 560), at(0, 2, 200, 140, 200, 100), at(2, 2, 280, 130, 280, 90), at(1, 0, 200, 80, 200, 120)]; });
+  check(turned.slice(0, 4).join(' ') === '280,130,280,130,true 100,120,100,120,true 280,580,280,580,true 280,590,280,590,true' && turned[4].startsWith('200,80,'), 'an older save turns with its road ' + turned.join(' '));
 });
