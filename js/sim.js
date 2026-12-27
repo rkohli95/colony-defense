@@ -725,11 +725,12 @@ function msg(t){ msgUntil=performance.now()+Math.max(2500,t.length*45); const el
 // One run is kept in localStorage. Between waves the live state is saved; during a wave the snapshot taken
 // when it started is saved instead, so resuming restarts that wave. Enemies and effects are never saved.
 // To change the format: bump SAVE_VERSION and add MIGRATIONS[old] = data => data in the new shape.
-const SAVE_KEY = 'wardens-watch:save:v1', SAVE_VERSION = 3, BACKUP_KEY = SAVE_KEY+':backup';
+const SAVE_KEY = 'wardens-watch:save:v1', SAVE_VERSION = 4, BACKUP_KEY = SAVE_KEY+':backup';
 // The realm had 4 regions before save v3 / profile realm 10. Old progress is counted in regions cleared, so a run in
 // old Phase 2, region 1 (its 5th region) continues at Phase 1, region 5 with the same difficulty and party cap.
 const OLD_REALM = 4, REALM_V3 = 10;
 const grownRealm = (phase, i) => { const n=(phase-1)*OLD_REALM+i; return [Math.floor(n/REALM_V3)+1, n%REALM_V3]; };
+const TURNED = [{2:'x', 6:'x', 7:'y', 8:'y'}, {0:'y', 1:'x', 4:'x', 8:'y', 9:'y'}];
 const MIGRATIONS = {
   // v2 adds Ascension: G.sigils, plus per-hero rank / pot / ins (hydrate defaults those). Runs already under way get
   // the sigils they would have earned for the regions and phases they have finished, so maxed heroes can ascend at once.
@@ -742,6 +743,13 @@ const MIGRATIONS = {
     const won=s.state==='cleared'||s.state==='world', moved=old>1, forts=Array.isArray(s.forts)?s.forts:[];
     return {...d, v:3, G:{...g, phase}, S:{...s, regionIdx, state:won?(regionIdx===REALM_V3-1?'world':'cleared'):s.state,
       forts:moved?[]:forts, gold:(+s.gold||0)+(moved?forts.reduce((a,f)=>a+(+f?.cost||0),0):0)}}; },
+  // v4 turns the roads that came in from the right or the bottom. A region under way turns with its road: heroes and forts
+  // keep their place beside it. TURNED = by road set (MAPS: first, remix), the axis each region was turned on.
+  3: d => { const s=d.S||{}, m=num(s.map,0,MAPS.length-1,0)|0, i=num(s.regionIdx,0,REGIONS.length-1,0)|0, was=TURNED[m%2][i];
+    const both=!!MAPS[m].flip && regionMap(i,m%2).path[0][0]<0;   // its mirror image used to be left to right, now top to bottom
+    const fx=(was==='x')!==both, fy=(was==='y')!==both, at=p=>p && typeof p==='object' ? {...p, ...(fx&&Number.isFinite(p.x)?{x:W-p.x}:{}), ...(fy&&Number.isFinite(p.y)?{y:H-p.y}:{})} : p;
+    const all=a=>Array.isArray(a)?a.map(at):a, party=o=>o && typeof o==='object' ? {...o, towers:all(o.towers)} : o;
+    return {...d, v:4, S:{...s, towers:all(s.towers), forts:all(s.forts), start:party(s.start), afterClear:party(s.afterClear)}}; },
 };
 const STATES = ['play','lost','cleared','world'];
 function serialize(){

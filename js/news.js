@@ -58,6 +58,7 @@ const NEWS = {
     [2, 'Stars are easier to spend', 'The top bar shows how many you can spend on camp upgrades, such as cheaper training.'],
     [1, `${REGIONS.length} regions, three strongholds`, 'Take a stronghold for extra sigils, then choose the foe you face next.'],
     [1, 'New maps in Phase 2', 'Every region has a second road, and later phases mirror them all.'],
+    [2, 'Foes come from the top or left', 'On every map, in every phase. A region you were in the middle of has turned, heroes and all.'],
     [1, 'Ground that matters', 'High ground, shrines and thickets help or hinder. Rockslides, fog, lava and deep water do worse.'],
     [1, 'Phase decrees', 'From Phase 2 you choose one extra rule for the whole phase, and it pays you more gold.'],
     [1, 'Stars and Heroic', `Earn up to three stars per region, then replay it with ${HEROIC.lives} lives for a laurel.`],
