@@ -6,7 +6,7 @@
 // While a book is on, storyNow() is null and bookNow() is the book. The army is the book's own for all ten regions, so nobody is asked at a stronghold.
 function bookFor(f){ return Object.keys(BOOKS).find(k=>BOOKS[k].foe===f)||null; }   // the book a foe brings; without one it is a story of stories.js
 const bookNow = () => !G.side && settings.scenes && G.story && G.story.phase===G.phase ? BOOKS[G.story.id]||null : null;
-const taleOf = id => STORIES[id]||BOOKS[id]||null, taleNow = () => storyNow()||bookNow();
+const taleNow = () => storyNow()||bookNow();
 // The books come in order the first time: a new campaign starts with the first one you have not finished, instead of the Quest Board.
 const firstBook = () => settings.scenes ? BOOKS[Object.keys(BOOKS).find(k=>bookFor(BOOKS[k].foe)===k && !P.tales[k]?.n)]||null : null;
 

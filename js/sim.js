@@ -859,7 +859,7 @@ const P = (()=>{ const d={v:1, realm:REALM_V3, stars:{}, laurels:{}, seen:{}, co
       tales:Object.fromEntries(Object.entries(o.tales&&typeof o.tales==='object'?o.tales:{}).filter(([k,v])=>taleOf(k)&&v&&typeof v==='object').map(([k,v])=>[k,{n:v.n|0, p:v.p&&typeof v.p==='object'?{...v.p}:{}, ...(typeof v.keep==='string'?{keep:v.keep.slice(0,60)}:{})}])),
       greet:cleanGreet(o.greet), news:cleanNews(o.news), expedition:{best:o.expedition?.best|0, runs:o.expedition?.runs|0, wins:o.expedition?.wins|0},
       stats:{since:typeof o.stats?.since==='string'?o.stats.since:null, regions:o.stats?.regions&&typeof o.stats.regions==='object'?{...o.stats.regions}:{}},
-      daily:{best:{...(o.daily?.best||{})}, streak:o.daily?.streak|0, bestStreak:o.daily?.bestStreak|0, last:typeof o.daily?.last==='string'?o.daily.last:null}, tutorial:Number.isInteger(o.tutorial)?o.tutorial:999}; }catch(e){}   // profiles from before the tutorial = returning players
+      daily:{best:{...(o.daily?.best||{})}, streak:o.daily?.streak|0, bestStreak:o.daily?.bestStreak|0, last:typeof o.daily?.last==='string'?o.daily.last:null}, tutorial:Number.isInteger(o.tutorial)?o.tutorial:999}; }catch(e){ console.warn('Profile not read:',e); try{ const raw=localStorage.getItem(PROFILE_KEY); if(raw) localStorage.setItem(PROFILE_KEY+':unread',raw); }catch(e2){} }   // profiles from before the tutorial = returning players
   return d; })();
 const saveProfile = () => { try{ localStorage.setItem(PROFILE_KEY, JSON.stringify(P)); }catch(e){} };
 const regionKey = () => `${G.phase}:${S.regionIdx}`;

@@ -23,4 +23,10 @@ run('savecode', async ({ page }) => {
   const b = await page.evaluate(() => { leaveHome && G.home && $('hPlay').click(); S.gold = 111; saveGame(); S.gold = 222; saveGame();
     localStorage.setItem(SAVE_KEY, '{broken'); const ok = loadSave(); return { ok, gold: S.gold, note: G.saveNote }; });
   check(b.ok && b.gold === 111 && /before it/.test(b.note), `a broken save falls back to the last good one (${b.gold})`);
+
+  // A profile with finished stories and books must load whole: reading it once threw, and the empty one was saved over it.
+  await page.evaluate(() => localStorage.setItem(PROFILE_KEY, JSON.stringify({ v: 1, realm: 10, stars: { '1:0': 3 }, research: {}, tutorial: 999, tales: { nib: { n: 1, p: {} }, house: { n: 2, p: {} } } })));
+  await page.reload(); await page.waitForTimeout(150);
+  const f = await page.evaluate(() => ({ stars: P.stars['1:0'], n: P.tales.nib?.n, b: P.tales.house?.n }));
+  check(f.stars === 3 && f.n === 1 && f.b === 2, 'stars survive a reload after a story is finished');
 });
