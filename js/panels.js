@@ -95,13 +95,13 @@ function joinShot(){   // of several, the one with the most classes
   return { kind:'one', cine:true, word:t.look.name, sub:className(t.cls), lines:[], feed:[], d:{ hero:t, two, land:landOf(S.region,S.regionIdx) }, open:()=>{ for(const T of [S.towers,S.start?.towers||[]]) for(const o of T) delete o.two; } }; }   // a retry must not show it again
 
 // The line fell: Retry plays the scene the first time, one short line the second, and nothing after that.
-function openBroke(after){ if(G.side || S.heroic || !settings.scenes || lossesHere()>2 || !lossesHere()) return after(); openFilm(buildPanels(true,true),after,{ last:'Tap to go again' }); }
+function openBroke(after){ if(yearBook()){ after(); return retrySay(); } if(G.side || S.heroic || !settings.scenes || lossesHere()>2 || !lossesHere()) return after(); openFilm(buildPanels(true,true),after,{ last:'Tap to go again' }); }
 function openPanels(after){ cancelMode(true); if(bookNow()) return openBookFire(after); openFilm(buildPanels(true),()=>endCamp(after),{ last:after?'Tap to march on':'Tap to break camp' }); }
 
 // ---- on a new map ----
 function openScene(){
   const X=G.side, i=S.regionIdx, T=mcWaiting()?[mcLook()]:S.towers, twin=mut().twinBoss, f=faction(), land=landOf(S.region,i), base=unitDef('boss').name, g0=globalWave(1), g1=globalWave(WAVES_PER_REGION);
-  const where=[X?(X.mode==='daily'?'Daily quest':`Expedition · Leg ${X.leg+1} of ${X.order.length}`):`Phase ${G.phase} · Region ${i+1} of ${REGIONS.length}`, S.region.place, S.region.stronghold&&!X&&'Stronghold'].filter(Boolean).join(' · ');
+  const where=[X?(X.mode==='daily'?'Daily quest':`Expedition · Leg ${X.leg+1} of ${X.order.length}`):`${phaseName()} · Region ${i+1} of ${REGIONS.length}`, S.region.place, S.region.stronghold&&!X&&'Stronghold'].filter(Boolean).join(' · ');
   const name=twin?(bossName()!==base?`${bossName()} and a second ${base}`:`Two ${base}s`):bossName(), fresh=Object.entries(TRAITS).filter(([id,t])=>t.from>=g0 && t.from<=g1 && !P.seen[id]).map(([,t])=>t), party=T.slice(0,5);
   const info=`<i class="crest">${factionCrest(G.faction)}</i><div><small>${esc(where)}</small><b>${esc(name)}</b><small>${f.name}</small>${fresh.length?`<span class="new"><b>New here</b>${fresh.map(t=>`${ic(t.icon)}${t.name}`).join(' ')}</span>`:''}</div>`;
   const list=[{ kind:'arrive', word:S.region.name, info, feed:[], lines:sceneLines().map(l=>l.who==='narrator'?{ nar:true, text:l.text }:l.hero&&party.some(t=>t.uid===l.hero.uid)?{ uid:l.hero.uid, name:l.name||l.hero.look.name, text:l.text }
@@ -156,7 +156,7 @@ function panelOn(){   // the next line of this panel, or a question. false = not
     if(x.late){ p.feed.unshift(...storyLines(x.late)); continue; }   // read only now: it may depend on a choice made earlier in this film
     if(x.name){ askName(p); return true; }
     if(x.star){ p.feed.unshift(...starLines(x.star)); continue; }
-    if(x.pick){ if(was!==undefined){ p.feed.unshift(...storyLines(K.o[was]?.say||K.say||'')); continue; }   // chosen before the game was closed
+    if(x.pick){ if(was===undefined&&!pickOpen(K)) continue; if(was!==undefined){ p.feed.unshift(...storyLines(K.o[was]?.say||K.say||'')); continue; }   // chosen before the game was closed
       if(K.hero && !S.towers.length) continue; askPick(p,x.pick,K); return true; }
     p.lines.push({ ...(p.kind==='book'?bookLine(x,p):lineOf(x,p.seats||[])), ...(p.dark?{dark:true}:{}) }); panelSay(p.lines.length-1); return true; }
   return false;
@@ -207,12 +207,13 @@ function askHero(p,l){   // a companion asks, and the answer earns them (or ever
     G.told=talkKey(); saveGame(); sfx('star'); const {ask,...rest}=l; p.lines.splice(panels.line+1,0,{ ...rest, elf:0, name:l.by.look.name, text:storyTok(reply,l.by) }); panelSay(panels.line+1); }); }
 function askPick(p,key,K){
   const g=G.story, cap=castHero('captain'), book=bookNow(), took=(v,o)=>{ g.p[key]=v; if(book){ for(const t of S.towers) gainInsight(t,talkPay(t,INSIGHT.talkAll*2)); sfx('star'); } applyFx(o?.fx||K.fx); o?.act?.(g,cap); if(o?.lost) g.lost=o.lost; p.feed.unshift(...storyLines(o?.say||K.say||'')); saveGame(); goOn(); }; $('pnSay').innerHTML=''; panels.let=null;
+  if(yearOn() && askYear(p,key,K,took)) return;
   if(K.text) return askWrite(storyTok(K.ask),K.text,60,v=>{ g[key]=v; took('own'); });
   if(K.hero){ const T=[...(K.guard?S.towers:folk())].sort((a,b)=>isMC(b)-isMC(a)).slice(0,8);   // you first
     return askCards(storyTok(K.ask),T.map(t=>{ const d=memoryOf(t); return { art:portraitSVG(t), label:t.look.name, note:K.memory?`${d?deedText(d):'The road they grew up on'}`:'' }; }),i=>{ const t=T[i];
       if(K.memory){ g.c.burnt=t.uid; burnMemory(t); return took('hero'); }
       g.c.guard=t.uid; if(g.c.shield===t.uid) [g.c.shield,g.c.sworn]=[g.c.sworn,g.c.shield]; if(!g.c.shield) delete g.c.shield; castParty(); askWrite('What do you call it?',K.name,14,v=>{ g.pet=v; took('hero'); }); }); }
-  const ks=Object.keys(K.o); askCards(storyTok(K.ask),ks.map(k=>({ label:storyTok(K.o[k].label), note:book&&S.towers.length?`Everyone +${Math.min(...S.towers.map(t=>talkPay(t,INSIGHT.talkAll*2)))}{orb} or more`:fxNote(K.o[k].fx) })),i=>took(ks[i],K.o[ks[i]]));
+  const ks=Object.keys(K.o); askCards(storyTok(K.ask),ks.map(k=>({ label:storyTok(K.o[k].label), note:K.o[k].note||(book&&S.towers.length?`Everyone +${Math.min(...S.towers.map(t=>talkPay(t,INSIGHT.talkAll*2)))}{orb} or more`:fxNote(K.o[k].fx)) })),i=>took(ks[i],K.o[ks[i]]));
 }
 
 // ---- taps and the clock ----

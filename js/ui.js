@@ -6,7 +6,8 @@ function marchOn(){
   if(talkDue()){ closeModal(); return openPanels(marchOn); }   // the story panels first (panels.js)
   closeModal();
   if(S.state==='cleared'){ if(S.region.stronghold && !bookNow()) G.needFaction=true;   // past a stronghold the player picks the next foe
-    loadRegion(S.regionIdx+1,carryOver()); }
+    if(yearOn()) yearMarch(S.regionIdx+1); loadRegion(S.regionIdx+1,carryOver()); }
+  else if(S.state==='world' && yearOn() && G.phase<3) return nextBook();
   else if(S.state==='world'){ G.phase++; G.needFaction=true; G.needMutator=true; G.mutator=null; loadRegion(0,carryOver()); }
   S.arrive=true; resumePending();
 }
@@ -18,7 +19,7 @@ function wmLeg([x1,y1],[x2,y2],i){
 }
 function wmSplit(name){ const w=name.split(' '); return [w[0], w.slice(1).join(' ')]; }   // names sit on two lines so they fit a phone
 // A stop as it is this phase. The region under way may be on an older map (see hydrate()).
-const wmRegion = i => i===S.regionIdx ? S.region : regionMap(i, mapFor(G.phase));
+const wmRegion = i => i===S.regionIdx ? S.region : mapAt(i) || regionMap(i, mapFor(G.phase));
 function wmInfo(i){
   const r=wmRegion(i), bits=[r.desc, r.hazard].filter(Boolean).join(' ');
   return `<b>${i+1}. ${r.name}${r.place?`: ${r.place}`:''}</b>${r.stronghold?` ${ic('flag')}Stronghold: +${SIGIL_GAIN.stronghold}${ic('sigil')}${bookNow()?"":", then a new foe"}.`:''}<br>${bits}`;
@@ -27,23 +28,23 @@ function openWorldMap(){
   const done=S.state==='cleared'||S.state==='world', cur=S.regionIdx, next=S.state==='world'?0:cur+1, focus=S.state==='cleared'?next:cur;
   const reached=done?cur+1:cur;   // legs of road already travelled or open
   let land='', doodles='', road='', stops='';
-  REGIONS.forEach((r,i)=>{ const [x,y]=r.pos, A=regionArt(wmRegion(i)), k=`${G.phase}:${i}`, st=P.stars[k]||0, here=i===cur, locked=i>cur && !(done && i===next), R=rng(i*131+5);
+  REGIONS.forEach((r,i)=>{ const [x,y]=r.pos, w=wmRegion(i), A=regionArt(w), k=`${phaseKey()}:${i}`, st=P.stars[k]||0, here=i===cur, locked=i>cur && !(done && i===next), R=rng(i*131+5);
     land+=`<ellipse cx="${x}" cy="${y+12}" rx="84" ry="66" fill="${A.grass}" opacity=".75"/><ellipse cx="${x+(R()-.5)*50}" cy="${y+(R()-.5)*40}" rx="52" ry="38" fill="${A.light}" opacity=".5"/>`;
-    for(const [dx,dy] of [[-52,-26],[50,-32],[-58,34],[60,28]]) doodles+=icAt(r.icon,x+dx+(R()-.5)*14,y+dy+(R()-.5)*12,17+R()*7);
+    for(const [dx,dy] of [[-52,-26],[50,-32],[-58,34],[60,28]]) doodles+=icAt(w.icon,x+dx+(R()-.5)*14,y+dy+(R()-.5)*12,17+R()*7);
     if(i<REGIONS.length-1){ const d=wmLeg(r.pos,REGIONS[i+1].pos,i), open=i<reached;
       road+=`<path d="${d}" stroke="#5c3f1f" stroke-width="12" opacity="${open?1:.45}"/><path d="${d}" stroke="${open?'#e8c77a':'#b99c68'}" stroke-width="7"/>${open?'':`<path d="${d}" stroke="#7a5a30" stroke-width="2.5" stroke-dasharray="3 9"/>`}`; }
-    const big=r.stronghold, c=big?27:23, [n1,n2]=wmSplit(r.name), ly=y+c+17;
+    const big=r.stronghold, c=big?27:23, [n1,n2]=wmSplit(w.name), ly=y+c+17;
     stops+=`<g class="stop${here?' here':''}" data-i="${i}"><circle cx="${x}" cy="${y+24}" r="56" fill="transparent" stroke="none"/>
       ${here||(done&&i===next)?`<circle cx="${x}" cy="${y}" r="${c+8}" fill="none" stroke="${here?'#fff3d6':'#ffb52e'}" stroke-width="4" class="pulse"/>`:''}
       ${big?`<circle cx="${x}" cy="${y}" r="${c+3}" fill="#e7c25a" stroke="#2a1a0c" stroke-width="3"/>`:''}
       <circle cx="${x}" cy="${y}" r="${c-(big?2:0)}" fill="${locked?'#8d8474':shade(r.ground[1],0.12)}" stroke="#2a1a0c" stroke-width="3"/>
-      <g opacity="${locked?.55:1}">${icAt(r.icon,x,y,big?31:27)}</g>${locked?icAt('lock',x+c-4,y+c-6,19):''}
+      <g opacity="${locked?.55:1}">${icAt(w.icon,x,y,big?31:27)}</g>${locked?icAt('lock',x+c-4,y+c-6,19):''}
       <text x="${x}" y="${ly}">${n1}</text><text x="${x}" y="${ly+16}">${n2}</text>
       ${Array.from({length:st},(_,j)=>icAt('star',x+(j-(st-1)/2)*16,ly+29,16)).join('')}${P.laurels[k]?icAt('medal',x+(st?st*8+11:0),ly+29,18):''}</g>`; });
-  const pts=starsToSpend(), seal=P.seals[G.phase];
-  const go=done?`<div class="row"><button id="wmGo" class="pri">${ic('play')}${S.state==='world'?`Begin Phase ${G.phase+1}`:`March to ${REGIONS[next].name}`}</button></div>`:'';
-  openModal(`<h2>${ic('map')}Realm · Phase ${G.phase}</h2>
-    <div class="sub">${seal?`Phase seal earned (+${PHASE_SEAL} stars to spend).`:`Clear all ${REGIONS.length} regions for a seal worth ${PHASE_SEAL} stars.`}</div>
+  const pts=starsToSpend(), seal=P.seals[phaseKey()];
+  const go=done?`<div class="row"><button id="wmGo" class="pri">${ic('play')}${S.state==='world'?`Begin ${phaseName(G.phase+1)}`:`March to ${wmRegion(next).name}`}</button></div>`:'';
+  openModal(`<h2>${ic('map')}${yearBook()?yearBook().name:`Realm · Phase ${G.phase}`}</h2>
+    <div class="sub">${seal?`${yearBook()?'Book':'Phase'} seal earned (+${PHASE_SEAL} stars to spend).`:`Clear all ${REGIONS.length} regions for a seal worth ${PHASE_SEAL} stars.`}</div>
     <div class="wmBox"><svg viewBox="0 0 ${WM_W} ${WM_H}" class="wm"><filter id="wmSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="13"/></filter>
       <g filter="url(#wmSoft)">${land}</g><g opacity=".3">${doodles}</g><g fill="none" stroke-linecap="round">${road}</g>${stops}</svg></div>
     <div id="wmInfo">${wmInfo(focus)}</div>${go}
@@ -101,10 +102,10 @@ function openHall(){
 $('hHall').onclick=openHall;
 $('hNewGame').onclick=confirmNewGame;
 $('hHow').onclick=()=>{ openModal(`<h2>${ic('mug')}Barkeep's Advice</h2><div class="rumor">${esc(home.rumor||pick(TAVERN_RUMORS))}</div>${royalDecree()?`<div class="decree">${ic('castle')}<span><small>By order of the King</small>${esc(royalDecree())}</span></div>`:''}
-  <div class="row lessons">${Object.entries(LESSONS).map(([k,L])=>`<button class="lesson" data-k="${k}">${ic(L.icon)}${L.name}<small class="bsub">${P.lessons[k]===2?`${ic('check')}practised`:'practice, 1 minute'}</small></button>`).join('')}</div>
-  <p>Pick a species below the map and tap anywhere off the road to post a hero. Start the wave when ready.</p>
-  <p>Select a hero and <b>Train</b> it. At Lv3 it takes a class; at Lv5 and Lv6 it learns an ability (${ic('star')} on the button).</p>
-  <p>Two classed heroes of Lv${MERGE_RULES[2].level} standing close can <b>Multiclass</b> into one hero who keeps both trades, and then some. Each new combination fills a page of the <b>${ic('book')} Codex</b> and pays a reward. A third class needs both heroes at Lv${MERGE_RULES[3].level}, a fourth Lv${MERGE_RULES[4].level}, a fifth Lv${MERGE_RULES[5].level}, and each costs more gold.</p>
+  <div class="row lessons">${Object.entries(LESSONS).filter(([k])=>lessonShown(k)).map(([k,L])=>`<button class="lesson" data-k="${k}">${ic(L.icon)}${L.name}<small class="bsub">${P.lessons[k]===2?`${ic('check')}practised`:'practice, 1 minute'}</small></button>`).join('')}</div>
+  <p>Pick a hero below the map and tap anywhere off the road to post them. Start the wave when ready.</p>
+  <p>Select a hero and <b>Train</b> it. ${lessonShown('merge')?'At Lv3 it takes a class; at':'At'} Lv5 and Lv6 it learns an ability (${ic('star')} on the button).</p>
+  <p>${!lessonShown('merge')?`Two heroes of Lv${MERGE_RULES[2].level} can make a <b>Chord</b>: one learns what the other can do, and both stay on the road. Each new combination fills a page of the <b>${ic('book')} Codex</b> and pays a reward. A third power needs both heroes at Lv${MERGE_RULES[3].level}, a fourth Lv${MERGE_RULES[4].level}, a fifth Lv${MERGE_RULES[5].level}.</p>`:`Two classed heroes of Lv${MERGE_RULES[2].level} standing close can <b>Multiclass</b> into one hero who keeps both trades, and then some. Each new combination fills a page of the <b>${ic('book')} Codex</b> and pays a reward. A third class needs both heroes at Lv${MERGE_RULES[3].level}, a fourth Lv${MERGE_RULES[4].level}, a fifth Lv${MERGE_RULES[5].level}, and each costs more gold.</p>`}
   <p>Mind the foe: each faction is weak to some damage and shrugs off other kinds.</p>
   <p>Your own spells sit bottom-left: tap ${ic('leaf')} <b>Entangle</b> or ${ic('fire')} <b>Flame Strike</b>, then tap the road to cast.</p>
   <p>Tap a selected hero, or <b>Sheet</b>, to see their character sheet and change their look.</p>
@@ -739,21 +740,22 @@ $('hDaily').onclick=openDaily;
 $('hExp').onclick=openExpedition;
 
 // ===================== UI =====================
+const buildCard = k => `<span class="dot" style="background:${SPECIES[k].color}"></span>${SPECIES[k].name}<br><span class="pc">${SPECIES[k].cost}</span><span class="coin">${ic('coin')}</span>`;
 const buildBtns={}; let cardDrag=null;
 for(const [k,s] of Object.entries(SPECIES)){
   const b=document.createElement('button');
-  b.innerHTML=`<span class="dot" style="background:${s.color}"></span>${s.name}<br><span class="pc">${s.cost}</span><span class="coin">${ic('coin')}</span>`;
+  b.innerHTML=buildCard(k); b.dataset.sp=k;
   b.onclick=()=>{ if(S.placing && G.build===k) cancelMode(); else pickCard(k); };   // tap the lit card again to put it down
   b.addEventListener('pointerdown',ev=>{ if(ev.isPrimary && ev.button===0 && !S.paused) cardDrag={k, x:ev.clientX, y:ev.clientY, touch:ev.pointerType!=='mouse', on:false}; });
   $('build').appendChild(b); buildBtns[k]=b;
 }
 function pickCard(k){   // hold a hero card: the next tap on the map (or the end of the drag) posts it
-    const s=SPECIES[k];
+    const s=SPECIES[k]; if(cardShut(k)) return;
     if(mcWaiting() && k!==G.mc.sp) return msg(`First post ${G.mc.look.name}: tap the ${SPECIES[G.mc.sp].name} card`);
     if(S.onlySp && k!==S.onlySp) return msg(`Only ${SPECIES[S.onlySp].name}s answer the call today`);
-    if(partyFull()) return msg(`Your party is full (${S.towers.length}/${partyCap()}). Multiclass two heroes to make room, or Dismiss one.`);
+    if(partyFull()) return msg(partyFullSays());
     cancelMode(true); S.selected=null; G.build=k; S.placing=true;
-    msg(`Tap the map to post ${/^[AEIOU]/.test(s.name)?'an':'a'} ${s.name} ({close} or Esc cancels). ${s.trait}`); return true;
+    msg(yearCtx()?`Tap beside the road to post ${yearName(yearFour()[k].id)}.`:`Tap the map to post ${/^[AEIOU]/.test(s.name)?'an':'a'} ${s.name} ({close} or Esc cancels). ${s.trait}`); return true;
 }
 // Fortification cards share the build row: the Forts button swaps hero cards for trap cards and back (G.fortRow).
 const fortBtns={};
@@ -771,7 +773,7 @@ function refreshBuildCosts(){ for(const [k,b] of Object.entries(buildBtns)) b.qu
 // Leave whatever mode the map is in (placing, moving, multiclass, aiming a power); with no mode, drop the selection.
 // quiet = switching straight into another mode, so no message.
 function cancelMode(quiet){
-  const was=S.placing?'Placing':S.fortPlacing?FORTS[S.fortPlacing].name:S.drag||S.moveMode?'Move':S.aim?POWERS[S.aim].name:null;
+  const was=S.placing?'Placing':S.fortPlacing?FORTS[S.fortPlacing].name:S.drag||S.moveMode?'Move':S.aim?powersNow()[S.aim].name:null;
   if(!was && !quiet){ if(S.selected){ S.selected=null; msg('Pick a hero card to post a hero, or tap a hero to train it'); } return; }
   S.placing=false; S.fortPlacing=null; S.hover=null; S.moveMode=false; S.drag=null; S.aim=null; S.aimAt=null;
   if(!quiet) msg(`${was} cancelled`);
@@ -784,6 +786,7 @@ $('bSheet').onclick=()=>{ if(S.selected) openSheet(S.selected); };
 $('bSell').onclick=()=>{ if(S.selected) askDismiss(S.selected); };
 // A hero leaves only through this window: who goes, what comes back, and a Confirm button.
 function askDismiss(t){
+  if(t.who) return msg(`${t.look.name} is not going anywhere.`);
   if(isMC(t)) return msg(`This is ${t.look.name}'s story. They can't be dismissed.`);
   const sig=G.side?0:sigilsSpent(t), n=esc(t.look.name);
   openModal(`<h2>Dismiss ${n}?</h2><div class="mcPair offer"><div class="mcH sel"><span class="pv">${portraitSVG(t)}</span><small>${towerName(t)} Lv${t.level}</small></div></div>
@@ -842,7 +845,7 @@ function renderPlate(t){
 let drag=null;
 const mapFree = () => !S.paused && !S.placing && !S.fortPlacing && !S.aim;
 function grabAt(x,y){   // the hero under a press, unless a button on the map is on top of it
-  if(!mapFree() || !['play','cleared','world'].includes(S.state) || Object.keys(POWERS).some((k,i)=>{ const [bx,by]=powerSlot(i); return dist(x,y,bx,by)<=powerR()+4*view.k; })) return null;
+  if(!mapFree() || !['play','cleared','world'].includes(S.state) || Object.keys(powersNow()).some((k,i)=>{ const [bx,by]=powerSlot(i); return dist(x,y,bx,by)<=powerR()+4*view.k; })) return null;
   if((tutStep()||tipShowing()) && y>=tutY() && y<=tutY()+tutH()) return null;
   return towerAt(x,y);
 }
@@ -850,7 +853,7 @@ function startDrag(){
   const t=drag.hero; if(!t || !S.towers.includes(t) || !mapFree()) return false;
   if(S.waveActive && !S.towers.some(o=>mergeAdds(t,o) && inReach(t,o))){ msg(`${t.look.name} holds the line. Heroes move between waves.`); return false; }
   cancelMode(true); S.selected=t; S.drag={t, kind:S.waveActive?'merge':'move', x:t.x, y:t.y, spot:null, over:null};
-  msg(S.waveActive?`Drop ${t.look.name} on a marked hero to multiclass. Heroes move between waves.`:`Drop ${t.look.name} where they should stand${S.towers.some(o=>mergeAdds(t,o))?', or on a marked hero to multiclass':''}`);
+  msg(S.waveActive?`Drop ${t.look.name} on a marked hero ${yearCtx()?'to make a chord':'to multiclass'}. Heroes move between waves.`:`Drop ${t.look.name} where they should stand${S.towers.some(o=>mergeAdds(t,o))?`, or on a marked hero ${yearCtx()?'to make a chord':'to multiclass'}`:''}`);
   return true;
 }
 function dragTo(cx,cy){   // the pointer is at (cx,cy) on the page
@@ -896,8 +899,8 @@ function mapTap(ev){
   const [x,y]=toWorld(ev), t=towerAt(x,y);
   if(tutStep() && y>=tutY() && y<=tutY()+tutH()){ if(x>=view.right-56*view.k) tutSkip(); return; }
   if(tipShowing() && y>=tutY() && y<=tutY()+tutH()){ if(S.tip) S.tip=null; else S.slotSeen=true; return; }   // tap a tip to dismiss it
-  const pk=Object.keys(POWERS).find((k,i)=>{ const [bx,by]=powerSlot(i); return dist(x,y,bx,by)<=powerR()+4*view.k; });
-  if(pk){ const p=POWERS[pk];
+  const pk=Object.keys(powersNow()).find((k,i)=>{ const [bx,by]=powerSlot(i); return dist(x,y,bx,by)<=powerR()+4*view.k; });
+  if(pk){ const p=powersNow()[pk];
     if(S.aim===pk){ S.aim=null; S.aimAt=null; return msg(`${p.name} cancelled`); }
     if(S.state!=='play') return;
     if(S.noPowers) return msg('Warden powers are sealed today');
@@ -932,6 +935,7 @@ window.addEventListener('keydown',ev=>{
 // ---- multiclass screens ----
 // Everyone t could merge with, ready ones first; the rest say what is missing.
 function openPartners(t){
+  if(yearCtx()) return chordPartners(t);
   if(!t.cls.length) return msg(`${t.look.name} picks a class at Lv3. Two classed heroes at Lv${mergeRule(2).level} can multiclass.`);
   const all=S.towers.filter(o=>mergeAdds(t,o)), rest=S.towers.length-1-all.length;
   const rows=all.map(o=>{ const c=fuseCost(t,o), ok=canFuse(t,o) && S.gold>=c, d=dps(towerStats(fusedHero(t,o)));
@@ -955,6 +959,7 @@ function mergeGains(was,st){   // was = the lead now, st = the merged hero
   return rows.slice(0,MERGE_GAINS_MAX);
 }
 function openMergeCard(a,b,o={}){
+  if(yearCtx()) return chordCard(a,b,o);
   const mc=isMC(a)||isMC(b), lead=mc?(isMC(a)?a:b):o.lead||(lessonOn()?G.side.a:a), other=lead===a?b:a, cls=fusedCls(a,b), was=towerStats(lead), before=dps(towerStats(a))+dps(towerStats(b));
   const h=fusedHero(lead,other); if(o.spot) [h.x,h.y]=o.spot;
   const st=towerStats(h), after=dps(st), pct=Math.round((after/before-1)*100), pk=MULTICLASS_PERKS[perkOf(h)], cost=fuseCost(a,b), lv=mergeLevel(a,b);
@@ -997,7 +1002,7 @@ function openBattle(scope='r', back){
     ${b.cols.length?`<div class="bsKey">${b.cols.map(k=>`<div>${ic(BATTLE_STATS[k].icon)}<span><b>${BATTLE_STATS[k].name}</b>: ${BATTLE_STATS[k].blurb}</span></div>`).join('')}</div>`:''}`,'',{close:done});
   $('card').querySelectorAll('.tabs button').forEach(x=>x.onclick=()=>openBattle(x.dataset.s,back));
 }
-$('partyW').onclick=()=>{ if(!G.home) openBattle(); };
+$('partyW').onclick=()=>{ if(!G.home && !drillOn()) openBattle(); };
 $('bStats').onclick=()=>openBattle(S.state==='lost'?'w':'r');
 
 // Tap the wave strip: every foe in the wave with its strength and traits, and how to answer the main threat.
@@ -1020,7 +1025,7 @@ const regionDone = () => ['cleared','world','done'].includes(S.state);
 function updateNextButton(){
   const b=$('bNext'), bs=$('bStars'), show=regionDone() && !(S.result && S.result.t<NEXT_DELAY*G.speed), stars=show&&!G.side?starsToSpend():0;
   b.classList.toggle('hidden',!show); bs.classList.toggle('hidden',!stars); if(!show) return;
-  const [lbl,sub]=S.state==='cleared'?['{play}March on',`to ${REGIONS[S.regionIdx+1].name}`]:S.state==='world'?[`{play}Begin Phase ${G.phase+1}`,'new roads, harder foes']
+  const [lbl,sub]=S.state==='cleared'?['{play}March on',`to ${wmRegion(S.regionIdx+1).name}`]:S.state==='world'?[`{play}Begin ${phaseName(G.phase+1)}`,yearOn()&&G.phase<3?YEAR_BOOKS[YEAR_IDS[G.phase]].name:'new roads, harder foes']
     :G.side?.mode==='expedition'&&!G.side.done?['{play}March on',`to ${REGIONS[G.side.order[G.side.leg+1]].name}`]:['{mug}Back to the tavern',''];
   setRich2(b,lbl,sub);
   if(stars) setRich(bs,`{star}Spend ${stars} star${stars===1?'':'s'}`);
@@ -1037,18 +1042,19 @@ function sheetButton(t){   // the selected hero's face, with a dot when the Grow
 }
 function updateUI(){
   const [n1,n2]=wmSplit(S.region.name), X=G.side;   // the region's full name on two lines; the phase is on the realm map
-  setRich2($('region'),`${X?(X.mode==='daily'?'{scroll}':X.mode==='lesson'?'{book}':'{compass}'):''}${lessonOn()?'Practice':n1}`,lessonOn()?'road':`${n2} ${X?(X.order?`${X.leg+1}/${X.order.length}`:''):`${S.regionIdx+1}/${REGIONS.length}`}`);
+  setRich2($('region'),`${X?(X.mode==='daily'?'{scroll}':X.mode==='lesson'?'{book}':'{compass}'):''}${drillOn()?'The drill':lessonOn()?'Practice':n1}`,drillOn()?'the last night':lessonOn()?'road':`${n2} ${X?(X.order?`${X.leg+1}/${X.order.length}`:''):`${S.regionIdx+1}/${REGIONS.length}`}`);
   const pts=X?0:starsToSpend(), rg=$('region'); if(rg.dataset.n!==String(pts)){ rg.dataset.n=pts; rg.title=pts?`World map: ${pts} stars to spend at Camp`:'World map'; $('starDot').classList.toggle('hidden',!pts); setRich($('starDot'),`{star}${pts}`); }
   $('lives').textContent=Math.max(0,S.lives); $('livesW').classList.toggle('low',S.lives<=LOW_LIVES);
   $('gold').textContent=shortNum(S.gold);
   const full=partyFull(); $('party').textContent=`${S.towers.length}/${partyCap()}`; $('partyW').classList.toggle('full',full); $('partyW').classList.toggle('room',!!slotOpen());
+  yearCards();
   for(const [k,b] of Object.entries(buildBtns)){
-    const on=S.placing && G.build===k;
+    const said=cardSays(k), on=S.placing && G.build===k;
     b.classList.toggle('sel',on);
-    b.classList.toggle('poor',!on && (mcWaiting()?k!==G.mc.sp:S.gold<placeCost(k) || full));
-    b.disabled=!!S.onlySp && k!==S.onlySp;
-    const pc=b.querySelector('.pc'), mine=mcWaiting()&&k===G.mc.sp, lbl=on?'{close}Cancel':mine?'{flag}Post':String(placeCost(k));
-    if(pc._rich!==lbl){ setRich(pc,lbl); b.querySelector('.coin').classList.toggle('hidden',on||mine); }
+    b.classList.toggle('poor',!on && (mcWaiting()?k!==G.mc.sp:!said && (S.gold<placeCost(k) || full)));
+    b.disabled=!!S.onlySp && k!==S.onlySp || cardShut(k);
+    const pc=b.querySelector('.pc'), mine=mcWaiting()&&k===G.mc.sp, lbl=on?'{close}Cancel':mine?'{flag}Post':said||String(placeCost(k));
+    if(pc._rich!==lbl){ setRich(pc,lbl); b.querySelector('.coin').classList.toggle('hidden',on||mine||!!said); }
   }
   const t=S.selected, bu=$('bUp'), bf=$('bFuse'), bs=$('bSell'), bw=$('bWave');
   const atCap=t&&t.level>=levelCap(t);
@@ -1058,17 +1064,17 @@ function updateUI(){
   setRich2(bu,!t?'Train':nxt?'{sigil}Ascend':atCap?'Max level':'Train',!t?'':rdy?`${nxt.sigils}{sigil} ${nxt.gold}{coin}`:nxt?`{lock}${shortNum(lack.need-lack.have)}{${lack.icon}} short`:atCap?'':`${upCost(t)}{coin}${un?'{star}':''}`);
   bu.classList.toggle('hot',!!rdy);
   bf.disabled=!t||full5;
-  setRich2(bf,'Multiclass',!t||full5?'':mates?`${mates} ready`:!t.cls.length?'{lock}Lv3':t.level<mergeRule(t.cls.length+1).level?`{lock}Lv${mergeRule(t.cls.length+1).level}`:'see who');
+  setRich2(bf,drillOn()?'{rings}Strike':yearOn()?'{rings}Chord':'Multiclass',!t||full5||drillOn()?'':!chordsOpen()?'the egg':mates?`${mates} ready`:!t.cls.length?'{lock}Lv3':t.level<mergeRule(t.cls.length+1).level?`{lock}Lv${mergeRule(t.cls.length+1).level}`:'see who');
   bf.classList.toggle('hot',mates>0);
   $('bSheet').disabled=!t; if(t) sheetButton(t);
   if(S.waveActive) S.moveMode=false;
   $('bMove').disabled=!t||S.waveActive; setRich2($('bMove'),S.moveMode?'Cancel':'{move}Move',S.moveMode?'':S.waveActive?'after wave':'or drag'); $('bMove').classList.toggle('sel',!!S.moveMode);
   renderPlate(t);
-  bs.disabled=!t; bs.classList.toggle('hidden',!!t&&isMC(t));   // the main character stays
+  bs.disabled=!t; bs.classList.toggle('hidden',!!t&&(isMC(t)||!!t.who));   // the main character stays, and so do the people of the story
   bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly();
   const h=canHeroic(); $('bHeroic').classList.toggle('hidden',!h); $('bDesel').classList.toggle('hidden',!t);
   $('build').classList.toggle('hidden',!!t||!!G.fortRow); $('forts').classList.toggle('hidden',!!t||!G.fortRow); $('heroRow').classList.toggle('hidden',!t);
-  setRich($('bForts'),G.fortRow?'Heroes':'{anvil}Forts'); $('bForts').classList.toggle('hidden',!!t||S.state!=='play');
+  setRich($('bForts'),G.fortRow?'Heroes':'{anvil}Forts'); $('bForts').classList.toggle('hidden',!!t||S.state!=='play'||drillOn());
   if(G.fortRow) for(const [k,b] of Object.entries(fortBtns)){ const on=S.fortPlacing===k, c=fortCost(k);
     b.classList.toggle('sel',on); b.classList.toggle('poor',!on && (S.gold<c || S.forts.length>=FORT_MAX));
     const pc=b.querySelector('.pc'), lbl=on?'{close}Cancel':String(c); if(pc._rich!==lbl){ setRich(pc,lbl); b.querySelector('.coin').classList.toggle('hidden',on); } }   // one row: hero cards, or the selected hero's actions
@@ -1138,7 +1144,7 @@ function openMerge(d){
 }
 function closeMerge(){
   const m=merge; if(!m) return; merge=null; $('merge').classList.add('hidden');
-  m.snd.forEach(s=>s.stop()); if(m.S===S) S.paused=!$('modal').classList.contains('hidden');   // an ascension goes back to the open sheet
+  m.snd.forEach(s=>s.stop()); if(m.S===S) S.paused=!$('modal').classList.contains('hidden'); if(drillOn()) strawFalls(m.t);   // an ascension goes back to the open sheet
 }
 function mergeTap(){   // first tap skips to the reveal, the next one goes back to the map
   const m=merge; if(!m) return;

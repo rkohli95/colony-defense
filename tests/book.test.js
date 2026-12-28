@@ -1,7 +1,7 @@
 // Book One of the saga (js/books.js, js/book.js): the words hold together, all ten chapters play with either answer to every choice, and it sits right in the campaign.
 const { open, films, check } = require('./lib');
 
-const start = async (o = {}) => { const c = await open({ scenes: true, ...o }); await c.page.evaluate(() => { P.tutorial = 999; P.lessons = { merge: 1, ascend: 1 }; P.tips.stars = 1; saveProfile(); }); await c.page.click('#hPlay'); return c; };
+const start = async (o = {}) => { const c = await open({ scenes: true, ...o }); await c.page.evaluate(() => { P.tutorial = 999; P.lessons = { merge: 1, ascend: 1 }; P.tips.stars = 1; saveProfile(); oldCampaign = true; }); await c.page.click('#hPlay'); return c; };
 const post = page => page.evaluate(() => { S.gold += 9999; for (const b of [G.mc.sp, ...Object.keys(SPECIES).filter(s => s !== G.mc.sp)]) { G.build = b; const n = S.towers.length; for (let y = 60; y < 660 && S.towers.length === n; y += 20) for (let x = 40; x < 440 && S.towers.length === n; x += 20) tryPlace(x, y); } });
 
 (async () => {

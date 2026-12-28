@@ -100,6 +100,7 @@ function towerStats(t, noAura){
     if((b.cls && !t.cls.includes(b.cls)) || (b.sp && b.sp!==t.sp)) continue;
     for(let i=0;i<n;i++) applyMods(st,b); }
   if(S.region.mods) applyMods(st,S.region.mods);
+  if(t.who && G.year?.hold?.id===t.who) st.dmg*=G.year.hold.mul;   // the one who holds the bridge fights for all of them
   if(st.splash) st.splash=Math.min(SPLASH_MAX,st.splash)*S.region.splashMult;
   if(!noAura){
     let best=0, by=null, haste=0, cap=null, boost=0;
@@ -181,17 +182,17 @@ function ascend(t){
   saveGame(); return true;
 }
 const partyCapAt = n => Math.min(PARTY.max, PARTY.base + Math.floor(n/PARTY.every));   // n = regions cleared, over every phase
-const partyCap = () => lessonOn() ? S.towers.length : G.side ? PARTY.side : partyCapAt((G.phase-1)*REGIONS.length + S.regionIdx);
-const newSlot = (n=(G.phase-1)*REGIONS.length+S.regionIdx) => n>0 && partyCapAt(n)>partyCapAt(n-1) ? partyCapAt(n) : 0;   // the party limit if it grew on reaching this region, else 0
+const partyCap = () => yearCtx() ? 4+(G.year?.guest?1:0) : lessonOn() ? S.towers.length : G.side ? PARTY.side : partyCapAt((G.phase-1)*REGIONS.length + S.regionIdx);
+const newSlot = (n=(G.phase-1)*REGIONS.length+S.regionIdx) => !yearOn() && n>0 && partyCapAt(n)>partyCapAt(n-1) ? partyCapAt(n) : 0;   // the party limit if it grew on reaching this region, else 0
 const fortScale = () => 1 + (globalWave(Math.max(1,S.wave+(S.waveActive?0:1)))-1)/8;   // +1x per region of the campaign
 const fortCost = k => Math.round(FORTS[k].cost*fortScale()*(S.tale?.forts||1));
 const partyFull = () => S.towers.length >= partyCap();
-const placeCost = sp => Math.round(SPECIES[sp].cost*(1-R('placeCost')));
+const placeCost = sp => drillOn() ? 0 : Math.round(SPECIES[sp].cost*(1-R('placeCost')));
 const mergeRule = n => flatRules() ? SIDE_MERGE : MERGE_RULES[Math.max(2,Math.min(5,n))];   // n = classes after the merge
 const mergeLevel = (a,b) => mergeRule(fusedCls(a,b).length).level;   // both heroes need it
 const fuseCost  = (a,b) => Math.round(mergeRule(fusedCls(a,b).length).gold*(1-R('fuseCost')));
 const fuseRange = () => FUSE_RANGE*(1+R('fuseRange'));
-const powerCd   = k => +(POWERS[k].cd*(1-R('powerCd'))).toFixed(1);
+const powerCd   = k => +(powersNow()[k].cd*(1-R('powerCd'))).toFixed(1);
 const sellVal = t => Math.round(t.spent*0.7);
 // Tap target for a hero: the whole drawn figure (it stands ~50 above its base and is drawn 1.3x), not just the base.
 // The nearest figure centre wins when two overlap. HERO_HIT is in world units; on small screens it grows so the
@@ -237,6 +238,7 @@ function newLook(sp){ return { name:pick(NAMES), skin:pick(LOOKS.skin.slice(0,5)
   cloak:pick(LOOKS.cloak), eyes:pick(LOOKS.eyes.slice(0,6)), style:sp==='dwarf'?'braids':pick(LOOKS.style) }; }
 
 function tryPlace(x,y){
+  if(cardShut(G.build)) return; const who=yearCtx()?yearFour()[G.build]:null;   // the story's hero of this species (year.js)
   const mc=mcWaiting()?G.mc:null; if(mc) G.build=mc.sp;   // your main character comes first; their cost is already paid (newCampaign)
   const sp=SPECIES[G.build];
   if(x<16||x>W-16||y<16||y>H-16) return;
@@ -244,15 +246,15 @@ function tryPlace(x,y){
   const blk=blockAt(x,y,10); if(blk) return msg(`Can't build in ${HAZARD_KINDS[blk.kind].name}`);
   if(thicketAt(x,y,6)) return msg('Can\'t build in the thicket');
   if(S.towers.some(t=>dist(x,y,t.x,t.y)<32)) return msg('Too close to another hero');
-  if(partyFull()) return msg(`Your party is full (${S.towers.length}/${partyCap()}). Multiclass two heroes to make room, or Dismiss one.`);
+  if(partyFull()) return msg(partyFullSays());
   const cost=placeCost(G.build);
   if(!mc && S.gold<cost) return msg(`Need ${cost}{coin} for a ${sp.name}`);
   if(!mc) S.gold-=cost;
-  const t={x,y,sp:G.build,target:'first',cls:[],abil:[],level:1,baseCost:cost,spent:cost,cd:0,shot:0,look:mc?{...mc.look}:newLook(G.build),
-    uid:mc?mc.uid:newUid(), renown:0, rank:0, pot:{}, ins:0};
+  const t={x,y,sp:G.build,target:'first',cls:[],abil:[],level:1,baseCost:cost,spent:cost,cd:0,shot:0,look:mc?{...mc.look}:who?yearLook(who.id):newLook(G.build),
+    uid:mc?mc.uid:newUid(), renown:0, rank:0, pot:{}, ins:0, ...(who?{who:who.id, cls:who.cls?[who.cls]:[]}:{})};
   S.towers.push(t);
   burst(x,y,sp.color,8); emit('place',{t});
-  msg(`${t.look.name} the ${sp.name} joins. ${sp.trait}`);
+  msg(who?`${t.look.name}${who.cls?` of ${who.land}`:''} takes the post. ${who.cls?`${THRUM[who.cls]}: `:''}${who.say}.`:`${t.look.name} the ${sp.name} joins. ${sp.trait}`);
   return true;
 }
 
@@ -261,17 +263,17 @@ function train(t){
   const c=upCost(t); if(S.gold<c) return msg(`Need ${c}{coin}`);
   S.gold-=c; t.spent+=c; t.level++; burst(t.x,t.y,'#ffd27a',10); emit('level',{t});
   const u=UNLOCKS[t.level];
-  if(u==='class' && !t.cls.length) return chooseClass(t);
+  if(u==='class' && !t.cls.length && !t.who) return chooseClass(t);
   if(u==='ability') return chooseAbility(t);
   describe(t);
 }
 
 // Multiclass: both heroes need a class and together they must add a new one.
 const fusedCls = (a,b) => [...new Set([...a.cls,...b.cls])].sort();
-const mergeAdds = (a,b) => a!==b && a.cls.length>0 && b.cls.length>0 && fusedCls(a,b).length>Math.max(a.cls.length,b.cls.length);
-const mergeFit  = (a,b) => mergeAdds(a,b) && Math.min(a.level,b.level)>=mergeLevel(a,b);   // classes and levels are right
+const mergeAdds = (a,b) => a!==b && a.cls.length>0 && b.cls.length>0 && fusedCls(a,b).length>(yearCtx()?chordsOpen()?Math.min(a.cls.length,b.cls.length):9:Math.max(a.cls.length,b.cls.length));   // in the story one learns from the other (year.js)
+const mergeFit  = (a,b) => mergeAdds(a,b) && (drillOn() || Math.min(a.level,b.level)>=mergeLevel(a,b));   // classes and levels are right
 // Between waves heroes move freely, so distance doesn't matter; during a wave the two must stand close.
-const inReach   = (a,b) => !S.waveActive || dist(a.x,a.y,b.x,b.y)<=fuseRange();
+const inReach   = (a,b) => drillOn() || !S.waveActive || dist(a.x,a.y,b.x,b.y)<=fuseRange();
 const canFuse   = (a,b) => mergeFit(a,b) && inReach(a,b);
 const mergeReady = () => S.towers.some(a=>S.towers.some(b=>mergeFit(a,b)));
 // Pairs of classed heroes who could become one hero of two or more classes, nearest to ready first.
@@ -282,6 +284,7 @@ const growthPick = () => [...S.towers].sort((a,b)=>ascReady(b)-ascReady(a) || ca
 const newPage = cls => !lessonOn() && !P.codex[codexKey(cls)];   // practice never spoils a codex find
 const partnersOf = t => S.towers.filter(o=>canFuse(t,o) && S.gold>=fuseCost(t,o));   // heroes t could merge with right now
 function whyNoFuse(a,b){   // what stops these two from merging, as a sentence
+  if(yearOn()){ const lv=mergeAdds(a,b)&&mergeLevel(a,b), low=[a,b].filter(t=>t.level<lv); return !chordsOpen()?'Only the egg teaches here: one thrum after each region.':!lv?'They already share all of this':low.length?`This chord needs both at Lv${lv}: ${low.map(t=>`${t.look.name} is Lv${t.level}`).join(', ')}`:'Too far apart. During a wave, heroes must stand close to make a chord.'; }
   if(!a.cls.length||!b.cls.length) return `Both heroes need a class (Lv3) and Lv${mergeRule(2).level} to multiclass`;
   if(!mergeAdds(a,b)) return 'Multiclassing needs a new class';
   const lv=mergeLevel(a,b), low=[a,b].filter(t=>t.level<lv);
@@ -303,6 +306,7 @@ function fusedHero(a,b){
 
 // a leads: it keeps its name, species and look. The merged hero stands at spot (a's own place by default).
 function tryFuse(a,b,spot){
+  if(yearCtx()) return doChord(a,b);
   if(isMC(b)) [a,b]=[b,a];   // the main character always keeps their name and look
   if(!canFuse(a,b)) return msg(whyNoFuse(a,b));
   const fc=fuseCost(a,b);
@@ -414,7 +418,7 @@ const foeStrikes = e => e.role==='boss' || hasTrait(e,'raider');
 const foeDmg = e => FOE_ATTACK.dmg[e.role]*(1+FOE_ATTACK.perWave*(Math.min(G.side?Infinity:FOE_ATTACK.until,globalWave(e.n))-1));
 const canStrike = (e,t) => !(t.downT>0) && dist(e.x,e.y,t.x,t.y)<=FOE_ATTACK.range[e.role] && !sightBlocked(t,e);
 function healHero(t,n,by){ const got=Math.min(n,t.hurt||0); if(!(got>0)) return; t.hurt-=got; credit(by,'heal',got); }
-function hurtHero(t,n){
+function hurtHero(t,n){ if(yearHold()) return;
   if(t.downT>0) return; const own=towerStats(t,true), max=own.hp; n*=1-(own.ward||0); const got=Math.min(n,max-(t.hurt||0));
   t.hurt=(t.hurt||0)+got; t.hurtAt=S.time; if(got>0){ (t.tally||=newTally()); credit(t,'taken',got); }
   if(t.hurt<max-1e-9) return;
@@ -570,12 +574,12 @@ function makeWave(n){
   return w;
 }
 // Side modes run their own flat curve (wave + offset) so the region they borrow doesn't change difficulty.
-const globalWave = n => G.side ? n+(S.waveOffset||0) : ((G.phase-1)*REGIONS.length + S.regionIdx)*WAVES_PER_REGION + n;
+const globalWave = n => G.side ? n+(S.waveOffset||0) : ((curvePhase()-1)*REGIONS.length + S.regionIdx)*WAVES_PER_REGION + n;
 function hpCurve(g){   // HP_CURVE at global wave g
   const C=HP_CURVE, i=C.findIndex(([w])=>g<=w); if(i<1) return i?C[C.length-1][1]:C[0][1];
   const [a,x]=C[i-1], [b,y]=C[i]; return x+(y-x)*(g-a)/(b-a);
 }
-const hpScale = n => (G.side?1:hpCurve(globalWave(n)))*(1+(G.side?SIDE_HP_PER_WAVE:HP_PER_WAVE)*(globalWave(n)-1))*(G.side?1:Math.pow(HP_GROWTH,globalWave(n)-1))*S.region.hpMult*(G.side?1:Math.pow(STRONGHOLD_HP,strongholdsBefore(G.phase,S.regionIdx)))*(S.heroic?HEROIC.hpMult:1)*(S.hpMul||1)*(mut().hpMul||1)*(S.tale?.hp||1);
+const hpScale = n => (G.side?1:hpCurve(globalWave(n)))*(1+(G.side?SIDE_HP_PER_WAVE:HP_PER_WAVE)*(globalWave(n)-1))*(G.side?1:Math.pow(HP_GROWTH,globalWave(n)-1))*S.region.hpMult*(G.side?1:Math.pow(STRONGHOLD_HP,strongholdsBefore(curvePhase(),S.regionIdx)))*(S.heroic?HEROIC.hpMult:1)*(S.hpMul||1)*(mut().hpMul||1)*(S.tale?.hp||1)*(yearOn()?yearHp(n):1);
 function spawn({role, n, traits=[], j=S.crand()}){   // j = speed jitter, rolled with the wave so seeded waves match   // n = the wave this enemy belongs to, so overlapping waves keep their own HP
   const b=unitDef(role), f=FACTIONS[role==='boss'?bossFoe():G.faction], hp=b.hp*hpScale(n);
   const [x,y]=posAt(0);
@@ -594,7 +598,7 @@ function spawn({role, n, traits=[], j=S.crand()}){   // j = speed jitter, rolled
 }
 // Waves are rolled one ahead so the preview always matches what actually spawns.
 const rollNext = () => S.wave<WAVES_PER_REGION ? makeWave(S.wave+1) : null;
-const canCallEarly = () => !lessonOn() && S.state==='play' && S.waveActive && S.wave+1<WAVES_PER_REGION;
+const canCallEarly = () => !lessonOn() && !(onBridge() && S.wave===BRIDGE.wave) && S.state==='play' && S.waveActive && S.wave+1<WAVES_PER_REGION;
 // Counts only the latest wave's enemies (queued or alive), so chaining calls doesn't pay for the same enemies twice.
 const earlyBonus = () => CALL_EARLY_BASE + CALL_EARLY_PER_ENEMY*(S.queue.filter(q=>q.n===S.wave).length + S.enemies.filter(e=>e.n===S.wave).length);
 function startWave(){
@@ -607,19 +611,19 @@ function startWave(){
   S.queue=S.queue.concat(S.nextQueue.map(q=>({...q, n:S.wave})));
   (S.sizes||={})[S.wave]=S.nextQueue.length;   // for the wave track
   S.nextQueue=rollNext(); S.waveActive=true;
-  msg(bonus?`Wave ${S.wave} called early! +${bonus}{coin}`:`Wave ${S.wave}: the ${faction().name} advances`);
+  msg(bonus?`Wave ${S.wave} called early! +${bonus}{coin}`:`Wave ${S.wave}: the ${/^The .*s$/.test(faction().name)?faction().name.slice(4)+' advance':faction().name+(/men$|crowns$/.test(faction().name)?' advance':' advances')}`);
   if(bonus) S.fx.push({k:'txt',x:W/2,y:H*0.78,s:`+${bonus} gold, called early!`,c:'#ffd27a',t:1.2,m:1.2});
   emit('wave',{n:S.wave, early:bonus>0});
 }
 function castPower(k, x, y){
-  const p=POWERS[k]; if(S.cd[k]>0 || S.state!=='play') return;
+  const p=powersNow()[k]; if(!p || S.cd[k]>0 || S.state!=='play') return;
   S.cd[k]=powerCd(k); S.aim=null; S.aimAt=null; const pow=1+R('powerPow');
   for(const e of S.enemies){ if(e.dead || dist(e.x,e.y,x,y)>p.r+e.r*0.5) continue;
     if(p.root) e.rootT=Math.max(e.rootT||0, (e.role==='boss'?p.root/2:p.root)*pow);
     if(p.dmg) hit(e, p.dmg*pow*hpScale(Math.max(1,S.wave)), {pierce:99}, p.dtype); }
   S.fx.push({k:'power', x, y, r:p.r, c:p.color, kind:k, t:p.root?0.9:0.7, m:p.root?0.9:0.7});
   burst(x,y,p.color,p.dmg?24:14);
-  comicWord(x,y-10,p.dmg?'FWOOSH!':'SNARE!',p.color);
+  comicWord(x,y-10,p.word||(p.dmg?'FWOOSH!':'SNARE!'),p.color);
   emit('power',{k});
   msg(`${p.name}! Ready again in ${powerCd(k)} s.`);
 }
@@ -643,7 +647,7 @@ function renderNext(){
   if(!on){   // never leave the strip blank: say what the region is waiting on
     el.classList.remove('boss');
     el.textContent=S.state==='play'?'Final wave in progress':S.state==='cleared'?`${S.region.name} cleared · march on when ready`
-      :S.state==='world'?`Phase ${G.phase} complete · onward when ready`:S.state==='lost'?'The line broke · try again':S.state==='done'?'Quest complete':''; return; }
+      :S.state==='world'?`${phaseName()} complete · onward when ready`:S.state==='lost'?'The line broke · try again':S.state==='done'?'Quest complete':''; return; }
   const {f,th,units,boss,name,icon}=waveInfo(w.q), mu=mut();
   el.classList.toggle('boss',!!boss);
   el.innerHTML=`<div class="tag">${w.now?'On the road':`Next · ${w.n}/${WAVES_PER_REGION}`}<b>${boss?'BOSS':w.now?'Final wave':`Wave ${w.n}`}</b></div>
@@ -663,7 +667,7 @@ function renderTrack(){
 }
 
 // ===================== STATE =====================
-const G = { mc:null, story:null, told:'', said:{}, spoke:'', heart:null, mutator:null, needMutator:false, sigils:0, phase:1, faction:'goblins', speed:1, build:'human', started:false, home:false, needFaction:false, saveNote:'' };   // persists across regions
+const G = { tale:null, year:null, mc:null, story:null, told:'', said:{}, spoke:'', heart:null, mutator:null, needMutator:false, sigils:0, phase:1, faction:'goblins', speed:1, build:'human', started:false, home:false, needFaction:false, saveNote:'' };   // persists across regions
 let S = {};
 // carry = {gold, towers} from the previous region (or the retry snapshot). Heroes keep their spot
 // if it's legal on the new map, otherwise they're nudged to the nearest legal spot; Move repositions them.
@@ -671,12 +675,13 @@ let S = {};
 const mapFor = phase => G.side ? 0 : (phase-1)%MAPS.length;
 const mapSeed = () => S.regionIdx+(S.map||0)*REGIONS.length;   // scenery is scattered differently on each map
 function loadRegion(i, carry, map=mapFor(G.phase)){
-  const r=regionMap(i,map);
+  const r=mapAt(i)||regionMap(i,map);   // the story has its own maps (year.js)
+  if(yearOn()){ if(G.phase<=3) G.faction=yearFoe(i); if(G.started) G.year.hold=null; }
   S={ regionIdx:i, map, region:r, path:buildPath(r.path), wave:0, lives:20, gold:carry?carry.gold:Math.round(START_GOLD*(1+R('startGold'))),
       towers:[], enemies:[], fx:[], queue:[], spawnT:0, autoT:0, waveActive:false,
       selected:null, moveMode:false, drag:null, placing:false, hover:null, state:'play', banner:3, time:0, paused:false,
-      cd:Object.fromEntries(Object.keys(POWERS).map(k=>[k,0])), aim:null, aimAt:null, zones:[], field:{}, forts:[], fortPlacing:null, rand:Math.random, crand:rng((Math.random()*2147483647)|0) };   // rand rolls waves; crand is combat luck (crits, rockslides)
-  S.props=makeProps(mapSeed());
+      cd:Object.fromEntries(Object.keys(powersNow()).map(k=>[k,0])), aim:null, aimAt:null, zones:[], field:{}, forts:[], fortPlacing:null, rand:Math.random, crand:rng((Math.random()*2147483647)|0) };   // rand rolls waves; crand is combat luck (crits, rockslides)
+  S.props=r.scene==='ring'?[]:makeProps(mapSeed());
   S.tale=taleMods(); S.lives=Math.max(5,S.lives+S.tale.lives); S.breath=S.tale.breath;   // what story choices changed (story.js)
   if(Number.isFinite(carry?.sigils)) G.sigils=carry.sigils;   // Retry and Heroic restore the sigils of their snapshot
   for(const t of carry?carry.towers:[]){
@@ -757,7 +762,7 @@ const MIGRATIONS = {
 const STATES = ['play','lost','cleared','world'];
 function serialize(){
   return { v:SAVE_VERSION, savedAt:Date.now(),
-    G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction, sigils:G.sigils|0, mutator:G.mutator||null, needMutator:!!G.needMutator, mc:mcData(), story:G.story, told:G.told, said:G.said, losses:G.losses, heart:G.heart },
+    G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction, sigils:G.sigils|0, mutator:G.mutator||null, needMutator:!!G.needMutator, tale:G.tale||null, year:keepNames(), mc:mcData(), story:G.story, told:G.told, said:G.said, losses:G.losses, heart:G.heart },
     S:{ regionIdx:S.regionIdx, map:S.map, wave:S.wave, lives:S.lives, breath:S.breath|0, gold:Math.floor(S.gold), state:S.state,
         towers:S.towers.map(saveTower), field:cleanTally(S.field.tally?.r),
         forts:S.forts.map(f=>({k:f.k, x:f.x, y:f.y, d:f.d, cost:f.cost, uses:f.uses, hp:f.hp, maxHp:f.maxHp})),
@@ -765,7 +770,7 @@ function serialize(){
         heroic:!!S.heroic, afterClear:S.afterClear?{ gold:Math.floor(S.afterClear.gold), sigils:S.afterClear.sigils|0, towers:S.afterClear.towers.map(saveTower) }:null } };
 }
 const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, target:t.target, cls:[...t.cls], abil:[...t.abil], level:t.level,
-  baseCost:t.baseCost, spent:t.spent, look:{...t.look}, uid:t.uid, renown:t.renown||0, charge:{...(t.charge||{})},
+  baseCost:t.baseCost, spent:t.spent, look:{...t.look}, uid:t.uid, ...(t.who?{who:t.who}:{}), renown:t.renown||0, charge:{...(t.charge||{})},
   rank:t.rank|0, sig:sigilsSpent(t), pot:{...(t.pot||{})}, ins:t.ins|0, perk:t.perk||null, kin:[...(t.kin||[])], tally:cleanTally(t.tally?.r),
   deeds:(t.deeds||[]).map(d=>({...d})), downs:t.downs|0, met:t.met!==false, with:[...(t.with||[])], ...(t.souls?.length?{souls:t.souls.map(soulFrom)}:{}), ...(t.mark?{mark:t.mark}:{}), ...(t.two?{two:t.two}:{}), ...(typeof t.auto==='boolean'?{auto:t.auto}:{}) });   // tally: this region so far
 function saveGame(){
@@ -787,7 +792,7 @@ function hydrate(d){
   G.speed=[1,2,3].includes(g.speed)?g.speed:1;
   G.build=SPECIES[g.build]?g.build:'human';
   G.needFaction=!!g.needFaction;
-  G.mutator=MUTATORS[g.mutator]?g.mutator:null; G.needMutator=!!g.needMutator || (G.phase>=2 && !G.mutator);
+  G.mutator=MUTATORS[g.mutator]?g.mutator:null; G.tale=g.tale==='year'?'year':null; G.year=G.tale?cleanYear(g.year):null; G.needMutator=!!g.needMutator || (G.phase>=(G.tale?4:2) && !G.mutator);
   G.sigils=num(g.sigils,0,1e6,0)|0;
   G.mc=cleanMC(g.mc); G.story=cleanStory(g.story); G.said={}; for(const [k,n] of Object.entries(g.said||{}).slice(0,300)) if(/^[a-z]{1,14}$/i.test(k)&&n>0) G.said[k]=n|0; G.told=typeof g.told==='string'?g.told.slice(0,8):''; G.heart=cleanHeart(g.heart); G.losses=cleanLosses(g.losses);
   // G.started is still false here, so this doesn't save. A save from before the remixed maps has no `map`: it finishes its
@@ -813,7 +818,7 @@ function hydrate(d){
     deeds:cleanDeeds(t.deeds), met:t.met!==false, downs:num(t.downs,0,1e6,0)|0, with:(Array.isArray(t.with)?t.with:[]).filter(n=>typeof n==='string').slice(0,4).map(n=>n.slice(0,16)),
     ...(Array.isArray(t.souls)&&t.souls.length?{souls:cleanSouls(t.souls)}:{}),
     ...(['aged','scales','gold'].includes(t.mark)?{mark:t.mark}:{}), ...(cleanTwo(t.two)?{two:cleanTwo(t.two)}:{}), ...(typeof t.auto==='boolean'?{auto:t.auto}:{}),
-    look:{...newLook(t.sp), ...(t.look&&typeof t.look==='object'?t.look:{})} }));
+    ...(G.tale&&typeof t.who==='string'&&Object.hasOwn(YEAR_ALL,t.who)?{who:t.who}:{}), look:{...newLook(t.sp), ...(t.look&&typeof t.look==='object'?t.look:{})} }));
   S.towers=heroList(s.towers); S.field={tally:{w:{}, r:cleanTally(s.field)}};
   S.forts=(Array.isArray(s.forts)?s.forts:[]).filter(f=>f && FORTS[f.k] && Number.isFinite(f.d)).slice(0,FORT_MAX).map(f=>({k:f.k,
     d:num(f.d,0,S.path.total,0), x:num(f.x,0,W,0), y:num(f.y,0,H,0), cost:num(f.cost,0,1e9,0),
@@ -838,7 +843,7 @@ function loadSave(){   // true if a saved run was restored
     console.warn('Save ignored:', e);
     try{ const b=localStorage.getItem(BACKUP_KEY); if(b){ hydrate(JSON.parse(b)); G.saveNote='Your latest save couldn\'t be read, so the one before it was restored.'; return true; } }
     catch(e2){ console.warn('Backup ignored:', e2); }
-    G.started=false; G.phase=1; G.faction='goblins'; G.needFaction=false; G.mc=null; G.story=null; G.told=''; G.said={}; G.heart=null; G.losses=null;
+    G.started=false; G.phase=1; G.faction='goblins'; G.needFaction=false; G.tale=null; G.year=null; G.mc=null; G.story=null; G.told=''; G.said={}; G.heart=null; G.losses=null;
     G.saveNote="Your saved run couldn't be read, so a new one will start.";
     loadRegion(0); return false;
   }
@@ -862,7 +867,8 @@ const P = (()=>{ const d={v:1, realm:REALM_V3, stars:{}, laurels:{}, seen:{}, co
       daily:{best:{...(o.daily?.best||{})}, streak:o.daily?.streak|0, bestStreak:o.daily?.bestStreak|0, last:typeof o.daily?.last==='string'?o.daily.last:null}, tutorial:Number.isInteger(o.tutorial)?o.tutorial:999}; }catch(e){ console.warn('Profile not read:',e); try{ const raw=localStorage.getItem(PROFILE_KEY); if(raw) localStorage.setItem(PROFILE_KEY+':unread',raw); }catch(e2){} }   // profiles from before the tutorial = returning players
   return d; })();
 const saveProfile = () => { try{ localStorage.setItem(PROFILE_KEY, JSON.stringify(P)); }catch(e){} };
-const regionKey = () => `${G.phase}:${S.regionIdx}`;
+const phaseKey = () => (yearOn()?'y':'')+G.phase;   // the maps of the story have stars of their own
+const regionKey = () => `${phaseKey()}:${S.regionIdx}`;
 // Local play stats (F34): kept in the profile, never sent anywhere. One entry per campaign region attempt key
 // ("phase:region", "H" in front for a Heroic): tries, clears, losses by after-action cause, lives left, game seconds.
 // Settings > Play stats exports them as JSON for playtests.
@@ -946,11 +952,11 @@ function regionCleared(){   // called once when the last wave of a region is bea
     const n=starsFor(S.lives); P.stars[k]=Math.max(P.stars[k]||0,n);
     S.result={stars:n, t:0, shown:0, best:P.stars[k]};
     S.afterClear={ gold:S.gold, sigils:G.sigils|0, towers:structuredClone(S.towers.map(saveTower)) };
-    if(S.regionIdx===REGIONS.length-1 && !P.seals[G.phase]){ P.seals[G.phase]=true; S.result.seal=true; }   // phase complete
+    if(S.regionIdx===REGIONS.length-1 && !P.seals[phaseKey()]){ P.seals[phaseKey()]=true; S.result.seal=true; }   // phase complete
   }
   syncRoster();
 }
-const canHeroic = () => (S.state==='cleared'||S.state==='world') && !S.heroic && S.afterClear && !P.laurels[regionKey()];
+const canHeroic = () => !onBridge() && (S.state==='cleared'||S.state==='world') && !S.heroic && S.afterClear && !P.laurels[regionKey()];
 const heroesFrom = list => list.map(t=>({...structuredClone(t), cd:0, shot:0}));
 function startHeroic(){
   const ac=S.afterClear; loadRegion(S.regionIdx,{gold:ac.gold, sigils:ac.sigils, towers:heroesFrom(ac.towers)},S.map);
@@ -1100,7 +1106,7 @@ function dailyCleared(){
 
 // ===================== TUTORIAL =====================
 function tutStep(){   // the active step, or null
-  if(P.tutorial>=TUTORIAL.length || G.home || G.side || G.phase!==1 || S.regionIdx!==0 || S.heroic || S.state!=='play') return null;
+  if(P.tutorial>=TUTORIAL.length || G.home || G.side || yearOn() || G.phase!==1 || S.regionIdx!==0 || S.heroic || S.state!=='play') return null;
   let st=TUTORIAL[P.tutorial];
   while(st && st.skip && st.skip()){ P.tutorial++; saveProfile(); st=TUTORIAL[P.tutorial]; }
   if(!st || (st.ready && !st.ready())) return null;
@@ -1252,7 +1258,7 @@ on('renown', d=>{ sfx('level'); burst(d.t.x,d.t.y,'#ffd84a',16);
   const extra=d.tier.cloak?' New cloak colours on the Sheet.':d.tier.badge?' A new badge marks them on the field.':'';
   msg(`{medal} ${d.t.look.name} is now ${d.tier.title} (${d.t.renown} renown).${extra}`); });
 on('shieldBreak', d=>{ sfx('crit'); comicWord(d.e.x,d.e.y,'CRACK!','#8fd0ff'); });
-on('fuse', d=>{ const k=codexKey(d.t.cls); if(!k || !newPage(d.t.cls)) return;
+for(const ev of ['fuse','chord']) on(ev, d=>{ const k=codexKey(d.t.cls); if(!k || !newPage(d.t.cls)) return;
   P.codex[k]=true; saveProfile(); S.gold+=CODEX_REWARD;
   S.fx.push({k:'txt',x:d.t.x,y:d.t.y-46,s:`{book} New codex page! +${CODEX_REWARD}{coin}`,c:'#ffd27a',t:2.2,m:2.2});
   msg(`{book} Codex: ${className(d.t.cls)} discovered! "${CODEX_LORE[k]}" +${CODEX_REWARD}{coin}`); });   // the merge scene plays its sounds
@@ -1292,7 +1298,7 @@ const abilityUnlocks = lv => Object.entries(UNLOCKS).filter(([l,u])=>u==='abilit
 function pendingPick(){
   if(S.state!=='play' && S.state!=='cleared' && S.state!=='world') return;
   for(const t of S.towers){
-    if(t.level>=3 && !t.cls.length) return chooseClass(t);
+    if(t.level>=3 && !t.cls.length && !t.who) return chooseClass(t);
     if(t.abil.length<abilityUnlocks(t.level) && abilityPool(t).length) return chooseAbility(t);
   }
 }
@@ -1423,6 +1429,7 @@ function paintBlocks(){   // called from terrainLayer(): scree under rockslide s
   if(sl) for(const [x,y] of sl.spots){ circle(x,y,sl.r); ctx.fillStyle=`rgba(${sk.bed},.35)`; ctx.fill();
     for(let i=0;i<14;i++){ const a=R()*7, r=R()*sl.r*0.85; ell(x+Math.cos(a)*r,y+Math.sin(a)*r,2+R()*3,1.5+R()*2); inked(sk.bit,1); } }
   for(const b of hz().blocks||[]){
+    if(b.ty) continue;   // a wall or a river, painted whole by yearGround()
     ctx.save(); ctx.translate(b.x,b.y);
     if(b.kind==='pond'){ ell(0,2,b.rx+5,b.ry+5); inked('#6b5a3a',2.5); ell(0,0,b.rx,b.ry); inked('#3d7fa8',2);
       ctx.fillStyle='rgba(255,255,255,.35)'; ell(-b.rx*0.35,-b.ry*0.35,b.rx*0.3,b.ry*0.14); ctx.fill();
@@ -1444,7 +1451,7 @@ function paintBlocks(){   // called from terrainLayer(): scree under rockslide s
 
 // ===================== UPDATE =====================
 function update(dt){
-  S.time+=dt;
+  S.time+=dt; yearStep(); drillTick(dt);
   if(S.shake>0) S.shake-=dt;
   if(S.waveActive) for(const k in S.cd) S.cd[k]=Math.max(0,S.cd[k]-dt);   // powers recharge only while a wave is on the field
   if(S.banner>0) S.banner-=dt;
@@ -1479,6 +1486,7 @@ function update(dt){
     if(sp>0 && slowed>0) credit(e.slowBy,'hold',dt*slowed);   // nobody slows a foe that already stands still
     e.d+=sp*dt;
     if(e.d>=e.len && storyBreath(e)) continue;
+    if(e.d>=e.len && yearHold()){ e.dead=true; continue; }   // nobody is lost while a friend holds the bridge
     if(e.d>=e.len){ e.dead=true; S.lives-=leakCost(e); emit('leak',{e}); continue; }
     if(e.from){ const k=e.d/e.len; e.x=e.from[0]+(e.to[0]-e.from[0])*k; e.y=e.from[1]+(e.to[1]-e.from[1])*k; }
     else [e.x,e.y]=posAt(e.d);
@@ -1520,7 +1528,7 @@ function update(dt){
       S.state=G.side?'done':S.regionIdx<REGIONS.length-1?'cleared':'world';
       regionCleared();
       if(!G.side) msg(S.heroic?'Heroic victory! You earned a laurel.'
-        : S.state==='world'?`The world is safe... for now. Phase ${G.phase+1} awaits.`:`${S.region.name} is safe! March to the next region.`);
+        : S.state==='world'?(yearOn()&&G.phase<=3?`${S.region.name}: the last road of ${phaseName()}.`:`The world is safe... for now. Phase ${G.phase+1} awaits.`):`${S.region.name} is safe! March to the next region.`);
     } else { const a=aarLine(); msg(`Wave cleared  +${bonus}{coin}${a?' · '+a:''}`); }
     if(G.side && SIDE[G.side.mode].waveClear) SIDE[G.side.mode].waveClear(nCleared);
     saveGame();

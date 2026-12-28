@@ -398,7 +398,7 @@ function showHome(){
   $('home').classList.remove('hidden'); resizeHome();
   $('hPlay').querySelector('.pt').textContent=G.started?'Continue':'Take a quest';
   const ts=totalStars(), st=ts?` · {star}${ts}`:'';
-  setRich($('hSub'),G.started?`${S.region.name} · wave ${S.wave}/${WAVES_PER_REGION} · Phase ${G.phase}${st}`:(G.saveNote||`Phase 1 · choose your hero${st}`));
+  setRich($('hSub'),G.started?`${S.region.name} · wave ${S.wave}/${WAVES_PER_REGION} · ${phaseName()}${st}`:(G.saveNote||`The Thousandth Year${st}`));
   const d=dailySpec(), best=P.daily.best[d.date], streak=dailyStreak();
   setRich($('hDailySub'),best?`Cleared ${starText(best)}`:streak?`Streak ${streak} · new today`:'New today');
   $('hExpSub').textContent=P.expedition.best?`Best ${P.expedition.best} waves`:'Roguelite run';
@@ -409,14 +409,15 @@ function showHome(){
 function confirmNewGame(){   // New game from the tavern dock: a confirm card, since it ends the run in progress
   openModal(`<h2>${ic('flag')}New campaign?</h2><div class="sub">Your current run ends here.</div>
     <div class="facts">
-      <div class="fact">${ic('heart')}<span>Lost: this run's region, gold and party.<small>${S.region.name}, wave ${S.wave}/${WAVES_PER_REGION}, Phase ${G.phase}.</small></span></div>
+      <div class="fact">${ic('heart')}<span>Lost: this run's region, gold and party.<small>${S.region.name}, wave ${S.wave}/${WAVES_PER_REGION}, ${phaseName()}.</small></span></div>
       <div class="fact">${ic('medal')}<span>Kept: stars, laurels, camp upgrades and the codex.<small>Your heroes join the Hall of Legends.</small></span></div>
     </div>
     <div class="row"><button id="hNewGo" class="pri">${ic('flag')}Start a new campaign</button></div>`,'parch',{close:true});
   $('hNewGo').onclick=()=>{ closeModal(); newCampaign(); };
 }
 function leaveHome(){ G.home=false; $('home').classList.add('hidden'); }
-function newCampaign(){   // your hero, then the foe. Nothing is reset until a foe is picked, so backing out keeps the current run
+let oldCampaign=false;   // the campaign from before the three books. Only the tests start one, to look after the runs players still have under way
+function newCampaign(){ if(!oldCampaign) return newYear(); G.tale=null; G.year=null;   // your hero, then the foe. Nothing is reset until a foe is picked, so backing out keeps the current run
   chooseHero(mc=>{ const book=firstBook(), go=()=>{ const f=G.faction;
     if(G.started) syncRoster();   // the heroes of an abandoned run go to the Hall
     clearSave(); G.saveNote='';

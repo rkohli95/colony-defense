@@ -6,6 +6,14 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Added
+- **"The Thousandth Year": a new campaign in three books.** Every new game now begins at the feast in Dawnmere and runs through thirty chapters on thirty maps: Book One "The Uninvited" (goblins), Book Two "The River Turns" (the dead), Book Three "Four Nobodies" (a cult and an egg), with three endings. After the third book the road goes on without an end, with the same party, a foe to pick and a decree per phase.
+- **The drill.** The first minutes are played in the ring: post two heroes, knock over straw men, and make the first chord. It can be skipped after the first time.
+- **Four named heroes per book**, bought one by one. Their names can be changed at the start of each book and on the sheet. Books Two and Three start with new heroes; research, stars, the codex and earlier choices carry over.
+- **Chords in place of merging, in new games.** One hero learns what another can do, and both stay on the road. The card shows who learns; tap a face to turn it round. Levels and prices are those of multiclassing. In Book Three only the egg teaches: one power after each region, to the hero you choose.
+- **The bridge.** On the last map of Book One the bridge breaks after wave 6. The two heroes who have grown most offer to hold it, and you pick one, who fights the last two waves alone while the city crosses.
+- **Old heroes as powers.** In Book Two the three who came home stand at the bottom left in place of Entangle and Flame Strike.
+- **A fifth hero** from the side you take in Book One, and new foes: the soldiers of the crowns and the Hoods.
+- `tests/year.test.js`, and `tests/year-balance.js`: bots that play the three books and answer every question.
 - **Dismiss asks first.** A window shows who leaves and the gold and sigils you get back, with **Keep** and **Confirm**. It was a second tap on the same button.
 - **Book One, "The House in the Wildwood".** The goblin campaign is one story in ten chapters, one per region, in place of three separate stories. Each chapter has one teller (Rowan, Joss, Hesta, Ilveth, and on the goblins' side Oska, Nim and Vosk), opens on a line from a letter, and ends on what sets off the next. Four choices, each heard again later, including in the last battle and the ending. 24 new painted scenes.
 - **The four species are four people.** With story scenes on you pick who you are out of Joss, Ilveth, Hesta and Rowan, and the first hero you post of each other species is that lead. Names and looks can still be changed, and the story uses yours.
@@ -130,6 +138,10 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
   - A run in progress is safe: the region you are in keeps its road, heroes and forts until you finish it, and the next region is a new one. Daily quest and Expedition keep the first maps.
 
 ### Changed
+- **Runs already under way are not touched.** A campaign saved before this update keeps its heroes, story, merging, party size and balance to the end. The older stories and "The House in the Wildwood" are only played in those runs.
+- **New games: party size 4 -> 8 is now 4, or 5 with the guest**, and no hero-slot strangers, friendships or villain scenes. Phase decrees start in Phase 4 instead of Phase 2.
+- **Balance of the story:** each book runs on the curve of a first phase times `YEAR_HP` (new): Book One x1.1 at the start, x0.5 around chapter 6, x2.4 at the bridge; Book Two x1.4 to x1.7, x0.66 to x0.75 from chapter 8; Book Three x0.6, x0.16 to x0.25 in the middle, x0.6 at the end, because its heroes begin without a class. After a loss on a map its foes have 12% less HP, up to 36% after three, so that nobody is stuck in the middle of the story.
+- Boss advice says "save your powers" instead of naming Flame Strike.
 - **The Multiclass card shows instead of telling.** The new hero stands between the two it is made of, the change in damage is one big figure, and each thing that gets better than on the hero who leads is a tile (slow, jumps, splash, range and so on, at most six), marked New when the lead did not have it. The sentences and the level and gold bars are gone; a pair that isn't ready still says why on the button. `MERGE_GAINS` in data.js lists the tiles.
 - **The Ascension offer shows the road.** Five ranks with their level caps, where the hero stands, the next step and its price in sigils, in place of a sentence.
 - **Dismiss is a small button beside Move.** The "..." page that held only Dismiss is gone. Your main character has no Dismiss button, since they can't leave; it used to offer gold for them.

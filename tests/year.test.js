@@ -1,0 +1,66 @@
+// "The Thousandth Year" (js/year.js): a new game begins at the feast, one hero learns and both stay, the books follow each other,
+// and a run saved before the story goes on under its own rules.
+const { open, newRun, tapWorld, films, sim, check } = require('./lib'), { play } = require('./year-balance');
+
+(async () => {
+  console.log('year');
+  const { browser, page, errors } = await open({ width: 390, height: 844, scenes: true });
+  try {
+    await films(page);
+    await page.click('#hPlay');
+    const start = await page.evaluate(() => readFilm()); check(start.some(l => /thousand years ago/i.test(l[1])) && !start.some(l => l[0] === '!'), 'a new game opens on the feast');
+    check(await page.evaluate(() => nameRowOpen() && $('yrRow').querySelectorAll('input').length === 4), 'then the four heroes, each with a name');
+    await page.fill('#yrRow input[data-id="brokk"]', '<b>Bo"&'); await page.fill('#yrRow input[data-id="puck"]', 'Wren'); await page.fill('#yrRow input[data-id="gerda"]', '  ');
+    await page.click('#yrRow .go');
+    check(await page.evaluate(() => drillOn() && S.region.name === 'The Ring' && yearName('brokk') === 'bBo' && yearName('puck') === 'Wren' && yearName('gerda') === 'Gerda'), 'names are cleaned, an empty one goes back to the first');
+    check(!await page.evaluate(() => localStorage.getItem(SAVE_KEY)), 'nothing is saved over an older run until the story starts');
+    await page.waitForTimeout(80); await page.click('#build [data-sp="dwarf"]'); await tapWorld(page, 170, 340); await page.waitForTimeout(60); await page.click('#build [data-sp="elf"]'); await tapWorld(page, 310, 340); await page.waitForTimeout(60);
+    check(await page.evaluate(() => S.towers.map(t => t.who).join() === 'brokk,puck'), 'the drill: two heroes in the ring');
+    await page.click('#bWave'); await page.evaluate(() => { for (let i = 0; i < 9000 && S.waveActive; i++) update(1 / 60); }); await page.waitForTimeout(60); await page.click('#bWave'); await page.evaluate(() => { for (let i = 0; i < 3000 && !S.big?.stopped; i++) update(1 / 60); }); await page.waitForTimeout(60);
+    check(await page.evaluate(() => S.big.stopped && S.big.hp > S.big.maxHp * .9), 'the straw dragon cannot be hurt');
+    await page.click('#bFuse'); check(await page.evaluate(() => !!merge && S.towers.length === 2 && S.towers.some(t => t.cls.length === 2) && S.towers.some(t => t.cls.length === 1)), 'the first chord: one learns, and both are still there');
+    await page.evaluate(() => { closeMerge(); for (let i = 0; i < 200; i++) update(1 / 60); }); const chord = await page.evaluate(() => readFilm());
+    check(chord.some(l => l[1].includes('in my hands') && l[0] === 'Wren'), 'the people speak under the names you gave them');
+    const wall = await page.evaluate(() => { while (panels) readFilm(); return { t: G.tale, r: S.region.name, n: S.towers.length, cap: partyCap(), one: S.towers.every(t => t.cls.length === 1), gold: S.gold, cost: placeCost('dwarf') }; });
+    check(wall.t === 'year' && wall.r === 'East Wall' && wall.n === 0 && wall.cap === 4 && wall.gold >= wall.cost, 'the east wall: nobody posted yet, and the first post can be paid ' + JSON.stringify(wall));
+
+    // buying, and saving
+    await page.click('#build [data-sp="elf"]'); await tapWorld(page, 220, 200); await page.waitForTimeout(60);
+    check(await page.evaluate(() => S.towers[0].who === 'puck' && S.gold < 200 && buildBtns.elf.disabled && cardSays('elf') === 'Posted'), 'a hero is paid for, and can be posted once');
+    await page.evaluate(() => { S.gold = 9999; for (const sp of ['dwarf', 'human', 'halfling']) { G.build = sp; tryPlace(...freeSpot(200, 300)); } for (const t of S.towers) t.level = 5; doChord(heroWho('gerda'), heroWho('puck')); closeMerge(); G.build = 'elf'; });
+    check(await page.evaluate(() => S.towers.length === 4 && heroWho('gerda').cls.length === 2 && heroWho('puck').cls.length === 1 && !heroWho('jack') === false && !canFuse(heroWho('puck'), heroWho('puck'))), 'a chord on the road works like the one in the ring');
+    check(await page.evaluate(() => { const n = S.towers.length, g = S.gold; tryPlace(...freeSpot(100, 400)); return S.towers.length === n && S.gold === g; }), 'nobody is posted twice');
+    await page.evaluate(() => { G.story.p.hoshi = 'a'; heroWho('jack').look.name = 'Jo'; saveGame(); }); await page.reload(); await page.waitForTimeout(150);
+    check(await page.evaluate(() => G.tale === 'year' && G.started && heroWho('gerda').cls.length === 2 && yearName('jack') === 'Jo' && yearName('puck') === 'Wren' && G.story.p.hoshi === 'a' && S.region.name === 'East Wall'), 'names, chords and choices come back after a reload');
+
+    // the bridge
+    await films(page); await page.evaluate(() => { leaveHome(); while (panels) readFilm(); G.story.p.side = 'b'; for (const t of S.towers) t.level = 12; heroWho('gerda').rank = 2; heroWho('jack').rank = 1; loadRegion(9, carryOver()); S.arrive = false; S.wave = 6; S.paused = false; update(1 / 60); });
+    const two = await page.evaluate(() => { const L = readFilm(B => { window.offered = B.map(b => b.textContent.trim()); return 1; }); return { L: L.length, two: G.year.two, offered, fell: G.year.fallen?.id, old: G.year.old.map(o => o.id), on: S.towers.map(t => t.who), hold: G.year.hold }; });
+    check(two.two.join() === 'gerda,jack' && two.fell === 'jack' && two.on.join() === 'jack' && two.old.length === 3 && two.hold.mul > 1, 'the two who grew most offer, the one you pick holds the bridge alone ' + JSON.stringify(two));
+    check(await page.evaluate(() => { S.lives = 9; S.nextQueue = [{ role: 'grunt', traits: [], j: .5 }]; startWave(); for (let i = 0; i < 60 && !S.enemies.length; i++) update(1 / 60); S.enemies[0].d = S.path.total + 9; update(1 / 60); return S.lives === 9 && !S.towers[0].hurt && cardShut('elf'); }), 'and nobody is lost while they do');
+
+    // the next book
+    await page.evaluate(() => { P.research.drill = 1; S.waveActive = false; S.enemies = []; S.queue = []; S.state = 'world'; marchOn(); while (panels) readFilm(); }); if (await page.evaluate(() => !nameRowOpen())) await page.evaluate(() => nextBook());
+    await page.click('#yrRow .go'); await page.evaluate(() => { while (panels) readFilm(); });
+    const b2 = await page.evaluate(() => ({ ph: G.phase, id: G.story.id, n: S.towers.length, r: S.region.name, pw: Object.values(powersNow()).map(p => p.name), side: yearFacts().side, res: P.research.drill, foe: G.faction }));
+    check(b2.ph === 2 && b2.id === 'river' && b2.n === 0 && b2.pw.length === 3 && b2.pw.some(n => n.startsWith('Wren')) && b2.side === 'b' && b2.res === 1 && b2.foe === 'undead', 'Book Two: a new four, the old ones as powers, choices and research kept ' + JSON.stringify(b2));
+    await page.evaluate(() => { loadRegion(6); G.started = true; saveGame(); }); await page.reload(); await page.waitForTimeout(150);
+    check(await page.evaluate(() => isFallenBoss() && bossName() === 'Jo' && yearBossUnit(FACTIONS.undead.units.boss).phases.length >= 1), 'the friend who stayed behind is the one who waits in the temple, also after a reload');
+
+    // nothing about the runs from before
+    const words = await page.evaluate(() => { const bad = [], ids = /\[(\w+)\]/g; for (const [id, B] of Object.entries(YEAR_BOOKS)) { if (B.ch.length !== 10 || YEAR_MAPS[id].length !== 10) bad.push(id); if (!ICONS[B.icon]) bad.push('icon ' + B.icon); const t = JSON.stringify(B); if (/undefined|NaN|[\u{1F300}-\u{1FAFF}\u2014]/u.test(t)) bad.push(id + ' text'); } for (const id of YEAR_IDS) for (let i = 0; i < 10; i++) { const m = yearMap(i, YEAR_IDS.indexOf(id) + 1), [x, y] = m.path[0]; if (!(x < 0 || y < 0)) bad.push(id + i + ' enters from ' + [x, y]); if (!ICONS[m.icon]) bad.push(m.name + ' icon ' + m.icon); } return bad; });
+    check(!words.length, 'thirty maps and chapters, every road comes in from the top or the left ' + words.join(' | '));
+  } finally { await browser.close(); }
+  if (errors.length) throw new Error('page errors: ' + errors.join(' | '));
+
+  const old = await open();   // a run from before the story
+  try {
+    await newRun(old.page); await old.page.evaluate(() => { S.gold = 999; for (const [sp, c] of [['human', 'fighter'], ['elf', 'wizard']]) { G.build = sp; tryPlace(...freeSpot(200, 300)); const t = S.towers.at(-1); t.cls = [c]; t.level = 5; } saveGame(); const o = JSON.parse(localStorage.getItem(SAVE_KEY)); delete o.g?.tale; delete o.g?.year; delete o.tale; delete o.year; localStorage.setItem(SAVE_KEY, JSON.stringify(o)); });
+    await old.page.reload(); await old.page.waitForTimeout(150);
+    check(await old.page.evaluate(() => { leaveHome(); const r = G.tale === null && !yearOn() && S.region.name === REGIONS[0].name && partyCap() === PARTY.base && S.towers.length === 2; tryFuse(S.towers[0], S.towers[1]); return r && S.towers.length === 1 && S.towers[0].cls.length === 2; }), 'a run from before the story keeps its road, its party and its merging');
+    if (old.errors.length) throw new Error('page errors: ' + old.errors.join(' | '));
+  } finally { await old.browser.close(); }
+
+  process.env.TRY = 'for (const L of Object.values(YEAR_HP)) for (const r of L) r[1] *= .5';   // this is about the story; how hard it is, tests/year-balance.js measures
+  const run = await play('chords', 3, 2); check(!run.errors.length && run.rows.length === 30 && run.end === 4 && !run.stuck, `a bot plays all three books to the end (${run.rows.length} regions, ${run.bad.length} losses) ${run.stuck} ${run.errors.join(' ')}`);
+})().catch(e => { console.error(e); process.exit(1); });
