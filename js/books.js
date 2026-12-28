@@ -190,4 +190,4 @@ nim: It's this one, Rowan. Come on.`,{ tail:.6 }],
     rumors:[['','They say there are goblins living in the Wildwood again. Good roofs. Straight ones.'],['','A baker came through who had forgotten where he lived. He seemed happy enough about it.'],['vosk=a','There\'s a big goblin up by Thatch End who can\'t hang a door to save his life.'],['dark=b','It snowed on the coast one winter. First time in three hundred years.']],
   },
 };
-const taleOf = id => STORIES[id]||BOOKS[id]||null;   // a story or a book by its id. It lives here because sim.js reads the saved profile with it as it loads
+const taleOf = id => STORIES[id]||BOOKS[id]||YEAR_BOOKS[id]||null;   // a story or a book by its id. It lives here because sim.js reads the saved profile with it as it loads

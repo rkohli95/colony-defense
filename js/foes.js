@@ -10,7 +10,7 @@ const FOE_SIZE = { swarm:{h:27,k:1}, scout:{h:30,k:0.95}, grunt:{h:28,k:1}, tank
 const foeTall = role => (FOE_SIZE[role]||FOE_SIZE.grunt).h*(FOE_SIZE[role]||FOE_SIZE.grunt).k*0.12;   // height on the map, in radii
 // A boss can have a look of its own in one story: 'story:region index' -> a key in FOE_ART.bosses and BOSS_ART.
 const BOSS_LOOKS = { 'nib:3':'cinders' };
-const bossLook = () => { const s=storyNow(), f=bossFoe(); return s && f===s.foe && BOSS_LOOKS[G.story.id+':'+S.regionIdx] || f; };
+const bossLook = () => { if(isFallenBoss()) return 'fallen'; const s=storyNow(), f=bossFoe(); return s && f===s.foe && BOSS_LOOKS[G.story.id+':'+S.regionIdx] || f; };
 
 const foeLegs = (st,x1,x2,c,w=3.4,h=5,lw=1.6) => { pd(`M${x1+st*1.8},${-h} h${w} v${h} h${-w-1} Z`,c,lw); pd(`M${x2-st*1.8},${-h} h${w} v${h} h${-w} Z`,c,lw); };
 const foeEyes = (x,y,k,c,brow=true) => { for(const [d,q] of [[-2.6,1],[2.6,0.9]]){ ell(x+d*k,y,2*k*q,1.8*k); inked(c,0.8*k); circle(x+d*k+0.7*k,y+0.2*k,0.8*k); ctx.fillStyle=MAP_INK; ctx.fill(); }

@@ -143,7 +143,7 @@ const GREET_YOU = 0.7;   // chance of a line about the player over one about the
 // Everything a greeting may ask about. P.greet = {seen: ids heard, oldest first; was: the record at the last greeting; day}
 function greetFacts(){
   const V=Object.values(P.stars), rec=Object.values(P.stats.regions), T=G.started?S.towers:[], was=P.greet.was, sum=k=>rec.reduce((a,r)=>a+(r[k]|0),0);
-  const name=t=>t?t.look.name:'', most=(list,f)=>list.length?name(list.reduce((a,b)=>f(b)>f(a)?b:a)):'', low=Object.keys(P.stars).filter(k=>P.stars[k]===1), nth=low.length?REGIONS[low.at(-1).split(':')[1]]:null;
+  const name=t=>t?t.look.name:'', most=(list,f)=>list.length?name(list.reduce((a,b)=>f(b)>f(a)?b:a)):'', low=Object.keys(P.stars).filter(k=>P.stars[k]===1), nr=low.length?low.at(-1).split(':'):null, nth=nr&&(nr[0][0]==='y'&&+nr[0].slice(1)<=3?yearMap(+nr[1],+nr[0].slice(1)):REGIONS[nr[1]]);
   const f={ stars:totalStars(), laurels:Object.keys(P.laurels).length, held:V.length, perfect:V.filter(n=>n>=3).length, scrape:nth?nth.name:'',
     clears:sum('clears'), losses:sum('tries')-sum('clears'), seals:Object.keys(P.seals).length, streak:dailyStreak(), dailyDone:!!P.daily.best[today()], exp:P.expedition.best,
     tales:Object.values(P.tales).filter(o=>o.n).length, codex:Object.keys(P.codex).length, research:G.started?starsToSpend():0, hour:new Date().getHours(),

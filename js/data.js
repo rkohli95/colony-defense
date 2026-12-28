@@ -11,6 +11,9 @@ const ICONS = {
   mug:     '<path d="M5 8h10v10.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="#c98b4a"/><path d="M15 10h2.2a2.3 2.3 0 0 1 2.3 2.3v2.4a2.3 2.3 0 0 1-2.3 2.3H15"/><path d="M4.3 8.4C3.8 5.9 6 4.6 7.7 5.3c1-1.8 4.3-1.9 5.3-.2 1.7-.6 3.2.8 2.6 3.3z" fill="#fff8ea"/><path d="M8.5 11.5v6M11.5 11.5v6" stroke-width="1.3" opacity=".55"/>',
   gear:    '<path d="M18.8 10.3L21.5 10.6L21.5 13.4L18.8 13.7L18 15.6L19.7 17.7L17.7 19.7L15.6 18L13.7 18.8L13.4 21.5L10.6 21.5L10.3 18.8L8.4 18L6.3 19.7L4.3 17.7L6 15.6L5.2 13.7L2.5 13.4L2.5 10.6L5.2 10.3L6 8.4L4.3 6.3L6.3 4.3L8.4 6L10.3 5.2L10.6 2.5L13.4 2.5L13.7 5.2L15.6 6L17.7 4.3L19.7 6.3L18 8.4z" fill="#c9d2da"/><circle cx="12" cy="12" r="3" fill="#5b4a3a"/>',
   close:   '<path d="M7 7l10 10M17 7L7 17" stroke-width="5"/><path d="M7 7l10 10M17 7L7 17" stroke="#fff3d6" stroke-width="2.4"/>',
+  home:    '<path d="M4 12.5h16V21H4z" fill="#c98b4a"/><path d="M1.8 13L12 3.6 22.2 13z" fill="#a5432f"/><path d="M9.5 21v-5a2.5 2.5 0 0 1 5 0v5z" fill="#5b3a22"/>',
+  egg:     '<path d="M12 2.6c4 0 7.2 6 7.2 10.8a7.2 7.2 0 0 1-14.4 0C4.8 8.6 8 2.6 12 2.6z" fill="#e8b45a"/><path d="M6 10l3 2 3-2.4 3 2.4 3-2" fill="none" stroke-width="1.6"/><path d="M9 6.4c.6-1 1.300-1.700 2-2" stroke="#fff3d6" stroke-width="1.6" fill="none"/>',
+  moon:    '<path d="M15 2.800a9.600 9.600 0 1 0 6 14.400A8.400 8.400 0 0 1 15 2.800z" fill="#cfe0ea"/>',
   coin:    '<circle cx="12" cy="12" r="8" fill="#e7c25a"/><circle cx="12" cy="12" r="5" stroke="#a8761c" stroke-width="1.3"/>',
   tent:    '<path d="M2.5 19.5L12 4.5l9.5 15z" fill="#c0703a"/><path d="M9.3 19.5L12 12.5l2.7 7z" fill="#3a2414"/><path d="M12 4.5V3"/>',
   map:     '<path d="M3 6.5l6-2.3 6 2.3 6-2.3v13.6l-6 2.3-6-2.3-6 2.3z" fill="#f3dfae"/><path d="M9 4.2v13.6M15 6.5v13.6" stroke-width="1.3"/><path d="M5.5 14l3-2.5 3 2 4.5-4.5" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="2 1.6"/>',
@@ -232,7 +235,7 @@ const TIPS = {
   insight:{ on:'clear',      when:()=>S.towers.some(potReady), text:'{orb} Insight to spend! Open a hero\'s Sheet, then Growth.' },
   camp:   { on:'camp',       text:'{tent} Stars buy camp upgrades for good. Refunds are always free.' },
   fog:    { on:'wave',       when:()=>!!hz().fog?.length, text:'{eye} Fog hides foes. Only heroes who see invisible can hit them there.' },
-  merge:  { on:'level',      when:()=>!G.side && !Object.keys(P.codex).length && mergeReady(), text:'{rings} Two heroes can Multiclass: drag one onto the other.' },
+  merge:  { on:'level',      when:()=>!G.side && !yearOn() && !Object.keys(P.codex).length && mergeReady(), text:'{rings} Two heroes can Multiclass: drag one onto the other.' },
   skill:  { on:'skillReady', when:d=>!d.t || !isAuto(d.t), text:'{star} A skill is ready: tap the bubble over the hero.' },
   auto:   { on:'skill',      when:d=>d.auto, text:'{star} Heroes use their skills by themselves. To choose the moment, open a Sheet.' },
   down:   { on:'heroDown',   text:'{heart} A hero fell! They stand up in a few seconds. Clerics heal.' },
@@ -250,7 +253,7 @@ const MUTATORS = {
   regen:     { name:'Regeneration', color:'#4f8a45', foe:'swarm',   icon:'leaf',    blurb:'Foes heal 1.5% of their HP each second.', regen:0.015,   gold:0.2 },
   twin:      { name:'Twin warlords', color:'#a03a2a', foe:'boss',  icon:'swords',  blurb:'Boss waves bring a second boss.',         twinBoss:true, gold:0.2 },
 };
-const mut = () => (!G.side && G.phase>=2 && MUTATORS[G.mutator]) || {};
+const mut = () => (!G.side && G.phase>=(G.tale==='year'?4:2) && MUTATORS[G.mutator]) || {};
 const TUT_BAR = { y0:6, h:30 };   // prompt strip at the top of the screen; its ✕ skips the tutorial. Both grow with view.k
 const tutY = () => view.top+TUT_BAR.y0*view.k, tutH = () => TUT_BAR.h*view.k;
 
@@ -277,14 +280,14 @@ const AAR_TIPS = {
   healer:    'Healers keep the pack alive. Set a hero to target Strong, or splash the pack with a Wizard.',
   split:     'Splitters burst into swarms when they fall. Wizard splash and a Spike Pit clean up the pieces.',
   outrider:  'An outrider costs 3 lives. Slow it with frost, hold it with Entangle or a Barricade, and keep a skill ready.',
-  boss:      'The boss costs 5 lives. Save Flame Strike and skills for it; a Barricade holds it in range.',
+  boss:      'The boss costs 5 lives. Save your powers and skills for it; a Barricade holds it in range.',
   tank:      'Tanks wear armour. Dwarves ignore some of it; Flame Strike and Spike Pits ignore all of it.',
   rush:      'Too many slipped past. Caltrops and Druid frost slow the road, a Barricade holds it, and Entangle roots a pack.',
 };
 // Threat preview (F30): the next-wave strip names the wave's main threat and a short counter, in plain words. Causes as
 // in AAR_TIPS; threatOf(queue) picks one (boss, then the most common trait, then a heavy tank or swarm share).
 const THREAT_COUNTER = {
-  boss:      'save Flame Strike and skills for it',
+  boss:      'save your powers and skills for it',
   outrider:  'slow it, hold it, worth 3 lives',
   flying:    'Elves on the flight line',
   invisible: 'Elves, Clerics or True Sight see them',

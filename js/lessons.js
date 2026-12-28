@@ -43,6 +43,7 @@ function lessonEvent(ev,d){
 for(const ev of new Set(Object.values(LESSONS).flatMap(L=>L.steps.map(s=>s.done)))) on(ev, d=>lessonEvent(ev,d));
 SIDE.lesson = { start:()=>{}, retry:()=>startLesson(G.side.k), clear:()=>{} };
 function leaveLesson(){   // back to where the player came from: the campaign map, or the tavern
+  if(drillOn()) return drillDone();   // the drill is part of a story that goes on
   const back=G.side.back; closeMerge(); closeModal(); document.body.classList.remove('lesson'); document.querySelectorAll('.coachAt').forEach(e=>e.classList.remove('coachAt'));
   leaveSide(); if(back==='map' && G.started){ leaveHome(); S.banner=0; resumePending(); }
   resize();
@@ -67,7 +68,7 @@ function drawLesson(){   // on the map: a ring that travels from one hero to the
 
 // ---- the guide: how it works, what to aim for, and your own next step ----
 function openGuide(k, o={}){
-  const L=LESSONS[k], next=!G.side && !G.home && L.next(), other=Object.keys(LESSONS).find(q=>q!==k && P.lessons[q]!==2);
+  const L=LESSONS[k], next=!G.side && !G.home && L.next(), other=Object.keys(LESSONS).find(q=>q!==k && lessonShown(q) && P.lessons[q]!==2);
   openModal(`<h2>${ic(L.icon)}${o.learnt?'Lesson learnt':L.name}</h2><div class="sub">${o.learnt?'Keep these in mind on the road.':L.sub}</div>
     <div class="facts">${L.facts().map(([i,b,s])=>`<div class="fact">${ic(i)}<span><b>${rich(b)}</b><small>${rich(s)}</small></span></div>`).join('')}</div>
     ${next?`<div class="fact guideNext">${ic('flag')}<span><b>Your next step</b><small>${rich(next)}</small></span></div>`:''}

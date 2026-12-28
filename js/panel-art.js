@@ -66,7 +66,7 @@ const rough=(pts,sd=1,amp=15)=>{ const q=[]; for(let i=0;i<pts.length-1;i++){ co
 const ground=(c,pts,r,o={})=>{ pts=rough(pts,o.seed||1); const d=new Path2D(smooth(pts)); d.lineTo(W+60,H+60); d.lineTo(-60,H+60); d.closePath(); const y0=Math.min(...pts.map(p=>p[1])), y1=o.y1||H; c.save(); c.clip(d); c.fillStyle=css(r(.5)); c.fillRect(-60,y0-20,W+120,H);
   brush(c,{y:y0-20,h:y1-y0+40,n:o.n||1500,len:o.len||100,wd:o.wd||18,a:.6,seed:o.seed||4,jit:12,ang:o.ang||(()=>.05),col:(x,y)=>r(clamp((y-y0)/(y1-y0)+(fbm(x/120,y/60,3)-.5)*.5))}); c.restore(); if(o.lw!==0){ c.strokeStyle=INK; c.lineWidth=o.lw??7; c.stroke(smooth(pts)); } return d; };
 function skyline(c,land,y,h,dark,lit){   // the region's own skyline (SKYLINES in scene.js), gone over with the dry brush
-  const l=cv(), V=VISTAS[land.name]||VISTAS['Wildwood Grove']; l.save(); l.translate(0,y); SKYLINES[V.far](l,W,h,seeded(land.i*613+29),dark,lit); l.restore();
+  const l=cv(), V=VISTAS[land.name]||VISTAS[REGIONS[land.i]?.name]||VISTAS['Wildwood Grove']; l.save(); l.translate(0,y); SKYLINES[V.far](l,W,h,seeded(land.i*613+29),dark,lit); l.restore();
   l.globalCompositeOperation='source-atop'; brush(l,{y:y-h*1.9,h:h*2+40,n:520,len:90,wd:20,a:.32,seed:land.i+5,jit:16,ang:()=>1.35,col:(x,yy)=>mix(hex(dark),hex(lit),clamp((yy-y+h*1.4)/h/1.6+(fbm(x/70,yy/70,2)-.5)*.6))}); put(c,l); }
 const roadFill=(c,road,A,y0,n,k)=>{ c.save(); c.fillStyle=A.roadDark; c.fill(road); c.clip(road); brush(c,{y:y0,h:860,n,len:70,wd:15,a:.55,seed:31,jit:14,ang:()=>.06,col:(x,y)=>mix(hex(tone(A.road,k,.35)),hex('#2a1c28'),clamp((y-y0-30)/650+(fbm(x/70,y/40,3)-.5)*.6))}); c.restore(); line(c,road,INK,6); };
 // Small foes on the road: shields, spears, banners.
@@ -186,7 +186,7 @@ const both2=(c,x,y,f)=>{ for(const m of [-1,1]){ c.save(); c.translate(x,y); c.s
 const torchY=k=>/brim|horn/.test(k.hat)?90:k.ring?70:k.hat?40:10;
 
 // ---- panel 2: small bodies, large shadows ----
-function healed(d,Tm){ const A=d.land.art, V=VISTAS[d.land.name], L={}, F=[], heads={}, prep=[], fx=540, fy=1330, T=d.party.slice(0,5), n=T.length;
+function healed(d,Tm){ const A=d.land.art, V=VISTAS[d.land.name]||VISTAS['Wildwood Grove'], L={}, F=[], heads={}, prep=[], fx=540, fy=1330, T=d.party.slice(0,5), n=T.length;
   const spots={1:[[330,1350,1.1]],2:[[330,1345,1.08],[752,1345,1.08]],3:[[210,1385,.96],[380,1325,1.04],[760,1345,1.04]],4:[[206,1390,.94],[372,1328,1],[712,1328,1],[874,1390,.94]],5:[[200,1400,.92],[350,1330,.96],[590,1262,.8],[742,1330,.96],[884,1400,.92]]}[n]||[];
   const wall=ramp([[0,'#ffcf7a'],[.16,'#f29a45'],[.34,tone('#c9602f',A.dark,.12)],[.55,tone('#7f3430',A.dark,.25)],[.78,tone('#3c1d36',A.dark,.2)],[1,'#1a1230']]), wcol=(x,y)=>{ const q=Math.hypot(x-540,(y-1080)*.72)/1250, k=Math.abs(fbm(x/170,y/260,4)-.5); return mix(wall(clamp(q+(fbm(x/80,y/50,3)-.5)*.32)),[42,16,38],k<.022?.6:0); };
   prep.push(()=>{ L.wall=cv(); L.wall.fillStyle='#5a2830'; L.wall.fillRect(0,0,W,H); brush(L.wall,{n:3000,h:1420,len:80,wd:30,a:.75,seed:6,jit:11,ang:(x,y)=>1.2+(fbm(x/210,y/210,2)-.5)*4,col:wcol}); }, ()=>brush(L.wall,{n:3000,h:1420,len:70,wd:24,a:.65,seed:66,jit:11,ang:(x,y)=>1.2+(fbm(x/210,y/210,2)-.5)*4,col:wcol}),

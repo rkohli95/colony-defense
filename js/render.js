@@ -52,7 +52,7 @@ const REMIX_ART = {
   'Stormspire Heights':   { grass:'#94738c', light:'#c09aa8', dark:'#6d5470', road:'#d8b890', roadDark:'#a88a68', edge:'#33222f' },
   'Obsidian Citadel':     { grass:'#5a2f2c', light:'#784039', dark:'#3c1e1e', road:'#857a7a', roadDark:'#625858', edge:'#160a0a' },
 };
-const regionArt = r => ({...(REGION_ART[r.name]||REGION_ART['Wildwood Grove']), ...(r.remixed?REMIX_ART[r.name]:{})});
+const regionArt = r => ({...(REGION_ART[r.art||r.name]||REGION_ART['Wildwood Grove']), ...(r.remixed?REMIX_ART[r.art||r.name]:{})});   // art = whose colours a map of the story borrows
 // Map figures per species (scale on the post, default weapon before a class is picked).
 const SPECIES_FIG = { human:{ scale:1, weapon:'spear' }, elf:{ scale:1, weapon:'bow' }, dwarf:{ scale:0.9, weapon:'axe', beard:true }, halfling:{ scale:0.82, weapon:'sling' } };
 const COMIC = { physical:['POW!','WHAM!','BONK!'], fire:['FWOOSH!','BOOM!'], cold:['CRACK!','FRZZT!'], lightning:['ZAP!','KZZT!'], radiant:['SMITE!','SHING!'] };
@@ -140,11 +140,12 @@ function terrainLayer(){
   paintTerrain();
   // extra bushes and stones (cosmetic only), then the region props, back to front
   const deco=[];
-  for(let i=0;i<60 && deco.length<26;i++){ const x=R()*W, y=R()*H; if(onPath(x,y,44) || blockAt(x,y,12) || terrainAt(x,y,12)) continue; deco.push({x,y,s:0.45+R()*0.3,p:R()*6,bush:R()<0.6}); }
+  if(S.region.scene!=='ring') for(let i=0;i<60 && deco.length<26;i++){ const x=R()*W, y=R()*H; if(onPath(x,y,44) || blockAt(x,y,12) || terrainAt(x,y,12)) continue; deco.push({x,y,s:0.45+R()*0.3,p:R()*6,bush:R()<0.6}); }
   const wild=[]; for(let i=0;i<RIM.props*rimSize;i++){ const [x,y]=inRim(), s=0.6+Q()*0.6; if(onRoad(x,y,46) || (x>-12*s&&x<W+12*s&&y>-8*s&&y<H+20*s)) continue; wild.push({x,y,s,p:Q()*6,bush:Q()<0.75}); }   // clear of the map, so nothing hides its edge
   deco.push(...wild.sort((a,b)=>a.y-b.y));
   for(const p of deco) drawProp(p.bush && S.region.prop!=='brazier'?S.region.prop:'stone',p,A);
   for(const p of [...S.props].sort((a,b)=>a.y-b.y)) drawProp(S.region.prop,p,A);
+  yearGround();   // the ring, the east wall and the bridge of the story (year.js)
   const v=ctx.createRadialGradient(W/2,H/2,H*0.35,W/2,H/2,H*0.75); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,0.35)');
   ctx.fillStyle=v; ctx.fillRect(-mx,-my,W+2*mx,H+2*my);
   ctx.fillStyle=`rgba(12,8,16,${RIM.shade})`; for(let i=0;i<RIM.bands;i++){ rimPath(i*RIM.band); ctx.fill('evenodd'); }   // a soft step into the shade
@@ -431,11 +432,11 @@ function drawFx(){
   ctx.textBaseline='alphabetic';
 }
 function drawPowers(){
-  if(S.aim && S.aimAt){ const p=POWERS[S.aim], [x,y]=S.aimAt;
+  if(S.aim && S.aimAt){ const p=powersNow()[S.aim], [x,y]=S.aimAt;
     ctx.setLineDash([6,5]); circle(x,y,p.r); ctx.fillStyle=p.color+'33'; ctx.fill(); ctx.strokeStyle=p.color; ctx.lineWidth=2.5; ctx.stroke(); ctx.setLineDash([]); }
   ctx.textAlign='center'; ctx.textBaseline='middle';
   if(S.noPowers) return ctx.textBaseline='alphabetic';
-  Object.entries(POWERS).forEach(([k,p],i)=>{ const [px,py]=powerSlot(i), x=0, y=0, cd=S.cd[k], ready=cd<=0, aiming=S.aim===k; ctx.save(); ctx.translate(px,py); ctx.scale(view.k,view.k);
+  Object.entries(powersNow()).forEach(([k,p],i)=>{ const [px,py]=powerSlot(i), x=0, y=0, cd=S.cd[k], ready=cd<=0, aiming=S.aim===k; ctx.save(); ctx.translate(px,py); ctx.scale(view.k,view.k);
     if(aiming){ circle(x,y,POWER_BTN_R+5); ctx.fillStyle='rgba(255,210,122,.35)'; ctx.fill(); }
     circle(x,y,POWER_BTN_R); inked(ready?'#4f3a22':'#2a2016',aiming?3:2.2);
     circle(x,y,POWER_BTN_R-4); ctx.strokeStyle=ready?p.color:'#5a4a38'; ctx.lineWidth=2.5; ctx.stroke();
@@ -468,7 +469,7 @@ function drawResult(Rs){   // star rating card after a region clear
     ctx.font='bold 13px Georgia'; ctx.fillStyle='#6b4a2e';
     fillRich(`${Math.max(0,S.lives)} lives left · best ${starText(Rs.best||0)}`,W/2,y+52,'#6b4a2e');
     if(Rs.daily){ const t=`{scroll} Streak: ${Rs.streak} day${Rs.streak===1?'':'s'} · come back tomorrow`; fitFont(t,['bold {n}px Georgia',12],RESULT_TEXT); fillRich(t,W/2,y+74,'#8a3a12'); ctx.fillStyle='#6b4a2e'; }
-    if(Rs.seal){ const t=`Phase ${G.phase} sealed! +${PHASE_SEAL} stars to spend at Camp`; fitFont(t,['bold {n}px Georgia',12],RESULT_TEXT); ctx.fillStyle='#8a3a12'; ctx.fillText(t,W/2,y+96); ctx.fillStyle='#6b4a2e'; }
+    if(Rs.seal){ const t=`${phaseName()} sealed! +${PHASE_SEAL} stars to spend at Camp`; fitFont(t,['bold {n}px Georgia',12],RESULT_TEXT); ctx.fillStyle='#8a3a12'; ctx.fillText(t,W/2,y+96); ctx.fillStyle='#6b4a2e'; }
     if(canHeroic()){ const t=`{swords} Heroic: ${HEROIC.lives} lives, enemies +${Math.round((HEROIC.hpMult-1)*100)}% HP, for a laurel`; fitFont(t,['italic {n}px Georgia',12],RESULT_TEXT); fillRich(t,W/2,y+74,'#6b4a2e'); }
   }
   ctx.restore(); ctx.textBaseline='alphabetic'; ctx.globalAlpha=1;
@@ -493,7 +494,7 @@ function drawBanner(R){   // parchment ribbon for the region title
   if(R.place) line(R.place,'#ffd27a');
   line(R.desc,'#fff3d0');
   if(R.hazard) line('{warn} '+R.hazard,'#ffb08a');
-  line(`${G.side?(G.side.mode==='daily'?'{scroll} Daily quest':'{compass} Expedition'):'Phase '+G.phase} · vs. ${faction().name}`,'#ffd27a');
+  line(`${G.side?(G.side.mode==='daily'?'{scroll} Daily quest':'{compass} Expedition'):yearBook()?`{${yearBook().icon}} ${phaseName()}, chapter ${S.regionIdx+1}`:'Phase '+G.phase} · vs. ${faction().name}`,'#ffd27a');
   const best=!G.side&&P.stars[regionKey()], lau=!G.side&&P.laurels[regionKey()];
   if(S.heroic||best) line(S.heroic?'{swords} Heroic challenge':`Best ${starText(best)}${lau?' {medal}':''}`,'#ffd27a');
   ctx.restore(); ctx.globalAlpha=1;
@@ -586,6 +587,7 @@ function draw(){
     ctx.globalAlpha=0.6; circle(hx,hy,14); inked(sp.color,2); ctx.globalAlpha=1; }
 
   // heroes and enemies share one back-to-front pass so overlaps read correctly
+  drawBridgeFolk();
   drawForts();
   drawZones();
   drawHazards();

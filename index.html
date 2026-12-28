@@ -550,6 +550,22 @@
   @media (max-width:399px){ #heroRow button{padding-left:1px;padding-right:1px} #hud,body.bigText #hud{gap:3px;font-size:var(--t2)} #hud #bHome,#hud #bMute{min-width:31px;padding:0 3px} #hud .st{padding:0 5px 0 4px;gap:3px} #hud #region{font-size:var(--t1)} #hud #region .bsub{font-size:var(--t0)} }
   @media (max-width:374px){ #heroRow #bFuse{flex:1.2} #heroRow #bSheet{width:40px} #plate{gap:5px} #plWho b{font-size:var(--t2)} #plDps b{font-size:var(--t5)} #msgRow #bAim{width:74px;gap:3px;padding:0 3px} }
   @media (min-width:386px) and (max-width:399px){ body.bigText #hud{font-size:var(--t3)} }
+  /* the three books (year.js): the four faces of a book with their names, and their cards in the bar */
+  #yrRow{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px);background:radial-gradient(circle at 50% 0,#4a2f62,#1c1030 60%,#0c0818);color:#fff3d6;text-align:center;overflow:auto;-webkit-user-select:none;user-select:none}
+  #yrRow[hidden]{display:none} #yrRow h1{font:700 42px/.95 'Grenze Gotisch',Georgia,serif;margin:4px 0 4px;color:#ffe9b8;text-shadow:0 3px 0 #1c1016,0 0 26px #000} #yrRow p{font:var(--t5)/1.4 Georgia,serif;margin:0;opacity:.9} #yrRow .sp{flex:1}
+  #yrRow button{font:700 var(--t7) Georgia,serif;min-height:54px;width:min(320px,100%);margin-top:12px;border-radius:var(--r3);border:3px solid #1c1016;background:linear-gradient(#ffd77a,#e09a34);color:#2a160c;box-shadow:0 4px 0 #1c1016;cursor:pointer;flex:none}
+  #yrRow button.alt{background:rgba(24,14,34,.78);color:#ffe9b8;border-color:#c9a46a;font-size:var(--t5);min-height:44px;box-shadow:none}
+  #yrRow button.x{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:10px;width:44px;min-height:44px;margin:0;padding:0;background:none;border:0;box-shadow:none} #yrRow button.x .ic{width:26px;height:26px}
+  #yrRow button:focus-visible,#yrRow input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  #yrRow .g{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(420px,100%);margin:16px 0 6px}
+  #yrRow label{position:relative;display:flex;flex-direction:column;align-items:center;padding:10px 8px;border-radius:var(--r4);border:3px solid var(--c);background:linear-gradient(rgba(255,240,210,.14),rgba(20,10,30,.55));font:var(--t3)/1.3 Georgia,serif;min-width:0}
+  #yrRow label .f{width:92px;height:92px} #yrRow label .f svg{width:100%;height:100%;display:block}
+  #yrRow input{box-sizing:border-box;width:100%;margin:8px 0 6px;padding:6px 4px;border:0;border-bottom:2px dashed #c9a46a;border-radius:var(--r1) var(--r1) 0 0;background:rgba(255,240,210,.12);color:#fff3d6;font:700 var(--t7) Georgia,serif;text-align:center;user-select:text;-webkit-user-select:text}
+  #yrRow label b{display:flex;align-items:center;gap:5px;font-size:var(--t4)} #yrRow label b .ic{width:18px;height:18px}
+  #build .yrC{display:grid;grid-template-columns:38px 1fr;grid-template-rows:auto auto;column-gap:3px;align-items:center;text-align:left;padding:3px;line-height:1.1;box-shadow:inset 0 -4px 0 var(--c);position:relative;min-width:0;overflow:hidden}
+  #build .yrC .yrF{grid-row:1/3;width:38px;height:38px} #build .yrC .yrF svg{width:100%;height:100%;display:block} #build .yrC>b{font-size:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #build .yrC small{display:flex;align-items:center;gap:2px;font-size:var(--t2);white-space:nowrap} #build .yrC .pc .ic,#build .yrC .coin .ic{width:14px;height:14px;margin:0}
+  #build .yrC.out{opacity:.5} #build .yrC:disabled:not(.out){opacity:.45}
+  @media (max-width:374px){ #build .yrC{grid-template-columns:28px 1fr} #build .yrC .yrF{width:28px;height:28px} #yrRow h1{font-size:36px} }
   /* the narrowest phones (under 360 px): tighter type and fewer columns, so nothing is cut */
   @media (max-width:359px){
     #hud,body.bigText #hud{gap:3px;font-size:var(--t1);padding-left:4px;padding-right:4px} #hud #bHome,#hud #bMute{min-width:27px;padding:0 2px;font-size:var(--t3)} #hud .st{padding:0 4px 0 3px;gap:2px} #hud #region{font-size:var(--t0)} #hud #region .bsub{font-size:var(--t0)}
@@ -618,6 +634,7 @@
 <script src="js/tongues.js"></script>
 <script src="js/hearts.js"></script>
 <script src="js/books.js"></script>
+<script src="js/year-books.js"></script>
 <script src="js/greetings.js"></script>
 <script src="js/news.js"></script>
 <script src="js/sim.js"></script>
@@ -635,8 +652,11 @@
 <script src="js/opening-art.js"></script>
 <script src="js/saga-art.js"></script>
 <script src="js/saga-scenes.js"></script>
+<script src="js/year-art.js"></script>
+<script src="js/year-scenes.js"></script>
 <script src="js/panels.js"></script>
 <script src="js/book.js"></script>
+<script src="js/year.js"></script>
 <script src="js/lessons.js"></script>
 <script src="js/gear.js"></script>
 <script src="js/species-gear.js"></script>

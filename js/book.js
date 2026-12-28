@@ -5,16 +5,16 @@
 // scenes beside it: no friendship, no villain at home, no stranger. Its state is G.story, like any story: { id, phase, from, c:{species: uid}, p:{pick:'a'} }.
 // While a book is on, storyNow() is null and bookNow() is the book. The army is the book's own for all ten regions, so nobody is asked at a stronghold.
 function bookFor(f){ return Object.keys(BOOKS).find(k=>BOOKS[k].foe===f)||null; }   // the book a foe brings; without one it is a story of stories.js
-const bookNow = () => !G.side && settings.scenes && G.story && G.story.phase===G.phase ? BOOKS[G.story.id]||null : null;
+const bookNow = () => yearOn() ? yearBook() : !G.side && settings.scenes && G.story && G.story.phase===G.phase ? BOOKS[G.story.id]||null : null;
 const taleNow = () => storyNow()||bookNow();
 // The books come in order the first time: a new campaign starts with the first one you have not finished, instead of the Quest Board.
 const firstBook = () => settings.scenes ? BOOKS[Object.keys(BOOKS).find(k=>bookFor(BOOKS[k].foe)===k && !P.tales[k]?.n)]||null : null;
 
 // ---- the four leads ----
 const leadOf = sp => { const L=LEADS_OF_WALK[sp], t=G.mc?.sp===sp?mcLook():heroBy(G.story?.c[sp])||folk().find(t=>t.sp===sp); return { ...L, hero:t||null, name:t?.look.name||L.name, look:t?.look||L.look }; };
-function bookCast(){ for(const sp in LEADS_OF_WALK){ const {id,look}=leadOf(sp); for(const k of ['skin','hair','style','cloak','eyes']) FIGS[id][k]=look[k]; } }   // the pictures show your own heroes
-const bookTok = t => { for(const sp in LEADS_OF_WALK){ const o=leadOf(sp), was=LEADS_OF_WALK[sp].name; if(o.name!==was) t=t.replace(new RegExp(`\\b${was}\\b`,'g'),()=>o.name); } return t; };
-on('place',({t})=>{ if(!bookNow() || isMC(t) || G.mc?.sp===t.sp || heroBy(G.story.c[t.sp])) return; const L=LEADS_OF_WALK[t.sp]; G.story.c[t.sp]=t.uid; t.look={ name:L.name, ...L.look }; });   // the first of a species to join is the lead of that species
+function bookCast(){ if(yearCtx()) return yearCast(); for(const sp in LEADS_OF_WALK){ const {id,look}=leadOf(sp); for(const k of ['skin','hair','style','cloak','eyes']) FIGS[id][k]=look[k]; } }   // the pictures show your own heroes
+const bookTok = t => { if(yearCtx()) return yearTok(t); for(const sp in LEADS_OF_WALK){ const o=leadOf(sp), was=LEADS_OF_WALK[sp].name; if(o.name!==was) t=t.replace(new RegExp(`\\b${was}\\b`,'g'),()=>o.name); } return t; };
+on('place',({t})=>{ if(yearCtx() || !bookNow() || isMC(t) || G.mc?.sp===t.sp || heroBy(G.story.c[t.sp])) return; const L=LEADS_OF_WALK[t.sp]; G.story.c[t.sp]=t.uid; t.look={ name:L.name, ...L.look }; });   // the first of a species to join is the lead of that species
 
 // ---- from words to panels ----
 // What is heard as a shot opens ([second, sound]) or as its line i begins ({i: sound}).
@@ -37,7 +37,7 @@ function bookLine(x,p){   // an item of the feed as a line of the engine
   if(x.title) return { nar:true, title:true, text:x.title.join('. ') };
   if(x.card){ const c=x.card, say=c.say&&bookTok(c.say); return { nar:true, card:{ ...c, say }, text:bookTok([c.top&&plainLine(c.top),plainLine(c.page),say].filter(Boolean).map(t=>/[.!?"]$/.test(t)?t:t+'.').join(' ')), page:bookTok(c.page), top:bookTok(c.top||'') }; }
   const text=storyTok(x.text); if(x.who==='n') return { nar:true, text:plainLine(text), set:text };
-  const sp=Object.keys(LEADS_OF_WALK).find(k=>LEADS_OF_WALK[k].id===x.who), o=sp?leadOf(sp):BOOK_FOLK[x.who]; return { ...(p.art?.heads[x.who]?{ uid:x.who }:{}), name:o.name, foe:!!o.foe, text };
+  const sp=!yearCtx()&&Object.keys(LEADS_OF_WALK).find(k=>LEADS_OF_WALK[k].id===x.who), o=sp?leadOf(sp):yearCtx()?yearPerson(x.who):BOOK_FOLK[x.who]; return { ...(p.art?.heads[x.who]?{ uid:x.who }:{}), name:o.name, foe:!!o.foe, text };
 }
 // How long a line stays if nobody taps: lettering until it is written and read, a bubble by its words. Ravi's rule: ten seconds at most.
 function bookHold(p,l,n){ const m=panels, x=p.x, read=l.title?3.8:l.card?Math.max(...m.let?.cards?.map(c=>c.at+c.set.last)||[2])+1.1:l.nar?(m.let?.last??2)+1:(1.1+l.text.split(' ').length*.26)*(settings.bigText?1.15:1);
@@ -52,18 +52,19 @@ function bookScrim(g,w,foot,a){ const h=foot+60, q=g.createLinearGradient(0,0,0,
 const cardOf = (c,i) => { const page=typeof c.card==='string'?c.card:c.card[Object.keys(c.card).find(k=>condOk(k))]; return ['letter',{ n:i+1, blue:c.blue },'',{ card:{ top:`Chapter ${NUMBER[i].toLowerCase()} / *${c.title}* / told by ${c.by}`, page }, tail:0 }]; };
 const arriveShots = (B,i) => [cardOf(B.ch[i],i),...B.ch[i].arrive];
 function openBookArrive(){
+  if(yearOn()) return yearArrive();
   const B=bookNow(), i=S.regionIdx, g=G.story, late=g.from===i&&i>0, one=S.towers.length&&!mcWaiting()?joinShot():null;
   const L=[...(i?[]:B.open),...(late?[['road',{},`n: ${B.so[0]}`,{}],...(i>6?[['wallend',{},`n: ${B.so[1]}`,{}]]:[])]:[]),...arriveShots(B,i)].map(bookShot); if(one) L.unshift(one);   // a book joined on the way is told so far
   openFilm(L,()=>{ S.paused=!$('modal').classList.contains('hidden'); saveGame(); if(!S.paused) pendingPick(); },{ last:'Tap to defend', scene:true });
 }
-function openBookFire(after){ const one=joinShot(), L=bookNow().ch[S.regionIdx].fire.map(bookShot); if(one) L.unshift(one); openFilm(L,()=>endCamp(after),{ last:after?'Tap to march on':'Tap to go on' }); }
+function openBookFire(after){ if(yearOn()) return yearFire(after); const one=joinShot(), L=bookNow().ch[S.regionIdx].fire.map(bookShot); if(one) L.unshift(one); openFilm(L,()=>endCamp(after),{ last:after?'Tap to march on':'Tap to go on' }); }
 
 // ---- while the waves come ----
 // A line in the wave strip's place, so the map stays clear. Nothing stops, it can't be tapped, and it says itself once: not again after a loss.
-on('wave',({n})=>{ const B=bookNow(); if(!B || lossesHere() || S.heroic) return; for(const [w,who,text,t] of B.ch[S.regionIdx].battle) if(w===n) (S.says||=[]).push({ t:t||2, who, text }); });
+on('wave',({n})=>{ const B=bookNow(); if(!B || lossesHere() || S.heroic) return; for(const [w,who,text,t,c] of B.ch[S.regionIdx].battle) if(w===n && condOk(c)) (S.says||=[]).push({ t:t||2, who, text }); });
 let saying=null;   // { S, t = seconds left }
 function bookSay(who,text){
-  const el=$('talk'), sp=Object.keys(LEADS_OF_WALK).find(k=>LEADS_OF_WALK[k].id===who), o=sp?leadOf(sp):BOOK_FOLK[who], name=who==='boss'?bossName().split(',')[0]:o.name, say=bookTok(text);
+  const y=yearCtx()?yearPerson(who):null, el=$('talk'), sp=y?y.hero?.sp:Object.keys(LEADS_OF_WALK).find(k=>LEADS_OF_WALK[k].id===who), o=y||(sp?leadOf(sp):BOOK_FOLK[who]), name=who==='boss'&&!y?bossName().split(',')[0]:o.name, say=bookTok(text);
   el.className=o.foe?'foe':''; el.innerHTML=`${sp?`<span class="pnFace">${portraitSVG(o.hero||{ sp, cls:[], look:{ ...o.look, name:o.name } })}</span>`:who==='boss'?`<span class="pnFace">${bossSVG(bossLook())}</span>`:''}<div><b>${esc(name)}</b><p>${esc(say)}</p></div>`;
   const nx=$('next'); el.style.top=nx.offsetTop+'px'; el.style.height=nx.offsetHeight+'px'; saying={ S, t:2+say.split(' ').length*.32 }; sfx('tick');
 }
@@ -79,7 +80,7 @@ function bookStep(dt){
 // ---- the journal: every chapter you have read, to read again ----
 function openBookJournal(){
   const B=bookNow(), i=S.regionIdx, done=G.told===talkKey(), from=G.story.from; if(!B) return;
-  const rows=B.ch.slice(0,i+1).map((c,k)=>k<from?'':`<button class="opt chap" data-k="${k}"><i>${k+1}</i><span><b>${esc(c.title)}</b><small>told by ${esc(bookTok(c.by))}${k===i&&!done?' · not finished':''}</small></span></button>`).join('');
+  const rows=B.ch.slice(0,i+1).map((c,k)=>k<from?'':`<button class="opt chap" data-k="${k}"><i>${k+1}</i><span><b>${esc(c.title)}</b><small>${yearOn()?'':'told by '}${esc(bookTok(c.by))}${k===i&&!done?' · not finished':''}</small></span></button>`).join('');
   openModal(`<h2>${ic(B.icon)}${esc(B.name)}</h2><div class="sub">${B.title}. Tap a chapter to read it again.</div><div class="chaps">${rows}</div>`,'parch',{close:()=>openWorldMap()});
-  $('card').querySelectorAll('.chap').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k, was=S.paused; closeModal(); openFilm([...(k?[]:B.open),...arriveShots(B,k),...(k<i||done?B.ch[k].fire:[])].map(bookShot),()=>{ S.paused=was; openBookJournal(); },{ last:'Tap to close the book' }); });
+  $('card').querySelectorAll('.chap').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k, was=S.paused; closeModal(); openFilm([...(k?[]:B.open),...(yearOn()?B.ch[k].arrive:arriveShots(B,k)),...(k<i||done?[...(B.ch[k].mid||[]),...B.ch[k].fire]:[])].map(bookShot),()=>{ S.paused=was; openBookJournal(); },{ last:'Tap to close the book' }); });
 }
