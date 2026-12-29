@@ -17,7 +17,7 @@ const NEWS = {
     [4, 'Four heroes you name', 'Each book has its own four. Tap a name to change it, then buy them one by one as the gold comes in.'],
     [4, 'Your choices matter', 'Each answer shows what it does: weaker foes, more lives, longer range. Your side decides who joins as a fifth hero.'],
     [4, 'Older games go on as they were', 'A campaign you had already started keeps its heroes, its story and its rules to the end.'],
-    [3, 'People talk during a battle', 'A line or two shows in the strip above the map while the waves come. The fight goes on.'],
+    [5, 'The story goes on in battle', 'Your heroes talk in the bottom bar while the waves come. Tap to read it all. Some questions change that very battle.'],
     [3, 'Read a chapter again', 'Open the realm map and tap Story. Every chapter you have reached is in the list.'],
     [2, 'Shorter scenes, at your pace', 'About half as long as before. A line waits for you: tap, or use the arrow, to go on.'],
     [1, 'Painted scenes between regions', 'What happened at the fire, and what waits on the road ahead, all in animated paintings.'],

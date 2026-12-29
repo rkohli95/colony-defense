@@ -61,7 +61,7 @@ function openBookFire(after){ if(yearOn()) return yearFire(after); const one=joi
 
 // ---- while the waves come ----
 // A line in the wave strip's place, so the map stays clear. Nothing stops, it can't be tapped, and it says itself once: not again after a loss.
-on('wave',({n})=>{ const B=bookNow(); if(!B || lossesHere() || S.heroic) return; for(const [w,who,text,t,c] of B.ch[S.regionIdx].battle) if(w===n && condOk(c)) (S.says||=[]).push({ t:t||2, who, text }); });
+on('wave',({n})=>{ const B=bookNow(); if(!B || lossesHere() || S.heroic) return; for(const [w,who,text,t,c] of B.ch[S.regionIdx].battle||[]) if(w===n && condOk(c)) (S.says||=[]).push({ t:t||2, who, text }); });
 let saying=null;   // { S, t = seconds left }
 function bookSay(who,text){
   const y=yearCtx()?yearPerson(who):null, el=$('talk'), sp=y?y.hero?.sp:Object.keys(LEADS_OF_WALK).find(k=>LEADS_OF_WALK[k].id===who), o=y||(sp?leadOf(sp):BOOK_FOLK[who]), name=who==='boss'&&!y?bossName().split(',')[0]:o.name, say=bookTok(text);
@@ -70,6 +70,7 @@ function bookSay(who,text){
 }
 const hush = () => { saying=null; $('talk').className='hidden'; };
 function bookStep(dt){
+  if(yearOn()){ if(saying) hush(); return chatStep(dt); }   // the three books talk in the bottom bar (chat.js)
   if(saying && (saying.S!==S || panels || G.home || S.state!=='play')) hush();
   if(S.paused || panels || G.home || !S.says?.length&&!saying) return;
   if(S.state!=='play'){ S.says=null; return; }
