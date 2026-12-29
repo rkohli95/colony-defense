@@ -15,7 +15,7 @@ const seen = () => { const r = cv.getBoundingClientRect(), L = S.terrain; return
   await Promise.all(SIZES.map(async ([width, height]) => {
     const { browser, page, errors } = await open({ width, height }), at = `${width}x${height}`;
     try {
-      await newRun(page); await page.waitForTimeout(60);
+      await newRun(page); await page.waitForTimeout(60); await page.waitForFunction(() => S.terrain);   // a busy machine may not have painted the first frame yet
       const v = await page.evaluate(seen);
       check(v.inside && v.touches && v.centred, `${at}: the whole map fits, as large as it can be, centred`);
       check(v.covered, `${at}: scenery fills everything around the map`);
