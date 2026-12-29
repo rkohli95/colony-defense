@@ -341,15 +341,15 @@ on('level',({t})=>{ if(yearOn()&&G.phase===1&&!S.towers.some(o=>o.cls.length>1&&
 
 // ===================== FROM BOOK TO BOOK =====================
 const YEAR_FILM = {
-  start:[['k',{ p:'war' },`n: A thousand years ago / this was *their* world.
-n: Four peoples together / put them to *sleep.*`,{ tail:1 }],
-    ['k',{ p:'drill', pre:1 },`n: Every year, on this night, / *all of Dawnmere* / comes out to celebrate.
+  start:[['k',{ p:'war' },`n: A thousand years ago / dragons ruled the world.
+n: Then humans, elves and dwarves / put the dragons to sleep. / That is what every child / in Dawnmere learns.`,{ tail:1 }],
+    ['k',{ p:'drill', pre:1 },`n: Every year, on this night, / all of Dawnmere / comes out to celebrate.
 bodkin: Front row, step up! Tell them your names, and make it loud.`,{ tail:.4 }]],
   chord:[['k',{ p:'drill', crack:1 },`puck: That was your Steel, Brokk. I had it in my hands.
 brokk: Then why is there lightning in my beard?
 gerda: It's fading. Look.
 bodkin: It isn't gone. You're just not strong enough to hold it yet.`,{ d:2.2, tail:.5 }],
-    ['k',{ p:'feast' },`n: The crowd thought / it was part of *the show.*
+    ['k',{ p:'feast' },`n: The crowd thought / the lightning was / part of the show.
 tam: Bodkin? Who are all those people outside the wall?
 bodkin: Nobody we invited. East wall, all four of you. *Run!*`,{ tail:.6 }]],
 };

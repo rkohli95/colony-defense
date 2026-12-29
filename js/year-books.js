@@ -90,12 +90,12 @@ brokk: Then nobody tell it.`,
 brokk: This is a road.
 tora: It was a kitchen.` },
         fire:[K('wood',`gerda: Go home!
-tora: We are home.`,{ d:1, tail:.6 },{ pre:1 }),K('wood',`n: She raised one hand, / and every torch in the valley / went out.`,{ cut:1, d:.2, tail:2.2 },{ fade:2.6 }),
-          Y('plain','dawn',[['fence',0,1330,1]],[['brokk',330,1700,1.4],['bodkin',720,1700,1.3]],`n: In the morning the fields were empty. / Not one fence was broken. / Not one barn had burned.
+tora: We are home.`,{ d:1, tail:.6 },{ pre:1 }),K('wood',`n: Tora raised one hand, / and every torch in the valley / went out.`,{ cut:1, d:.2, tail:2.2 },{ fade:2.6 }),
+          Y('plain','dawn',[['fence',0,1330,1]],[['brokk',330,1700,1.4],['bodkin',720,1700,1.3]],`n: In the morning / the goblins were gone. / Not one fence was broken. / Not one barn had burned.
 brokk: There were forty thousand of them. Where do you hide forty thousand people?
 bodkin: Follow the tracks and find out. And take a coat.`)] },
       { title:'The Hollows', by:'The outer lands, next morning', boss:'Suzu of the runners', turn:'Somebody slept here for centuries, BUT there is no time to ask: the runners have gone north.',
-        arrive:[Y('wood','dawn',[['hollows',0,1230,1],['trunks',0,0,2]],[['jack',300,1690,1.3],['gerda',620,1660,1.35]],`n: The tracks led back / into the outer lands, / to a wood / full of hollows.
+        arrive:[Y('wood','dawn',[['hollows',0,1230,1],['trunks',0,0,2]],[['jack',300,1690,1.3],['gerda',620,1660,1.35]],`n: The goblins' tracks led / into the outer lands, / to a wood / full of hollows.
 jack: Look. This one sleeps on their side.
 gerda: There must be thousands of them. And somebody's coming back.`,{ tail:.6 })],
         chat:{
@@ -128,7 +128,7 @@ gerda: Then who made the bed?`,{ tail:.6 }),
 puck: Who is nothing?
 tam: They're all going north, past the villages. And nobody up there knows.`,{ tail:.6 })] },
       { title:'The Footbridge', by:'Rimehold, three days later', boss:'Old Genta', turn:'Holding a bridge works, BUT only while you hold it. THEREFORE nobody forgets how that looked.',
-        arrive:[Y('snow','grey',[['huts',0,1290,.9]],[['gerda',300,1700,1.4],['fimbul',760,1650,1.45,'f']],`n: Three days north, / Rimehold / was still taking down / the feast.
+        arrive:[Y('snow','grey',[['huts',0,1290,.9]],[['gerda',300,1700,1.4],['fimbul',760,1650,1.45,'f']],`n: Three days north of Dawnmere, / Rimehold was still taking down / the lanterns of the feast.
 fimbul: The school is on the wrong side of the pass. Thirty children.
 gerda: I know the road. I'll fetch them.`,{ tail:.5 },{ air:'snow' })],
         chat:{
@@ -155,18 +155,18 @@ jack: Nothing's been normal since the ring.`,
           8:`(kids=a) boss: You waited for the small ones. So did we. Now we fight!
 (kids=b) boss: Let the small ones go by! Then we fight!
 (kids=b) gerda: He's asking us. Brokk, he's asking.` },
-        fire:[Y('snow','day',[['bridge',0,1330,1]],[['kidA',430,1300,.9],['kidB',560,1310,.9],['brokk',540,1740,1.4]],`n: The school went home / over the footbridge. / Halfway across, / it broke.
+        fire:[Y('snow','day',[['bridge',0,1330,1]],[['kidA',430,1300,.9],['kidB',560,1310,.9],['brokk',540,1740,1.4]],`n: The thirty children went home / over the footbridge. / When they were halfway across, / the bridge broke.
 gerda: Brokk, the stones! Do what you did in the ring!`,{ tail:.4 },{ air:'snow' }),
-          Y('snow','day',[['bridge',0,1330,1,1],['chord',540,1560,.7]],[['kidA',760,1310,.9],['kidB',880,1310,.9],['brokk',540,1740,1.4]],`n: He put both hands down / and pushed, / and the bridge stood still.
+          Y('snow','day',[['bridge',0,1330,1,1],['chord',540,1560,.7]],[['kidA',760,1310,.9],['kidB',880,1310,.9],['brokk',540,1740,1.4]],`n: Brokk put both hands down / and pushed, / and the bridge stood still.
 brokk: It's only up because I'm holding it! So hurry!
 puck: And what happens when you let go?`,{ cut:1, tail:.4 },{ air:'snow' }),
-          Y('snow','dusk',camp(),four('brokk','jack','gerda','puck'),`n: When the last child was over / he ran for it. / One jump.
+          Y('snow','dusk',camp(),four('brokk','jack','gerda','puck'),`n: When the last child was over, / Brokk ran for it. / He made it / in one jump.
 jack: You screamed.
 brokk: I shouted. It's different.`,{ tail:.5 },{ air:'snow' }),
           Y('hall','night',[['table',0,1560,1,0,1]],[['fimbul',540,1560,1.6,'f']],`fimbul: You have my thanks. Those woods? They're fenced because it's bad ground.
-n: Then a rider came in, / still smoking. / Cinderhall / was under siege.`,{ tail:.8 })] },
+n: Then a rider came in / with his coat still smoking. / Goblins were attacking / the city of Cinderhall.`,{ tail:.8 })] },
       { title:'What Year Is It', by:'Cinderhall', boss:'Hoshi, who reads the stars', turn:'She is a thousand years late, THEREFORE somebody has to answer her, and nobody can.',
-        arrive:[Y('city','red',[['huts',0,1280,1]],[['bryn',540,1660,1.5,'f']],`n: In Cinderhall / the kitchens never close. / They were cooking / through the siege.
+        arrive:[Y('city','red',[['huts',0,1280,1]],[['bryn',540,1660,1.5,'f']],`n: In Cinderhall / the kitchens never close. / The cooks worked on / through the siege.
 bryn: They came up out of my cellars! Get them off my streets, and I'll feed you for a year.`,{ tail:.5 },{ air:'many' })],
         chat:{
           1:`jack: Welcome to Cinderhall! Don't touch anything, it's all hot.
@@ -191,13 +191,13 @@ tam: You weren't at the harvest games.`,
           8:`boss: Take the others and go. I will stay.
 jack: Who's she talking to?
 puck: Everybody. She is letting them leave.` },
-        fire:[Y('black','night',[['bars',0,0,1,0,1]],[['hoshi',540,1640,1.6,'f']],`n: They took one of them alive. / She didn't ask for mercy. / She asked for a window.
+        fire:[Y('black','night',[['bars',0,0,1,0,1]],[['hoshi',540,1640,1.6,'f']],`n: One goblin was taken alive. / Her name was Hoshi. / She didn't ask for mercy. / She asked for a window.
 hoshi: That star used to stand over the gate. Now it's over the chimney.
 hoshi: What year is it?`,{ d:.6, tail:.8 }),
-          Y('hall','night',[['candle',540,1640,1.4]],[['hoshi',300,1620,1.4,'f'],['gerda',790,1650,1.4]],`n: Gerda told her. / She counted on her fingers, / and then / she ran out of fingers.
+          Y('hall','night',[['candle',540,1640,1.4]],[['hoshi',300,1620,1.4,'f'],['gerda',790,1650,1.4]],`n: Gerda told her. / Hoshi counted the years / on her fingers, / until she ran out of fingers.
 @hoshi`,{ tail:.8 })] },
       { title:'The Ones Behind Him', by:'Galemoor, a week later', boss:'Kuma', turn:'They were guarding children, BUT the king would like everybody to stop asking.',
-        arrive:[Y('coast','grey',[],[['puck',300,1700,1.4],['brokk',760,1700,1.4]],`n: They were taking her / to the council, by river. / A storm put them ashore. / Goblins held the beach.
+        arrive:[Y('coast','grey',[],[['puck',300,1700,1.4],['brokk',760,1700,1.4]],`n: They were taking Hoshi / to the council, by river. / A storm drove their boat ashore. / Goblins held the beach.
 puck: They are not coming any closer.
 brokk: Then why won't they move?`,{ tail:.5 })],
         chat:{
@@ -231,7 +231,7 @@ kuma: Hoshi? I counted you with the dead.
 (room=a) kuma: They stepped back, before. Was that you?
 (room=b) kuma: Then tell them to stop!
 hoshi: Let me talk to him. Please.` },
-        fire:[Y('coast','grey',[],[['kuma',540,1520,1.5,'f'],['gkid',290,1600,1.2,'f'],['gkid',820,1610,1.1,'f']],`n: Behind him, / under an upturned boat, / there were children.
+        fire:[Y('coast','grey',[],[['kuma',540,1520,1.5,'f'],['gkid',290,1600,1.2,'f'],['gkid',820,1610,1.1,'f']],`n: Behind Kuma, / under an upturned boat, / there were goblin children.
 kuma: They haven't eaten since we woke. Whatever you do to me, do it where they can't see.
 jack: Does anybody mind if I give them our lunch?`,{ d:.8, tail:.7 }),
           Y('hall','night',[['candle',240,1560,1.2]],[['auberon',540,1620,1.6,'f']],`auberon: Splendid work! But I shouldn't ask her any more questions. It only upsets people.
@@ -239,9 +239,9 @@ puck: It is midnight, my king. Why are you wearing your travelling boots?`,{ tai
           Y('river','night',[['moon',820,480,.9]],[['hoshi',330,1720,1.4],['brokk',760,1730,1.4]],`(hoshi=a) hoshi: You gave me your blanket, so I'll give you something. Read the graves on the moor.
 (hoshi=b) hoshi: You don't trust me. Good. Then don't ask me. Read the graves on the moor.`,{ tail:.8 })] },
       { title:'Four Banners', by:'The moor', boss:'Kane the smith', turn:'The goblins were on their side, THEREFORE a king has to be asked why nobody knows it.',
-        arrive:[Y('moor','dusk',[['banners',540,1290,.8,4],['graves',0,1340,1]],[['tam',540,1700,1.4]],`n: Every child learns / that three peoples / beat the dragons here.
+        arrive:[Y('moor','dusk',[['banners',540,1290,.8,4],['graves',0,1340,1]],[['tam',540,1700,1.4]],`n: Every child learns / that humans, elves and dwarves / beat the dragons here.
 tam: One, two, three.
-tam: Four. Why are there four?`,{ tail:.6 })],
+tam: Four. Why are there four banners?`,{ tail:.6 })],
         chat:{
           1:`tam: This is where they won the war. We did a play about it.
 jack: Who were you?
@@ -271,11 +271,11 @@ hoshi: He made that hammer, Brokk. The one in the museum, too.` },
 brokk: The enemy was the dragons. Everybody knows that.
 kane: Yes. We were standing next to you.`,{ d:.8, tail:.7 }),
           Y('moor','night',camp(),four('jack','hoshi','brokk','gerda'),`hoshi: We used to say one sentence at sunrise, all of us, from the roofs. Your kings knew it.
-n: Everything is borrowed. / Give it back.
+hoshi: Everything is borrowed. Give it back.
 brokk: I'll ask Regin. He brings us bread and he can't bluff at cards. He'll tell me the truth.`,{ tail:.8 })] },
       { title:'The Warm Door', by:'Under Ironmantle', boss:'Ibara, Shuten\'s second', turn:'Both sides are right, THEREFORE the player has to stand somewhere.',
         arrive:[Y('hall','night',[['fire',260,1560,.7]],[['regin',640,1610,1.6,'f'],['brokk',300,1750,1.4]],`brokk: Everything is borrowed. Give it back.
-n: The king put down his hammer / as if it had grown / very heavy.
+n: King Regin put down his hammer / as if it had grown / very heavy.
 regin: Who taught you that? No. Not here. Get me one more hour, and I'll show you.`,{ d:.8, tail:.6 })],
         chat:{
           1:`brokk: My king knows my mother's name. He isn't hiding anything.
@@ -298,17 +298,17 @@ brokk: Is WHO still asleep?`,
           8:`boss: Open the door, little king! We know what is behind it!
 brokk: That's nearly an hour, my king.
 regin: Nearly.` },
-        fire:[Y('cave','night',[['door',540,1400,1.1]],[['regin',330,1660,1.4,'f'],['brokk',780,1690,1.4]],`n: He had carried the key / since he was twelve.
-regin: That's Fafnir. You know the hum in your chest? That's his heartbeat.
+        fire:[Y('cave','night',[['door',540,1400,1.1]],[['regin',330,1660,1.4,'f'],['brokk',780,1690,1.4]],`n: King Regin had carried the key / since he was twelve.
+regin: That's Fafnir, the dragon. You know the hum in your chest? That's his heartbeat.
 brokk: You told us it was in our blood.
 regin: We told you a great many things.`,{ d:1, tail:.6 }),
-          K('table',`n: Four peoples / put the dragons to sleep. / That night they all sat down / to a feast.
-n: Three of them / were careful / not to drink.
+          K('table',`n: Humans, elves, dwarves / and goblins together / put the dragons to sleep. / That night they held a feast.
+n: The humans, elves and dwarves / were careful not to drink. / The goblins drank, / and slept for a thousand years.
 regin: We were afraid of how many they were. We've celebrated that night ever since.`,{ d:.8, gap:.5, tail:1 }),
           Y('hall','night',[['table',0,1600,1,0,1]],[['nestor',300,1600,1.5,'f'],['ibara',790,1600,1.5,'f']],`nestor: I run the council, and nobody told me. There are nine thousand people in Dawnmere who never hurt anyone.
 ibara: There are forty thousand outside it who never did either.
 @side`,{ tail:.4 }),
-          Y('camp','night',camp(),four('jack','ibara','gerda','puck'),`n: That night Ibara / sat down at their fire. / She ate what she was given, / and in the morning / she paid for it.
+          Y('camp','night',camp(),four('jack','ibara','gerda','puck'),`n: That night Ibara the goblin / sat down at their fire. / She ate what she was given, / and in the morning / she paid for it.
 ibara: I don't like owing people. You'll have the kings' soldiers after you now.`,{ if:'side=a', tail:.8 }),
           Y('hall','night',[['candle',240,1560,1.2]],[['una',540,1640,1.5,'f'],['nestor',900,1700,1.3]],`nestor: Then there's someone you should meet. They hid her from me, too.
 una: I'm Una. I mend things. I was told never to let anybody see.
@@ -340,9 +340,9 @@ brokk: I know.`,
 jack: What happens up top, if this comes down?
 gerda: Up top comes with it.`,
           8:`puck: Everything down here is cracking. Finish it!` },
-        fire:[Y('cave','night',[['roof',540,1380,1.5],['chord',540,1600,.6]],[['puck',540,1740,1.4]],`n: A roof came down / with the others still under it. / Puck caught it.
+        fire:[Y('cave','night',[['roof',540,1380,1.5],['chord',540,1600,.6]],[['puck',540,1740,1.4]],`n: A roof came down / on Brokk, Gerda and Jack. / Puck caught it.
 puck: Go! Do not thank me! Go!`,{ d:.8, tail:.8 }),
-          Y('cave','night',[['roofs',0,1300,1]],four('puck','gerda','brokk','jack',1640),`n: It fell / the moment the hands came off it. / One step behind.
+          Y('cave','night',[['roofs',0,1300,1]],four('puck','gerda','brokk','jack',1640),`n: The roof fell / the moment Puck let go of it, / one step behind them.
 jack: That's the second time. It holds while you hold it, and then it doesn't.
 brokk: So let's not need a third.`,{ tail:.6 }),
           Y('plain','night',[['town',540,1130,1]],[['bodkin',300,1700,1.4],['tam',760,1710,1.4]],`bodkin: All of Dawnmere is sitting on that lot. If the hill moves, it goes.
@@ -372,14 +372,16 @@ puck: Mine has his travelling boots on.`,
           7:`tam: Nobody's winning. How do I score it when nobody's winning?
 bodkin: You put your pencil down, lad.`,
           8:`bodkin: Hold the door! It's opening by itself!` },
-        fire:[Y('cave','night',[['ray',540,1420,2.2],['glow',540,1200,1.6,'#ffe08a']],four('brokk','puck','gerda','jack',1700),`n: The door opened anyway. / Behind it was the light, / the thrum that mends.
-n: They had all been told / it had died out.
+        fire:[Y('cave','night',[['ray',540,1420,2.2],['glow',540,1200,1.6,'#ffe08a']],four('brokk','puck','gerda','jack',1700),`n: The door opened anyway. / Behind it was the Light, / the thrum that heals.
+n: The rulers had told everybody / that it had died out.
 @light`,{ d:.8, gap:.4, tail:.8 }),
-          Y('cave','night',[['sleeper',540,1500,1.1,'#d8a22a'],['glow',540,1300,1.5,'#ffe08a']],[],`n: Then Ladon / turned over in his sleep.
+          Y('cave','night',[['sleeper',540,1500,1.1,'#d8a22a'],['glow',540,1300,1.5,'#ffe08a']],[],`n: Then Ladon, / the dragon behind the door, / turned over in his sleep.
 bodkin: Everybody over the river! Everybody! Leave the pots!
-n: And under the city, / the old roofs went.`,{ d:1, tail:1.2 })] },
+n: And under Dawnmere, / the old goblin city / fell in.`,{ d:1, tail:1.2 })] },
       { title:'Whoever Holds It', by:'Dawnmere, before sunrise', boss:{ a:'Queen Brynhild\'s general', b:'Shuten' }, turn:'',
-        arrive:[Y('plain','red',[['town',540,1130,1],['crowd',0,1290,1]],[['nestor',300,1720,1.4],['bodkin',760,1730,1.3]],`n: Nine thousand people. / One bridge. / And an army on the road behind them / that didn't know / what they were running from.
+        arrive:[Y('plain','red',[['town',540,1130,1],['crowd',0,1290,1]],[['nestor',300,1720,1.4],['bodkin',760,1730,1.3]],`n: Nine thousand people / had to leave Dawnmere / over one bridge.
+(side=a) n: The kings' soldiers / were on the road behind them, / and didn't know / that the city was sinking.
+(side=b) n: The goblin army / was on the road behind them, / and didn't know / that the city was sinking.
 nestor: How long do they need?
 bodkin: Longer than we've got.`,{ tail:.6 },{ air:'many' })],
         chat:{
@@ -399,7 +401,7 @@ brokk: I shouted. How long did I hold that one?
 jack: Not this long.`,
           6:`bodkin: It's going! The bridge is going!` },
         mid:[Y('river','night',[['bridge',0,1330,1.2],['crowd',0,1250,.8]],[['x1',330,1740,1.4],['x2',750,1740,1.4]],`n: The bridge was breaking, / and it was / full of people.
-n: They tried to hold it / from the far bank. / There was nothing left there / to hold.
+n: The heroes tried to hold it / from the far bank, / but the stones on that side / were already gone.
 x1: So it has to be this end. And whoever holds it can't cross it.
 x2: One jump won't do it this time.`,{ d:.8, gap:.4, tail:.6 }),
           Y('river','night',[['bridge',0,1330,1.2],['crowd',0,1250,.8]],[['x1',330,1650,1.5,'f'],['x2',760,1650,1.5,'f']],`x1: [why1]
@@ -410,21 +412,21 @@ n: Nobody moved. / "Go," said [fallen] again. / So they went.`,{ tail:1.4 })],
         hold:[[7,'fallen','Keep walking! Don\'t look at me, look at your feet!',2],[7,'tam','Two thousand to go!',14],[8,'fallen','Is that everyone? Tam! Is that everyone?',9]],
         fire:[K('bridge',`n: The last one over / was Tam. / He turned round / to give the score.
 tam: Nine thousand! Nine thousand to nothing!
-n: For the first time, / he had it exactly right.`,{ d:1, tail:1.6 },{ who:'fallen' }),
+n: For the first time, / Tam had the score / exactly right.`,{ d:1, tail:1.6 },{ who:'fallen' }),
           Y('river','night',[['stones',540,1500,1],['moon',820,460,.8]],[],`n: Then [fallen] / let go.`,{ d:1.6, tail:3.4 }),
-          Y('river','dawn',[['boat',540,1420,1,1]],[['old1',210,1730,1.3],['old2',540,1770,1.3],['old3',870,1730,1.3]],`n: They searched until morning. / Then they sent a boat / down the river after their friend, / with a candle in it.
+          Y('river','dawn',[['boat',540,1420,1,1]],[['old1',210,1730,1.3],['old2',540,1770,1.3],['old3',870,1730,1.3]],`n: The other three searched / until morning. / Then they sent an empty boat / down the river for [fallen], / with a candle in it.
 nestor: Has anybody eaten?
 nestor: No. Of course not.`,{ d:.8, tail:1.4 }),
           Y('plain','dawn',[['banners',540,1300,.8,4]],[['shuten',340,1650,1.5,'f'],['nestor',790,1660,1.4,'f']],`(side=a) shuten: We lay down for peace once before. I would like to try it awake.
 (side=b) shuten: Your friend held that bridge for my people too. We saw. Put your spears down.
-n: On the far bank / two armies / sat down in the grass.`,{ tail:1 }),
-          Y('room','night',[['crate',540,1580,1.2,1]],[['sindri',200,1640,1.4],['sancho',410,1600,1.4],['lupa',850,1650,1.4]],`n: On the night of the feast, / far away in the south, / four strangers argued / about who had to carry the crate.
+n: On the far bank / the goblins and the kings' soldiers / sat down in the grass / together.`,{ tail:1 }),
+          Y('room','night',[['crate',540,1580,1.2,1]],[['sindri',200,1640,1.4],['sancho',410,1600,1.4],['lupa',850,1650,1.4]],`n: On the night of the feast, / far away in the south, / a guide, a well digger, / a debt collector and a thief / argued about a crate.
 lupa: It's warm. Why is it warm?`,{ d:.8, title:['The Uninvited','End of Book One'] })] },
     ],
     picks:{
       hoshi:{ ask:'She is shivering. What do you do?', o:{ a:{ label:'Give her your blanket', fx:{hp:.9,n:2}, say:'hoshi: Thank you. The last people who were this kind to us were kings.' }, b:{ label:'Keep the lantern on her', fx:{range:1.12,n:2}, say:'hoshi: You\'re right to be careful. We weren\'t.' } } },
       side:{ ask:'Where do you stand?', o:{ a:{ label:'With the goblins', note:'{swords}Ibara joins you. The kings\' soldiers are next.', act:()=>addGuest('ibara') }, b:{ label:'With the city', note:'{sun}Una joins you. The goblins are next.', act:()=>addGuest('una') } } },
-      light:{ ask:'Who carries the light?', chord:'cleric', say:'n: It settled in [lit]\'s hands / as if it had been waiting.' },
+      light:{ ask:'Who carries the light?', chord:'cleric', say:'n: The Light settled / in [lit]\'s hands / as if it had been waiting.' },
       fall:{ ask:'Who holds the bridge?', two:true },
       // asked in the middle of a battle: the answer counts at once, on this map (js/chat.js)
       beds:{ chat:1, ask:'What do we do about the beds?', o:{ a:{ label:'Walk round them', fx:{lives:3}, say:'jack: Round them. Right. I\'ll fight on one leg.' }, b:{ label:'Stand in them', fx:{range:1.1}, say:'puck: One sees a great deal from here. I feel terrible.' } } },
@@ -437,24 +439,24 @@ lupa: It's warm. Why is it warm?`,{ d:.8, title:['The Uninvited','End of Book On
   river:{ year:2, foe:'undead', name:'The River Turns', title:'Book Two', icon:'moon', hook:'The boats that carry the dead away are coming back.', so:['',''],
     broke:['Lie down. It\'s easier.','I\'m sorry. I did ask them to be gentle.'],
     open:[Y('river','pale',[['moon',540,470,.9],['boat',540,1330,.9,1]],[],`n: The dead go down the river. / They always have. / One boat, one candle.
-n: After the war / there were hundreds.`,{ d:1, gap:.6, tail:1.2 }),
-      K('siblings',`n: Where the river ends, / three children had grown up / on whatever / washed ashore.
+n: After the war with the goblins / there were hundreds of boats.`,{ d:1, gap:.6, tail:1.2 }),
+      K('siblings',`n: Where the river ends / lived Merlin and his sisters, / Morgana and Nimue. / They had grown up / on whatever washed ashore.
 merlin: Perhaps they're in this boat.
 nimue: You said that yesterday.
 morgana: Wake them. All of them. And send them home.`,{ d:.8, title:['The River Turns','Book Two'] })],
     ch:[
       { title:'The Landing', by:'New Dawnmere, one winter later', boss:'The harbourmaster', turn:'The dead come back, BUT they are not attacking. They are going home.',
-        arrive:[Y('river','pale',[['moon',820,430,.8],['boats',540,1180,1]],[['mother',320,1740,1.4],['old1',830,1760,1.4]],`n: A mother ran into the water / to meet them. / She was laughing.
+        arrive:[Y('river','pale',[['moon',820,430,.8],['boats',540,1180,1]],[['mother',320,1740,1.4],['old1',830,1760,1.4]],`n: The dead were coming back. / A mother ran into the water / to meet her son. / She was laughing.
 mother: That's my boy's coat! That's my boy!
 old1: Get her out of there. New ones, on me. That isn't him any more.`,{ d:.6, tail:.6 })],
         battle:[[1,'old1','We\'ve each got one good blow left. Tap us when you need it.',2],[4,'kay','That one used to sell fish. Are we allowed to hit him?',3],[8,'balin','That\'s the harbourmaster. He\'s still got his whistle!',4]],
-        fire:[Y('river','pale',[['boat',620,1500,1,0]],[['mother',400,1700,1.35],['isolde',860,1740,1.35]],`n: When they fell, / they fell like people / who had been very tired.
+        fire:[Y('river','pale',[['boat',620,1500,1,0]],[['mother',400,1700,1.35],['isolde',860,1740,1.35]],`n: When the dead fell, / they fell like people / who had been very tired.
 mother: He knew the way home. Did you see? He knew the way.
 @boats`,{ d:.6, tail:.6 }),
           Y('camp','pale',camp(),four('gareth','kay','isolde','balin'),`gareth: I counted sixty that got past us.
 kay: Past us to where? They never even looked at the walls.`,{ tail:.6 })] },
       { title:'Knocking', by:'The mill road', boss:'A very old miller', turn:'They only want their own front doors, THEREFORE somebody else must be sending them.',
-        arrive:[Y('wood','night',[['huts',0,1290,1]],[['kay',330,1700,1.4],['balin',760,1700,1.4]],`n: They had gone / to their own front doors.
+        arrive:[Y('wood','night',[['huts',0,1290,1]],[['kay',330,1700,1.4],['balin',760,1700,1.4]],`n: The dead had walked / to their own front doors.
 kay: Right. I'm in charge.
 balin: Who says?
 kay: Nobody else was doing it.`,{ tail:.5 })],
@@ -462,21 +464,21 @@ kay: Nobody else was doing it.`,{ tail:.5 })],
         fire:[Y('camp','night',camp(),four('kay','old1','old2','gareth'),`old1: You've each got one thrum. Stand beside somebody for long enough, and you'll hear theirs.
 kay: Is that how you learned it?
 old2: There was one more of us then.`,{ tail:.5 }),
-          Y('camp','night',[['fire',540,1690,.8],['helm',540,1500,.8]],[['balin',220,1560,1.2,'f'],['isolde',860,1560,1.2,'f']],`n: There was always / an empty place / at that fire. / Nobody sat in it.
+          Y('camp','night',[['fire',540,1690,.8],['helm',540,1500,.8]],[['balin',220,1560,1.2,'f'],['isolde',860,1560,1.2,'f']],`n: The three from the bridge / always kept a place empty / at their fire. / It was [fallen]'s.
 isolde: The dead all walk the same way when they think that we are not looking. Down the river.`,{ tail:.8 })] },
       { title:'In Very Neat Writing', by:'The crossroads', boss:'The hanged judge', turn:'Somebody is apologizing to the dead, BUT the next boat is one they know.',
         arrive:[Y('moor','red',[['graves',0,1330,1],['moon',800,470,1]],[['isolde',320,1700,1.4],['gareth',760,1700,1.4]],`n: On the moor / there were four banners now. / Under them, / the graves were open.
 gareth: Goblins and kings' men. They got up together.
 isolde: They get along better than they used to.`,{ tail:.5 })],
         battle:[[3,'balin','Two swords, and they still won\'t stay down.',3],[6,'old2','Don\'t hate them. Just stop them.',3],[8,'kay','This one\'s wearing a judge\'s wig. I\'d like that noted.',4]],
-        fire:[Y('moor','night',[['paper',540,1560,2]],[['gareth',220,1720,1.35],['kay',880,1720,1.35]],`n: In every pocket / there was a letter, / in very neat writing.
+        fire:[Y('moor','night',[['paper',540,1560,2]],[['gareth',220,1720,1.35],['kay',880,1720,1.35]],`n: Each of the dead / had a letter in a pocket, / in very neat writing.
 merlin: "To whoever you were. I'm sorry. You weren't the one I was looking for."
 gareth: Somebody's apologizing to them. To each of them.`,{ d:.5, tail:.7 }),
           Y('river','pale',[['boat',540,1420,1,1]],[['old1',300,1740,1.4],['old2',780,1740,1.4]],`old1: There's a boat in the canal at Cinderhall. No oars. The candle's still burning.
 old2: Say it isn't ours.
 old1: I pushed it out myself. I know the knot.`,{ tail:1 })] },
       { title:'The First Boat', by:'The slag canals', boss:'fallen', turn:'It is their friend, THEREFORE this can\'t be won by winning.',
-        arrive:[Y('river','pale',[['boat',540,1440,1.2,1],['helm',540,1410,.9]],[['old1',210,1750,1.3],['old2',540,1790,1.3],['old3',870,1750,1.3]],`n: They had sent it / down the river / empty.
+        arrive:[Y('river','pale',[['boat',540,1440,1.2,1],['helm',540,1410,.9]],[['old1',210,1750,1.3],['old2',540,1790,1.3],['old3',870,1750,1.3]],`n: The three had sent this boat / down the river / for the friend they lost. / It had been empty.
 old3: Somebody's sitting in it.
 old1: Nobody say the name. Not until we know.`,{ d:1, tail:.8 })],
         battle:[[4,'old1','That\'s our drill. That\'s the left side of our drill!',3],[8,'boss','Front row. Step up. Tell them your names.',4]],
@@ -484,13 +486,13 @@ old1: Nobody say the name. Not until we know.`,{ d:1, tail:.8 })],
 fallen: There were two of us with a hand up. You picked mine.
 fallen: I've had a long time on the water to think about that.
 @answer`,{ d:1.2, gap:.5, tail:.7 },{ who:'fallen' }),
-          Y('river','pale',[['boat',540,1300,.8,1]],[['old1',300,1740,1.4],['gareth',780,1740,1.4]],`n: Then, a long way off, / somebody pulled, / and the boat went with it.
+          Y('river','pale',[['boat',540,1300,.8,1]],[['old1',300,1740,1.4],['gareth',780,1740,1.4]],`n: Then, a long way off, / somebody pulled on a thread, / and [fallen]'s boat / slid away down the river.
 gareth: There was a thread. On the wrists. Did you see it?
 old1: I saw it. We're going to cut it.`,{ tail:.8 })] },
       { title:'The Fever', by:'Rimehold', boss:'The old king\'s guard', turn:'The rulers made the three what they are, THEREFORE the road goes down the river, to the end.',
         arrive:[Y('hall','night',[['fire',240,1560,.6]],[['fimbul',560,1620,1.6,'f']],`fimbul: I was twelve, and I had a fever, and I talked. About the warm room.
 fimbul: The couple who nursed me asked questions. My father put them away. The children went into a boat.
-n: There had been three of them.`,{ d:.6, tail:.7 })],
+n: There were three children: / Merlin, Morgana and Nimue.`,{ d:.6, tail:.7 })],
         battle:[[3,'isolde','They want the king. They walk straight past us.',3],[6,'kay','Then we stand in front of the king. I don\'t like it either.',3],[8,'balin','That guard\'s been dead forty years, and he\'s still on duty.',4]],
         fire:[Y('snow','night',[['huts',0,1290,.9]],[['mother',360,1690,1.4,'f'],['kay',800,1730,1.4]],`(boats=a) mother: You let me sit with him. So I'll tell you what he said, just before it was light.
 (boats=b) mother: You took him away from me. He said something first, and you ought to hear it.
@@ -499,14 +501,14 @@ mother: He said there's a house where the river ends. He said they're lonely the
 balin: In what?
 kay: In a boat, Balin.`,{ tail:.8 })] },
       { title:'Somebody Warm', by:'The singing caves', boss:'The choirmaster', turn:'One of the three is only lonely, BUT their friend is still on the thread.',
-        arrive:[Y('cave','pale',[['glow',540,1200,1.6,'#4ad8d0']],[['isolde',320,1700,1.4,'l'],['gareth',760,1700,1.4]],`n: The river went under the hills, / and in there / it hummed.
+        arrive:[Y('cave','pale',[['glow',540,1200,1.6,'#4ad8d0']],[['isolde',320,1700,1.4,'l'],['gareth',760,1700,1.4]],`n: The river went under the hills, / and in the caves / the water hummed.
 isolde: All five thrums. Whatever the realm lets go of ends up down here.
 gareth: And they grew up drinking it.`,{ tail:.6 })],
         battle:[[3,'kay','Is somebody singing?',3],[6,'nimue','Oh, you\'re good at this. Can you do it again?',3],[8,'balin','There\'s a choir. Of course there\'s a choir.',4]],
         fire:[Y('cave','pale',[['glow',540,1250,1.5,'#4ad8d0'],['stones',540,1660,1]],[['nimue',540,1620,1.45,'f'],['gareth',220,1760,1.35]],`nimue: You're warm! I've never met anybody warm.
 gareth: Who are you?
 nimue: I'm Nimue. My sister says you'll be living with us soon. I hope you like singing.
-n: Then the dead / picked her up and carried her off, / like somebody's favourite child.`,{ d:.5, tail:.7 }),
+n: Then the dead / picked Nimue up / and carried her off, / like somebody's favourite child.`,{ d:.5, tail:.7 }),
           Y('river','pale',[['boat',540,1330,.8,1]],[['old1',320,1740,1.4],['old2',760,1740,1.4]],`old1: The boat's tied up at the temple. This time we get [fallen] out of it.
 old2: And then?
 old1: Then we say goodbye. We never did.`,{ tail:.8 })] },
@@ -514,24 +516,24 @@ old1: Then we say goodbye. We never did.`,{ tail:.8 })] },
         arrive:[Y('hall','pale',[['candle',220,1560,1.4],['candle',860,1560,1.4]],[['fallen',540,1590,1.6,'f'],['old1',240,1760,1.3],['old2',850,1760,1.3]],`fallen: I can't stop my hands. So don't go easy on me. I'd know.
 old1: Everyone together, when I say. Not to win. To cut the thread.`,{ d:.8, tail:.7 })],
         battle:[[4,'fallen','Better! Who taught you that? Oh. I did.',3],[8,'boss','Front row. Come on, then. Finish it.',4]],
-        fire:[Y('river','dawn',[['boat',540,1500,1.3,1]],[['fallen',540,1480,1.1,'f'],['old1',210,1760,1.3],['tam',870,1760,1.3]],`n: The thread broke. / It was very quiet.
+        fire:[Y('river','dawn',[['boat',540,1500,1.3,1]],[['fallen',540,1480,1.1,'f'],['old1',210,1760,1.3],['tam',870,1760,1.3]],`n: The thread broke. / [fallen] was free.
 (answer=a) fallen: You were right, you know. I could do it.
 (answer=b) fallen: You said you were sorry. I'd do it again. I wanted you to know that.
 tam: Nine thousand to nothing. I never changed it.`,{ d:1, gap:.4, tail:.7 }),
           Y('river','dawn',[['chord',540,1600,.8],['boat',540,1380,.8,1]],four('balin','isolde','gareth','kay',1740).map(w=>[...w.slice(0,4)]),`fallen: I can't take this with me. Somebody should have it.
 @gift
-n: They pushed the boat out again, / and this time / it went the right way.`,{ tail:1.4 }),
-          K('siblings',`n: Three people / stepped out of the last boat.
+n: They pushed [fallen]'s boat / out again, / and this time / it went the right way.`,{ tail:1.4 }),
+          K('siblings',`n: Merlin, Morgana and Nimue / stepped out / of the last boat.
 morgana: That one was my favourite.`,{ d:.8, tail:.9 })] },
       { title:'The Faces', by:'The broken stair', boss:'Morgana\'s shield', turn:'He says it to her face, BUT it doesn\'t fix anything. THEREFORE they follow her home.',
         arrive:[Y('high','dusk',[['horde',0,1200,.9,'undead']],[['morgana',380,1620,1.6,'f'],['merlin',780,1660,1.45,'f']],`morgana: I was nine. I remember the faces of the men who came to the door.
 morgana: I'd like to see each of them once more. That's all.
 merlin: I'm so sorry about this, everybody.`,{ d:.5, tail:.5 })],
         battle:[[3,'merlin','Sorry! That one wasn\'t aimed at you!',3],[6,'gareth','He keeps apologizing. It\'s putting me off.',3],[8,'morgana','Bring me the kings, and the rest of you can go home.',4]],
-        fire:[Y('high','night',[['moon',820,440,.8]],[['regin',330,1690,1.45],['morgana',760,1620,1.6,'f']],`n: King Regin walked out to her / without a guard.
+        fire:[Y('high','night',[['moon',820,440,.8]],[['regin',330,1690,1.45],['morgana',760,1620,1.6,'f']],`n: King Regin walked out / to Morgana / without a guard.
 regin: I was a prince. I held the lantern. It was my face.
 morgana: I had practised what I'd say to you. For years.
-n: She couldn't / remember any of it.`,{ d:.8, gap:.4, tail:1 }),
+n: Now Morgana couldn't / remember any of it.`,{ d:.8, gap:.4, tail:1 }),
           Y('high','night',camp(),four('kay','isolde','balin','gareth'),`balin: She let him go. Why did she let him go?
 isolde: I left home without saying goodbye. I had a speech, too.`,{ tail:.8 })] },
       { title:'Ten Thousand Strangers', by:'The river mouth', boss:'Morgana', turn:'Their parents were never in the river, BUT Merlin can\'t let go of the dead he woke.',
@@ -544,34 +546,34 @@ gareth: He did say it.
 morgana: Yes. I thought it would help more.`,{ d:.6, tail:.5 }),
           Y('room','pale',[['paper',540,1590,1.6]],[['merlin',330,1610,1.45,'f'],['old1',820,1700,1.4]],`merlin: I've woken ten thousand people, looking for two. I keep a list.
 old1: There are two graves behind the kitchens in Dawnmere. No names. Somebody still brings flowers.
-n: He read his list again, / all of it, / and then he put it down.
+n: Merlin read his list again, / all of it, / and then he put it down.
 merlin: I can't stop them now. They won't lie down for me.`,{ gap:.3, tail:.9 })] },
       { title:'Can I Come In', by:'The last house', boss:'Merlin', turn:'',
         arrive:[Y('moor','pale',[['horde',0,1200,1,'undead']],[['old1',540,1720,1.5],['kay',210,1760,1.3],['isolde',870,1760,1.3]],`old1: I've got one more evening in me. Move up, front row.
 n: And [old1] / walked out onto the field again.`,{ d:.5, tail:.9 })],
         battle:[[3,'merlin','I can\'t let go of them! Please hurry!',3],[6,'nimue','Merlin? Do you want some help?',3],[8,'boss','They\'re all so tired. I\'m so tired.',5]],
-        fire:[Y('river','pale',[['boats',540,1180,1]],[['nimue',400,1660,1.5,'f'],['merlin',740,1690,1.45]],`n: It was Nimue / who took the threads / out of his hands.
+        fire:[Y('river','pale',[['boats',540,1180,1]],[['nimue',400,1660,1.5,'f'],['merlin',740,1690,1.45]],`n: It was Nimue / who took the threads / out of Merlin's hands.
 merlin: Are you cross with me?
 nimue: No. Go and sit down.
-n: And all along the river, / one by one, / the lights lay down.`,{ d:.6, gap:.4, tail:1.6 }),
+n: And all along the river, / one by one, / the dead lay down.`,{ d:.6, gap:.4, tail:1.6 }),
           Y('plain','night',[['town',540,1130,1]],[['nimue',540,1680,1.45,'f'],['gareth',210,1760,1.35]],`nimue: Everybody I know has gone to sleep.
 nimue: Can I come in?
 @nimue`,{ tail:.6 }),
-          Y('room','dawn',[['paper',540,1590,1.8]],[['tam',540,1780,1.4]],`n: That spring / a letter came from a long way off. / It was very old, / and most of it was spelled wrong.
+          Y('room','dawn',[['paper',540,1590,1.8]],[['tam',540,1780,1.4]],`n: That spring / a letter came to New Dawnmere / from a long way off. / It was very old, / and most of it was spelled wrong.
 tam: "To whoever is in charge of dragons."`,{ d:.6, title:['The River Turns','End of Book Two'] })] },
     ],
     picks:{
-      boats:{ ask:'What do you tell her?', o:{ a:{ label:'Sit with him until it\'s light', fx:{lives:6,n:2}, say:'n: She sang to him all night. / At dawn / he lay down by himself.' }, b:{ label:'He has to go back now', fx:{forts:.5,n:2}, say:'mother: You didn\'t even let me do up his collar.' } } },
+      boats:{ ask:'What do you tell her?', o:{ a:{ label:'Sit with him until it\'s light', fx:{lives:6,n:2}, say:'n: The mother sang to her son / all night. / At dawn / he lay down by himself.' }, b:{ label:'He has to go back now', fx:{forts:.5,n:2}, say:'mother: You didn\'t even let me do up his collar.' } } },
       answer:{ ask:'What do you say?', o:{ a:{ label:'You were the one who could do it', fx:{range:1.12,n:2}, say:'fallen: That\'s what I told myself, too. Most nights.' }, b:{ label:'I\'m sorry', fx:{hp:.9,n:2}, say:'fallen: Don\'t be sorry. Be quick. She\'s pulling me back.' } } },
       gift:{ ask:'Who carries on what [fallen] knew?', chord:'fell', say:'fallen: It pulls to the left a bit. You\'ll get used to it.' },
       nimue:{ ask:'What do you tell her?', o:{ a:{ label:'Open the gate', fx:{next:1,lives:6,n:3}, say:`gareth: Are you hungry? There's soup.
-nimue: What's soup?` }, b:{ label:'Not tonight', fx:{next:1,forts:.5,n:3}, say:'n: She said thank you, / as if they had given her something, / and sat down outside to wait.' } } },
+nimue: What's soup?` }, b:{ label:'Not tonight', fx:{next:1,forts:.5,n:3}, say:'n: Nimue said thank you, / as if they had given her something, / and sat down outside to wait.' } } },
     } },
 
   nobodies:{ year:3, foe:'cult', name:'Four Nobodies', title:'Book Three', icon:'egg', hook:'Four people nobody would send for anything, and one warm crate.', so:['',''],
     broke:['I did ask politely.','You could have been warm.'],
     open:[Y('coast','night',[['moon',800,450,.9]],[],`n: Go back / to the night of the feast. / Now go south, / past the last of the hills, / to a country / with no dragon in it.
-n: Nobody there had a thrum. / They sold the realm its iron / and were not invited / to anything.`,{ d:1, gap:.5, tail:.8 }),
+n: The people there had no thrum. / They sold iron to the realm, / and were never invited / to its feasts.`,{ d:1, gap:.5, tail:.8 }),
       Y('room','night',[['crate',540,1580,1.2,1],['crate',250,1500,.8],['crate',830,1500,.8]],[['sancho',210,1740,1.35],['lupa',540,1790,1.35],['sindri',870,1740,1.35]],`sancho: Four crates. We were paid to fetch three.
 lupa: This one's warm.
 sindri: Put it down, then.
@@ -584,7 +586,7 @@ rip: That is a great many owners.`,{ tail:.6 })],
         battle:[[2,'sancho','Can I just pay somebody to make this stop?',3],[5,'sindri','I dig wells! I don\'t do this!',3],[8,'lupa','They want the crate. Give it to them! No. Don\'t.',4]],
         fire:[K('egg',`n: In the straw / there was an egg.
 sindri: That's a big chicken.
-n: Then it hummed, / and all four of them / thought they were ill.
+n: Then the egg hummed, / and all four of them / thought they were ill.
 @t0`,{ d:.8, tail:.7 }),
           Y('city','night',[['egg',540,1660,.5]],[['lupa',300,1730,1.35],['rip',780,1730,1.4]],`lupa: We're not giving it back, are we?
 rip: I believe we have stopped being that sort of people.`,{ tail:.7 })] },
@@ -604,18 +606,18 @@ n: The egg had gone quiet. / It seemed to be / listening.
 koschei: You have something of mine. I would so much rather ask.
 lupa: Say please, then.
 koschei: Please.
-n: That was / the frightening part.`,{ tail:.6 })],
+n: Koschei meant it. / That was / the frightening part.`,{ tail:.6 })],
         battle:[[3,'sancho','I\'ve got sand in things I didn\'t know I owned.',3],[6,'rip','He is only watching. He has not even drawn a sword.',3],[8,'sindri','Send the big one home, will you? I\'m boiling!',4]],
-        fire:[Y('dunes','dusk',[],[['koschei',540,1470,1.2]],`n: He had come down the dune / like a young man. / He went back up it / with a hand on his knee.`,{ d:.8, tail:1 }),
+        fire:[Y('dunes','dusk',[],[['koschei',540,1470,1.2]],`n: Koschei had come down the dune / like a young man. / He went back up it / with a hand on his knee.`,{ d:.8, tail:1 }),
           Y('camp','night',[['fire',540,1720,.7],['egg',385,1760,.42]],four('rip','sindri','lupa','sancho',1540),`rip: A pedlar says that the realm has been at war with goblins.
 sancho: How many?
 rip: He said forty thousand. I expect it was ten.
 @t2`,{ tail:.7 })] },
       { title:'Four Hundred Hoods', by:'Two winters later', boss:'Mother Yew', turn:'They win a fight they should have lost, THEREFORE he stops asking.',
-        arrive:[Y('high','dusk',[['hoods',0,1290,.8,9]],[['sancho',210,1740,1.35],['lupa',430,1770,1.35],['rip',660,1770,1.35],['sindri',890,1740,1.35]],`n: Two winters after the feast. / Four hundred hoods. / Four of them.
+        arrive:[Y('high','dusk',[['hoods',0,1290,.8,9]],[['sancho',210,1740,1.35],['lupa',430,1770,1.35],['rip',660,1770,1.35],['sindri',890,1740,1.35]],`n: Two winters after the feast. / Four hundred of Koschei's hoods / against Lupa, Rip, / Sancho and Sindri.
 sancho: I owe every one of you money. I'd like to say I'm sorry about that.`,{ d:.5, tail:.7 })],
         battle:[[3,'rip','Do not look down. I looked down.',3],[6,'lupa','Are we winning? It feels wrong.',3],[8,'sindri','We\'re winning! Don\'t tell anybody!',4]],
-        fire:[Y('high','night',camp(),four('sindri','sancho','lupa','rip'),`n: They should have lost. / They sat down in the snow / and laughed until it hurt.
+        fire:[Y('high','night',camp(),four('sindri','sancho','lupa','rip'),`n: The four should have lost. / Instead they sat in the snow / and laughed until it hurt.
 sindri: Four hundred! I once lost a fight to a bucket!`,{ d:.5, tail:.4 },{ air:'snow' }),
           Y('high','night',[['egg',760,1640,.45]],[['hoodB',400,1650,1.45,'f'],['lupa',830,1760,1.35]],`hoodB: He told us that there was nothing left in it. Nothing left to share.
 lupa: It's never been empty. Feel.
@@ -640,7 +642,7 @@ rip: I know where we are.
 sancho: You what?
 rip: I was born over there. I have been lost since the day I left.`,{ d:.4, tail:.6 })],
         battle:[[3,'sindri','He knows the way. I feel like I don\'t know him at all.',3],[6,'lupa','It kicked! Did anybody see that? It kicked!',3],[8,'sancho','Isn\'t that the one we beat in the dunes?',4]],
-        fire:[Y('cave','dusk',[['sleeper',540,1420,1,'#7a5a4a'],['candle',300,1640,1.2]],[['rip',400,1730,1.4,'l'],['lupa',800,1740,1.35]],`n: On the wall of his grandmother's house / somebody had painted / five dragons, asleep, / and one small thing / that wasn't there any more.
+        fire:[Y('cave','dusk',[['sleeper',540,1420,1,'#7a5a4a'],['candle',300,1640,1.2]],[['rip',400,1730,1.4,'l'],['lupa',800,1740,1.35]],`n: On the wall / of Rip's grandmother's house / somebody had painted / five dragons, asleep, / and beside them, an egg.
 rip: It says that a scholar wrote the words that put them to sleep. He left the feast early, with something under his coat.
 lupa: That was a thousand years ago.
 rip: Yes. He has kept very well.`,{ d:.5, tail:.7 }),
@@ -648,7 +650,7 @@ rip: Yes. He has kept very well.`,{ d:.5, tail:.7 }),
 rip: That is the Cradle. That is where it was taken from.
 @t5`,{ tail:.7 })] },
       { title:'Anything You Like', by:'Six years later', boss:'The Hood of Hoods', turn:'One of them is tempted, BUT they walk out. THEREFORE his own people begin to leave him.',
-        arrive:[Y('black','red',[['hoods',0,1300,1]],[['sindri',330,1740,1.4],['lupa',760,1740,1.35]],`n: Six years after the feast. / The road went through / his front garden.
+        arrive:[Y('black','red',[['hoods',0,1300,1]],[['sindri',330,1740,1.4],['lupa',760,1740,1.35]],`n: Six years after the feast. / The road went through / Koschei's front garden.
 lupa: Did he plant roses?
 sindri: He's had the time.`,{ tail:.6 })],
         battle:[[3,'koschei','Do mind the roses.',3],[6,'sancho','They\'re tired. Look at them. He\'s been wearing them out.',3],[8,'koschei','Let them in. I am too old for stairs.',4]],
@@ -657,7 +659,7 @@ koschei: I only need an hour with it. I'm so very cold.
 @tempt`,{ d:.6, tail:.6 }),
           Y('hall','night',[['hoods',0,1330,.9]],[['hoodB',540,1660,1.45,'f'],['sancho',220,1760,1.35]],`(hood=a) hoodB: I walked with them for four years. It gave them everything it had, and it never ran out. He lied to us.
 (hood=b) hoodB: They sent me home with bread. In all his years he never gave me bread.
-n: Forty hoods / went back on forty shoulders, / and forty people / went home.
+n: Forty of Koschei's people / took off their hoods / and went home.
 @t6`,{ tail:.8 })] },
       { title:'Water', by:'Seven years later', boss:'The last of the faithful', turn:'What he offered they find for themselves, BUT he is still behind them, on foot.',
         arrive:[Y('deep','day',[['huts',0,1290,.8]],[['sindri',330,1720,1.4],['sancho',760,1720,1.4]],`n: Seven years after the feast. / A town with nine wells, / all of them dry.
@@ -668,7 +670,7 @@ sindri: I was asked to stop.`,{ tail:.5 })],
         fire:[Y('deep','dusk',[['stones',540,1640,1]],[['sindri',540,1750,1.45]],`(tempt=a) n: Sindri kicked the last well / in a temper. / And water came out.
 (tempt=a) sindri: I didn't need him. I didn't need him at all!
 (tempt=b) sindri: Wait. Listen. That's water. That's water!
-(tempt=b) n: In forty years / it was the first time.`,{ d:.5, tail:.7 }),
+(tempt=b) n: In forty years of digging / it was the first water / Sindri had found.`,{ d:.5, tail:.7 }),
           Y('camp','night',[['fire',540,1720,.7],['egg',385,1760,.42]],four('sancho','lupa','sindri','rip',1540),`(tempt=b) lupa: I found the house. The right one. I put back the spoons.
 (tempt=a) lupa: I put some spoons back today. Right house, first try.
 sancho: Did they say anything?
@@ -679,23 +681,23 @@ lupa: They said, thank you, young lady. Nobody chased me.
 rip: Tomorrow we give it back.
 n: Nobody said anything / for quite a long time.`,{ tail:.8 })],
         battle:[[3,'lupa','It\'s cracking! Not now! Not now, little one!',3],[6,'sancho','Somebody hold my sword, I\'m going to be sick.',3],[8,'sindri','Make a ring round it! Nobody gets past!',4]],
-        fire:[K('hatch',`n: In the middle of the night / it hatched.
-(talk=a) n: It laughed at Sancho's joke / before he'd finished it.
-(talk=b) n: It sang / the song from the third winter, / in four voices.
+        fire:[K('hatch',`n: In the middle of the night / the egg hatched.
+(talk=a) n: The little dragon laughed / at Sancho's joke / before he'd finished it.
+(talk=b) n: The little dragon sang / the song from the third winter, / in four voices.
 lupa: Hello, you.
 @t8`,{ d:1, gap:.4, tail:1 }),
-          Y('high','dawn',[],[['koschei',620,1650,1.4],['hatchS',300,1720,1.2]],`n: In the morning / there was an old man / on the path above them. / He couldn't catch his breath.`,{ tail:1.2 })] },
+          Y('high','dawn',[],[['koschei',620,1650,1.4],['hatchS',300,1720,1.2]],`n: In the morning / Koschei stood on the path / above them. / He was an old man now, / and couldn't catch his breath.`,{ tail:1.2 })] },
       { title:'The Cradle', by:'The end of the road', boss:'Koschei', turn:'',
-        arrive:[Y('high','dawn',[['hills',0,1240,1]],[['sancho',190,1740,1.3],['rip',400,1770,1.3],['sindri',640,1770,1.3],['lupa',870,1740,1.3]],`n: They came over the last hill, / and there it was.
+        arrive:[Y('high','dawn',[['hills',0,1240,1]],[['sancho',190,1740,1.3],['rip',400,1770,1.3],['sindri',640,1770,1.3],['lupa',870,1740,1.3]],`n: They came over the last hill, / and there was the Cradle, / where the egg had come from.
 koschei: Please. I'll be good to it. I don't know how to be old.`,{ d:1, tail:.8 })],
         battle:[[3,'sindri','One old man. Why are there so many of him?',3],[6,'rip','He wrote the words. Every shadow here is a word.',3],[8,'boss','You don\'t know what you\'re giving up! None of you will ever be this old!',5]],
-        fire:[Y('high','dusk',[],[['koschei',400,1690,1.4,'c'],['lupa',700,1720,1.3]],`n: He sat down. / There was nothing left in him / but fright.
+        fire:[Y('high','dusk',[],[['koschei',400,1690,1.4,'c'],['lupa',700,1720,1.3]],`n: Koschei sat down. / There was nothing left in him / but fright.
 koschei: What do I do now?
 lupa: You hold somebody's hand. Here.`,{ d:.6, gap:.3, tail:1.4 }),
-          Y('high','red',[['hills',0,1220,1,1]],[],`n: Behind them, / a long way off, / five hills opened.`,{ d:.8, tail:1.8 },{ air:'many' }),
-          Y('high','red',[['dragon',540,900,1.5]],[['hatchS',540,1740,1.2],['sancho',130,1800,1.1],['lupa',950,1800,1.1]],`n: They had been gods. / They had lost / a thousand years.
-n: The little one / walked out in front of everybody, / and stood there.`,{ d:.8, gap:.5, tail:1.4 },{ air:'many' }),
-          Y('high','dusk',[['banners',540,1290,.7,4]],[['old1',150,1730,1.25],['shuten',400,1650,1.4,'f'],['nestor',690,1660,1.3,'f'],['nimue',930,1740,1.2]],`n: People had been walking / for weeks / to be there.
+          Y('high','red',[['hills',0,1220,1,1]],[],`n: Behind them, / a long way off, / five hills opened, / and the dragons woke.`,{ d:.8, tail:1.8 },{ air:'many' }),
+          Y('high','red',[['dragon',540,900,1.5]],[['hatchS',540,1740,1.2],['sancho',130,1800,1.1],['lupa',950,1800,1.1]],`n: The dragons had been gods. / They had lost / a thousand years.
+n: The little dragon / walked out in front of everybody, / and stood there.`,{ d:.8, gap:.5, tail:1.4 },{ air:'many' }),
+          Y('high','dusk',[['banners',540,1290,.7,4]],[['old1',150,1730,1.25],['shuten',400,1650,1.4,'f'],['nestor',690,1660,1.3,'f'],['nimue',930,1740,1.2]],`n: Humans, elves, dwarves / and goblins had been walking / for weeks to be there.
 (side=a) shuten: Everything is borrowed. Well, my friends. It is time to give it back.
 (side=b) nestor: The goblins taught me a sentence. Everything is borrowed. Give it back.
 (nimue=a) nimue: I brought soup.
@@ -703,9 +705,9 @@ n: The little one / walked out in front of everybody, / and stood there.`,{ d:.8
 old1: We held it as long as we could. You say what happens now.
 @end`,{ tail:.8 }),
           K('walk',`n: The dragons went. / The thrum went with them, / a little more every year.
-n: Their grandchildren / thought it was / only a story.`,{ if:'end=a', d:1, gap:.8, tail:2, title:['The Thousandth Year','The End'] }),
-          Y('cave','night',[['door',540,1420,1.2]],[['hatch',540,1690,1.4]],`n: This time / somebody asked them. / And they said yes.
-n: The little one stayed in the room / and sang. / On a still night / you can hear it.`,{ if:'end=b', d:1, gap:.8, tail:2, title:['The Thousandth Year','The End'] }),
+n: The heroes' grandchildren / thought that dragons / were only a story.`,{ if:'end=a', d:1, gap:.8, tail:2, title:['The Thousandth Year','The End'] }),
+          Y('cave','night',[['door',540,1420,1.2]],[['hatch',540,1690,1.4]],`n: This time / somebody asked the dragons / to sleep, / and they said yes.
+n: The little dragon / stayed with them / and sang. / On a still night / you can hear it.`,{ if:'end=b', d:1, gap:.8, tail:2, title:['The Thousandth Year','The End'] }),
           Y('wood','dawn',[['huts',0,1290,1],['dragon',830,620,.7]],[['sancho',300,1720,1.35],['hatch',760,1720,1.3]],`n: There are dragons / over the hills now. / Last week / one of them burned down a barn.
 n: The next morning it came back / and helped to build it.`,{ if:'end=c', d:1, gap:.8, tail:2, title:['The Thousandth Year','The End'] })] },
     ],
@@ -714,8 +716,8 @@ n: The next morning it came back / and helped to build it.`,{ if:'end=c', d:1, g
       talk:{ ask:'What do you do?', o:{ a:{ label:'Tell it a joke', fx:{hp:.9,n:2}, say:'sancho: It didn\'t laugh. Tough crowd.' }, b:{ label:'Sing to it', fx:{lives:6,n:2}, say:'lupa: I only know the one song. It\'ll have to do.' } } },
       hood:{ ask:'What do you say to her?', o:{ a:{ label:'Walk with us', fx:{range:1.12,n:2}, say:'hoodB: I\'ll carry the pans.' }, b:{ label:'Take some bread, and go home', fx:{hp:.9,n:2}, say:'hoodB: Is it really that simple?' } } },
       tempt:{ ask:'One of you looks at the door, and doesn\'t get up. Who?', o:{ a:{ label:'Sindri', note:()=>heroWho('sindri')?`+${talkPay(heroWho('sindri'),1)}{orb} Insight, enough for a step on a path`:'', act:()=>gainInsight(heroWho('sindri'),talkPay(heroWho('sindri'),1)), say:`sindri: My whole town drinks out of a ditch.
-n: It was a while / before he stood up. / But he stood up.` }, b:{ label:'Lupa', note:()=>heroWho('lupa')?`+${talkPay(heroWho('lupa'),1)}{orb} Insight, enough for a step on a path`:'', act:()=>gainInsight(heroWho('lupa'),talkPay(heroWho('lupa'),1)), say:`lupa: I'd like to go home and not be chased.
-n: It was a while / before she stood up. / But she stood up.` } } },
+n: It was a while / before Sindri stood up. / But he did.` }, b:{ label:'Lupa', note:()=>heroWho('lupa')?`+${talkPay(heroWho('lupa'),1)}{orb} Insight, enough for a step on a path`:'', act:()=>gainInsight(heroWho('lupa'),talkPay(heroWho('lupa'),1)), say:`lupa: I'd like to go home and not be chased.
+n: It was a while / before Lupa stood up. / But she did.` } } },
       end:{ ask:'What do you ask the dragons?', o:{ a:{ label:'Go free', note:'The magic goes with them, slowly.' }, b:{ label:'Sleep, if you are willing', note:'The little one stays with them.' }, c:{ label:'Stay, and live beside us', note:'Nobody will ever be quite safe again.' } } },
     } },
 }; })();
