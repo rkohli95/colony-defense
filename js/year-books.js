@@ -53,11 +53,11 @@ const YEAR_MAPS = {
   river:[
     { from:[4,1], name:'The Landing', desc:'where the boats come in. Range +10%, enemies 10% faster.' }, { from:[0,1], name:'The Mill Road', desc:'the road home. No modifiers.' }, { from:[2,1], name:'The Crossroads', desc:'a red moon over the graves: hero range -15%.' }, { from:[3,1], name:'The Slag Canals', desc:'cold forges. Tougher enemies, splash +40%.' },
     { from:[1,1], name:'The Thaw Road', desc:'slush over ice: enemies move 20% faster.' }, { from:[7,1], name:'The Singing Caves', desc:'the river goes under: hero crit chance +8%.' }, { from:[6,1], name:'The River Temple', desc:'where boats are blessed. Wet stone smothers splash 20%.' },
-    { from:[8,1], name:'The Broken Stair', desc:'dusk above the clouds: range +10%, enemies 15% faster.' }, { from:[4,2], name:'The River Mouth', desc:'where everything ends up. Range +10%, enemies 10% faster.' }, { from:[2,2], name:'The Last House', icon:'home', desc:'at the end of the river. Hero range -15% in the gloom.' } ],
+    { from:[8,1], name:'The Broken Stair', desc:'dusk above Ironmantle: range +10%, enemies 15% faster.' }, { from:[4,2], name:'The River Mouth', desc:'where everything ends up. Range +10%, enemies 10% faster.' }, { from:[2,2], name:'The Last House', icon:'home', desc:'at the end of the river. Hero range -15% in the gloom.' } ],
   nobodies:[
-    { from:[3,2], name:'The Cellar Market', icon:'bag', desc:'the night of the feast, across the sea. Splash +40%.' }, { from:[0,2], name:'The Lost Road', desc:'three months on. No modifiers.' }, { from:[5,0], name:'The Red Dunes', desc:'one year on. Deep sand slows enemies 10%, the heat slows heroes 8%.' }, { from:[8,2], name:'Hangman\'s Stair', desc:'two winters on. Range +10%, enemies 15% faster.' },
-    { from:[1,2], name:'The Third Winter', desc:'three years on. Enemies move 20% faster on the ice.' }, { from:[5,1], name:'Rip\'s Canyon', desc:'five years on. Enemies 10% slower, heroes 8% slower.' }, { from:[9,0], name:'The House of Hoods', desc:'six years on. Enemies are tougher and 10% faster.' },
-    { from:[7,3], name:'The Dry Wells', desc:'seven years on. Hero crit chance +8%.' }, { from:[8,3], name:'The Last Climb', desc:'eight years on. Range +10%, enemies 15% faster.' }, { from:[9,1], name:'The Cradle', icon:'egg', desc:'the end of the road.', art:'The Cradle' } ],
+    { from:[3,2], name:'The Cellar Market', icon:'bag', desc:'the night of the feast, far in the south. Splash +40%.' }, { from:[0,2], name:'The Lost Road', desc:'the woods of the outer lands, three months on. No modifiers.' }, { from:[5,0], name:'The Red Dunes', desc:'the coast south of Galemoor, one year on. Deep sand slows enemies 10%, the heat slows heroes 8%.' }, { from:[8,2], name:'Hangman\'s Stair', desc:'the hills above Ironmantle, two winters on. Range +10%, enemies 15% faster.' },
+    { from:[1,2], name:'The Third Winter', desc:'near Rimehold, three years on. Enemies move 20% faster on the ice.' }, { from:[5,1], name:'Rip\'s Canyon', desc:'the moor of Galemoor, five years on. Enemies 10% slower, heroes 8% slower.' }, { from:[9,0], name:'The House of Hoods', desc:'outside Cinderhall, six years on. Enemies are tougher and 10% faster.' },
+    { from:[7,3], name:'The Dry Wells', desc:'near Ironmantle, seven years on. Hero crit chance +8%.' }, { from:[8,3], name:'The Last Climb', desc:'the west coast, eight years on. Range +10%, enemies 15% faster.' }, { from:[9,1], name:'The Cradle', icon:'egg', desc:'across the ocean, the end of the road.', art:'The Cradle' } ],
 };
 const YEAR_BOOKS = (()=>{
 const Y=(at,t,p,who,text,x,o)=>['yr',{ at, t, p, who, ...o },text,x], K=(p,text,x,o)=>['k',{ p, ...o },text,x];
@@ -418,7 +418,7 @@ nestor: No. Of course not.`,{ d:.8, tail:1.4 }),
           Y('plain','dawn',[['banners',540,1300,.8,4]],[['shuten',340,1650,1.5,'f'],['nestor',790,1660,1.4,'f']],`(side=a) shuten: We lay down for peace once before. I would like to try it awake.
 (side=b) shuten: Your friend held that bridge for my people too. We saw. Put your spears down.
 n: On the far bank / two armies / sat down in the grass.`,{ tail:1 }),
-          Y('room','night',[['crate',540,1580,1.2,1]],[['sindri',200,1640,1.4],['sancho',410,1600,1.4],['lupa',850,1650,1.4]],`n: On the night of the feast, / far away across the sea, / four strangers argued / about who had to carry the crate.
+          Y('room','night',[['crate',540,1580,1.2,1]],[['sindri',200,1640,1.4],['sancho',410,1600,1.4],['lupa',850,1650,1.4]],`n: On the night of the feast, / far away in the south, / four strangers argued / about who had to carry the crate.
 lupa: It's warm. Why is it warm?`,{ d:.8, title:['The Uninvited','End of Book One'] })] },
     ],
     picks:{
@@ -557,7 +557,7 @@ n: And all along the river, / one by one, / the lights lay down.`,{ d:.6, gap:.4
           Y('plain','night',[['town',540,1130,1]],[['nimue',540,1680,1.45,'f'],['gareth',210,1760,1.35]],`nimue: Everybody I know has gone to sleep.
 nimue: Can I come in?
 @nimue`,{ tail:.6 }),
-          Y('room','dawn',[['paper',540,1590,1.8]],[['tam',540,1780,1.4]],`n: That spring / a letter came from across the sea. / It was very old, / and most of it was spelled wrong.
+          Y('room','dawn',[['paper',540,1590,1.8]],[['tam',540,1780,1.4]],`n: That spring / a letter came from a long way off. / It was very old, / and most of it was spelled wrong.
 tam: "To whoever is in charge of dragons."`,{ d:.6, title:['The River Turns','End of Book Two'] })] },
     ],
     picks:{
@@ -570,7 +570,7 @@ nimue: What's soup?` }, b:{ label:'Not tonight', fx:{next:1,forts:.5,n:3}, say:'
 
   nobodies:{ year:3, foe:'cult', name:'Four Nobodies', title:'Book Three', icon:'egg', hook:'Four people nobody would send for anything, and one warm crate.', so:['',''],
     broke:['I did ask politely.','You could have been warm.'],
-    open:[Y('coast','night',[['moon',800,450,.9]],[],`n: Go back / to the night of the feast. / Now go west, over the sea, / to a country / with no dragon in it.
+    open:[Y('coast','night',[['moon',800,450,.9]],[],`n: Go back / to the night of the feast. / Now go south, / past the last of the hills, / to a country / with no dragon in it.
 n: Nobody there had a thrum. / They sold the realm its iron / and were not invited / to anything.`,{ d:1, gap:.5, tail:.8 }),
       Y('room','night',[['crate',540,1580,1.2,1],['crate',250,1500,.8],['crate',830,1500,.8]],[['sancho',210,1740,1.35],['lupa',540,1790,1.35],['sindri',870,1740,1.35]],`sancho: Four crates. We were paid to fetch three.
 lupa: This one's warm.
