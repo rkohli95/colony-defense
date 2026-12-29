@@ -22,10 +22,13 @@ const phaseTitle = () => yearOn() && G.phase<=3 ? YEAR_BOOKS[YEAR_IDS[G.phase-1]
 const curvePhase = () => yearOn() ? Math.max(1,G.phase-2) : G.phase;   // each book starts with new heroes, so each runs on the curve of a first phase
 // HP of the foes by book: [wave of the book (1-80), x], straight lines between. This is the place to tune the story.
 const YEAR_HP = {
-  uninvited:[[1,1.1],[23,1.2],[25,.9],[34,.9],[40,.62],[48,.5],[50,.8],[57,.9],[64,1.3],[72,1.7],[80,2.4]],
+  uninvited:[[1,1.1],[23,1.2],[25,.9],[34,.9],[40,.62],[48,.5],[50,.8],[56,.8],[57,.6],[64,.85],[72,1.4],[80,2.1]],
   river:    [[1,1.4],[24,1.7],[32,1.5],[40,1.4],[48,1.3],[49,.8],[56,.7],[57,.66],[64,.75],[72,.75],[80,.75]],
-  nobodies: [[1,.6],[8,.5],[14,.38],[17,.17],[24,.16],[25,.18],[40,.19],[48,.25],[56,.3],[64,.34],[65,.26],[72,.3],[80,.6]],   // these four begin without a thrum, and only the egg teaches them
+  nobodies: [[1,.6],[8,.44],[14,.33],[17,.17],[24,.16],[25,.18],[40,.19],[48,.25],[56,.3],[64,.34],[65,.21],[72,.24],[80,.5]],   // these four begin without a thrum, and only the egg teaches them
 };
+// Reach decides who carries a battle: at Lv14 an elf saw 60% of the map's width from one spot, out of every foe's reach, and cleared a region alone. So range grows
+// more slowly with levels here than in older runs (RANGE_PER_LEVEL), and past `full` only the share `past` of it counts.
+const YEAR_REACH = { level:.015, full:170, past:.5 };
 const YEAR_MERCY = { per:.12, most:3 };   // a book should be readable to its end: foes lose this share of their HP for each loss on the same map
 const yearMercy = () => YEAR_MERCY.per*Math.min(YEAR_MERCY.most,lossesHere());
 function yearHp(n){ if(G.phase>3) return 1; const C=YEAR_HP[YEAR_IDS[G.phase-1]], g=globalWave(n), i=C.findIndex(([w])=>g<=w); if(i<1) return (i?C.at(-1)[1]:C[0][1])*(1-yearMercy()); const [a,x]=C[i-1], [b,y]=C[i]; return (x+(y-x)*(g-a)/(b-a))*(1-yearMercy()); }

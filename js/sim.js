@@ -80,7 +80,7 @@ function towerStats(t, noAura){
   let dps=0; for(const c of list) dps+=sp.dmg*(c.dmgMul||1)/(sp.rate*(c.rateMul||1));
   const synergy=SYNERGY[cls.length]||1;
   const st={ rate, dmg:dps*rate*synergy*lvl,
-    range:sp.range*(1+RANGE_PER_LEVEL*(t.level-1))*(multi?1.1:1)*S.region.rangeMult*(mut().rangeMul||1)*(S.tale?.range||1),
+    range:sp.range*(1+(yearOn()?YEAR_REACH.level:RANGE_PER_LEVEL)*(t.level-1))*(multi?1.1:1)*S.region.rangeMult*(mut().rangeMul||1)*(S.tale?.range||1),
     crit:sp.crit||0, pierce:sp.pierce||0, rallyR:GIFT.rallyR,
     hp:sp.hp*list.reduce((a,c)=>a+(c.hpMul||1),0)/list.length*(1+HERO_HP.perClass*(list.length-1))*(1+HERO_HP.perLevel*(t.level-1)) };
   applyMods(st,{add:sp.gift}); for(const k of t.kin||[]) applyMods(st,SPECIES[k].kin);
@@ -100,6 +100,7 @@ function towerStats(t, noAura){
     if((b.cls && !t.cls.includes(b.cls)) || (b.sp && b.sp!==t.sp)) continue;
     for(let i=0;i<n;i++) applyMods(st,b); }
   if(S.region.mods) applyMods(st,S.region.mods);
+  if(yearOn() && st.range>YEAR_REACH.full) st.range=YEAR_REACH.full+(st.range-YEAR_REACH.full)*YEAR_REACH.past;
   if(t.who && G.year?.hold?.id===t.who) st.dmg*=G.year.hold.mul;   // the one who holds the bridge fights for all of them
   if(st.splash) st.splash=Math.min(SPLASH_MAX,st.splash)*S.region.splashMult;
   if(!noAura){

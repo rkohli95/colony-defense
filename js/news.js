@@ -45,7 +45,7 @@ const NEWS = {
     [1, 'Foes fight back', 'Raiders and bosses strike your heroes. Fighters draw the blows, and Clerics heal.'],
     [1, 'Outriders', 'From region 5, one fast, tough foe with a name rides ahead in some waves. Don\'t let it through.'],
     [1, 'Foes with tricks', 'Some fly, some are shielded, unseen or heal the others, and bosses change tactics when hurt.'],
-    [4, 'Your own spells', 'They sit at the bottom left of the map. In Book Two, your heroes from Book One stand there instead.'],
+    [4, 'It takes the whole party', 'In new games, reach grows more slowly with levels, so no single hero covers the map. Grow all four.'],
     [1, 'Traps and barricades', `Spend gold on the road itself, up to ${FORT_MAX} at a time. Tap Forts.`],
     [1, 'Know what is coming', 'The strip at the top shows the next wave and how to answer it. Tap it for the full report.'],
     [3, 'Dismiss asks first', 'A small button beside Move. You see what you get back, and nobody leaves until you confirm.'],
