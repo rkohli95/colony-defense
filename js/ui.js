@@ -27,8 +27,9 @@ function wmInfo(i){
 function openWorldMap(){
   const done=S.state==='cleared'||S.state==='world', cur=S.regionIdx, next=S.state==='world'?0:cur+1, focus=S.state==='cleared'?next:cur;
   const reached=done?cur+1:cur;   // legs of road already travelled or open
+  const kw=yearBook()?KW.state():null;   // in the three books: the known world (world-map.js)
   let land='', doodles='', road='', stops='';
-  REGIONS.forEach((r,i)=>{ const [x,y]=r.pos, w=wmRegion(i), A=regionArt(w), k=`${phaseKey()}:${i}`, st=P.stars[k]||0, here=i===cur, locked=i>cur && !(done && i===next), R=rng(i*131+5);
+  if(!kw) REGIONS.forEach((r,i)=>{ const [x,y]=r.pos, w=wmRegion(i), A=regionArt(w), k=`${phaseKey()}:${i}`, st=P.stars[k]||0, here=i===cur, locked=i>cur && !(done && i===next), R=rng(i*131+5);
     land+=`<ellipse cx="${x}" cy="${y+12}" rx="84" ry="66" fill="${A.grass}" opacity=".75"/><ellipse cx="${x+(R()-.5)*50}" cy="${y+(R()-.5)*40}" rx="52" ry="38" fill="${A.light}" opacity=".5"/>`;
     for(const [dx,dy] of [[-52,-26],[50,-32],[-58,34],[60,28]]) doodles+=icAt(w.icon,x+dx+(R()-.5)*14,y+dy+(R()-.5)*12,17+R()*7);
     if(i<REGIONS.length-1){ const d=wmLeg(r.pos,REGIONS[i+1].pos,i), open=i<reached;
@@ -45,19 +46,20 @@ function openWorldMap(){
   const go=done?`<div class="row"><button id="wmGo" class="pri">${ic('play')}${S.state==='world'?`Begin ${phaseName(G.phase+1)}`:`March to ${wmRegion(next).name}`}</button></div>`:'';
   openModal(`<h2>${ic('map')}${yearBook()?yearBook().name:`Realm · Phase ${G.phase}`}</h2>
     <div class="sub">${seal?`${yearBook()?'Book':'Phase'} seal earned (+${PHASE_SEAL} stars to spend).`:`Clear all ${REGIONS.length} regions for a seal worth ${PHASE_SEAL} stars.`}</div>
-    <div class="wmBox"><svg viewBox="0 0 ${WM_W} ${WM_H}" class="wm"><filter id="wmSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="13"/></filter>
-      <g filter="url(#wmSoft)">${land}</g><g opacity=".3">${doodles}</g><g fill="none" stroke-linecap="round">${road}</g>${stops}</svg></div>
+    <div class="wmBox">${kw?KW.html(kw):`<svg viewBox="0 0 ${WM_W} ${WM_H}" class="wm"><filter id="wmSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="13"/></filter>
+      <g filter="url(#wmSoft)">${land}</g><g opacity=".3">${doodles}</g><g fill="none" stroke-linecap="round">${road}</g>${stops}</svg>`}</div>
     <div id="wmInfo">${wmInfo(focus)}</div>${go}
-    <div class="row"><button id="wmCamp" class="${pts?'hot':''}">${ic('tent')}Camp${pts?` · spend ${pts}${ic('star')}`:''}</button>${taleNow()?`<button id="wmTale">${ic(taleNow().icon)}Story</button>`:''}</div>`,'parch realm',{close:true});
+    <div class="row"><button id="wmCamp" class="${pts?'hot':''}">${ic('camp')}Camp${pts?`<span class="toSpend" aria-label="${pts} stars to spend">${pts}${ic('star')}</span>`:''}</button>${taleNow()?`<button id="wmTale">${ic(taleNow().icon)}Story</button>`:''}</div>`,'parch realm',{close:true});
   const box=$('card').querySelector('.wmBox');   // a short screen scrolls the map: open it on the stop that matters
-  box.scrollTop=REGIONS[focus].pos[1]/WM_H*box.scrollHeight-box.clientHeight/2;
+  if(kw) KW.paint(box,kw);
+  box.scrollTop=(kw?KW.focus(kw):REGIONS[focus].pos[1]/WM_H)*box.scrollHeight-box.clientHeight/2;
   $('card').querySelectorAll('.stop').forEach(g=>g.addEventListener('click',()=>{ $('wmInfo').innerHTML=wmInfo(+g.dataset.i); }));
 }
 let campFrom=openWorldMap;   // where the Camp's Back button goes: the realm map, or the road
 function openCamp(from){
   if(from) campFrom=from; P.tips.stars=1; emit('camp');
   const left=researchLeft(), busy=S.waveActive;
-  let h=`<h2>${ic('tent')}Camp upgrades</h2><div class="sub"><b>${left}</b>${ic('star')} to spend of ${researchPoints()} earned (a laurel counts as 1, a finished phase as ${PHASE_SEAL}). Upgrades last for good.
+  let h=`<h2>${ic('camp')}Camp upgrades</h2><div class="sub"><b>${left}</b>${ic('star')} to spend of ${researchPoints()} earned (a laurel counts as 1, a finished phase as ${PHASE_SEAL}). Upgrades last for good.
     No bonus goes past +${RESEARCH_CAP*100}%. Refunds are free${busy?', but only between waves':''}.</div><div class="camp">`;
   const branches=[...new Set(Object.values(RESEARCH).map(r=>r.branch))];
   for(const b of branches){ h+=`<div class="br"><b>${b}</b>`;
@@ -74,7 +76,7 @@ function openStarGuide(){
   P.tips.stars=1; saveProfile(); const n=starsToSpend();
   openModal(`<h2>${ic('star')}Your stars buy upgrades</h2><div class="sub">You have ${n} to spend.</div>
     <div class="facts">${[['star','Clear a region, earn up to 3','More lives left means more stars. A laurel counts as one, a finished phase as '+PHASE_SEAL+'.'],
-      ['tent','Spend them at Camp','Cheaper training, stronger powers, more gold. Every upgrade lasts for good, even in a new campaign.'],
+      ['camp','Spend them at Camp','Cheaper training, stronger powers, more gold. Every upgrade lasts for good, even in a new campaign.'],
       ['hourglass','Change your mind for free','Take every star back between waves and spend them another way.']].map(([i,b,s])=>`<div class="fact">${ic(i)}<span><b>${b}</b><small>${s}</small></span></div>`).join('')}</div>
     <div class="row"><button id="sgLater">Later</button><button id="sgGo" class="pri">${ic('star')}Spend ${n} star${n===1?'':'s'}</button></div>`,'parch',{close:true});
   $('sgLater').onclick=closeModal; $('sgGo').onclick=()=>openCamp(closeModal);
