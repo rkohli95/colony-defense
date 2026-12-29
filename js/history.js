@@ -117,7 +117,7 @@ function openHistory(id){
 }
 function historyPage(turn=0){
   const L=historyPages(), i=L.findIndex(p=>p.id===hist.id), p=L[i], read=historyRead(p), loose=!!p.old&&p.known.length>0&&!read, torn=!!p.old&&read>0, box=$('card').querySelector('.hsPage');
-  const oldPage=`<h2>${esc(p.title)}</h2><small class="hsNo">A Short History of the Realm, page ${L.filter(q=>q.old).findIndex(q=>q.id===p.id)+1}</small><canvas data-k="${histKey(p,'was')}"${p.was?.low!=null?` style="object-position:50% ${p.was.low}%"`:''}></canvas><p>${esc(p.old||'')}</p>`;
+  const oldPage=`<h2>${esc(p.title)}</h2><small class="hsNo">A Short History of the Realm, page ${L.filter(q=>q.old).findIndex(q=>q.id===p.id)+1}</small><canvas data-k="${histKey(p,'was')}"${p.was?.low!=null?` style="--low:${p.was.low}%"`:''}></canvas><p>${esc(p.old||'')}</p>`;
   box.className='hsPage'+(loose?' loose':torn?' torn':p.old?'':' only')+(turn&&!reducedMotion()?turn>0?' next':' prev':''); box.scrollTop=0;
   box.innerHTML=(p.known.length?`<section class="hsNow"${loose?' inert':''}>${p.old?'':`<h2>${esc(yearTok(p.title))}</h2>`}<canvas data-k="${histKey(p,'now')}"></canvas>${p.known.map((e,n)=>historyEntry(e,!loose&&n>=read)).join('')}</section>`:'')
     +(p.old?(p.known.length?`<div class="hsShade"><div class="hsRag" style="clip-path:${tearPoly(0,2,5)}"></div><div class="hsOld top" style="clip-path:${tearPoly(0)}">${oldPage}</div></div><div class="hsFly" aria-hidden="true"><div class="hsRag" style="clip-path:${tearPoly(1,-1,-4)}"></div><div class="hsOld" style="clip-path:${tearPoly(1)}">${oldPage}</div></div>`:`<div class="hsOld">${oldPage}</div>`):'');
