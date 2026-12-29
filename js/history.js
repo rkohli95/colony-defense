@@ -10,26 +10,29 @@
 // Say who is meant: "humans, elves and dwarves", not "three peoples" (Ravi's rule). Names as in year-books.js: yearTok() puts in the player's.
 // G.year.torn = { page id: lines of truth the player has read }, saved.
 const HISTORY = [
-  { id:'dragons', title:'The Dragons', old:'The dragons all died in the Great War. Some people say there never were any, and that they are a story for small children.',
-    was:{ k:'war', o:{ three:1 }, y:60 }, now:{ k:'room', y:560 }, truth:[
-      [7,'brokk','The dragons aren\'t dead. King Regin opened a door in the hill beside Ironmantle and showed me one. He is called Fafnir. He is as big as a street, and he\'s asleep.'],
-      [7,'gerda','There are five. One sleeps beside each of the four kingdoms, and one beside Dawnmere.'],
-      [9,'jack','The one beside Dawnmere is called Ladon. He turned over in his sleep, and it broke the city.'] ] },
-  { id:'war', title:'The Great War', old:'A thousand years ago, dragons ruled the world. Humans, elves and dwarves stood together and beat them. The goblins fought against us, and they lost.',
-    was:{ k:'war', o:{ three:1 }, y:560 }, now:{ k:'war', y:560 }, truth:[
-      [6,'brokk','The goblins fought on our side. Humans, elves, dwarves and goblins beat the dragons together. Their banner is on the moor beside ours, and so are their graves.'],
-      [6,'jack','Kane is the goblins\' smith. His brother is buried there. My schoolbook says his brother was the enemy.'] ] },
-  { id:'feast', title:'The Victory Feast', old:'When the dragons were beaten, the humans, elves and dwarves held a great feast. We hold it again every year, on the same night.',
+  { id:'war', title:'The Goblin War', old:'A thousand years ago the goblins attacked us. Humans, elves and dwarves stood together and beat them.',
+    was:{ k:'war', o:{ lie:1 }, y:640 }, now:{ at:'moor', t:'dusk', p:[['banners',540,1290,.8,4],['graves',0,1340,1]], y:440 }, truth:[
+      [6,'brokk','The goblins fought on our side. Their green banner is on the moor beside ours, with the same date on it, and their graves are beside ours too.'],
+      [6,'jack','Kane is the goblins\' smith. His brother is buried there. My schoolbook says his brother was the enemy.'],
+      [6,'gerda','If the goblins were with us, who were we all fighting? Nobody has told us yet.'],
+      [7,'gerda','Now we know. Humans, elves, dwarves and goblins fought the dragons, and together they put the dragons to sleep.'] ] },
+  { id:'feast', title:'The Victory Feast', old:'When the goblins were beaten, the humans, elves and dwarves held a great feast. We hold it again every year, on the same night.',
     was:{ at:'hall', t:'night', who:[['fimbul',230,1560,1.35,'f'],['auberon',540,1540,1.35,'f'],['regin',850,1560,1.35,'f']], p:[['table',0,1590,1,0,1]], y:560 }, now:{ k:'table', y:430 }, truth:[
-      [7,'gerda','The goblins were at that feast. They had helped to win the war, and they came as friends. The human, elf and dwarf kings put them to sleep with the same spell they had used on the dragons. The kings were careful not to drink.'],
-      [7,'puck','The kings were afraid. There were forty thousand goblins, and they prayed so loudly that the kings heard it in their tents.'],
+      [7,'gerda','The goblins were at that feast. They had helped to put the dragons to sleep, and they came as friends. Then the human, elf and dwarf kings used the same spell on them.'],
+      [7,'puck','The kings wanted nobody to know about the dragons. The goblins would not keep that secret. Every sunrise they said aloud that our power is borrowed. So the kings put them to sleep, and wrote that the goblins had been the enemy.'],
+      [7,'brokk','King Regin says the kings were afraid, because there were forty thousand goblins. I think they were more afraid of what the goblins knew.'],
       [7,'jack','We\'ve been setting off fireworks about it for a thousand years.'] ] },
-  { id:'goblins', title:'The Goblins', old:'The goblins were cruel, and they burned every barn they came to. Nobody has seen one for a thousand years.',
+  { id:'goblins', title:'The Goblins', old:'The goblins were cruel. They burned every barn they came to, and they ate the cows whole. Nobody has seen one for a thousand years.',
     was:{ at:'plain', t:'red', p:[['horde',0,1230,1.5],['horde',0,1360,2.7]], y:560 }, now:{ at:'coast', t:'grey', who:[['kuma',540,1520,1.5,'f'],['gkid',290,1600,1.2,'f'],['gkid',820,1610,1.1,'f']], y:540 }, truth:[
       [5,'puck','On the beach at Galemoor the goblins would not move, and they would not attack us. They were hiding their children behind them. The children had not eaten since they woke.'],
       [5,'jack','I gave them our lunch. And they haven\'t burned one barn. I looked.'],
       [6,'gerda','Hoshi reads the stars for the goblins. She says that every sunrise their whole city stood on the roofs and said one sentence: "Everything is borrowed. Give it back."'],
       [7,'ibara','A dragon took my arm in that war. I was standing next to a dwarf at the time.','side=a'] ] },
+  { id:'dragons', title:'Dragons', old:'There is no such thing as a dragon. Dragons are in the stories we tell small children at bedtime.',
+    was:{ k:'war', o:{ tale:1 }, y:200 }, now:{ k:'room', y:560 }, truth:[
+      [7,'brokk','Dragons are real. King Regin opened a door in the hill beside Ironmantle and showed me one. He is called Fafnir. He is as big as a street, and he\'s asleep.'],
+      [7,'gerda','There are five. One sleeps beside each of the four kingdoms, and one beside Dawnmere. The rulers have always known.'],
+      [9,'jack','The one beside Dawnmere is called Ladon. He turned over in his sleep, and it broke the city.'] ] },
   { id:'thrum', title:'The Thrum', old:'Every child in the kingdoms grows up with a thrum: Steel, Storm, Ice or Fire. It is the power in our hands, and it is in our blood.',
     was:{ k:'drill', o:{ pre:1 }, y:560 }, now:{ at:'cave', t:'night', who:[['puck',540,1700,1.3]], p:[['sleeper',540,1440,1.1,'#6a4aa8'],['glow',540,1240,1.5,'#c79aff']], y:600 }, truth:[
       [7,'puck','The thrum is not in our blood. It is the heartbeat of the dragon that sleeps beside the city where you grew up. Mine is Storm, because I grew up in Galemoor.'],
@@ -41,7 +44,7 @@ const HISTORY = [
       [9,'jack','All those people who were ill. And somebody had the keys the whole time.'] ] },
   { id:'crowns', title:'Who Rules the Realm', old:'Each of the four kingdoms has a ruler. Dawnmere, the capital, has none: the people elect a council. The rulers and the council keep no secrets from each other.',
     was:{ at:'hall', t:'night', who:[['fimbul',150,1640,1.15,'f'],['bryn',400,1600,1.15,'f'],['auberon',680,1600,1.15,'f'],['regin',930,1640,1.15,'f']], y:620 }, now:{ at:'cave', t:'night', who:[['regin',330,1660,1.4,'f'],['nestor',790,1690,1.4,'f']], p:[['door',540,1400,1.1]], y:600 }, truth:[
-      [7,'gerda','The four rulers do have a secret. They know where the dragons sleep, and that the goblins were betrayed. Nestor leads the council, and nobody had ever told him.'],
+      [7,'gerda','The four rulers do have a secret. They know that dragons are real and where they sleep, and that the goblins were betrayed. Nestor leads the council, and nobody had ever told him.'],
       [7,'brokk','King Regin has carried the key since he was twelve. He never told anybody.'] ] },
   { id:'dawnmere', title:'Dawnmere', old:'Humans, elves and dwarves built Dawnmere together, on an empty hill.',
     was:{ at:'plain', t:'day', p:[['town',540,1240,1.25]], y:480 }, now:{ at:'cave', t:'night', who:[['jack',540,1700,1.3,'l']], p:[['roofs',0,1340,1.1]], y:640 }, truth:[
@@ -56,7 +59,7 @@ const HISTORY = [
       [2,'jack','Somebody slept there. The wood is full of hollows, thousands of them, each one the shape of a person lying down. A tree had grown up around one. I counted four hundred rings, and then I stopped.'],
       [4,'gerda','It was the goblins. In Cinderhall we met one called Hoshi. She asked us what year it was. She had been asleep for a thousand years.'],
       [7,'puck','They did not lie down there by choice. The kings\' spell kept them asleep.'] ] },
-  { id:'peace', title:'The Long Peace', old:'There has been no war since the dragons were beaten. This year we celebrate a thousand years of peace.',
+  { id:'peace', title:'The Long Peace', old:'There has been no war since the goblins were beaten. This year we celebrate a thousand years of peace.',
     was:{ k:'feast', y:480 }, now:{ k:'wood', y:500 }, truth:[
       [1,'gerda','The peace ended on the night of the feast. Forty thousand goblins came to the east wall of Dawnmere. We told them to go home. They said that they were home.'],
       [3,'brokk','At Rimehold they stopped fighting, to let the children get past.'],
