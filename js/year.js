@@ -393,7 +393,7 @@ function cleanYear(y){   // from a save
   const rec=r=>r&&id(r.id)?{ id:r.id, sp:YEAR_ALL[r.id].sp, name:cleanName(r.name)||YEAR_ALL[r.id].name, look:{...YEAR_ALL[r.id].look,...o(r.look)}, cls:(Array.isArray(r.cls)?r.cls:[]).filter(k=>Object.hasOwn(CLASSES,k)), level:num(r.level,1,MAX_LEVEL,1)|0, rank:num(r.rank,0,ASCENSION.length-1,0)|0, perk:MULTICLASS_PERKS[r.perk]?r.perk:null }:null;
   foeSprites.clear(); const two=(Array.isArray(y.two)?y.two:[]).filter(id);
   return { names:Object.fromEntries(Object.entries(o(y.names)).filter(([k,v])=>id(k)&&cleanName(v)).map(([k,v])=>[k,cleanName(v)])), p:Object.fromEntries(Object.entries(o(y.p)).filter(([k,v])=>/^\w{1,12}$/.test(k)&&typeof v==='string').slice(0,60).map(([k,v])=>[k,v.slice(0,24)])),
-    fallen:rec(y.fallen), old:(Array.isArray(y.old)?y.old:[]).map(rec).filter(Boolean).slice(0,3), two:two.length===2?two:null, guest:id(y.guest), lit:id(y.lit), hold:id(y.hold?.id)?{ id:y.hold.id, mul:num(y.hold.mul,1,40,2) }:null };
+    fallen:rec(y.fallen), old:(Array.isArray(y.old)?y.old:[]).map(rec).filter(Boolean).slice(0,3), two:two.length===2?two:null, guest:id(y.guest), lit:id(y.lit), torn:cleanTorn(y.torn), hold:id(y.hold?.id)?{ id:y.hold.id, mul:num(y.hold.mul,1,40,2) }:null };
 }
 
 // ===================== THE DRILL =====================

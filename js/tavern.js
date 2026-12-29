@@ -57,7 +57,7 @@ function resizeHome(){
   hcv.width=Math.round(r.width*dpr); hcv.height=Math.round(r.height*dpr);
   // fit the scene to the space above the menu (its fade may overlap the floor), so the party at the table stays in view
   const menu=$('homeUi').getBoundingClientRect().height-22, s=Math.min(r.height/H, Math.max(r.height*0.6,r.height-menu)/TAVERN_FOLD);
-  home.view={s, ox:(r.width-W*s)/2, oy:0, dpr, w:r.width};
+  home.view={s, ox:(r.width-W*s)/2, oy:0, dpr, w:r.width}; placeHistory();
 }
 function withCtx(c, fn){ const main=ctx; ctx=c; try{ fn(); } finally{ ctx=main; } }   // reuse the map helpers on another canvas
 
@@ -333,7 +333,7 @@ function drawTavern(now){
 
   // the party: back seats, table, front seats; someone raises a mug every few seconds
   const party=home.party, sit=h=>drawPatron(h,t);
-  drawPets(t,false);
+  drawPets(t,false); drawHistory(t);
   party.filter(h=>h.seat<2).forEach(sit);
   ctx.fillStyle='rgba(0,0,0,0.3)'; ell(244,562,46,9); ctx.fill();
   ctx.beginPath(); ctx.moveTo(226,520); ctx.lineTo(230,556); ctx.lineTo(252,556); ctx.lineTo(256,520); ctx.closePath(); inked(TAVERN_ART.tableDark,2);

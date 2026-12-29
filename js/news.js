@@ -9,10 +9,11 @@
 //     Take numbers from the tables, so a balance change can't make a row wrong.
 //   - A new update = one more date, and that number on the rows that are new. Leave out fixes nobody would notice.
 // Rows of updates the player has not seen yet are tagged New, and the button in the tavern gets a dot (P.news = last update seen).
-const NEWS_DATES = ['December 25', 'December 26', 'December 27', 'December 28'];
+const NEWS_DATES = ['December 25', 'December 26', 'December 27', 'December 28', 'December 29'];
 const NEWS = {
   story:{ name:'Story', icon:'book', rows:[
     [4, 'The Thousandth Year', 'A new story in three books and thirty chapters, with three endings. Every new game begins at the feast.'],
+    [5, 'The history book', 'It lies open in the tavern and says what everybody believes. As your heroes learn more, tear off a page.'],
     [4, 'Four heroes you name', 'Each book has its own four. Tap a name to change it, then buy them one by one as the gold comes in.'],
     [4, 'Your choices matter', 'Each answer shows what it does: weaker foes, more lives, longer range. Your side decides who joins as a fifth hero.'],
     [4, 'Older games go on as they were', 'A campaign you had already started keeps its heroes, its story and its rules to the end.'],
