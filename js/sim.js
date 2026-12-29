@@ -151,11 +151,18 @@ function leavePath(t,r){
 // What an answer at the fire is worth to a hero: a share of the next node on its way (INSIGHT.talk / talkAll).
 function talkPay(t,share){ const L=followed(t).length?followed(t):boardOf(t), c=L.map(r=>t.pot?.[r]|0).filter(n=>n<POTENTIAL_COST.length).map(n=>POTENTIAL_COST[n]); return Math.ceil((c.length?Math.min(...c):POTENTIAL_COST.at(-1))*share); }
 function gainInsight(t,n){ if(t && n) t.ins=(t.ins||0)+n; }
+// In the Thousandth Year gold stands in for sigils you have not earned yet, so there is always something to put it into. Each one costs more than the last;
+// how many a book has sold is counted on the heroes (t.bought), so a retry gives them back with everything else.
+const SIGIL_PRICE = { base:300, step:100 };
+const sigilsBought = () => S.towers.reduce((a,t)=>a+(t.bought|0),0);
+const sigilsShort = t => { const nx=nextRank(t); return nx&&yearOn()?Math.max(0,nx.sigils-(G.sigils|0)):0; };
+const sigilPrice = n => { let c=0; for(let i=0,b=sigilsBought();i<n;i++) c+=SIGIL_PRICE.base+SIGIL_PRICE.step*(b+i); return c; };
+const ascGold = t => (nextRank(t)?.gold||0)+sigilPrice(sigilsShort(t));
 // What the next rank asks for, in the order a player meets it: the sheet's checklist and the Ascend button read this.
 const ascNeeds = t => { const nx=nextRank(t); return nx?[
   {k:'level',  icon:'star',  name:'Level',  have:t.level,      need:levelCap(t)},
-  {k:'sigils', icon:'sigil', name:'Sigils', have:G.sigils|0,   need:nx.sigils},
-  {k:'gold',   icon:'coin',  name:'Gold',   have:Math.floor(S.gold), need:nx.gold}]:[]; };
+  {k:'sigils', icon:'sigil', name:'Sigils', have:G.sigils|0,   need:nx.sigils-sigilsShort(t), short:sigilsShort(t)},
+  {k:'gold',   icon:'coin',  name:'Gold',   have:Math.floor(S.gold), need:ascGold(t)}]:[]; };
 // Side modes play by short flat rules (one merge price, no Ascension); a practice lesson teaches the campaign's own.
 const flatRules = () => !!G.side && G.side.mode!=='lesson';
 const ascReady = t => !flatRules() && !!nextRank(t) && ascNeeds(t).every(n=>n.have>=n.need);
@@ -172,10 +179,10 @@ function ascend(t){
   const nx=nextRank(t); if(!nx) return false;
   if(flatRules()){ msg('Ascension is for campaign heroes'); return false; }
   if(t.level<levelCap(t)){ msg(`Train ${t.look.name} to Lv${levelCap(t)} first`); return false; }
-  if((G.sigils|0)<nx.sigils){ msg(`Needs ${nx.sigils}{sigil} (you have ${G.sigils|0}). Clear regions to earn sigils.`); return false; }
-  if(S.gold<nx.gold){ msg(`Needs ${nx.gold}{coin}`); return false; }
+  const miss=sigilsShort(t), cost=ascGold(t); if((G.sigils|0)<nx.sigils-miss){ msg(`Needs ${nx.sigils}{sigil} (you have ${G.sigils|0}). Clear regions to earn sigils.`); return false; }
+  if(S.gold<cost){ msg(`Needs ${cost}{coin}`); return false; }
   const before=dps(towerStats(t));
-  t.sig=sigilsSpent(t)+nx.sigils; G.sigils-=nx.sigils; S.gold-=nx.gold; t.spent+=nx.gold; t.rank=(t.rank|0)+1;
+  t.sig=sigilsSpent(t)+nx.sigils-miss; G.sigils-=nx.sigils-miss; if(miss) t.bought=(t.bought|0)+miss; S.gold-=cost; t.spent+=nx.gold; t.rank=(t.rank|0)+1;
   burst(t.x,t.y,nx.color,22); S.fx.push({k:'ring',x:t.x,y:t.y,r:56,c:nx.color,t:0.6,m:0.6});
   emit('ascend',{t, rank:nx, before, after:dps(towerStats(t))});   // the ascension scene plays from this (ui.js)
   msg(`${t.look.name} ascends to ${nx.name}! Level cap ${nx.cap}, +${Math.round((nx.mul-1)*100)}% damage, new Potential nodes open.${nx.form?' '+nx.form:''}`);
@@ -772,7 +779,7 @@ function serialize(){
 }
 const saveTower = t => ({ x:t.x, y:t.y, sp:t.sp, target:t.target, cls:[...t.cls], abil:[...t.abil], level:t.level,
   baseCost:t.baseCost, spent:t.spent, look:{...t.look}, uid:t.uid, ...(t.who?{who:t.who}:{}), renown:t.renown||0, charge:{...(t.charge||{})},
-  rank:t.rank|0, sig:sigilsSpent(t), pot:{...(t.pot||{})}, ins:t.ins|0, perk:t.perk||null, kin:[...(t.kin||[])], tally:cleanTally(t.tally?.r),
+  rank:t.rank|0, sig:sigilsSpent(t), ...(t.bought?{bought:t.bought|0}:{}), pot:{...(t.pot||{})}, ins:t.ins|0, perk:t.perk||null, kin:[...(t.kin||[])], tally:cleanTally(t.tally?.r),
   deeds:(t.deeds||[]).map(d=>({...d})), downs:t.downs|0, met:t.met!==false, with:[...(t.with||[])], ...(t.souls?.length?{souls:t.souls.map(soulFrom)}:{}), ...(t.mark?{mark:t.mark}:{}), ...(t.two?{two:t.two}:{}), ...(typeof t.auto==='boolean'?{auto:t.auto}:{}) });   // tally: this region so far
 function saveGame(){
   if(!G.started || G.side) return;   // side modes (daily quest, expedition) are never saved over the campaign
@@ -808,7 +815,7 @@ function hydrate(d){
     cls:(Array.isArray(t.cls)?t.cls:[]).filter(k=>CLASSES[k]),
     abil:(Array.isArray(t.abil)?t.abil:[]).filter(k=>ABILITIES[k]), perk:MULTICLASS_PERKS[t.perk]?t.perk:null,
     kin:[...new Set((Array.isArray(t.kin)?t.kin:[]).filter(k=>Object.hasOwn(SPECIES,k) && k!==t.sp))],
-    rank:num(t.rank,0,ASCENSION.length-1,0)|0, sig:num(t.sig,0,1e6,OLD_SIGILS[num(t.rank,0,ASCENSION.length-1,0)|0])|0,
+    rank:num(t.rank,0,ASCENSION.length-1,0)|0, sig:num(t.sig,0,1e6,OLD_SIGILS[num(t.rank,0,ASCENSION.length-1,0)|0])|0, ...(num(t.bought,0,999,0)|0?{bought:num(t.bought,0,999,0)|0}:{}),
     level:num(t.level,1,ASCENSION[num(t.rank,0,ASCENSION.length-1,0)|0].cap,1)|0, baseCost:num(t.baseCost,1,1e6,SPECIES[t.sp].cost),
     spent:num(t.spent,0,1e9,SPECIES[t.sp].cost), cd:0, shot:0, tally:{w:{}, r:cleanTally(t.tally)},
     charge:Object.fromEntries(Object.entries(t.charge&&typeof t.charge==='object'?t.charge:{}).filter(([k])=>SKILLS[k])

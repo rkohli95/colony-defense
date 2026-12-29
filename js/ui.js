@@ -628,9 +628,9 @@ function openSheet(t, focus){
       <div class="ranks">${ASCENSION.map((r,i)=>`<div class="rk${i<(t.rank|0)?' done':i===(t.rank|0)?' now':i===(t.rank|0)+1?' next':''}" style="--rc:${r.color}"><span>${i<=(t.rank|0)?ic('star'):ic('lock')}</span><b>${r.name}</b></div>`).join('')}</div>
       ${nx?`<div class="ascCard" style="--rc:${nx.color}"><div class="ascT">Next rank: <b>${nx.name}</b>${G.side?'':`<button id="shHow">How it works</button>`}</div>
         <div class="gains">${gain('Level cap',cap,nx.cap)}${gain(`DPS at Lv${nx.cap}`,dps(st).toFixed(0),dps(towerStats({...t, rank:(t.rank|0)+1, level:nx.cap, skip:[t]})).toFixed(0))}${gain('Path nodes',potOpen(t),potOpen(t)+1)}</div>
-        <div class="needs">${needs.map(n=>`<div class="need${n.have>=n.need?' ok':''}"><span>${ic(n.icon)}${n.name}</span><div class="bar"><i style="width:${Math.min(100,n.have/n.need*100)}%"></i></div><em>${n.have>=n.need&&n.k!=='level'?n.need:`${n.have}/${n.need}`}</em>${n.have>=n.need?ic('check'):'<u></u>'}</div>`).join('')}</div>
+        <div class="needs">${needs.map(n=>`<div class="need${n.have>=n.need?' ok':''}"><span>${ic(n.icon)}${n.name}</span><div class="bar"><i style="width:${n.need?Math.min(100,n.have/n.need*100):100}%"></i></div><em>${n.short?`${n.need?`${n.need} + `:''}${n.short} for ${sigilPrice(n.short)}${ic('coin')}`:n.have>=n.need&&n.k!=='level'?n.need:`${n.have}/${n.need}`}</em>${n.have>=n.need?ic('check'):'<u></u>'}</div>`).join('')}</div>
         <button id="shAscend"${ready?' class="pri"':' class="wait" disabled'}>${ready?`${ic('sigil')}Ascend to ${nx.name}`:needTxt}</button>
-        ${!flatRules()&&(G.sigils|0)<nx.sigils?`<div class="hint">Earn sigils by clearing regions (+${SIGIL_GAIN.region}), Heroic laurels (+${SIGIL_GAIN.laurel}) and strongholds (+${SIGIL_GAIN.stronghold}).</div>`:''}</div>`
+        ${sigilsShort(t)?`<div class="hint">Missing sigils can be paid in gold. The next one costs ${sigilPrice(1)}${ic('coin')}, and each one after it ${SIGIL_PRICE.step} more. Regions give ${SIGIL_GAIN.region}, strongholds ${SIGIL_GAIN.region+SIGIL_GAIN.stronghold}.</div>`:!flatRules()&&(G.sigils|0)<nx.sigils?`<div class="hint">Earn sigils by clearing regions (+${SIGIL_GAIN.region}), Heroic laurels (+${SIGIL_GAIN.laurel}) and strongholds (+${SIGIL_GAIN.stronghold}).</div>`:''}</div>`
       :`<div class="ascCard" style="--rc:${rk.color}"><div class="ascT"><b>${rk.name}</b>, the highest rank</div><div class="hint">${rk.form||''}</div></div>`}</div>
     <div class="sec potH"><span>Potential <em>${mineP.length} of ${POTENTIAL_PATHS} paths</em></span><span class="ins">${ic('orb')}<b>${t.ins|0}</b> Insight</span></div>
     <div class="hint potRule">${left?`${left===POTENTIAL_PATHS?'Two paths':'One more path'} can go past the first node. Try any of them first.`:'Both paths are chosen.'} ${mineP.length?'Leave one between waves to change it: all its Insight comes back.':''}</div>
@@ -1061,7 +1061,7 @@ function updateUI(){
   const nxt=t&&atCap&&!flatRules()&&nextRank(t), rdy=nxt&&ascReady(t), un=t&&UNLOCKS[t.level+1], mates=t?partnersOf(t).length:0, full5=t&&t.cls.length>=Object.keys(CLASSES).length;
   bu.disabled=!t||(atCap&&!nxt);
   const lack=nxt&&!rdy&&ascNeeds(t).find(n=>n.have<n.need);
-  setRich2(bu,!t?'Train':nxt?'{sigil}Ascend':atCap?'Max level':'Train',!t?'':rdy?`${nxt.sigils}{sigil} ${nxt.gold}{coin}`:nxt?`{lock}${shortNum(lack.need-lack.have)}{${lack.icon}} short`:atCap?'':`${upCost(t)}{coin}${un?'{star}':''}`);
+  setRich2(bu,!t?'Train':nxt?'{sigil}Ascend':atCap?'Max level':'Train',!t?'':rdy?`${sigilsShort(t)<nxt.sigils?`${nxt.sigils-sigilsShort(t)}{sigil} `:''}${ascGold(t)}{coin}`:nxt?`{lock}${shortNum(lack.need-lack.have)}{${lack.icon}} short`:atCap?'':`${upCost(t)}{coin}${un?'{star}':''}`);
   bu.classList.toggle('hot',!!rdy);
   bf.disabled=!t||full5;
   setRich2(bf,drillOn()?'{rings}Strike':yearOn()?'{rings}Chord':'Multiclass',!t||full5||drillOn()?'':!chordsOpen()?'the egg':mates?`${mates} ready`:!t.cls.length?'{lock}Lv3':t.level<mergeRule(t.cls.length+1).level?`{lock}Lv${mergeRule(t.cls.length+1).level}`:'see who');

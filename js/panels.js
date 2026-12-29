@@ -190,7 +190,7 @@ const clampN = (v,a,b) => Math.max(a,Math.min(Math.max(a,b),v));
 // L = [{label, note, art}]; go(i) runs once one is tapped. Nothing else on the screen reacts until then.
 function askCards(head,L,go){
   const m=panels, el=$('pnPick'); m.ask=true; $('pnTap').textContent=''; $('pnSkip').classList.add('hidden'); m.asked=m.T;
-  el.innerHTML=(head?`<h3>${esc(head)}</h3>`:'')+`<div class="${L.length>3&&L[0].art?'two':''}">`+L.map((o,i)=>`<button data-i="${i}">${o.art?`<span class="pv">${o.art}</span>`:''}<span><b>${esc(o.label)}</b>${o.note?`<small>${rich(o.note)}</small>`:''}</span></button>`).join('')+'</div>';
+  el.innerHTML=(head?`<h3>${esc(head)}</h3>`:'')+`<div class="${L.length>3&&L[0].art?'two':''}">`+L.map((o,i)=>`<button data-i="${i}">${o.art?`<span class="pv">${o.art}</span>`:''}<span><b>${esc(o.label)}</b>${o.note?`<small${o.fx?' class="fx"':''}>${rich(o.note)}</small>`:''}</span></button>`).join('')+'</div>';
   el.querySelectorAll('button').forEach(b=>b.onclick=ev=>{ ev.stopPropagation(); if(m.T-m.asked<0.25) return; askDone(); go(+b.dataset.i); });   // 0.25 s: the tap that opened it must not choose
   panelLay();
 }
@@ -206,14 +206,14 @@ function askHero(p,l){   // a companion asks, and the answer earns them (or ever
     if(pay==='hero') gainInsight(hostOf(l.by),talkPay(hostOf(l.by),INSIGHT.talk)); else for(const t of S.towers) gainInsight(t,talkPay(t,INSIGHT.talkAll));
     G.told=talkKey(); saveGame(); sfx('star'); const {ask,...rest}=l; p.lines.splice(panels.line+1,0,{ ...rest, elf:0, name:l.by.look.name, text:storyTok(reply,l.by) }); panelSay(panels.line+1); }); }
 function askPick(p,key,K){
-  const g=G.story, cap=castHero('captain'), book=bookNow(), took=(v,o)=>{ g.p[key]=v; if(book){ for(const t of S.towers) gainInsight(t,talkPay(t,INSIGHT.talkAll*2)); sfx('star'); } applyFx(o?.fx||K.fx); o?.act?.(g,cap); if(o?.lost) g.lost=o.lost; p.feed.unshift(...storyLines(o?.say||K.say||'')); saveGame(); goOn(); }; $('pnSay').innerHTML=''; panels.let=null;
+  const g=G.story, cap=castHero('captain'), book=bookNow(), took=(v,o)=>{ g.p[key]=v; if(book && !o?.fx && !o?.note){ for(const t of S.towers) gainInsight(t,talkPay(t,INSIGHT.talkAll*2)); sfx('star'); } applyFx(o?.fx||K.fx); o?.act?.(g,cap); if(o?.lost) g.lost=o.lost; p.feed.unshift(...storyLines(o?.say||K.say||'')); saveGame(); goOn(); }; $('pnSay').innerHTML=''; panels.let=null;
   if(yearOn() && askYear(p,key,K,took)) return;
   if(K.text) return askWrite(storyTok(K.ask),K.text,60,v=>{ g[key]=v; took('own'); });
   if(K.hero){ const T=[...(K.guard?S.towers:folk())].sort((a,b)=>isMC(b)-isMC(a)).slice(0,8);   // you first
     return askCards(storyTok(K.ask),T.map(t=>{ const d=memoryOf(t); return { art:portraitSVG(t), label:t.look.name, note:K.memory?`${d?deedText(d):'The road they grew up on'}`:'' }; }),i=>{ const t=T[i];
       if(K.memory){ g.c.burnt=t.uid; burnMemory(t); return took('hero'); }
       g.c.guard=t.uid; if(g.c.shield===t.uid) [g.c.shield,g.c.sworn]=[g.c.sworn,g.c.shield]; if(!g.c.shield) delete g.c.shield; castParty(); askWrite('What do you call it?',K.name,14,v=>{ g.pet=v; took('hero'); }); }); }
-  const ks=Object.keys(K.o); askCards(storyTok(K.ask),ks.map(k=>({ label:storyTok(K.o[k].label), note:K.o[k].note||(book&&S.towers.length?`Everyone +${Math.min(...S.towers.map(t=>talkPay(t,INSIGHT.talkAll*2)))}{orb} or more`:fxNote(K.o[k].fx)) })),i=>took(ks[i],K.o[ks[i]]));
+  const ks=Object.keys(K.o); askCards(storyTok(K.ask),ks.map(k=>({ label:storyTok(K.o[k].label), fx:!!K.o[k].fx, note:(typeof K.o[k].note==='function'?K.o[k].note():K.o[k].note)||(K.o[k].fx?fxNote(K.o[k].fx):'')||(book&&S.towers.length?`Everyone +${Math.min(...S.towers.map(t=>talkPay(t,INSIGHT.talkAll*2)))}{orb} or more`:fxNote(K.o[k].fx)) })),i=>took(ks[i],K.o[ks[i]]));
 }
 
 // ---- taps and the clock ----

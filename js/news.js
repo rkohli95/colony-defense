@@ -14,7 +14,7 @@ const NEWS = {
   story:{ name:'Story', icon:'book', rows:[
     [4, 'The Thousandth Year', 'A new story in three books and thirty chapters, with three endings. Every new game begins at the feast.'],
     [4, 'Four heroes you name', 'Each book has its own four. Tap a name to change it, then buy them one by one as the gold comes in.'],
-    [4, 'Your choices carry over', 'Who you side with, who joins as a fifth, who holds the bridge. The next books remember.'],
+    [4, 'Your choices matter', 'Each answer shows what it does: weaker foes, more lives, longer range. Your side decides who joins as a fifth hero.'],
     [4, 'Older games go on as they were', 'A campaign you had already started keeps its heroes, its story and its rules to the end.'],
     [3, 'People talk during a battle', 'A line or two shows in the strip above the map while the waves come. The fight goes on.'],
     [3, 'Read a chapter again', 'Open the realm map and tap Story. Every chapter you have reached is in the list.'],
@@ -25,10 +25,9 @@ const NEWS = {
     [2, 'Skills go off by themselves', 'Heroes use a charged skill when it counts. Prefer to tap? Choose Manual in Settings or on a hero\'s sheet.'],
     [1, 'Four species, four play styles', 'Humans speed up allies, elves hit harder from afar, dwarves stagger foes, halflings strike twice.'],
     [1, 'A species twist on every skill', 'The same class skill does something extra for each species. The hero sheet says what.'],
-    [1, 'Ascension', `Spend sigils from cleared regions to raise a hero's level cap, all the way to Lv${MAX_LEVEL}.`],
+    [4, 'Ascension', `Sigils from cleared regions raise a hero's level cap, up to Lv${MAX_LEVEL}. Missing some? In new games, pay the rest in gold.`],
     [1, 'Potential: choose two paths', `A hero follows ${POTENTIAL_PATHS} paths, bought with the Insight it earns by fighting. Leave one between waves for a refund.`],
     [1, 'Abilities as picture cards', 'Up to four at a time, from the hero\'s own species and classes. Swap one for free between waves.'],
-    [4, 'A fifth hero', 'You lead four heroes. What you decide in Book One brings another to your side.'],
   ]},
   merge:{ name:'Chords', icon:'rings', rows:[
     [4, 'Pick who learns first', 'Tap Chord, or drag the learner onto a teacher, and pick one ability. The teacher keeps it and stays.'],

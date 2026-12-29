@@ -75,11 +75,11 @@ const times = n => n<1?'not once, yet':n===1?'once':n===2?'twice':`${n} times`;
 // STORY_FX: gold now (scaled by how deep the campaign is), the rest from the next region on for n regions (1 unless said):
 // hp = foes' HP, lives = added to the 20, forts = fort prices, range = heroes' range, breath = one saving burst of fire per region.
 const storyGold = n => Math.round(n*(1+taleAt()));
-function applyFx(fx){ if(!fx) return; const {gold,n=1,...rest}=fx; if(gold) S.gold=Math.max(0,S.gold+storyGold(gold));
+function applyFx(fx){ if(!fx || fx.next) return; const {gold,n=1,...rest}=fx; if(gold) S.gold=Math.max(0,S.gold+storyGold(gold));
   if(Object.keys(rest).length) G.story.fx.push({at:taleAt()+1, n, ...rest}); }
 function taleMods(){ const m={hp:1,lives:0,forts:1,range:1,breath:0}; if(G.side || !G.story) return m; const i=taleAt();
-  for(const f of G.story.fx) if(i>=f.at && i<f.at+f.n){ for(const k of ['hp','forts','range']) if(f[k]) m[k]*=f[k]; m.lives+=f.lives|0; m.breath+=f.breath|0; } return m; }
-function fxNote(fx){ if(!fx) return ''; const p=v=>`${Math.round(Math.abs(v-1)*100)}%`, later=[], g=fx.gold?Math.max(-Math.floor(S.gold),storyGold(fx.gold)):0;
+  for(const f of [...G.story.fx,...yearFx()]) if(i>=f.at && i<f.at+f.n){ for(const k of ['hp','forts','range']) if(f[k]) m[k]*=f[k]; m.lives+=f.lives|0; m.breath+=f.breath|0; } return m; }
+function fxNote(fx){ if(!fx) return ''; if(yearOn()) return fxShort(fx,true); const p=v=>`${Math.round(Math.abs(v-1)*100)}%`, later=[], g=fx.gold?Math.max(-Math.floor(S.gold),storyGold(fx.gold)):0;
   if(fx.hp) later.push(`foes ${p(fx.hp)} ${fx.hp>1?'tougher':'weaker'}`);
   if(fx.forts) later.push(`forts ${p(fx.forts)} ${fx.forts>1?'dearer':'cheaper'}`); if(fx.range) later.push(`${fx.range>1?'+':'-'}${p(fx.range)} range`); if(fx.breath) later.push('a burst of fire saves the line once'); if(fx.lives) later.push(`${fx.lives>0?'+':'-'}${Math.abs(fx.lives)}{heart}`);
   return [g?`${g>0?'+':'-'}${Math.abs(g)}{coin}`:'', later.length?`${fx.n>1?`Next ${fx.n} regions`:'Next region'}: ${later.join(', ')}`:''].filter(Boolean).join(' · '); }

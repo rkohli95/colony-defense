@@ -6,6 +6,9 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 ## [Unreleased]
 
 ### Changed
+- **Answers in the story do different things.** Every answer gave each hero the same Insight. Each one now has its own effect, shown on its card: foes 10% weaker, +12% range, +6 lives or forts at half price, for the next 2 maps (the last answer of Book Two counts for the first 3 maps of Book Three). In Book Three, the hero you say stayed at the door gets the Insight for a step on a path. The first wave of a map says what still counts. The question that picks a side, who holds the bridge and who learns are unchanged.
+- **Gold can stand in for missing sigils (new campaign only).** From map 3 the party was held at its level cap by sigils while gold piled up (about 2000 unspent on map 4, 6500 on map 7). A missing sigil now costs 300 gold, and 100 more for each one bought in the same book. Bots now end those maps with 500 to 1000 gold, and the difficulty holds.
+- **The narrator's words are all the same size** in the three books. Some words were several times larger, for no clear reason.
 - **Chords: the hero you picked is the one who learns.** The Chord button opens "What should Brokk learn?", one picture per ability with who teaches it, the price and the damage gain. The learner can no longer be switched on the card. Dragging follows the same rule: the hero you drag learns from the one you drop them on (it was the other way round).
 - **One ability per chord.** A chord used to give everything the teacher had at once. It now gives the one you pick, and level and price follow how many abilities the learner will have: 2nd Lv5 and 120 gold, 3rd Lv8 and 350, 4th Lv12 and 800, 5th Lv14 and 1500. Both heroes still need the level.
 - **New chord pictures and scene.** The ability is an orb of light that leaves the teacher on two winding strands, circles with the orbs the learner has, and merges into them. The scene ends on the ability's name.

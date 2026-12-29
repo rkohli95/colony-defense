@@ -31,6 +31,8 @@ function wrap(s,n){ const W=s.split(' '), k=Math.max(1,Math.ceil(s.length/n)), o
 function autoRows(s){ const P=s.match(/[^.!?]+[.!?]+["']?\s*|[^.!?]+$/g).map(x=>x.trim()); let last=P.pop(); if(!P.length){ const i=last.lastIndexOf(', '); if(i>8&&last.length-i>6){ P.push(last.slice(0,i+1)); last=last.slice(i+2); } else { const W=last.split(' '), k=Math.max(1,Math.ceil(W.length*.55)); if(W.length>3){ P.push(W.slice(0,k).join(' ')); last=W.slice(k).join(' '); } } }
   return [...P.flatMap(p=>wrap(p,28)).map(t=>[{t}]), ...wrap(last,17).map(t=>[{t,big:true}])]; }
 const rowsOf = s => / \/ |\*/.test(s) ? s.split(' / ').map(r=>r.split(/(\*[^*]+\*)/).map(t=>t.trim()).filter(Boolean).map(t=>t[0]==='*'?{t:t.slice(1,-1),big:true}:{t})) : autoRows(s);   // a row is a list of runs
+const evenRows = s => (s.includes(' / ')?plainRows(s):(s.match(/[^.!?]+[.!?]+["']?\s*|[^.!?]+$/g)||[s]).flatMap(p=>wrap(p.trim(),26))).map(t=>[{t}]);   // the Thousandth Year: every word the same size
+const plainRows = s => s.replace(/\*/g,'').split(' / ').flatMap(r=>r.length>34?wrap(r,28):[r]);
 
 // One word on its own canvas: cold (cream, dry-brushed) or burning.
 function inked(s,z,big,L,dpr,hot,seed,ink){ const w=wide(s,z,big), pad=z*.5+8, c=document.createElement('canvas'); c.width=Math.ceil((w+2*pad)*dpr); c.height=Math.ceil((z*1.35+2*pad)*dpr); const g=c.getContext('2d'); g.scale(dpr,dpr); font(g,z,big); g.lineJoin='round'; const x=pad, y=pad+z;
@@ -42,11 +44,12 @@ function inked(s,z,big,L,dpr,hot,seed,ink){ const w=wide(s,z,big), pad=z*.5+8, c
   g.setTransform(1,0,0,1,0,0); g.drawImage(o,0,0); return { c, pad, w }; }
 
 // Sets a line into the box { x, w, y, h } (css px), as large as it fits, resting on the middle of it. foe picks the light; pace = seconds between two words.
-function set(s,box,foe,dpr,ink){ const L=LETTER_LIGHT[foe]||LETTER_LIGHT.goblins, W=Math.min(box.w,520), R=rowsOf(s), base=Math.min(29,W*.076*(box.z||1)), lead=z=>z*.98;
+function set(s,box,foe,dpr,ink){ const L=LETTER_LIGHT[foe]||LETTER_LIGHT.goblins, W=Math.min(box.w,520), even=yearCtx(), R=even?evenRows(s):rowsOf(s), base=Math.min(even?33:29,W*(even?.086:.076)*(box.z||1)), lead=z=>z*.98;
   const run=(r,z,b)=>wide(r.t,b?z*1:z,b), width=(r,z,b)=>r.reduce((a,q)=>a+run(q,q.big?b:z,q.big)+z*.3,-z*.3), Z=R.map(r=>{ const small=Math.min(base,base*W/width(r,base,0)); if(!r.some(q=>q.big)) return { z:Math.min(base,base*W/width(r,base,base)), b:0 };
     const rest=r.filter(q=>!q.big).reduce((a,q)=>a+run(q,base)+base*.3,0), per=r.filter(q=>q.big).reduce((a,q)=>a+wide(q.t,1000,true),0)/1000; let b=Math.min(base*3.1,(W-rest)/per), z=base; if(b<base*1.15){ const k=W/width(r,base,base*1.15); b=base*1.15*Math.min(1,k); z=base*Math.min(1,k); } return { z, b }; });
   const top=o=>o.b||o.z, tall=()=>Z.reduce((a,o)=>a+lead(top(o)),0)+base*.3, k=Math.min(1,box.h/tall()); if(k<1){ for(const o of Z) if(o.b) o.b=Math.min(o.b,Math.max(base*1.05,o.b*Math.pow(k,1.7))); const k2=Math.min(1,box.h/tall()); for(const o of Z){ o.b*=k2; o.z*=k2; } }   // too tall: the large words give way first
   R.forEach((r,j)=>{ const o=Z[j], over=(W-1)/width(r,o.z,o.b); if(over<1){ o.z*=over; o.b*=over; } });   // letters are not exactly to scale at every size: measured again at the size they are drawn
+  if(even){ const z=Math.min(...Z.map(o=>o.z)); for(const o of Z) o.z=z; }
   const H=tall(), words=[], n=s.split(' ').length, pace=Math.min(.21,3/n); let y=box.y+Math.max(0,(box.h-H)/2), t=0, i=0, big=null, L0=1e9, R0=0;
   R.forEach((r,j)=>{ const o=Z[j], rw=width(r,o.z,o.b); let x=box.x+(box.w-rw)/2; y+=lead(top(o)); L0=Math.min(L0,x); R0=Math.max(R0,x+rw);
     for(const q of r){ const z=q.big?o.b:o.z, sp=wide(' ',z,q.big), x0=x; for(const w of q.t.split(' ')){ const seed=i*31+s.length, ww=wide(w,z,q.big); words.push({ x, y:y+(hash(seed)-.5)*z*.05, a:(hash(seed+5)-.5)*.024, z, big:!!q.big, t, cold:inked(w,z,q.big,L,dpr,false,seed,ink), hot:ink?null:inked(w,z,q.big,L,dpr,true,seed) }); x+=ww+sp; t+=pace*(q.big?1.35:1)+(/[.!?]$/.test(w)?.4:/,$/.test(w)?.15:0); i++; }
