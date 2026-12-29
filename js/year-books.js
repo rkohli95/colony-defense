@@ -8,6 +8,7 @@
 //   picks      chord: a class, or fell = the first chord of the fallen that somebody lacks: one tap on a hero who learns it. two:true = x1 or x2
 //   lettering  one size for every word (Ravi: large words looked random). ' / ' starts a new row; no *marks*
 //   battle     [wave, who, text, seconds, condition]
+//   chat       { wave: lines } in place of battle: a conversation while the wave comes, in the grammar of a shot (js/chat.js). Up to 86 characters a line
 // Every default name below is replaced by the name the player gave: write the names as they are here.
 const THRUM = { fighter:'Steel', sorcerer:'Storm', druid:'Ice', wizard:'Fire', cleric:'Light' };
 const YEAR_ORDER = ['dwarf','elf','human','halfling'];
@@ -66,7 +67,28 @@ return {
     broke:['We only want to come in.','Go home. You are good at having one.'],
     ch:[
       { title:'East Wall', by:'Dawnmere, the night of the feast', boss:'Tora', turn:'They leave without burning anything, THEREFORE the four follow the tracks.', arrive:[],
-        battle:[[1,'bodkin','Who are they? Never mind. Hold the road!',1.5],[2,'tam','That\'s nine for Brokk! Or eight. I looked away.',3],[3,'gerda','They walked past the barns. They haven\'t burned a thing.',3],[5,'jack','They keep telling us to get out. In very old words.',3],[8,'tora','You are standing in my house.',7]],
+        chat:{
+          1:`bodkin: Who are they? Never mind. Hold the road!
+jack: There's still cake on my plate up there.`,
+          2:`tam: That's nine for Brokk! Or eight. I looked away.
+bodkin: Tam! Get behind the wall!
+tam: I can't see the score from behind the wall!`,
+          3:`gerda: They walked past the barns. They haven't burned a thing.
+brokk: Goblins always burn the barns. It's in the song.`,
+          4:`jack: What was that, in the ring? Two thrums in one person?
+puck: I do not know. It felt like somebody knocking.
+bodkin: Later! Road!`,
+          5:`jack: They keep telling us to get out. In very old words.
+puck: My grandmother spoke like that. Only when she prayed.`,
+          6:`gerda: Bodkin, you've gone white.
+bodkin: I grew up on the river. You hear things, on the river.
+gerda: What things?
+bodkin: Watch your left.`,
+          7:`tam: The banner still says a thousand years of peace.
+brokk: Then nobody tell it.`,
+          8:`tora: You are standing in my house.
+brokk: This is a road.
+tora: It was a kitchen.` },
         fire:[K('wood',`gerda: Go home!
 tora: We are home.`,{ d:1, tail:.6 },{ pre:1 }),K('wood',`n: Tora raised one hand, / and every torch in the valley / went out.`,{ cut:1, d:.2, tail:2.2 },{ fade:2.6 }),
           Y('plain','dawn',[['fence',0,1330,1]],[['brokk',330,1700,1.4],['bodkin',720,1700,1.3]],`n: In the morning / the goblins were gone. / Not one fence was broken. / Not one barn had burned.
@@ -76,7 +98,28 @@ bodkin: Follow the tracks and find out. And take a coat.`)] },
         arrive:[Y('wood','dawn',[['hollows',0,1230,1],['trunks',0,0,2]],[['jack',300,1690,1.3],['gerda',620,1660,1.35]],`n: The goblins' tracks led / into the outer lands, / to a wood / full of hollows.
 jack: Look. This one sleeps on their side.
 gerda: There must be thousands of them. And somebody's coming back.`,{ tail:.6 })],
-        battle:[[3,'puck','They are not chasing us. They are looking for something.',3],[6,'brokk','Is it my turn to fall over, or have I done that?',3],[8,'boss','Leave our beds alone!',5]],
+        chat:{
+          1:`jack: I don't like how tidy it is.
+gerda: Somebody brushed the leaves off this one. This morning.`,
+          2:`puck: This hollow is very small.
+brokk: Don't.
+puck: It is the size of a child, Brokk.`,
+          3:`puck: They are not chasing us. They are looking for something.
+gerda: Or for somebody.`,
+          4:`gerda: There are blankets in some of these. Folded.
+@beds`,
+          5:`gerda: What do you call the hum, where you're from?
+brokk: The thrum. What else?
+gerda: So do we. Four kingdoms, and we all use the same word.
+jack: My gran says it's in the blood.`,
+          6:`brokk: Is it my turn to fall over, or have I done that?
+puck: Twice. I bowed for you.`,
+          7:`jack: In the song, the goblins come up out of the ground.
+brokk: What's the next verse?
+jack: We win. It's not a very good song.`,
+          8:`boss: Leave our beds alone!
+(beds=a) jack: We did!
+(beds=b) jack: Sorry! Sorry!` },
         fire:[Y('wood','night',[['hollows',0,1240,1],['trunks',0,0,1]],[['jack',360,1690,1.35,'l'],['brokk',740,1690,1.35]],`n: A tree had grown up / around one of the hollows. / Jack counted its rings.
 jack: Four hundred. I stopped at four hundred.
 brokk: Nobody sleeps for four hundred years.
@@ -88,7 +131,30 @@ tam: They're all going north, past the villages. And nobody up there knows.`,{ t
         arrive:[Y('snow','grey',[['huts',0,1290,.9]],[['gerda',300,1700,1.4],['fimbul',760,1650,1.45,'f']],`n: Three days north of Dawnmere, / Rimehold was still taking down / the lanterns of the feast.
 fimbul: The school is on the wrong side of the pass. Thirty children.
 gerda: I know the road. I'll fetch them.`,{ tail:.5 },{ air:'snow' })],
-        battle:[[2,'tam','Keep them busy! I\'ve got the little ones behind the big rock!',3],[5,'gerda','They saw the children, and they stopped. Did you see that?',3],[8,'boss','Let the small ones go by! Then we fight!',5]],
+        chat:{
+          1:`gerda: I walked to school on this road. Mind the ice.
+jack: I'm minding it. I'm sitting on it.`,
+          2:`tam: Keep them busy! I've got the little ones behind the big rock!
+brokk: How many?
+tam: Thirty. One of them bit me.`,
+          3:`gerda: In Rimehold we walk on the lake before we can swim.
+puck: What if you do it the other way round?
+gerda: Then you learn faster.`,
+          4:`jack: Why's that wood fenced off?
+gerda: It's bad ground. Everybody knows that.
+jack: Has anybody looked?
+gerda: No. It's fenced.`,
+          5:`gerda: They saw the children, and they stopped. Did you see that?
+@kids`,
+          6:`puck: I was ill for a whole winter once. Nobody could mend it.
+gerda: Nobody can mend anything. That light died out.
+jack: What was it like?
+gerda: Warm, they say. It's a nice story.`,
+          7:`brokk: My hands are still warm from the ring. Is that normal?
+jack: Nothing's been normal since the ring.`,
+          8:`(kids=a) boss: You waited for the small ones. So did we. Now we fight!
+(kids=b) boss: Let the small ones go by! Then we fight!
+(kids=b) gerda: He's asking us. Brokk, he's asking.` },
         fire:[Y('snow','day',[['bridge',0,1330,1]],[['kidA',430,1300,.9],['kidB',560,1310,.9],['brokk',540,1740,1.4]],`n: The thirty children went home / over the footbridge. / When they were halfway across, / the bridge broke.
 gerda: Brokk, the stones! Do what you did in the ring!`,{ tail:.4 },{ air:'snow' }),
           Y('snow','day',[['bridge',0,1330,1,1],['chord',540,1560,.7]],[['kidA',760,1310,.9],['kidB',880,1310,.9],['brokk',540,1740,1.4]],`n: Brokk put both hands down / and pushed, / and the bridge stood still.
@@ -102,7 +168,29 @@ n: Then a rider came in / with his coat still smoking. / Goblins were attacking 
       { title:'What Year Is It', by:'Cinderhall', boss:'Hoshi, who reads the stars', turn:'She is a thousand years late, THEREFORE somebody has to answer her, and nobody can.',
         arrive:[Y('city','red',[['huts',0,1280,1]],[['bryn',540,1660,1.5,'f']],`n: In Cinderhall / the kitchens never close. / The cooks worked on / through the siege.
 bryn: They came up out of my cellars! Get them off my streets, and I'll feed you for a year.`,{ tail:.5 },{ air:'many' })],
-        battle:[[3,'jack','That\'s my aunt\'s bakery! Mind the bakery!',3],[5,'puck','They went round the bakery.',3],[8,'boss','Take the others and go. I will stay.',5]],
+        chat:{
+          1:`jack: Welcome to Cinderhall! Don't touch anything, it's all hot.
+tam: What's that smell?
+jack: Dinner.`,
+          2:`bryn: Those streets are three hundred years old! Do try to miss them!
+brokk: Was that a queen?
+jack: That was the queen.`,
+          3:`jack: That's my aunt's bakery! Mind the bakery!`,
+          4:`gerda: They came up out of the cellars. What's down there?
+jack: Potatoes.
+gerda: And under the potatoes?`,
+          5:`puck: They went round the bakery.
+jack: They did not.
+puck: One of them wiped his feet.`,
+          6:`brokk: There's one at the back who hasn't looked at us once.
+puck: What is she looking at?
+brokk: Up.`,
+          7:`tam: Fifty to nothing!
+gerda: Tam, has it ever been anything to anything?
+tam: You weren't at the harvest games.`,
+          8:`boss: Take the others and go. I will stay.
+jack: Who's she talking to?
+puck: Everybody. She is letting them leave.` },
         fire:[Y('black','night',[['bars',0,0,1,0,1]],[['hoshi',540,1640,1.6,'f']],`n: One goblin was taken alive. / Her name was Hoshi. / She didn't ask for mercy. / She asked for a window.
 hoshi: That star used to stand over the gate. Now it's over the chimney.
 hoshi: What year is it?`,{ d:.6, tail:.8 }),
@@ -112,7 +200,37 @@ hoshi: What year is it?`,{ d:.6, tail:.8 }),
         arrive:[Y('coast','grey',[],[['puck',300,1700,1.4],['brokk',760,1700,1.4]],`n: They were taking Hoshi / to the council, by river. / A storm drove their boat ashore. / Goblins held the beach.
 puck: They are not coming any closer.
 brokk: Then why won't they move?`,{ tail:.5 })],
-        battle:[[3,'jack','They never hit first. Has anybody else noticed that?',3],[6,'gerda','They\'re standing in front of something.',3],[8,'boss','No further! Not one step further!',5]],
+        chat:{
+          1:`puck: Galemoor. I learned to walk on those bridges. Mostly I learned to fall off them.
+jack: Is it always this wet?
+puck: No. In winter it freezes.`,
+          2:`hoshi: There was no city here. There was a lighthouse, and a woman in it who sold eels.
+gerda: When was that?
+hoshi: For me? Last week.`,
+          3:`jack: They never hit first. Has anybody else noticed that?
+brokk: A goblin's a goblin. There was a picture in my schoolbook.
+hoshi: What was it doing, in the picture?
+brokk: Eating a cow. Whole.
+hoshi: What is a cow?`,
+          4:`hoshi: The big one is Kuma. He has never fought a battle in his life.
+gerda: Then what's he doing here?
+hoshi: What he always does.
+@room`,
+          5:`(beds=a) hoshi: Tora's runners say you walked round our beds. All of you.
+(beds=b) hoshi: Tora's runners say you stood in our beds.
+tam: Ninety to one, by the way. The one was Brokk's hat.`,
+          6:`gerda: They're standing in front of something.
+jack: There's a boat behind them. Upside down.
+jack: It just sneezed.`,
+          7:`puck: My king is up on the wall. He is waving.
+brokk: At us?
+puck: At his ship. He would like it closer.`,
+          8:`kuma: No further! Not one step further!
+hoshi: Kuma! It's me!
+kuma: Hoshi? I counted you with the dead.
+(room=a) kuma: They stepped back, before. Was that you?
+(room=b) kuma: Then tell them to stop!
+hoshi: Let me talk to him. Please.` },
         fire:[Y('coast','grey',[],[['kuma',540,1520,1.5,'f'],['gkid',290,1600,1.2,'f'],['gkid',820,1610,1.1,'f']],`n: Behind Kuma, / under an upturned boat, / there were goblin children.
 kuma: They haven't eaten since we woke. Whatever you do to me, do it where they can't see.
 jack: Does anybody mind if I give them our lunch?`,{ d:.8, tail:.7 }),
@@ -124,7 +242,31 @@ puck: It is midnight, my king. Why are you wearing your travelling boots?`,{ tai
         arrive:[Y('moor','dusk',[['banners',540,1290,.8,4],['graves',0,1340,1]],[['tam',540,1700,1.4]],`n: Every child learns / that humans, elves and dwarves / beat the dragons here.
 tam: One, two, three.
 tam: Four. Why are there four banners?`,{ tail:.6 })],
-        battle:[[3,'gerda','They won\'t step on the graves. Any of the graves.',3],[6,'jack','The green banner has the same date as ours.',3],[8,'boss','Fight me if you like. But mind the stones!',5]],
+        chat:{
+          1:`tam: This is where they won the war. We did a play about it.
+jack: Who were you?
+tam: A tree.`,
+          2:`brokk: Three peoples against the dragons. Dwarves held the middle.
+puck: In our book, elves held the middle.
+gerda: In ours it snowed.`,
+          3:`gerda: They won't step on the graves. Any of the graves.
+hoshi: Of course not. They know most of them.`,
+          4:`puck: There is a fourth row. It has no names.
+hoshi: It had names.
+@stones`,
+          5:`hoshi: At home the whole city stood on the roofs before breakfast. Forty thousand of us.
+jack: What for?
+hoshi: To say good morning.`,
+          6:`jack: The green banner has the same date as ours.
+brokk: Then it's a mistake.
+jack: On both of them?`,
+          7:`brokk: That smith's hammer is dwarf work. There's one like it in the museum.
+hoshi: Is there? Whose name is on it?
+brokk: "Unknown dwarf."
+hoshi: Do not tell him that today.`,
+          8:`(stones=a) kane: You minded the stones. Now mind yourselves!
+(stones=b) kane: Fight me if you like! But get off my brother!
+hoshi: He made that hammer, Brokk. The one in the museum, too.` },
         fire:[Y('moor','dusk',[['graves',0,1330,1]],[['kane',330,1640,1.45,'f'],['brokk',780,1700,1.4]],`kane: My brother's under this one. Your schoolbook says he was the enemy.
 brokk: The enemy was the dragons. Everybody knows that.
 kane: Yes. We were standing next to you.`,{ d:.8, tail:.7 }),
@@ -135,7 +277,27 @@ brokk: I'll ask Regin. He brings us bread and he can't bluff at cards. He'll tel
         arrive:[Y('hall','night',[['fire',260,1560,.7]],[['regin',640,1610,1.6,'f'],['brokk',300,1750,1.4]],`brokk: Everything is borrowed. Give it back.
 n: King Regin put down his hammer / as if it had grown / very heavy.
 regin: Who taught you that? No. Not here. Get me one more hour, and I'll show you.`,{ d:.8, tail:.6 })],
-        battle:[[3,'regin','One hour, lad. Then you can hate me.',3],[6,'puck','She has one arm, and she is winning.',3],[8,'boss','Open the door, little king! We know what is behind it!',5]],
+        chat:{
+          1:`brokk: My king knows my mother's name. He isn't hiding anything.
+puck: Then why are they so sure of the door?`,
+          2:`brokk: He brings us bread. He can't even bluff at cards.
+regin: I let you win, lad.
+brokk: See? That's him bluffing.`,
+          3:`regin: One hour, lad. Then you can hate me.
+jack: Why would he hate you?`,
+          4:`jack: The hum's louder down here. I can feel it in my teeth.
+gerda: It's slower, too. Like something asleep.
+regin: Eyes on the road, please.`,
+          5:`regin: I was twelve when my father brought me up here.
+brokk: What for?
+regin: To make me promise.`,
+          6:`puck: She has one arm, and she is winning.
+hoshi: A dragon took the other. She was standing next to a dwarf at the time.`,
+          7:`ibara: Is he still asleep, Regin?
+brokk: Is WHO still asleep?`,
+          8:`boss: Open the door, little king! We know what is behind it!
+brokk: That's nearly an hour, my king.
+regin: Nearly.` },
         fire:[Y('cave','night',[['door',540,1400,1.1]],[['regin',330,1660,1.4,'f'],['brokk',780,1690,1.4]],`n: King Regin had carried the key / since he was twelve.
 regin: That's Fafnir, the dragon. You know the hum in your chest? That's his heartbeat.
 brokk: You told us it was in our blood.
@@ -156,7 +318,28 @@ nestor: The rulers had a healer, and they kept quiet about it. She goes where sh
 jack: These aren't cellars. They're roofs. There's a whole city down here.
 (side=a) ibara: That was my mother's flowerpot. Third from the left.
 (side=b) una: There are still flowerpots. Somebody lived here.`,{ d:.6, tail:.7 })],
-        battle:[[2,'boss','In the name of the four crowns, come out of there!',3,'side=a'],[2,'boss','This is my street. Get off my street!',3,'side=b'],[5,'gerda','The water\'s rising. Is that us, or is it the roof?',3],[8,'puck','Everything down here is cracking. Finish it!',4]],
+        chat:{
+          1:`jack: There are washing lines down here.
+(side=a) ibara: That is my street. Keep left at the baker's.
+(side=b) una: It's very dark. Wait. There, is that better?`,
+          2:`(side=a) boss: In the name of the four crowns, come out of there!
+(side=a) ibara: Such a polite young man. Hit him anyway.
+(side=b) boss: This is my street. Get off my street!
+(side=b) gerda: She's right, you know. It is.`,
+          3:`jack: I've been in that cellar. I stole a cheese from that cellar.
+gerda: You were standing on somebody's roof.`,
+          4:`gerda: The next lot are cutting through the old houses.
+@pots`,
+          5:`gerda: The water's rising. Is that us, or is it the roof?
+puck: It is the river. It would like to come in.`,
+          6:`brokk: I asked my king, and he told me. I keep wishing I hadn't asked.
+puck: You still call him your king.
+brokk: I know.`,
+          7:`(side=a) ibara: We stood up here every morning. My mother never once let me sleep in.
+(side=b) una: They found me asleep on a hill. Nobody would ever say which one.
+jack: What happens up top, if this comes down?
+gerda: Up top comes with it.`,
+          8:`puck: Everything down here is cracking. Finish it!` },
         fire:[Y('cave','night',[['roof',540,1380,1.5],['chord',540,1600,.6]],[['puck',540,1740,1.4]],`n: A roof came down / on Brokk, Gerda and Jack. / Puck caught it.
 puck: Go! Do not thank me! Go!`,{ d:.8, tail:.8 }),
           Y('cave','night',[['roofs',0,1300,1]],four('puck','gerda','brokk','jack',1640),`n: The roof fell / the moment Puck let go of it, / one step behind them.
@@ -169,7 +352,26 @@ bodkin: The four rulers. They're climbing up there tonight, with their keys.`,{ 
         arrive:[Y('cave','night',[['door',540,1420,1.1,4]],[['fimbul',130,1700,1.2],['bryn',380,1720,1.2],['auberon',690,1720,1.2],['regin',940,1700,1.2]],`n: Four locks. / Four rulers with one key each, / because none of them / trusted the others.
 bryn: When you've turned yours, Auberon, you can hand it to me.
 auberon: My dear Brynhild. After you.`,{ tail:.6 })],
-        battle:[[3,'regin','For once in our lives, can we do one thing together?',3],[6,'gerda','They\'re fighting each other on the stairs. The kings are!',3],[8,'bodkin','Hold the door! It\'s opening by itself!',4]],
+        chat:{
+          1:`(pots=a) jack: I brought one of the flowerpots up. It had a root in it.
+(pots=b) jack: I broke somebody's flowerpot. I can't stop thinking about it.
+gerda: It waited a thousand years, Jack.`,
+          2:`nestor: Four keys! And nobody ever told the council!
+gerda: Have you eaten, Nestor?
+nestor: That's my line.`,
+          3:`regin: For once in our lives, can we do one thing together?
+bryn: Certainly. After you, Regin.`,
+          4:`jack: What's behind this one?
+regin: The one thing we swore we'd never share.
+jack: Is it gold?
+regin: I wish it were.`,
+          5:`(side=a) ibara: I know that hum. My mother said it was good for her knees.
+(side=b) una: I know this hill. This is where I was asleep.`,
+          6:`gerda: They're fighting each other on the stairs. The kings are!
+puck: Mine has his travelling boots on.`,
+          7:`tam: Nobody's winning. How do I score it when nobody's winning?
+bodkin: You put your pencil down, lad.`,
+          8:`bodkin: Hold the door! It's opening by itself!` },
         fire:[Y('cave','night',[['ray',540,1420,2.2],['glow',540,1200,1.6,'#ffe08a']],four('brokk','puck','gerda','jack',1700),`n: The door opened anyway. / Behind it was the Light, / the thrum that heals.
 n: The rulers had told everybody / that it had died out.
 @light`,{ d:.8, gap:.4, tail:.8 }),
@@ -182,7 +384,22 @@ n: And under Dawnmere, / the old goblin city / fell in.`,{ d:1, tail:1.2 })] },
 (side=b) n: The goblin army / was on the road behind them, / and didn't know / that the city was sinking.
 nestor: How long do they need?
 bodkin: Longer than we've got.`,{ tail:.6 },{ air:'many' })],
-        battle:[[2,'tam','A thousand across! I think. I counted hats.',3],[4,'gerda','The middle arch just moved.',3],[6,'bodkin','It\'s going! The bridge is going!',5]],
+        chat:{
+          1:`nestor: Walk, please! Has everybody got a coat?
+tam: I'm counting them. Somebody should.`,
+          2:`tam: A thousand across! I think. I counted hats.`,
+          3:`(side=a) brokk: Those are our own soldiers.
+(side=a) ibara: Somebody frightened told them we did this.
+(side=b) gerda: They think we sank their city on purpose.
+(side=b) una: I'd think so too.`,
+          4:`gerda: The middle arch just moved.
+brokk: It's holding.
+gerda: It's holding for now.`,
+          5:`jack: Remember the footbridge?
+puck: He screamed.
+brokk: I shouted. How long did I hold that one?
+jack: Not this long.`,
+          6:`bodkin: It's going! The bridge is going!` },
         mid:[Y('river','night',[['bridge',0,1330,1.2],['crowd',0,1250,.8]],[['x1',330,1740,1.4],['x2',750,1740,1.4]],`n: The bridge was breaking, / and it was / full of people.
 n: The heroes tried to hold it / from the far bank, / but the stones on that side / were already gone.
 x1: So it has to be this end. And whoever holds it can't cross it.
@@ -211,6 +428,12 @@ lupa: It's warm. Why is it warm?`,{ d:.8, title:['The Uninvited','End of Book On
       side:{ ask:'Where do you stand?', o:{ a:{ label:'With the goblins', note:'{swords}Ibara joins you. The kings\' soldiers are next.', act:()=>addGuest('ibara') }, b:{ label:'With the city', note:'{sun}Una joins you. The goblins are next.', act:()=>addGuest('una') } } },
       light:{ ask:'Who carries the light?', chord:'cleric', say:'n: The Light settled / in [lit]\'s hands / as if it had been waiting.' },
       fall:{ ask:'Who holds the bridge?', two:true },
+      // asked in the middle of a battle: the answer counts at once, on this map (js/chat.js)
+      beds:{ chat:1, ask:'What do we do about the beds?', o:{ a:{ label:'Walk round them', fx:{lives:3}, say:'jack: Round them. Right. I\'ll fight on one leg.' }, b:{ label:'Stand in them', fx:{range:1.1}, say:'puck: One sees a great deal from here. I feel terrible.' } } },
+      kids:{ chat:1, ask:'Nobody is moving. What do we do?', o:{ a:{ label:'Let them cross', fx:{lives:3}, say:'gerda: Go on, little ones. Quickly, and don\'t run.' }, b:{ label:'Use the moment', fx:{hp:.9}, say:'brokk: I don\'t like it either. Swing.' } } },
+      room:{ chat:1, ask:'What do you tell the others?', o:{ a:{ label:'Give them room', fx:{lives:4}, say:'gerda: Shorter swings, everyone. Let them step back.\nhoshi: Thank you. He\'ll have seen that.' }, b:{ label:'Keep pushing', fx:{hp:.9}, say:'brokk: We can be sorry about it afterwards.\nhoshi: That is what your kings said.' } } },
+      stones:{ chat:1, ask:'Their line runs through the graves.', o:{ a:{ label:'Go round them', fx:{lives:3}, say:'hoshi: You walk like one of us.' }, b:{ label:'Hold the high row', fx:{range:1.1}, say:'gerda: Sorry. Sorry. Whoever you are.' } } },
+      pots:{ chat:1, ask:'They are coming through the houses.', o:{ a:{ label:'Spare the houses', fx:{lives:3}, say:'gerda: Not one flowerpot. I mean it.' }, b:{ label:'Block the lane', fx:{forts:.5}, say:'jack: That was somebody\'s kitchen table. Sorry, somebody.' } } },
     } },
 
   river:{ year:2, foe:'undead', name:'The River Turns', title:'Book Two', icon:'moon', hook:'The boats that carry the dead away are coming back.', so:['',''],
