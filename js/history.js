@@ -5,13 +5,13 @@
 // off, and what happened is written underneath, by the heroes, in their own hands (Ravi's idea). It never knows more than they do.
 //   HISTORY  one row per page: { id, title, old, was, now, truth }
 //     old    what the schoolbook says; without it the page is not in the book until its first line of `truth` is known
-//     was    the picture of the old page, now = the one underneath: { k: a name in O (year-art.js), o } or a scene for Saga.S.yr (year-scenes.js); y = the height it is cut at
+//     was    the picture of the old page, now = the one underneath: { k: a name in O (year-art.js), o } or a scene for Saga.S.yr (year-scenes.js); y = the height it is cut at, low = which part a small phone shows (% from the top, 85 if left out)
 //     truth  [chapters of Book One finished, who writes it, text, condition], in the order they are learned; the first one loosens the page, later ones are added to it
 // Say who is meant: "humans, elves and dwarves", not "three peoples" (Ravi's rule). Names as in year-books.js: yearTok() puts in the player's.
 // G.year.torn = { page id: lines of truth the player has read }, saved.
 const HISTORY = [
   { id:'war', title:'The Goblin War', old:'A thousand years ago the goblins attacked us. Humans, elves and dwarves stood together and beat them.',
-    was:{ k:'war', o:{ lie:1 }, y:640 }, now:{ at:'moor', t:'dusk', p:[['banners',540,1290,.8,4],['graves',0,1340,1]], y:440 }, truth:[
+    was:{ k:'war', o:{ lie:1 }, y:640, low:62 }, now:{ at:'moor', t:'dusk', p:[['banners',540,1290,.8,4],['graves',0,1340,1]], y:440 }, truth:[
       [6,'brokk','The goblins fought on our side. Their green banner is on the moor beside ours, with the same date on it, and their graves are beside ours too.'],
       [6,'jack','Kane is the goblins\' smith. His brother is buried there. My schoolbook says his brother was the enemy.'],
       [6,'gerda','If the goblins were with us, who were we all fighting? Nobody has told us yet.'],
@@ -29,7 +29,7 @@ const HISTORY = [
       [6,'gerda','Hoshi reads the stars for the goblins. She says that every sunrise their whole city stood on the roofs and said one sentence: "Everything is borrowed. Give it back."'],
       [7,'ibara','A dragon took my arm in that war. I was standing next to a dwarf at the time.','side=a'] ] },
   { id:'dragons', title:'Dragons', old:'There is no such thing as a dragon. Dragons are in the stories we tell small children at bedtime.',
-    was:{ k:'war', o:{ tale:1 }, y:200 }, now:{ k:'room', y:560 }, truth:[
+    was:{ k:'war', o:{ tale:1 }, y:200, low:22 }, now:{ k:'room', y:560 }, truth:[
       [7,'brokk','Dragons are real. King Regin opened a door in the hill beside Ironmantle and showed me one. He is called Fafnir. He is as big as a street, and he\'s asleep.'],
       [7,'gerda','There are five. One sleeps beside each of the four kingdoms, and one beside Dawnmere. The rulers have always known.'],
       [9,'jack','The one beside Dawnmere is called Ladon. He turned over in his sleep, and it broke the city.'] ] },
@@ -116,7 +116,7 @@ function openHistory(id){
 }
 function historyPage(turn=0){
   const L=historyPages(), i=L.findIndex(p=>p.id===hist.id), p=L[i], read=historyRead(p), loose=!!p.old&&p.known.length>0&&!read, torn=!!p.old&&read>0, box=$('card').querySelector('.hsPage');
-  const oldPage=`<h2>${esc(p.title)}</h2><small class="hsNo">A Short History of the Realm, page ${i+1}</small><canvas data-k="${histKey(p,'was')}"></canvas><p>${esc(p.old||'')}</p>`;
+  const oldPage=`<h2>${esc(p.title)}</h2><small class="hsNo">A Short History of the Realm, page ${i+1}</small><canvas data-k="${histKey(p,'was')}"${p.was?.low!=null?` style="object-position:50% ${p.was.low}%"`:''}></canvas><p>${esc(p.old||'')}</p>`;
   box.className='hsPage'+(loose?' loose':torn?' torn':p.old?'':' only')+(turn&&!reducedMotion()?turn>0?' next':' prev':''); box.scrollTop=0;
   box.innerHTML=(p.known.length?`<section class="hsNow"${loose?' inert':''}>${p.old?'':`<h2>${esc(yearTok(p.title))}</h2>`}<canvas data-k="${histKey(p,'now')}"></canvas>${p.known.map((e,n)=>historyEntry(e,!loose&&n>=read)).join('')}</section>`:'')
     +(p.old?(p.known.length?`<div class="hsShade"><div class="hsRag" style="clip-path:${tearPoly(0,2,5)}"></div><div class="hsOld top" style="clip-path:${tearPoly(0)}">${oldPage}</div></div><div class="hsFly" aria-hidden="true"><div class="hsRag" style="clip-path:${tearPoly(1,-1,-4)}"></div><div class="hsOld" style="clip-path:${tearPoly(1)}">${oldPage}</div></div>`:`<div class="hsOld">${oldPage}</div>`):'')
