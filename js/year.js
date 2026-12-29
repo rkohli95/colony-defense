@@ -341,8 +341,8 @@ on('level',({t})=>{ if(yearOn()&&G.phase===1&&!S.towers.some(o=>o.cls.length>1&&
 
 // ===================== FROM BOOK TO BOOK =====================
 const YEAR_FILM = {
-  start:[['k',{ p:'war' },`n: A thousand years ago / dragons ruled the world.
-n: Then humans, elves and dwarves / put the dragons to sleep. / That is what every child / in Dawnmere learns.`,{ tail:1 }],
+  start:[['k',{ p:'victory' },`n: A thousand years ago / the goblins attacked. / Humans, elves and dwarves / beat them together.
+n: There has been peace ever since. / That is what every child / in Dawnmere learns.`,{ tail:1 }],
     ['k',{ p:'drill', pre:1 },`n: Every year, on this night, / all of Dawnmere / comes out to celebrate.
 bodkin: Front row, step up! Tell them your names, and make it loud.`,{ tail:.4 }]],
   chord:[['k',{ p:'drill', crack:1 },`puck: That was your Steel, Brokk. I had it in my hands.

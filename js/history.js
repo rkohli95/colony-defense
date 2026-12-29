@@ -11,7 +11,7 @@
 // G.year.torn = { page id: lines of truth the player has read }, saved.
 const HISTORY = [
   { id:'war', title:'The Goblin War', old:'A thousand years ago the goblins attacked us. Humans, elves and dwarves stood together and beat them.',
-    was:{ k:'war', o:{ lie:1 }, y:640, low:62 }, now:{ at:'moor', t:'dusk', p:[['banners',540,1290,.8,4],['graves',0,1340,1]], y:440 }, truth:[
+    was:{ k:'victory', y:640, low:62 }, now:{ at:'moor', t:'dusk', p:[['banners',540,1290,.8,4],['graves',0,1340,1]], y:440 }, truth:[
       [6,'brokk','The goblins fought on our side. Their green banner is on the moor beside ours, with the same date on it, and their graves are beside ours too.'],
       [6,'jack','Kane is the goblins\' smith. His brother is buried there. My schoolbook says his brother was the enemy.'],
       [6,'gerda','If the goblins were with us, who were we all fighting? Nobody has told us yet.'],
@@ -19,8 +19,8 @@ const HISTORY = [
   { id:'feast', title:'The Victory Feast', old:'When the goblins were beaten, the humans, elves and dwarves held a great feast. We hold it again every year, on the same night.',
     was:{ at:'hall', t:'night', who:[['fimbul',230,1560,1.35,'f'],['auberon',540,1540,1.35,'f'],['regin',850,1560,1.35,'f']], p:[['table',0,1590,1,0,1]], y:560 }, now:{ k:'table', y:430 }, truth:[
       [7,'gerda','The goblins were at that feast. They had helped to put the dragons to sleep, and they came as friends. Then the human, elf and dwarf kings used the same spell on them.'],
-      [7,'puck','The kings wanted nobody to know about the dragons. The goblins would not keep that secret. Every sunrise they said aloud that our power is borrowed. So the kings put them to sleep, and wrote that the goblins had been the enemy.'],
-      [7,'brokk','King Regin says the kings were afraid, because there were forty thousand goblins. I think they were more afraid of what the goblins knew.'],
+      [7,'puck','The kings wanted nobody to know about the dragons. The goblins would not keep that secret. Every sunrise they thanked the dragons out loud, from the roofs. So the kings put them to sleep, and wrote that the goblins had been the enemy.'],
+      [7,'brokk','King Regin says that if people knew where the power slept, somebody would come and take it. That is why he told us it was in our blood.'],
       [7,'jack','We\'ve been setting off fireworks about it for a thousand years.'] ] },
   { id:'goblins', title:'The Goblins', old:'The goblins were cruel. They burned every barn they came to, and they ate the cows whole. Nobody has seen one for a thousand years.',
     was:{ at:'plain', t:'red', p:[['horde',0,1230,1.5],['horde',0,1360,2.7]], y:560 }, now:{ at:'coast', t:'grey', who:[['kuma',540,1520,1.5,'f'],['gkid',290,1600,1.2,'f'],['gkid',820,1610,1.1,'f']], y:540 }, truth:[

@@ -121,19 +121,29 @@ const lk=(amb,a,c1,c2)=>({amb,ambA:a,rims:[{dx:6,dy:-6,col:c1,a:.95},{dx:-6,dy:-
 const flameAt=(c,x,y,r,col='#ffb04a')=>{ glow(c,x,y,r*7,col,.75); ink(c,`M${x-r*.6},${y+r*.6} Q${x-r},${y-r*.2} ${x+r*.1},${y-r*1.7} Q${x+r},${y-r*.1} ${x+r*.6},${y+r*.6}Z`,'#ffe08a',{lw:Math.max(2,r*.28),tex:0,sh:0}); };
 const flag=(c,x,y,h,col)=>{ rod(c,`M${x},${y} L${x+4},${y-h}`,'#6b4326',9); ink(c,`M${x+4},${y-h} L${x+112},${y-h+16} L${x+86},${y-h+50} L${x+108},${y-h+92} L${x+6},${y-h+84}Z`,col,{lw:7,tn:30}); };
 
-// ===== the war: humans, elves, dwarves and goblins against a dragon. o.lie = as the schoolbook has it: against the goblins, and no dragon; o.tale = a dragon and nobody else, as in a bedtime story =====
-O.war=(o={})=>{ const a=cv(), prep=[], D={}; prep.push(()=>{ sky(a,ramp([[0,'#12081c'],[.3,'#4a1630'],[.6,'#a83a2c'],[.85,'#f08a3a'],[1,'#ffd07a']]),{seed:41,h:1250,ang:.5,n:3200,len:230,wd:40}); glow(a,420,700,900,'#ff7a2a',.5); skyline(a,land(8),1180,230,'#3a1424','#8a3a30'); },...(o.lie?[]:dragonParts(D)));
+// ===== the war: humans, elves, dwarves and goblins against a dragon. o.tale = a dragon and nobody else, as in a bedtime story =====
+O.war=(o={})=>{ const a=cv(), prep=[], D={}; prep.push(()=>{ sky(a,ramp([[0,'#12081c'],[.3,'#4a1630'],[.6,'#a83a2c'],[.85,'#f08a3a'],[1,'#ffd07a']]),{seed:41,h:1250,ang:.5,n:3200,len:230,wd:40}); glow(a,420,700,900,'#ff7a2a',.5); skyline(a,land(8),1180,230,'#3a1424','#8a3a30'); },...dragonParts(D));
  const kin=[['human','#2f5a96','#6b4423','short',190],['elf','#2f6b4a','#e8e4dc','long',420],['dwarf','#7a2e2e','#b5551d','braids',655]], S=[], LK=lk('#1a0a1c',.44,'#ffc070','#ff8a3a'); kin.forEach(([sp,cl,hr,st],i)=>prep.push(()=>S.push(sprite(1.5,c=>back(c,kit({uid:sp,sp,cls:[],kin:[],look:{name:sp,skin:'#d8a880',hair:hr,style:st,cloak:cl}}),{wind:26,up:1}),LK))));
  const g=man(prep,'chief',895,1690,1.56,LK,{wind:26});
- return { prep, draw(c){ put(c,a); if(!o.lie){ c.save(); c.translate(70,170); for(const [x,y,sx] of [[640,560,1],[600,600,-1]]){ c.save(); c.translate(x,y); c.scale(sx*.95,.95); c.drawImage(D.wing.canvas,-20,-560,720,860); c.restore(); } put(c,D.b1); c.restore();
-  for(let i=0;i<14;i++){ const u=i/13; glow(c,330-u*330,650+u*420,70+u*150,u<.5?'#ffd060':'#ff6a2a',.75*(1-u*.5)); } }
+ return { prep, draw(c){ put(c,a); c.save(); c.translate(70,170); for(const [x,y,sx] of [[640,560,1],[600,600,-1]]){ c.save(); c.translate(x,y); c.scale(sx*.95,.95); c.drawImage(D.wing.canvas,-20,-560,720,860); c.restore(); } put(c,D.b1); c.restore();
+  for(let i=0;i<14;i++){ const u=i/13; glow(c,330-u*330,650+u*420,70+u*150,u<.5?'#ffd060':'#ff6a2a',.75*(1-u*.5)); }
   ground(c,[[-60,1240],[300,1200],[760,1210],[1140,1250]],ramp([[0,'#c0583a'],[.14,'#5a2434'],[.6,'#22101e'],[1,'#0c0610']]),{seed:47,n:2300,wd:24});
-  if(o.lie) for(const [x,h] of [[70,150],[250,190],[470,170],[690,200],[880,160],[1030,180]]) flag(c,x,1290,h,'#2f7a4a');
-  const r=seeded(5); if(!o.tale){ for(let j=0;j<6;j++) for(let i=0;i<30-j*3;i++) horde(c,(i+.5)/(30-j*3)*1140-30+(r()-.5)*22,1236+j*30,.5+j*.2,i*9+j*77,1,(o.lie?j<4:i%4===3||j%2)?'goblins':'undead');
-  for(const [x,h,col] of [[90,300,'#2f5a96'],[330,330,'#5a3a8a'],[560,310,'#8a2430'],...(o.lie?[]:[[770,340,'#2f7a4a'],[960,300,'#2f7a4a']])]) flag(c,x,1480,h,col);
-  S.forEach((s,i)=>{ shadowOf(c,kin[i][4],1690,150,.5); stamp(c,s,kin[i][4],1690); }); if(!o.lie){ shadowOf(c,895,1690,150,.5); once(c,g); rod(c,'M1010,1700 L1030,1330','#6b4326',13); ink(c,'M1030,1330 C1090,1330 1100,1420 1060,1440 L1026,1410 L1000,1440 C960,1420 970,1330 1030,1330Z','#8d97a6',{lw:8,tn:20}); }
+  const r=seeded(5); if(!o.tale){ for(let j=0;j<6;j++) for(let i=0;i<30-j*3;i++) horde(c,(i+.5)/(30-j*3)*1140-30+(r()-.5)*22,1236+j*30,.5+j*.2,i*9+j*77,1,i%4===3||j%2?'goblins':'undead');
+  for(const [x,h,col] of [[90,300,'#2f5a96'],[330,330,'#5a3a8a'],[560,310,'#8a2430'],[770,340,'#2f7a4a'],[960,300,'#2f7a4a']]) flag(c,x,1480,h,col);
+  S.forEach((s,i)=>{ shadowOf(c,kin[i][4],1690,150,.5); stamp(c,s,kin[i][4],1690); }); shadowOf(c,895,1690,150,.5); once(c,g); rod(c,'M1010,1700 L1030,1330','#6b4326',13); ink(c,'M1030,1330 C1090,1330 1100,1420 1060,1440 L1026,1410 L1000,1440 C960,1420 970,1330 1030,1330Z','#8d97a6',{lw:8,tn:20});
   }
   embers(c,3,{x:540,y:1500,w:1200,h:1500,n:70,seed:4,sz:6}); low(c,1700,.6); finish(c,.6,1100); } }; };
+
+// ===== the war in the schoolbooks: humans, elves and dwarves against the goblins. No dragon: nobody in Dawnmere believes in them =====
+O.victory=()=>{ const a=cv(), prep=[]; prep.push(()=>{ sky(a,ramp([[0,'#141030'],[.35,'#4a2048'],[.65,'#b04a3a'],[.88,'#f09a4a'],[1,'#ffe08a']]),{seed:63,h:1250,ang:.35,n:3200,len:230,wd:40}); glow(a,540,960,760,'#ffb04a',.6); disc(a,540,985,120,'#ffe6a0'); skyline(a,land(8),1180,230,'#3a1c30','#8a4a3a'); });
+ const kin=[['human','#2f5a96','#6b4423','short',215],['elf','#5a3a8a','#e8e4dc','long',540],['dwarf','#8a2430','#b5551d','braids',865]], S=[], LK=lk('#1a0a1c',.4,'#ffd890','#ff8a3a'); kin.forEach(([sp,cl,hr,st],i)=>prep.push(()=>S.push(sprite(1.62,c=>back(c,kit({uid:sp,sp,cls:[],kin:[],look:{name:sp,skin:'#d8a880',hair:hr,style:st,cloak:cl}}),{wind:26,up:1}),LK))));
+ return { prep, draw(c){ put(c,a);
+  ground(c,[[-60,1190],[300,1160],[760,1165],[1140,1200]],ramp([[0,'#c0683a'],[.14,'#5a2c34'],[.6,'#22121e'],[1,'#0c0610']]),{seed:47,n:2300,wd:24});
+  const r=seeded(9); for(const [x,y,h] of [[120,1230,210],[360,1215,250],[610,1210,230],[830,1215,260],[1000,1235,200]]) flag(c,x,y,h,'#2f7a4a');
+  for(let j=0;j<6;j++) for(let i=0;i<26-j*3;i++) horde(c,(i+.5)/(26-j*3)*1140-30+(r()-.5)*24,1200+j*42,.62+j*.26,i*9+j*77,1,'goblins');
+  for(const [x,h,col] of [[60,330,'#2f5a96'],[385,350,'#5a3a8a'],[715,330,'#8a2430']]) flag(c,x,1560,h,col);
+  S.forEach((s,i)=>{ shadowOf(c,kin[i][4],1710,160,.5); stamp(c,s,kin[i][4],1710); });
+  embers(c,3,{x:540,y:1500,w:1200,h:1200,n:60,seed:4,sz:6}); low(c,1710,.6); finish(c,.6,1100); } }; };
 
 // ===== three thrones and a chair nobody sits in =====
 O.chair=()=>{ const a=cv(), prep=[]; prep.push(()=>{ const w=ramp([[0,'#b8683a'],[.2,'#74343a'],[.5,'#34203e'],[1,'#0e0a1a']]); a.fillStyle='#120a1c'; a.fillRect(0,0,W,H); brush(a,{n:4600,len:110,wd:36,a:.75,seed:19,jit:9,ang:()=>1.5,col:(x,y)=>w(clamp(Math.hypot(x-500,(y-1150)*.8)/1000+(fbm(x/90,y/60,3)-.5)*.3))}); });
