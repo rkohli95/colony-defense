@@ -47,7 +47,7 @@ const YEAR_MAPS = {
   uninvited:[
     { name:'East Wall', icon:'shield', desc:'the gate of Dawnmere, on the night of the feast.', prop:'tree', art:'East Wall', wall:1, path:[[110,-20],[110,110],[370,110],[370,250],[110,250],[110,390],[370,390],[370,520],[240,520],[240,740]] },
     { from:[0,0], name:'The Hollows', desc:'a wood in the outer lands, full of hollows.' }, { from:[1,0], name:'Frostpeak Pass', desc:'the road to Rimehold. Enemies move 20% faster on the ice.' }, { from:[3,0], name:'Cinderhall Streets', desc:'a city under siege. Tougher enemies, splash +40%.' },
-    { from:[4,0], name:'Saltwind Coast' }, { from:[2,0], name:'The Old Field', desc:'where the dragon war ended. Hero range -15% in the gloom.' }, { from:[7,0], name:'The Warm Door', icon:'fire', desc:'under Ironmantle. The rock hums: hero crit chance +8%.' },
+    { from:[4,0], name:'Saltwind Coast' }, { from:[2,0], name:'The Old Field', desc:'where the great war ended. Hero range -15% in the gloom.' }, { from:[7,0], name:'The Warm Door', icon:'fire', desc:'under Ironmantle. The rock hums: hero crit chance +8%.' },
     { from:[6,0], name:'The Drowned Roofs', desc:'a city under the city. Wet stone smothers splash 20%.' }, { from:[8,0], name:'The Four Locks', icon:'lock', desc:'the hill beside Dawnmere. Range +10%, but enemies are 15% faster.' },
     { name:'The Bridge', icon:'flag', desc:'the only way out of Dawnmere.', prop:'stone', art:'The Bridge', bridge:1, path:[[-20,90],[400,90],[400,230],[80,230],[80,370],[400,370],[400,490],[240,490],[240,740]] } ],
   river:[
@@ -239,14 +239,14 @@ puck: It is midnight, my king. Why are you wearing your travelling boots?`,{ tai
           Y('river','night',[['moon',820,480,.9]],[['hoshi',330,1720,1.4],['brokk',760,1730,1.4]],`(hoshi=a) hoshi: You gave me your blanket, so I'll give you something. Read the graves on the moor.
 (hoshi=b) hoshi: You don't trust me. Good. Then don't ask me. Read the graves on the moor.`,{ tail:.8 })] },
       { title:'Four Banners', by:'The moor', boss:'Kane the smith', turn:'The goblins were on their side, THEREFORE a king has to be asked why nobody knows it.',
-        arrive:[Y('moor','dusk',[['banners',540,1290,.8,4],['graves',0,1340,1]],[['tam',540,1700,1.4]],`n: Every child learns / that humans, elves and dwarves / beat the dragons here.
+        arrive:[Y('moor','dusk',[['banners',540,1290,.8,4],['graves',0,1340,1]],[['tam',540,1700,1.4]],`n: Every child learns / that humans, elves and dwarves / beat the goblins here.
 tam: One, two, three.
 tam: Four. Why are there four banners?`,{ tail:.6 })],
         chat:{
-          1:`tam: This is where they won the war. We did a play about it.
+          1:`tam: This is where we beat the goblins. We did a play about it.
 jack: Who were you?
 tam: A tree.`,
-          2:`brokk: Three peoples against the dragons. Dwarves held the middle.
+          2:`brokk: Humans, elves and dwarves against the goblins. Dwarves held the middle.
 puck: In our book, elves held the middle.
 gerda: In ours it snowed.`,
           3:`gerda: They won't step on the graves. Any of the graves.
@@ -268,8 +268,10 @@ hoshi: Do not tell him that today.`,
 (stones=b) kane: Fight me if you like! But get off my brother!
 hoshi: He made that hammer, Brokk. The one in the museum, too.` },
         fire:[Y('moor','dusk',[['graves',0,1330,1]],[['kane',330,1640,1.45,'f'],['brokk',780,1700,1.4]],`kane: My brother's under this one. Your schoolbook says he was the enemy.
-brokk: The enemy was the dragons. Everybody knows that.
-kane: Yes. We were standing next to you.`,{ d:.8, tail:.7 }),
+brokk: He was a goblin. We fought the goblins. Everybody knows that.
+kane: We were standing next to you.
+brokk: Then who were we all fighting?
+kane: Ask your king.`,{ d:.8, tail:.7 }),
           Y('moor','night',camp(),four('jack','hoshi','brokk','gerda'),`hoshi: We used to say one sentence at sunrise, all of us, from the roofs. Your kings knew it.
 hoshi: Everything is borrowed. Give it back.
 brokk: I'll ask Regin. He brings us bread and he can't bluff at cards. He'll tell me the truth.`,{ tail:.8 })] },
@@ -292,19 +294,22 @@ regin: Eyes on the road, please.`,
 brokk: What for?
 regin: To make me promise.`,
           6:`puck: She has one arm, and she is winning.
-hoshi: A dragon took the other. She was standing next to a dwarf at the time.`,
+hoshi: She lost the other in the war. She was standing next to a dwarf at the time.`,
           7:`ibara: Is he still asleep, Regin?
 brokk: Is WHO still asleep?`,
           8:`boss: Open the door, little king! We know what is behind it!
 brokk: That's nearly an hour, my king.
 regin: Nearly.` },
-        fire:[Y('cave','night',[['door',540,1400,1.1]],[['regin',330,1660,1.4,'f'],['brokk',780,1690,1.4]],`n: King Regin had carried the key / since he was twelve.
-regin: That's Fafnir, the dragon. You know the hum in your chest? That's his heartbeat.
+        fire:[Y('cave','night',[['door',540,1400,1.1]],[['regin',330,1660,1.4,'f'],['brokk',780,1690,1.4]],`n: King Regin had carried the key / since he was twelve. / Now he used it.`,{ d:1, tail:.8 }),
+          Y('cave','night',[['sleeper',250,1420,.95,'#8d97a6'],['glow',540,1260,1.5,'#ff9a5a']],[['regin',250,1740,1.3,'l'],['brokk',830,1750,1.3]],`n: Behind the door / a dragon was asleep.
+brokk: Dragons are a bedtime story.
+regin: We made them one. His name's Fafnir. That hum in your chest is his heartbeat.
 brokk: You told us it was in our blood.
-regin: We told you a great many things.`,{ d:1, tail:.6 }),
+regin: If people knew where the power slept, somebody would come and take it.`,{ d:1, tail:.6 }),
           K('table',`n: Humans, elves, dwarves / and goblins together / put the dragons to sleep. / That night they held a feast.
-n: The humans, elves and dwarves / were careful not to drink. / The goblins drank, / and slept for a thousand years.
-regin: We were afraid of how many they were. We've celebrated that night ever since.`,{ d:.8, gap:.5, tail:1 }),
+n: The human, elf and dwarf kings / wanted the dragons kept secret. / The goblins thanked the dragons / out loud, every sunrise.
+n: So the kings did not drink. / The goblins drank, / and slept for a thousand years.
+regin: Then we wrote the schoolbooks. We've celebrated that night ever since.`,{ d:.8, gap:.5, tail:1 }),
           Y('hall','night',[['table',0,1600,1,0,1]],[['nestor',300,1600,1.5,'f'],['ibara',790,1600,1.5,'f']],`nestor: I run the council, and nobody told me. There are nine thousand people in Dawnmere who never hurt anyone.
 ibara: There are forty thousand outside it who never did either.
 @side`,{ tail:.4 }),
@@ -375,7 +380,7 @@ bodkin: You put your pencil down, lad.`,
         fire:[Y('cave','night',[['ray',540,1420,2.2],['glow',540,1200,1.6,'#ffe08a']],four('brokk','puck','gerda','jack',1700),`n: The door opened anyway. / Behind it was the Light, / the thrum that heals.
 n: The rulers had told everybody / that it had died out.
 @light`,{ d:.8, gap:.4, tail:.8 }),
-          Y('cave','night',[['sleeper',540,1500,1.1,'#d8a22a'],['glow',540,1300,1.5,'#ffe08a']],[],`n: Then Ladon, / the dragon behind the door, / turned over in his sleep.
+          Y('cave','night',[['sleeper',250,1440,.95,'#d8a22a'],['glow',540,1300,1.5,'#ffe08a']],[],`n: Then Ladon, / the dragon behind the door, / turned over in his sleep.
 bodkin: Everybody over the river! Everybody! Leave the pots!
 n: And under Dawnmere, / the old goblin city / fell in.`,{ d:1, tail:1.2 })] },
       { title:'Whoever Holds It', by:'Dawnmere, before sunrise', boss:{ a:'Queen Brynhild\'s general', b:'Shuten' }, turn:'',
@@ -439,7 +444,7 @@ lupa: It's warm. Why is it warm?`,{ d:.8, title:['The Uninvited','End of Book On
   river:{ year:2, foe:'undead', name:'The River Turns', title:'Book Two', icon:'moon', hook:'The boats that carry the dead away are coming back.', so:['',''],
     broke:['Lie down. It\'s easier.','I\'m sorry. I did ask them to be gentle.'],
     open:[Y('river','pale',[['moon',540,470,.9],['boat',540,1330,.9,1]],[],`n: The dead go down the river. / They always have. / One boat, one candle.
-n: After the war with the goblins / there were hundreds of boats.`,{ d:1, gap:.6, tail:1.2 }),
+n: After the city sank / there were hundreds of boats.`,{ d:1, gap:.6, tail:1.2 }),
       K('siblings',`n: Where the river ends / lived Merlin and his sisters, / Morgana and Nimue. / They had grown up / on whatever washed ashore.
 merlin: Perhaps they're in this boat.
 nimue: You said that yesterday.
@@ -642,9 +647,9 @@ rip: I know where we are.
 sancho: You what?
 rip: I was born over there. I have been lost since the day I left.`,{ d:.4, tail:.6 })],
         battle:[[3,'sindri','He knows the way. I feel like I don\'t know him at all.',3],[6,'lupa','It kicked! Did anybody see that? It kicked!',3],[8,'sancho','Isn\'t that the one we beat in the dunes?',4]],
-        fire:[Y('cave','dusk',[['sleeper',540,1420,1,'#7a5a4a'],['candle',300,1640,1.2]],[['rip',400,1730,1.4,'l'],['lupa',800,1740,1.35]],`n: On the wall / of Rip's grandmother's house / somebody had painted / five dragons, asleep, / and beside them, an egg.
-rip: It says that a scholar wrote the words that put them to sleep. He left the feast early, with something under his coat.
-lupa: That was a thousand years ago.
+        fire:[Y('cave','dusk',[['sleeper',250,1400,.9,'#7a5a4a'],['candle',300,1640,1.2]],[['rip',400,1730,1.4,'l'],['lupa',800,1740,1.35]],`n: On the wall / of Rip's grandmother's house / somebody had painted / five dragons, asleep, / and beside them, an egg.
+rip: It says that a scholar wrote the words that put the dragons to sleep. He left the feast early, with something under his coat.
+lupa: Real dragons? But that was a thousand years ago.
 rip: Yes. He has kept very well.`,{ d:.5, tail:.7 }),
           Y('camp','night',[['fire',540,1720,.7],['egg',385,1760,.42]],four('lupa','rip','sancho','sindri',1540),`sindri: And that bit at the edge of the painting?
 rip: That is the Cradle. That is where it was taken from.
