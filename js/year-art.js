@@ -110,7 +110,7 @@ o.rest=()=>{ const a=cv(), prep=[]; prep.push(()=>{ sky(a,ramp([[0,'#1a1c48'],[.
   const K='#1c0e1c', pp=(x,y,s,w=1)=>{ glow(c,x,y-30*s,40,'#ffc880',.3); ink(c,`M${x-13*w*s},${y} Q${x-15*w*s},${y-40*s} ${x},${y-44*s} Q${x+15*w*s},${y-40*s} ${x+13*w*s},${y}Z`,K,{lw:2,tex:0,sh:0}); disc(c,x,y-54*s,12*s,K); }; pp(430,1748,1.35); pp(520,1732,1.4); pp(650,1710,1.15,1.2); pp(740,1696,1.0);
   line(c,'M506,1660 L664,1642',K,9); egg(c,586,1668,.2); for(const [x,y] of [[40,1700],[84,1690],[126,1684]]){ pp(x,y+26,.9); flameAt(c,x+16,y-30,9); }
   embers(c,2,{x:600,y:1600,w:1100,h:1000,n:26,seed:5,col:'#ffe0a0'}); low(c,1760,.5); finish(c,.45,1050); } }; };
-o.$={egg,lk,flameAt,lantern}; return o; })();
+o.$={egg,lk,flameAt,lantern,burst}; return o; })();
 (()=>{ const {L,man,sit,stand,tree,fog,FG,land,beacon}=Saga;
 const {W,H,INK,seeded,lerp,clamp,tone,ramp,fbm,cv,put,P,brush,ink,line,rod,disc,both,glow,stamp,sprite,finish,low,embers,sky,ground,skyline,roadFill,horde,kit,back,camper,fires,shadowOf,stars,dragonHead,dragonParts,smooth}=L;
 Object.assign(FIGS,{
