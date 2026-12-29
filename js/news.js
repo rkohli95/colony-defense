@@ -14,6 +14,7 @@ const NEWS = {
   story:{ name:'Story', icon:'book', rows:[
     [5, 'A map of the known world', 'Clouds lie over every place your heroes have not been to. They part as the story moves on.'],
     [4, 'The Thousandth Year', 'A new story in three books and thirty chapters, with three endings. Every new game begins at the feast.'],
+    [5, 'The history book', 'It lies open in the tavern and says what everybody believes. As your heroes learn more, tear off a page.'],
     [4, 'Four heroes you name', 'Each book has its own four. Tap a name to change it, then buy them one by one as the gold comes in.'],
     [4, 'Your choices matter', 'Each answer shows what it does: weaker foes, more lives, longer range. Your side decides who joins as a fifth hero.'],
     [4, 'Older games go on as they were', 'A campaign you had already started keeps its heroes, its story and its rules to the end.'],

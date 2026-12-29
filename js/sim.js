@@ -1166,6 +1166,7 @@ const SFX = {
   radiant:   { wave:'sine',     f:[880,1320], dur:0.15, vol:0.06 },
   foeShot:   { wave:'triangle', f:[150,80],   dur:0.09, vol:0.09 },
   kill:      { wave:'square',   f:[330,700],  dur:0.06, vol:0.04 },
+  tear:      { noise:true,      f:[900,3400], dur:0.42, vol:0.2 },   // a page of the history book
   crit:      { wave:'triangle', f:[700,1400], dur:0.12, vol:0.10 },
   leak:      { wave:'sawtooth', f:[220,70],   dur:0.35, vol:0.14 },
   place:     { wave:'triangle', f:[300,480],  dur:0.09, vol:0.10 },
