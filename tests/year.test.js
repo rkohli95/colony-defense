@@ -35,6 +35,9 @@ const { open, newRun, tapWorld, films, sim, check } = require('./lib'), { play }
     const buy = await page.evaluate(() => { const t = heroWho('gerda'), was = [G.sigils, S.gold, t.level], fx = G.story.fx; t.level = 6; G.sigils = 1; S.gold = 549; const o = { no: !ascReady(t), cost: ascGold(t) }; S.gold = 600; o.yes = ascReady(t) && ascend(t) && t.rank === 1 && G.sigils === 0 && S.gold === 50 && t.bought === 1 && sigilsSpent(t) === 1 && sigilPrice(1) === 400; closeMerge(); saveGame(); o.kept = JSON.parse(localStorage.getItem(SAVE_KEY)).S.towers.find(x => x.who === 'gerda').bought === 1;
       applyFx({ hp: .9, n: 2 }); const f = G.story.fx.at(-1); o.fx = f.at === taleAt() + 1 && f.n === 2; G.story.fx = []; t.rank = 0; t.sig = 0; delete t.bought; [G.sigils, S.gold, t.level] = was; return o; });
     check(buy.no && buy.cost === 550 && buy.yes && buy.kept && buy.fx, 'a missing sigil can be paid in gold, and the next one costs more ' + JSON.stringify(buy));
+    // no hero covers the map alone: the strongest reach at Lv14 stays under half its width, and older runs keep their range
+    const far = await page.evaluate(() => { const t = { ...heroWho('puck'), level: 14, rank: 2, cls: ['fighter', 'sorcerer'], skip: [...S.towers] }, now = towerStats(t).range, tale = G.tale; G.tale = null; const old = towerStats(t).range; G.tale = tale; return [now, old]; });
+    check(far[0] < 240 && far[1] > far[0] * 1.2, 'one hero does not cover the map ' + far.map(Math.round));
     // the hero you picked is the one who learns, one ability at a time
     const pick = await page.evaluate(() => { const g = heroWho('gerda'), k = heroWho('puck'), b = heroWho('brokk'), keep = S.towers.map(t => [t, [...t.cls], t.perk]), o = {}; k.cls = ['fighter', 'sorcerer']; g.cls = ['druid'];
       for (const t of S.towers) t.level = 8; chordPartners(b); o.title = $('card').textContent.includes(`What should ${b.look.name} learn?`); o.cards = $('card').querySelectorAll('.chOpt').length;
