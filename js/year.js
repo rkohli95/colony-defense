@@ -299,6 +299,12 @@ function askYear(p,key,K,took){   // a question answered with a hero. false = an
   return false;
 }
 
+// ---- what an answer changes (fx in the picks, see applyFx() in story.js) ----
+// Each answer has its own effect, shown on its card before you pick. An effect with `next` starts with the next book, from the picks kept in G.year.p.
+const yearFx = () => { const p=yearOn()&&G.phase>1&&G.phase<4&&G.year.p||{}, K=YEAR_BOOKS[YEAR_IDS[G.phase-2]]?.picks||{}; return Object.keys(K).map(k=>K[k].o?.[p[k]]?.fx).filter(f=>f?.next).map(f=>({ ...f, at:taleAt(G.phase,0) })); };
+const fxShort = (f,when) => { const p=v=>Math.round(Math.abs(v-1)*100)+'%', n=f.n||1; return [f.hp?`{swords}Foes ${p(f.hp)} ${f.hp>1?'tougher':'weaker'}`:'', f.range?`{eye}${f.range>1?'+':'-'}${p(f.range)} range`:'', f.lives?`{heart}+${f.lives} lives`:'', f.forts?`{castle}Forts ${p(f.forts)} ${f.forts>1?'dearer':'cheaper'}`:''].filter(Boolean).join(', ')+(when?` · ${f.next?'next book, ':'next '}${n>1?n+' maps':'map'}`:''); };
+on('wave',({n})=>{ if(n!==1 || !yearOn() || !G.story) return; const i=taleAt(), L=[...G.story.fx,...yearFx()].filter(f=>i>=f.at&&i<f.at+(f.n||1)); if(L.length) msg(`What you chose: ${L.map(f=>fxShort(f)).join(', ')}`); });
+
 // ---- guests, and the bridge ----
 function addGuest(id){   // stands beside the four from now on: as grown as the middle of them, and free
   if(!yearOn() || heroWho(id)) return; const k=YEAR_ALL[id], T=S.towers, avg=T.length?Math.max(1,Math.floor(T.reduce((a,t)=>a+t.level,0)/T.length)):1, rank=Math.max(0,ASCENSION.findIndex(a=>a.cap>=avg)), old=G.year.old?.find(o=>o.id===id), cls=old?old.cls:[].concat(k.cls||[]);

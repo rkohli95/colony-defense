@@ -27,7 +27,7 @@ async function play(name, books, seed, from = 1) {
     const spend = () => {
       const key = G.phase + ':' + S.regionIdx + ':' + S.towers.length; if (key !== at) { at = key; for (const t of S.towers) { const x = t.x, y = t.y; t.x = t.y = -999; const p = spot(); [t.x, t.y] = p ? [p.x, p.y] : [x, y]; } }
       for (let guard = 0; guard < 300; guard++) { shut();
-        for (const t of S.towers) { const nx = nextRank(t); if (canAscend(t) && (G.sigils | 0) >= nx.sigils && S.gold >= nx.gold) { ascend(t); shut(); } for (const r of [SPECIES[t.sp].routes[0], SPECIES[t.sp].routes[2]]) while (canBuyNode(t, r)) buyNode(t, r); }
+        for (const t of S.towers) { if (ascReady(t)) { ascend(t); shut(); } for (const r of [SPECIES[t.sp].routes[0], SPECIES[t.sp].routes[2]]) while (canBuyNode(t, r)) buyNode(t, r); }
         const next = !G.year.hold && YEAR_ORDER.filter(sp => !yearPosted(sp)).sort((a, b) => placeCost(a) - placeCost(b))[0];
         if (next && S.gold >= placeCost(next)) { G.build = next; const p = spot(); if (p && tryPlace(p.x, p.y)) continue; }
         if (next && S.wave > 1 && S.towers.some(t => t.level > 3)) break;
