@@ -543,9 +543,9 @@ function drawDragOver(D){   // partner names, sparks to the one under the hero, 
   if(over && mergeFit(t,over) && !reducedMotion()) for(let i=0;i<14;i++){ const q=(S.time*0.9+i/14)%1, a=i/14*Math.PI*2+S.time*2, r=46*(1-q);
     circle(over.x+Math.cos(a)*r,over.y-14+Math.sin(a)*r*0.8,1.5+2*q); inked(CLASSES[(i%2?t:over).cls[0]].color,1); }
   ctx.save(); ctx.globalAlpha=0.92; drawHero(held,true); ctx.restore();
-  for(const o of S.towers) if(o!==over && mergeAdds(t,o) && inReach(t,o)) drawTag(o.x,o.y-56,mergeFit(t,o)?`{rings}${className(fusedCls(t,o))}`:`{lock}Lv${mergeLevel(t,o)}`,false);
+  for(const o of S.towers) if(o!==over && mergeAdds(t,o) && inReach(t,o)) drawTag(o.x,o.y-56,mergeFit(t,o)?yearCtx()?chordTag(t,o):`{rings}${className(fusedCls(t,o))}`:`{lock}Lv${mergeLevel(t,o)}`,false);
   if(D.spot) drawStandTag(t,D.spot);
-  if(over) drawTag(over.x,Math.min(over.y,D.y)-66,mergeFit(t,over)?`{rings}Release: ${className(fusedCls(t,over))}`:`{lock}${className(fusedCls(t,over))} needs Lv${mergeLevel(t,over)}`,mergeFit(t,over));
+  if(over) drawTag(over.x,Math.min(over.y,D.y)-66,yearCtx()?mergeFit(t,over)?`Learn ${chordTag(t,over)}`:`${chordTag(t,over)} {lock}Lv${mergeLevel(t,over)}`:mergeFit(t,over)?`{rings}Release: ${className(fusedCls(t,over))}`:`{lock}${className(fusedCls(t,over))} needs Lv${mergeLevel(t,over)}`,mergeFit(t,over));
 }
 
 // Foes step out of the shade around the map and back into it, so none pops up on the open road.

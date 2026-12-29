@@ -201,51 +201,93 @@ function powersNow(){ if(!(yearOn() && G.phase===2 && G.year?.old?.length)) retu
   const v=Object.fromEntries(y.old.filter(o=>o.id!==y.guest).map(o=>{ const p=OLD_POWERS[YEAR_ALL[o.id].cls]; return [o.id,{ ...p, name:`${o.name}'s ${p.name}` }]; })); Object.defineProperty(y,'_pw',{ value:{ k:y.old.length+'|'+y.guest, v }, configurable:true, enumerable:false }); return v; }
 
 // ===================== CHORDS: ONE LEARNS, BOTH STAY =====================
-// The learner gains what the teacher has. Levels and prices are the game's own multiclass rules (MERGE_RULES).
+// The hero you picked learns ONE thing another hero can do (Ravi's rule): learn is fixed, the only choice is the ability. Whoever teaches keeps it.
+// Levels and prices are the game's own multiclass rules (MERGE_RULES), by how many the learner will have; both need the level.
 const chordsOpen = () => drillOn() || !(yearOn() && G.phase===3);
+const chordGives = (learn,teach) => teach.cls.filter(k=>!learn.cls.includes(k));
+const thrumIcon = k => DTYPES[CLASSES[k].dtype].icon;
+const chordTag = (learn,teach) => chordGives(learn,teach).map(k=>`{${thrumIcon(k)}}${THRUM[k]}`).join(' ');
 const thrums = L => L.length?L.map(k=>THRUM[k]).join(' and '):'nothing yet';
-function chordLearn(t,k,from){ const cls=[...new Set([...t.cls,...k])].sort(); t.perk=perkOf(t)||(from&&perkOf(from))||(cls.length===2?cls.join('+'):null); t.cls=cls; }
-function doChord(learn,teach){
-  const cost=drillOn()?0:fuseCost(learn,teach); if(!canFuse(learn,teach) || fusedCls(learn,teach).length<=learn.cls.length) return msg(whyNoFuse(learn,teach)); if(S.gold<cost) return msg(`This chord costs ${cost}{coin}`);
-  const before=dps(towerStats(learn)), from=[{...learn,cls:[...learn.cls]},{...teach,cls:[...teach.cls]}]; S.gold-=cost; chordLearn(learn,teach.cls,teach);
-  learn.spent+=cost; learn.charge={...(teach.charge||{}),...(learn.charge||{})}; S.selected=learn; const fresh=newPage(learn.cls);
-  for(const k of learn.cls) burst(learn.x,learn.y,CLASSES[k].color,14); S.fx.push({k:'pillar',x:learn.x,y:learn.y,cs:learn.cls.map(k=>CLASSES[k].color),t:1.1,m:1.1});
-  msg(`${learn.look.name} now carries ${thrums(learn.cls)}. ${teach.look.name} keeps ${thrums(teach.cls)}.`);
-  openChord({ t:learn, from, before, after:dps(towerStats(learn)), fresh }); emit('chord',{t:learn,with:teach}); saveGame();
+function chordLearn(t,k){ const cls=[...new Set([...t.cls,...k])].sort(); t.perk=perkOf(t)||(cls.length===2?cls.join('+'):null); t.cls=cls; }
+const chordAfter = (t,k) => { const h={ ...t, cls:[...t.cls] }; chordLearn(h,[k]); return h; };
+function doChord(learn,teach,k=chordGives(learn,teach)[0]){
+  const cost=drillOn()?0:fuseCost(learn,teach); if(!canFuse(learn,teach) || !chordGives(learn,teach).includes(k)) return msg(whyNoFuse(learn,teach)); if(S.gold<cost) return msg(`This costs ${cost}{coin}`);
+  const before=dps(towerStats(learn)), from=[{...learn,cls:[...learn.cls]},{...teach,cls:[...teach.cls]}]; S.gold-=cost; chordLearn(learn,[k]);
+  learn.spent+=cost; S.selected=learn; const fresh=newPage(learn.cls);
+  for(const c of learn.cls) burst(learn.x,learn.y,CLASSES[c].color,14); S.fx.push({k:'line',x1:teach.x,y1:teach.y-16,x2:learn.x,y2:learn.y-16,c:CLASSES[k].color,w:5,t:.8,m:.8},{k:'pillar',x:learn.x,y:learn.y,cs:learn.cls.map(c=>CLASSES[c].color),t:1.1,m:1.1});
+  msg(`${learn.look.name} learned {${thrumIcon(k)}}${THRUM[k]}. ${teach.look.name} keeps it too.`);
+  openChord({ t:learn, from, k, before, after:dps(towerStats(learn)), fresh }); emit('chord',{t:learn,with:teach}); saveGame();
+}
+// ---- the pictures of a chord: an ability is an orb of light in its colour, and the orbs a hero has are strung on one ring ----
+const orb = (k,cls='') => `<span class="orb ${cls}" style="--c:${CLASSES[k].color}">${ic(thrumIcon(k))}</span>`;
+const orbAt = (k,x,y,r,id) => `<defs><radialGradient id="${id}" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fffdf0"/><stop offset=".4" stop-color="${CLASSES[k].color}"/><stop offset="1" stop-color="${shade(CLASSES[k].color,-.35)}"/></radialGradient></defs><circle cx="${x}" cy="${y}" r="${r*1.5}" fill="${CLASSES[k].color}" opacity=".22"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})" stroke="#1c1016" stroke-width="3"/>${icAt(thrumIcon(k),x,y,r*1.25)}`;
+// The ability leaves the one who teaches, crosses over as two winding strands, and joins the orbs the learner already has.
+function chordArt(learn,teach,k){
+  const c=CLASSES[k].color, face=(t,x,y,s)=>portraitSVG(t).replace('<svg',`<svg x="${x}" y="${y}" width="${s}" height="${s}"`), X=[238,136], strand=p=>{ let d=''; for(let i=0;i<=24;i++){ const u=i/24, x=X[0]+(X[1]-X[0])*u, y=76+Math.sin(u*Math.PI*2+p)*17*Math.sin(u*Math.PI)**.6; d+=`${i?'L':'M'}${x.toFixed(1)} ${y.toFixed(1)}`; } return d; };
+  const L=learn.cls, own=L.map((q,i)=>orbAt(q,72+(i-L.length/2)*31,150,13,'cho'+i)).join(''), nx=72+(L.length/2)*31;
+  return `<svg class="chArt" viewBox="0 0 320 176" role="img" aria-label="${THRUM[k]} goes from ${esc(teach.look.name)} to ${esc(learn.look.name)}"><defs><radialGradient id="chG"><stop offset="0" stop-color="${c}" stop-opacity=".55"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="150" cy="78" rx="150" ry="74" fill="url(#chG)"/>${[0,1,2,3,4,5,6,7,8].map(i=>`<circle cx="${132+hash(i)*120}" cy="${34+hash(i+20)*84}" r="${1.2+hash(i+40)*2}" fill="#fff3c8" opacity=".8"/>`).join('')}
+    ${face(learn,10,4,124)}${face(teach,240,34,68)}
+    <path d="${strand(0)}" fill="none" stroke="#1c1016" stroke-width="8" stroke-linecap="round"/><path d="${strand(Math.PI)}" fill="none" stroke="#1c1016" stroke-width="8" stroke-linecap="round"/><path d="${strand(0)}" fill="none" stroke="${c}" stroke-width="4.5" stroke-linecap="round"/><path d="${strand(Math.PI)}" fill="none" stroke="#fff3d6" stroke-width="4" stroke-linecap="round"/>
+    <g class="chFly">${orbAt(k,189,76,21,'chN')}</g>
+    <path d="M190 108C186 142 160 152 ${nx+20} 150" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="1 8" stroke-linecap="round"/><path d="M${72-L.length*15.5} 150H${nx}" stroke="#ffd27a" stroke-width="4"/>${own}<g class="chSlot">${orbAt(k,nx,150,13,'chS')}</g></svg>`;
 }
 function openChord(d){   // on the merge stage (ui.js)
-  const {t,from}=d, calm=reducedMotion(), pk=MULTICLASS_PERKS[perkOf(t)], first=drillOn();
-  merge={ ...d, fresh:first||d.fresh, calm, cols:t.cls.map(k=>CLASSES[k].color), spin:first||d.fresh?MERGE.spin:MERGE.spinKnown, say:[], fare:0, line:-1, tier:MERGE.tiers[Math.min(4,t.cls.length)], T:0, done:{}, S, snd:[], shown:-1 }; merge.hit=calm?0:MERGE.gather+merge.spin;
-  from.forEach((h,i)=>{ $(i?'mgB':'mgA').innerHTML=`${portraitSVG(h)}<b style="background:${CLASSES[h.cls[0]].color}">${h.cls.map(k=>THRUM[k]).join(' + ')}</b>`; });
-  $('mgSay').innerHTML=''; $('mgHero').innerHTML=portraitSVG(t); const land=YEAR_ALL[t.who]?.land;
-  $('mgText').innerHTML=`<div class="mgKick">${first?'The first chord':t.cls.length>3?'A great chord':'A chord'}</div><div class="mgName">${className(t.cls)}</div><div class="mgWho">${esc(t.look.name)}${YEAR_ALL[t.who]?.cls&&land?` of ${land}`:''}</div>
-    <div class="mgCls">${t.cls.map(k=>`<span style="background:${CLASSES[k].color}">${THRUM[k]}</span>`).join('')}</div>
-    <div class="mgDps"${first?' style="display:none"':''}><b id="mgNum"></b> DPS<small>+${Math.round((d.after/d.before-1)*100)}% for ${esc(t.look.name)}</small></div>
+  const {t,from,k}=d, calm=reducedMotion(), pk=MULTICLASS_PERKS[perkOf(t)], first=drillOn();
+  merge={ ...d, chord:true, fresh:first||d.fresh, calm, cols:[CLASSES[k].color,...t.cls.filter(c=>c!==k).map(c=>CLASSES[c].color)], spin:first||d.fresh?MERGE.spin+1.3:MERGE.spinKnown+.7, say:[], fare:0, line:-1, tier:MERGE.tiers[Math.min(4,t.cls.length)], T:0, done:{}, S, snd:[], shown:-1 }; merge.hit=calm?0:MERGE.gather+merge.spin;
+  from.forEach((h,i)=>{ $(i?'mgB':'mgA').innerHTML=`${portraitSVG(h)}<b style="background:${i?CLASSES[k].color:'#ffd27a'}">${esc(h.look.name)}</b>`; });
+  $('mgSay').innerHTML=''; $('mgHero').innerHTML=portraitSVG(t);
+  $('mgText').innerHTML=`<div class="mgKick">${esc(t.look.name)} learned</div><div class="mgName" style="color:${shade(CLASSES[k].color,.45)}">${THRUM[k]}</div>
+    <div class="mgCls orbs">${t.cls.filter(c=>c!==k).map(c=>orb(c)).join('')}${orb(k,'new')}</div><div class="mgWho">now a ${className(t.cls)}</div>
+    <div class="mgDps"${first?' style="display:none"':''}><b id="mgNum"></b> DPS<small>${d.after<d.before?'':'+'}${Math.round((d.after/d.before-1)*100)}% for ${esc(t.look.name)}</small></div>
     ${first||!pk?'':`<div class="mgPerk">${ic('star')}<span><b>${pk.name}</b> ${pk.blurb}</span></div>`}${!first&&d.fresh?`<div class="mgNew">${ic('book')}<span><b>New codex page</b> +${CODEX_REWARD}${ic('coin')}</span></div>`:''}`;
-  document.activeElement?.blur?.(); $('merge').setAttribute('aria-label','A chord'); $('merge').classList.remove('hidden'); S.paused=true; mergeDraw();
+  document.activeElement?.blur?.(); $('merge').setAttribute('aria-label','A new ability'); $('merge').classList.remove('hidden'); S.paused=true; mergeDraw();
 }
-function chordPartners(t){   // whom t could learn from
-  if(drillOn()){ const o=S.towers.find(x=>x!==t&&mergeAdds(t,x)); return o&&S.big?.stopped?doChord(t,o):undefined; }
+// The scene before the reveal. First half: the ability rises out of the teacher and crosses to the learner. Second half: it circles with the orbs the
+// learner already has, closer and closer, until they are one light. Where things stand is a function of m.T alone, like the rest of the stage.
+const CHORD_AT = { rise:.16, cross:.56 };   // shares of the way to the hit
+const chordFaces = (w,cx,cy,hs) => ({ learn:[cx,cy+hs*.22,hs*.82], teach:[Math.min(w-hs*.27,cx+hs*.78),cy-hs*.78,hs*.46] });
+function chordFace(m,e,i,w,cx,cy,hs){   // the two portraits: the learner in the middle, the teacher above, stepping back when the gift is given
+  const F=chordFaces(w,cx,cy,hs), [x,y,s]=i?F.teach:F.learn, u=clamp01(m.T/m.hit), on=easeOut(m.T/.3), end=clamp01((u-CHORD_AT.cross)/(1-CHORD_AT.cross));
+  e.style.width=e.style.height=s+'px'; e.style.transform=`translate(${x-s/2}px,${y-s/2+(1-on)*(i?-40:40)}px) scale(${i?1:1+.05*Math.sin(end*Math.PI)})`;
+  e.style.opacity=on*(i?1-.55*end:1); e.style.filter=`brightness(${1+(i?0:end*end*1.8)+(i&&u<CHORD_AT.rise*1.6?Math.sin(clamp01(u/CHORD_AT.rise/1.6)*Math.PI)*.8:0)})`; e.lastElementChild.style.opacity=i?1:1-clamp01(end*3);
+}
+function chordRite(m,g,dot,w,h,cx,cy,hs){
+  const F=chordFaces(w,cx,cy,hs), u=clamp01(m.T/m.hit), col=CLASSES[m.k].color, own=m.from[0].cls, [lx,ly,ls]=F.learn, [tx,ty,ts]=F.teach, r0=hs*.13;
+  const ball=(k,x,y,r,a=1)=>{ const c=CLASSES[k].color; g.globalCompositeOperation='lighter'; const gl=g.createRadialGradient(x,y,0,x,y,r*2.6); gl.addColorStop(0,c+'cc'); gl.addColorStop(1,c+'00'); g.globalAlpha=a; g.fillStyle=gl; g.beginPath(); g.arc(x,y,r*2.6,0,7); g.fill(); g.globalCompositeOperation='source-over';
+    const b=g.createRadialGradient(x-r*.3,y-r*.35,0,x,y,r); b.addColorStop(0,'#fffdf0'); b.addColorStop(.45,c); b.addColorStop(1,shade(c,-.35)); g.fillStyle=b; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); g.lineWidth=3; g.strokeStyle='#1c1016'; g.stroke(); const im=icImg(thrumIcon(k)); if(im.complete&&im.naturalWidth) g.drawImage(im,x-r*.66,y-r*.66,r*1.32,r*1.32); g.globalAlpha=1; };
+  const q=easeOut(clamp01((u-CHORD_AT.rise)/(CHORD_AT.cross-CHORD_AT.rise))), end=clamp01((u-CHORD_AT.cross)/(1-CHORD_AT.cross)), n=own.length+1, turn=-Math.PI/2+end*end*Math.PI*5, R=(ls*.78)*(1-end**3), ring=i=>{ const a=turn+i/n*Math.PI*2; return [lx+Math.cos(a)*R,ly+Math.sin(a)*R]; };
+  const [ex,ey]=[lx,ly-ls*.78], sx=tx, sy=ty, path=v=>{ const mx=(sx+ex)/2-hs*.5, my=Math.min(sy,ey)-hs*.12, a=(1-v)*(1-v), b=2*v*(1-v), c=v*v; return [a*sx+b*mx+c*ex,a*sy+b*my+c*ey]; };
+  g.save(); g.lineCap=g.lineJoin='round';
+  g.globalCompositeOperation='lighter'; const gl=g.createRadialGradient(lx,ly,0,lx,ly,ls*1.5); gl.addColorStop(0,'#fff3c8'); gl.addColorStop(.3,col+'99'); gl.addColorStop(1,col+'00'); g.globalAlpha=.12+.8*end*end; g.fillStyle=gl; g.beginPath(); g.arc(lx,ly,ls*1.5,0,7); g.fill();
+  if(q>0 && end<.6) for(const [ph,c,lw] of [[0,col,6],[Math.PI,'#fff3d6',4]]){   // the chord: two strands winding round each other along the way
+    g.globalAlpha=(1-end/.6)*.95; g.strokeStyle=c; g.lineWidth=lw; g.beginPath(); for(let i=0;i<=40;i++){ const v=q*i/40, [x,y]=path(v), [x2,y2]=path(Math.min(1,v+.02)), l=Math.hypot(x2-x,y2-y)||1, o=Math.sin(v*16+ph-m.T*7)*hs*.06*Math.sin(Math.PI*Math.min(1,i/40+.02)); g[i?'lineTo':'moveTo'](x-(y2-y)/l*o,y+(x2-x)/l*o); } g.stroke(); }
+  for(let i=0;i<46;i++){ const f=(hash(i)+m.T*(.5+hash(i+9)*.6))%1; if(end>0){ const a=hash(i+200)*6.28+f*2.4, r=ls*1.5*(1-f); dot(lx+Math.cos(a)*r,ly+Math.sin(a)*r,1+2.2*f,i%2?col:CLASSES[own[i%own.length]].color,Math.sqrt(f)*end); } else if(q>0){ const [x,y]=path(q*f); dot(x+(hash(i+60)-.5)*hs*.24,y+(hash(i+80)-.5)*hs*.24,1+2*hash(i+3),i%3?col:'#fff3d6',.8*Math.sin(f*Math.PI)); } }
+  if(end>0){ g.globalAlpha=.8; g.strokeStyle='#ffd27a'; g.lineWidth=3; g.beginPath(); g.arc(lx,ly,Math.max(0,R),0,7); g.stroke(); }
+  g.restore();
+  const show=easeOut(clamp01((u-.04)/.16)); own.forEach((k,i)=>{ const [x,y]=ring(i+1); ball(k,lx+(x-lx)*show,ly+(y-ly)*show,r0*(1-.25*end),show); });
+  const up=clamp01(u/CHORD_AT.rise), [nx,ny]=end>0?ring(0):path(q); if(up>.2) ball(m.k,nx,ny,r0*(.5+.75*easeOut((up-.2)/.8))*(1-.3*end)*(end>0?1:1+.12*Math.sin(m.T*14)));
+}
+const chordWait = (t,o) => { const lv=mergeLevel(t,o), c=fuseCost(t,o); return t.level<lv?`${esc(t.look.name)} needs Lv${lv}`:o.level<lv?`${esc(o.look.name)} needs Lv${lv}`:!inReach(t,o)?'Too far apart until the wave ends':S.gold<c?`${c-Math.floor(S.gold)}${ic('coin')} short`:''; };
+function chordPartners(t,only){   // the abilities t could learn, one card each; `only` = the hero t was dropped on
+  if(drillOn()) return S.big?.stopped?t===G.side.b?doChord(t,G.side.a):msg(`Select ${G.side.b.look.name}: they are the one who tries it.`):undefined;
   if(!chordsOpen()) return msg('Only the egg teaches here: one thrum after each region.');
-  const rows=S.towers.filter(o=>mergeAdds(t,o)&&fusedCls(t,o).length>t.cls.length).map(o=>{ const c=fuseCost(t,o), ok=canFuse(t,o)&&S.gold>=c, lv=mergeLevel(t,o), low=[t,o].filter(h=>h.level<lv);
-    return { o, ok, c, d:dps(towerStats({...t,cls:fusedCls(t,o)})), why:low.length?`Needs Lv${lv}: ${low.map(h=>`${esc(h.look.name)} is Lv${h.level}`).join(', ')}`:!inReach(t,o)?'Too far apart until the wave ends':`Needs ${c-Math.floor(S.gold)} more ${ic('coin')}` }; }).sort((a,b)=>b.ok-a.ok||b.d-a.d);
-  openModal(`<h2>${ic('rings')}Chord</h2><div class="sub">Who should ${esc(t.look.name)} learn from?</div>
-    ${rows.map((r,i)=>`<button class="opt mcRow${r.ok?'':' no'}" data-i="${i}"><span class="pv">${portraitSVG(r.o)}</span><b>${className(fusedCls(t,r.o))}</b><small>+ ${r.o.cls.filter(k=>!t.cls.includes(k)).map(k=>THRUM[k]).join(' + ')} from ${esc(r.o.look.name)}</small><small class="st">${r.ok?`${ic('check')}Ready · ${r.c}${ic('coin')}`:`${ic('lock')}${r.why}`}</small></button>`).join('')||`<div class="li dim"><span>${S.towers.length<2?'Post another hero first.':`Nobody here knows anything new for ${esc(t.look.name)}.`}</span></div>`}`,'',{close:true});
-  $('card').querySelectorAll('.mcRow').forEach(b=>b.onclick=()=>chordCard(t,rows[+b.dataset.i].o,{back:()=>chordPartners(t)}));
+  const rows=Object.keys(CLASSES).filter(k=>!t.cls.includes(k)).map(k=>{ const T=(only?[only]:S.towers).filter(o=>o!==t&&o.cls.includes(k)).sort((a,b)=>!!chordWait(t,a)-!!chordWait(t,b)||b.level-a.level), o=T[0]; return o&&{ k, o, why:chordWait(t,o), d:dps(towerStats(chordAfter(t,k))) }; }).filter(Boolean).sort((a,b)=>!!a.why-!!b.why||b.d-a.d), was=dps(towerStats(t));
+  openModal(`<h2>${ic('rings')}Learn</h2><div class="chWho"><span class="pv">${portraitSVG(t)}</span><span><b>What should ${esc(t.look.name)} learn?</b><span class="orbs">${t.cls.map(k=>orb(k)).join('')}${t.cls.length<5?'<span class="orb none">?</span>':''}</span></span></div>
+    <div class="chGrid">${rows.map((r,i)=>`<button class="chOpt${r.why?' no':''}" data-i="${i}" style="--c:${CLASSES[r.k].color}">${orb(r.k,'big')}<b>${THRUM[r.k]}</b><small>${CLASSES[r.k].pick}</small><span class="from"><span class="pv">${portraitSVG(r.o)}</span>${esc(r.o.look.name)} Lv${r.o.level}</span><small class="st">${r.why?`${ic('lock')}${r.why}`:`${fuseCost(t,r.o)}${ic('coin')} · ${r.d<was?'':'+'}${Math.round((r.d/was-1)*100)}% damage`}</small></button>`).join('')||`<div class="li dim"><span>${S.towers.length<2?'Post another hero first.':`Nobody here knows anything new for ${esc(t.look.name)}.`}</span></div>`}</div>`,'',{close:true});
+  $('card').querySelectorAll('.chOpt').forEach(b=>b.onclick=()=>{ const r=rows[+b.dataset.i]; chordCard(t,r.o,{ k:r.k, back:()=>chordPartners(t,only) }); });
 }
-function chordCard(a,b,o={}){   // a dragged onto b: b learns. From the list: a learns. Tap the other face to turn it round.
-  if(drillOn()) return S.big?.stopped?doChord(b,a):undefined;
-  const can=t=>fusedCls(a,b).length>t.cls.length, want=o.lead||(o.spot?b:a), learn=can(want)||o.lead?want:want===a?b:a, teach=learn===a?b:a, cls=fusedCls(a,b), was=towerStats(learn), h={...learn,cls,perk:perkOf(learn)||perkOf(teach)||(cls.length===2?cls.join('+'):null)}, st=towerStats(h), pct=Math.round((dps(st)/dps(was)-1)*100), cost=fuseCost(a,b), lv=mergeLevel(a,b), low=[a,b].filter(t=>t.level<lv), ok=can(learn)&&canFuse(a,b)&&S.gold>=cost, pk=MULTICLASS_PERKS[perkOf(h)];
-  const wait=!can(learn)?`${esc(learn.look.name)} knows all of this`:low.length>1?`Train both to Lv${lv} first`:low.length?`Train ${esc(low[0].look.name)} to Lv${lv} first`:!inReach(a,b)?'Too far apart until the wave ends':`Needs ${cost-Math.floor(S.gold)} more ${ic('coin')}`;
-  const side=t=>`<button class="mcH${t===learn?' sel':''}" aria-pressed="${t===learn}">${t===learn?'<i>Learns</i>':'<i>Tap to learn</i>'}<span class="pv">${portraitSVG(t)}</span><b>${esc(t.look.name)}</b><small>${t.cls.map(k=>THRUM[k]).join(' + ')} Lv${t.level}</small></button>`;
-  openModal(`<h2>${ic('rings')}Chord</h2><div class="mrg">${side(a)}<div class="mrgNew">${portraitSVG(h)}</div>${side(b)}</div>
-    <div class="mrgName"><b>${className(cls)}</b>${pk?`<small>${ic('star')}${pk.name}</small>`:''}</div>
+function chordCard(learn,teach,o={}){   // what one ability would do for the hero who learns it. Dragging a hero onto another: the one you drag learns
+  if(drillOn()) return chordPartners(learn);
+  const gives=chordGives(learn,teach); if(!chordsOpen() || !gives.length) return msg(whyNoFuse(learn,teach)); if(!o.k && gives.length>1) return chordPartners(learn,teach);
+  const k=o.k||gives[0], h=chordAfter(learn,k), was=towerStats(learn), st=towerStats(h), pct=Math.round((dps(st)/dps(was)-1)*100), why=chordWait(learn,teach), pk=!perkOf(learn)&&MULTICLASS_PERKS[perkOf(h)];
+  openModal(`<h2>${ic('rings')}Learn ${THRUM[k]}</h2>${chordArt(learn,teach,k)}
+    <div class="mrgName"><b>${esc(learn.look.name)} gains ${THRUM[k]}</b><small>and becomes a ${className(h.cls)}${pk?` · ${ic('star')}${pk.name}`:''}</small></div>
     <div class="gainDps${pct<0?' less':''}">${ic('swords')}<strong>${pct<0?'':'+'}${pct}%</strong><span>damage<b>${shortNum(dps(was))}<i></i>${shortNum(dps(st))}</b></span></div>
     <div class="gainTiles">${mergeGains(was,st).map(g=>`<div class="gainT${g.less?' less':''}">${g.fresh?'<em>New</em>':''}<strong>${ic(g.icon)}${g.big}</strong><small>${g.name}</small></div>`).join('')}</div>
-    <div class="ascCard mcOut"><button id="mcGo"${ok?' class="pri"':' class="wait" disabled'}>${ok?`Make the chord for ${cost}${ic('coin')}`:wait}</button></div>
-    <div class="mrgFoot"><span>${ic('shield')}${esc(teach.look.name)} keeps ${thrums(teach.cls)} and stays</span></div>`,'',{close:o.back||true});
-  $('card').querySelectorAll('.mcH').forEach((x,i)=>x.onclick=()=>chordCard(a,b,{...o,lead:i?b:a}));
-  $('mcGo').onclick=()=>{ closeModal(); doChord(learn,teach); };
+    <div class="ascCard mcOut"><button id="mcGo"${why?' class="wait" disabled':' class="pri"'}>${why||`Learn ${THRUM[k]} for ${fuseCost(learn,teach)}${ic('coin')}`}</button></div>
+    <div class="mrgFoot"><span>${ic('shield')}${esc(teach.look.name)} keeps ${THRUM[k]}</span></div>`,'',{close:o.back||true});
+  $('mcGo').onclick=()=>{ closeModal(); doChord(learn,teach,k); };
 }
 // A story choice that hands out a thrum: who lacks it can learn it. 'fell' = the first of the fallen friend's that somebody lacks.
 const chordClass = K => K.chord==='fell' ? (G.year?.fallen?.cls||[]).find(k=>S.towers.some(t=>!t.cls.includes(k))) : K.chord;
@@ -286,7 +328,7 @@ on('wave',({n})=>{ if(!yearHold()) return; for(const [w,who,text,t] of yearBook(
 // ---- the first region teaches while it is played ----
 const wallTell = (k,text,t=.8) => { const T=S.told||={}; if(T[k]) return; T[k]=1; (S.says||=[]).push({ t, who:'bodkin', text }); };
 on('clear',()=>{ if(!yearOn() || G.phase>1 || S.regionIdx>1) return; if(!S.towers.some(t=>t.level>1)) wallTell('train','Tap a hero, then Train. At level 5 you can hold what you made in the ring.'); else if(S.towers.length<4&&S.wave>1) wallTell('more','There\'s room on the road. Post the others when you can pay.'); });
-on('level',({t})=>{ if(yearOn()&&G.phase===1&&!S.towers.some(o=>o.cls.length>1&&!YEAR_ALL[o.who]?.guest)&&S.towers.some(o=>o!==t&&mergeFit(o,t))) wallTell('chord',S.waveActive?'Level 5, both of you! After this wave, drag one onto the other.':'Level 5, both of you! Drag one onto the other, like in the ring.',.4); });
+on('level',({t})=>{ if(yearOn()&&G.phase===1&&!S.towers.some(o=>o.cls.length>1&&!YEAR_ALL[o.who]?.guest)&&S.towers.some(o=>o!==t&&(mergeFit(o,t)||mergeFit(t,o)))) wallTell('chord',S.waveActive?'Level 5, both of you! After this wave, pick who learns and tap Chord.':'Level 5, both of you! Pick who learns and tap Chord, like in the ring.',.4); });
 
 // ===================== FROM BOOK TO BOOK =====================
 const YEAR_FILM = {

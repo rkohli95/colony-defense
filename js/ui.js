@@ -105,7 +105,7 @@ $('hHow').onclick=()=>{ openModal(`<h2>${ic('mug')}Barkeep's Advice</h2><div cla
   <div class="row lessons">${Object.entries(LESSONS).filter(([k])=>lessonShown(k)).map(([k,L])=>`<button class="lesson" data-k="${k}">${ic(L.icon)}${L.name}<small class="bsub">${P.lessons[k]===2?`${ic('check')}practised`:'practice, 1 minute'}</small></button>`).join('')}</div>
   <p>Pick a hero below the map and tap anywhere off the road to post them. Start the wave when ready.</p>
   <p>Select a hero and <b>Train</b> it. ${lessonShown('merge')?'At Lv3 it takes a class; at':'At'} Lv5 and Lv6 it learns an ability (${ic('star')} on the button).</p>
-  <p>${!lessonShown('merge')?`Two heroes of Lv${MERGE_RULES[2].level} can make a <b>Chord</b>: one learns what the other can do, and both stay on the road. Each new combination fills a page of the <b>${ic('book')} Codex</b> and pays a reward. A third power needs both heroes at Lv${MERGE_RULES[3].level}, a fourth Lv${MERGE_RULES[4].level}, a fifth Lv${MERGE_RULES[5].level}.</p>`:`Two classed heroes of Lv${MERGE_RULES[2].level} standing close can <b>Multiclass</b> into one hero who keeps both trades, and then some. Each new combination fills a page of the <b>${ic('book')} Codex</b> and pays a reward. A third class needs both heroes at Lv${MERGE_RULES[3].level}, a fourth Lv${MERGE_RULES[4].level}, a fifth Lv${MERGE_RULES[5].level}, and each costs more gold.</p>`}
+  <p>${!lessonShown('merge')?`Two heroes of Lv${MERGE_RULES[2].level} can make a <b>Chord</b>. Select the one who should learn, tap Chord and pick an ability. The teacher keeps it, and both stay on the road. Each new combination fills a page of the <b>${ic('book')} Codex</b> and pays a reward. A third power needs both heroes at Lv${MERGE_RULES[3].level}, a fourth Lv${MERGE_RULES[4].level}, a fifth Lv${MERGE_RULES[5].level}.</p>`:`Two classed heroes of Lv${MERGE_RULES[2].level} standing close can <b>Multiclass</b> into one hero who keeps both trades, and then some. Each new combination fills a page of the <b>${ic('book')} Codex</b> and pays a reward. A third class needs both heroes at Lv${MERGE_RULES[3].level}, a fourth Lv${MERGE_RULES[4].level}, a fifth Lv${MERGE_RULES[5].level}, and each costs more gold.</p>`}
   <p>Mind the foe: each faction is weak to some damage and shrugs off other kinds.</p>
   <p>Your own spells sit bottom-left: tap ${ic('leaf')} <b>Entangle</b> or ${ic('fire')} <b>Flame Strike</b>, then tap the road to cast.</p>
   <p>Tap a selected hero, or <b>Sheet</b>, to see their character sheet and change their look.</p>
@@ -853,7 +853,7 @@ function startDrag(){
   const t=drag.hero; if(!t || !S.towers.includes(t) || !mapFree()) return false;
   if(S.waveActive && !S.towers.some(o=>mergeAdds(t,o) && inReach(t,o))){ msg(`${t.look.name} holds the line. Heroes move between waves.`); return false; }
   cancelMode(true); S.selected=t; S.drag={t, kind:S.waveActive?'merge':'move', x:t.x, y:t.y, spot:null, over:null};
-  msg(S.waveActive?`Drop ${t.look.name} on a marked hero ${yearCtx()?'to make a chord':'to multiclass'}. Heroes move between waves.`:`Drop ${t.look.name} where they should stand${S.towers.some(o=>mergeAdds(t,o))?`, or on a marked hero ${yearCtx()?'to make a chord':'to multiclass'}`:''}`);
+  msg(S.waveActive?`Drop ${t.look.name} on a marked hero ${yearCtx()?'to learn from them':'to multiclass'}. Heroes move between waves.`:`Drop ${t.look.name} where they should stand${S.towers.some(o=>mergeAdds(t,o))?`, or on a marked hero ${yearCtx()?'to learn from them':'to multiclass'}`:''}`);
   return true;
 }
 function dragTo(cx,cy){   // the pointer is at (cx,cy) on the page
@@ -1206,6 +1206,7 @@ function mergeDraw(){
   el.style.background=`rgba(13,7,3,${(m.asc?0.96:0.9)*(m.calm?1:clamp01(T/0.3))})`;   // on the element, so the shake never bares an edge
   const [ca,cb]=m.asc?m.cols:m.from.map(f=>CLASSES[f.cls[0]].color);
   if(q<0 && m.asc) ascendRite(m,g,dot,w,h,cx,cy,hs);
+  else if(q<0 && m.chord) chordRite(m,g,dot,w,h,cx,cy,hs);
   else if(q<0){   // the ritual: rune ring, sparks pulled in, trails
     const u=clamp01((T-MERGE.gather)/m.spin), on=clamp01(T/MERGE.gather), pow=u*u;
     g.save(); g.translate(cx,cy); g.globalCompositeOperation='lighter';
@@ -1248,6 +1249,7 @@ function mergeDraw(){
   for(let i=0;i<2;i++){ const e=$(i?'mgB':'mgA'); e.classList.toggle('hidden',q>=0||!!m.asc&&i>0); if(q>=0) continue;
     if(m.asc){ if(i) continue; const u=clamp01(1+q/ASCEND.charge), s=(0.6+0.4*easeOut(T/ASCEND.gather))*(1-0.14*u*u);
       e.style.width=e.style.height=hs+'px'; e.style.transform=`translate(${cx-hs/2}px,${cy-hs/2}px) scale(${s})`; e.style.filter=`brightness(${1+u*u*2.4})`; e.style.opacity=clamp01(T/0.2); continue; }
+    if(m.chord){ chordFace(m,e,i,w,cx,cy,hs); continue; }
     const [x,y,s]=mergePos(m,i,T,R), u=clamp01((T-MERGE.gather)/m.spin);
     e.style.width=e.style.height=ps+'px'; e.style.transform=`translate(${cx+x-ps/2}px,${cy+y-ps/2}px) scale(${s})`; e.style.filter=`brightness(${1+u*u*1.6})`; e.style.opacity=1; e.lastElementChild.style.opacity=1-clamp01(u*3); }
   const he=$('mgHero'); he.classList.toggle('hidden',q<0); $('mgText').classList.toggle('hidden',q<0);

@@ -189,8 +189,9 @@ const fortCost = k => Math.round(FORTS[k].cost*fortScale()*(S.tale?.forts||1));
 const partyFull = () => S.towers.length >= partyCap();
 const placeCost = sp => drillOn() ? 0 : Math.round(SPECIES[sp].cost*(1-R('placeCost')));
 const mergeRule = n => flatRules() ? SIDE_MERGE : MERGE_RULES[Math.max(2,Math.min(5,n))];   // n = classes after the merge
-const mergeLevel = (a,b) => mergeRule(fusedCls(a,b).length).level;   // both heroes need it
-const fuseCost  = (a,b) => Math.round(mergeRule(fusedCls(a,b).length).gold*(1-R('fuseCost')));
+const mergeCount = (a,b) => yearCtx() ? a.cls.length+1 : fusedCls(a,b).length;   // classes a will have: a chord adds one at a time (year.js)
+const mergeLevel = (a,b) => mergeRule(mergeCount(a,b)).level;   // both heroes need it
+const fuseCost  = (a,b) => Math.round(mergeRule(mergeCount(a,b)).gold*(1-R('fuseCost')));
 const fuseRange = () => FUSE_RANGE*(1+R('fuseRange'));
 const powerCd   = k => +(powersNow()[k].cd*(1-R('powerCd'))).toFixed(1);
 const sellVal = t => Math.round(t.spent*0.7);
@@ -270,7 +271,7 @@ function train(t){
 
 // Multiclass: both heroes need a class and together they must add a new one.
 const fusedCls = (a,b) => [...new Set([...a.cls,...b.cls])].sort();
-const mergeAdds = (a,b) => a!==b && a.cls.length>0 && b.cls.length>0 && fusedCls(a,b).length>(yearCtx()?chordsOpen()?Math.min(a.cls.length,b.cls.length):9:Math.max(a.cls.length,b.cls.length));   // in the story one learns from the other (year.js)
+const mergeAdds = (a,b) => a!==b && a.cls.length>0 && b.cls.length>0 && (yearCtx() ? chordsOpen() && chordGives(a,b).length>0 : fusedCls(a,b).length>Math.max(a.cls.length,b.cls.length));   // in the story a learns from b, so the order counts (year.js)
 const mergeFit  = (a,b) => mergeAdds(a,b) && (drillOn() || Math.min(a.level,b.level)>=mergeLevel(a,b));   // classes and levels are right
 // Between waves heroes move freely, so distance doesn't matter; during a wave the two must stand close.
 const inReach   = (a,b) => drillOn() || !S.waveActive || dist(a.x,a.y,b.x,b.y)<=fuseRange();
@@ -284,7 +285,7 @@ const growthPick = () => [...S.towers].sort((a,b)=>ascReady(b)-ascReady(a) || ca
 const newPage = cls => !lessonOn() && !P.codex[codexKey(cls)];   // practice never spoils a codex find
 const partnersOf = t => S.towers.filter(o=>canFuse(t,o) && S.gold>=fuseCost(t,o));   // heroes t could merge with right now
 function whyNoFuse(a,b){   // what stops these two from merging, as a sentence
-  if(yearOn()){ const lv=mergeAdds(a,b)&&mergeLevel(a,b), low=[a,b].filter(t=>t.level<lv); return !chordsOpen()?'Only the egg teaches here: one thrum after each region.':!lv?'They already share all of this':low.length?`This chord needs both at Lv${lv}: ${low.map(t=>`${t.look.name} is Lv${t.level}`).join(', ')}`:'Too far apart. During a wave, heroes must stand close to make a chord.'; }
+  if(yearOn()){ const lv=mergeAdds(a,b)&&mergeLevel(a,b), low=[a,b].filter(t=>t.level<lv); return !chordsOpen()?'Only the egg teaches here: one thrum after each region.':!lv?`${a.look.name} already has everything ${b.look.name} can teach`:low.length?`This chord needs both at Lv${lv}: ${low.map(t=>`${t.look.name} is Lv${t.level}`).join(', ')}`:'Too far apart. During a wave, heroes must stand close to make a chord.'; }
   if(!a.cls.length||!b.cls.length) return `Both heroes need a class (Lv3) and Lv${mergeRule(2).level} to multiclass`;
   if(!mergeAdds(a,b)) return 'Multiclassing needs a new class';
   const lv=mergeLevel(a,b), low=[a,b].filter(t=>t.level<lv);

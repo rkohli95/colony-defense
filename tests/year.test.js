@@ -18,7 +18,7 @@ const { open, newRun, tapWorld, films, sim, check } = require('./lib'), { play }
     check(await page.evaluate(() => S.towers.map(t => t.who).join() === 'brokk,puck'), 'the drill: two heroes in the ring');
     await page.click('#bWave'); await page.evaluate(() => { for (let i = 0; i < 9000 && S.waveActive; i++) update(1 / 60); }); await page.waitForTimeout(60); await page.click('#bWave'); await page.evaluate(() => { for (let i = 0; i < 3000 && !S.big?.stopped; i++) update(1 / 60); }); await page.waitForTimeout(60);
     check(await page.evaluate(() => S.big.stopped && S.big.hp > S.big.maxHp * .9), 'the straw dragon cannot be hurt');
-    await page.click('#bFuse'); check(await page.evaluate(() => !!merge && S.towers.length === 2 && S.towers.some(t => t.cls.length === 2) && S.towers.some(t => t.cls.length === 1)), 'the first chord: one learns, and both are still there');
+    await page.click('#bFuse'); check(await page.evaluate(() => !!merge && S.towers.length === 2 && heroWho('puck').cls.length === 2 && heroWho('brokk').cls.length === 1), 'the first chord: Puck learns, and both are still there');
     await page.evaluate(() => { closeMerge(); for (let i = 0; i < 200; i++) update(1 / 60); }); const chord = await page.evaluate(() => readFilm());
     check(chord.some(l => l[1].includes('in my hands') && l[0] === 'Wren'), 'the people speak under the names you gave them');
     const wall = await page.evaluate(() => { while (panels) readFilm(); return { t: G.tale, r: S.region.name, n: S.towers.length, cap: partyCap(), one: S.towers.every(t => t.cls.length === 1), gold: S.gold, cost: placeCost('dwarf') }; });
@@ -28,6 +28,15 @@ const { open, newRun, tapWorld, films, sim, check } = require('./lib'), { play }
     await page.click('#build [data-sp="elf"]'); await tapWorld(page, 220, 200); await page.waitForTimeout(60);
     check(await page.evaluate(() => S.towers[0].who === 'puck' && S.gold < 200 && buildBtns.elf.disabled && cardSays('elf') === 'Posted'), 'a hero is paid for, and can be posted once');
     await page.evaluate(() => { S.gold = 9999; for (const sp of ['dwarf', 'human', 'halfling']) { G.build = sp; tryPlace(...freeSpot(200, 300)); } for (const t of S.towers) t.level = 5; doChord(heroWho('gerda'), heroWho('puck')); closeMerge(); G.build = 'elf'; });
+    // the hero you picked is the one who learns, one ability at a time
+    const pick = await page.evaluate(() => { const g = heroWho('gerda'), k = heroWho('puck'), b = heroWho('brokk'), keep = S.towers.map(t => [t, [...t.cls], t.perk]), o = {}; k.cls = ['fighter', 'sorcerer']; g.cls = ['druid'];
+      for (const t of S.towers) t.level = 8; chordPartners(b); o.title = $('card').textContent.includes(`What should ${b.look.name} learn?`); o.cards = $('card').querySelectorAll('.chOpt').length;
+      $('card').querySelector('.chOpt').click(); o.sw = $('card').querySelectorAll('.mcH, .mcRow').length; o.go = $('mcGo').textContent; const n = b.cls.length, others = S.towers.filter(t => t !== b).map(t => t.cls.join()).join('|');
+      $('mcGo').click(); o.one = b.cls.length === n + 1 && S.towers.filter(t => t !== b).map(t => t.cls.join()).join('|') === others; closeMerge();
+      openMergeCard(g, k); o.two = $('card').querySelectorAll('.chOpt').length; closeModal(); b.cls = ['fighter']; const was = k.cls.join(); openMergeCard(b, k); o.drag = $('card').querySelector('.mrgName').textContent.includes(b.look.name); $('mcGo').click(); o.drag = o.drag && b.cls.join() === 'fighter,sorcerer' && k.cls.join() === was; closeMerge();
+      b.cls = ['fighter']; o.no = !canFuse(k, b) && canFuse(b, k); openMergeCard(k, b); o.no = o.no && $('modal').classList.contains('hidden'); for (const [t, c, p] of keep) { t.cls = c; t.perk = p; t.level = 5; } return o; });
+    check(pick.title && pick.cards >= 3 && pick.one && !pick.sw, 'Chord asks what the selected hero should learn, and gives them that one ability ' + JSON.stringify(pick));
+    check(pick.drag && pick.two === 2 && pick.no, 'the hero you drag learns from the one you drop them on, never the other way round');
     check(await page.evaluate(() => S.towers.length === 4 && heroWho('gerda').cls.length === 2 && heroWho('puck').cls.length === 1 && !heroWho('jack') === false && !canFuse(heroWho('puck'), heroWho('puck'))), 'a chord on the road works like the one in the ring');
     check(await page.evaluate(() => { const n = S.towers.length, g = S.gold; tryPlace(...freeSpot(100, 400)); return S.towers.length === n && S.gold === g; }), 'nobody is posted twice');
     await page.evaluate(() => { G.story.p.hoshi = 'a'; heroWho('jack').look.name = 'Jo'; saveGame(); }); await page.reload(); await page.waitForTimeout(150);

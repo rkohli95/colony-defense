@@ -31,9 +31,8 @@ const NEWS = {
     [4, 'A fifth hero', 'You lead four heroes. What you decide in Book One brings another to your side.'],
   ]},
   merge:{ name:'Chords', icon:'rings', rows:[
-    [4, 'Both heroes stay', 'In a chord, one hero learns what the other can do. Nobody is merged away any more.'],
+    [4, 'Pick who learns first', 'Tap Chord, or drag the learner onto a teacher, and pick one ability. The teacher keeps it and stays.'],
     [4, 'The egg teaches', 'In Book Three nobody has a power at first. After each region, you choose who the egg teaches.'],
-    [3, 'See what a chord gains', 'Drag one hero onto another: a card shows what gets better, in big figures. Tap a face to choose who learns.'],
     [1, 'Up to five powers in one hero', `Two need both heroes at Lv${MERGE_RULES[2].level}, three Lv${MERGE_RULES[3].level}, four Lv${MERGE_RULES[4].level} and five Lv${MERGE_RULES[5].level}.`],
     [1, 'A perk for every pair', 'Each of the ten class pairs has its own bonus and its own page in the Codex.'],
   ]},

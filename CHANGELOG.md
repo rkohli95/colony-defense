@@ -5,11 +5,16 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 
 ## [Unreleased]
 
+### Changed
+- **Chords: the hero you picked is the one who learns.** The Chord button opens "What should Brokk learn?", one picture per ability with who teaches it, the price and the damage gain. The learner can no longer be switched on the card. Dragging follows the same rule: the hero you drag learns from the one you drop them on (it was the other way round).
+- **One ability per chord.** A chord used to give everything the teacher had at once. It now gives the one you pick, and level and price follow how many abilities the learner will have: 2nd Lv5 and 120 gold, 3rd Lv8 and 350, 4th Lv12 and 800, 5th Lv14 and 1500. Both heroes still need the level.
+- **New chord pictures and scene.** The ability is an orb of light that leaves the teacher on two winding strands, circles with the orbs the learner has, and merges into them. The scene ends on the ability's name.
+
 ### Added
 - **"The Thousandth Year": a new campaign in three books.** Every new game now begins at the feast in Dawnmere and runs through thirty chapters on thirty maps: Book One "The Uninvited" (goblins), Book Two "The River Turns" (the dead), Book Three "Four Nobodies" (a cult and an egg), with three endings. After the third book the road goes on without an end, with the same party, a foe to pick and a decree per phase.
 - **The drill.** The first minutes are played in the ring: post two heroes, knock over straw men, and make the first chord. It can be skipped after the first time.
 - **Four named heroes per book**, bought one by one. Their names can be changed at the start of each book and on the sheet. Books Two and Three start with new heroes; research, stars, the codex and earlier choices carry over.
-- **Chords in place of merging, in new games.** One hero learns what another can do, and both stay on the road. The card shows who learns; tap a face to turn it round. Levels and prices are those of multiclassing. In Book Three only the egg teaches: one power after each region, to the hero you choose.
+- **Chords in place of merging, in new games.** One hero learns what another can do, and both stay on the road. Levels and prices are those of multiclassing. In Book Three only the egg teaches: one power after each region, to the hero you choose.
 - **The bridge.** On the last map of Book One the bridge breaks after wave 6. The two heroes who have grown most offer to hold it, and you pick one, who fights the last two waves alone while the city crosses.
 - **Old heroes as powers.** In Book Two the three who came home stand at the bottom left in place of Entangle and Flame Strike.
 - **A fifth hero** from the side you take in Book One, and new foes: the soldiers of the crowns and the Hoods.
