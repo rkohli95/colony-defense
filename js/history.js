@@ -78,12 +78,12 @@ const historyOpen = () => !G.side && (G.tale==='year' || !G.started);   // a run
 const historyAt = () => !yearOn() ? 0 : G.phase>1 ? REGIONS.length : S.regionIdx+(G.told===talkKey()?1:0);   // chapters of Book One read to the end
 function historyPages(at=historyAt()){   // the pages that are in the book now, each with the lines of truth known so far
   const side=yearOn()?yearFacts().side:'b';
-  return HISTORY.map(p=>({ ...p, known:p.truth.filter(([n,,,c])=>n<=at&&(!c||c==='side='+side)) })).filter(p=>(p.old||p.known.length)&&(!p.when||p.when()));
+  return HISTORY.map(p=>({ ...p, known:[...p.truth.filter(([n,,,c])=>n<=at&&(!c||c==='side='+side)),...(yearOn()?questLines(p.id):[])].sort((a,b)=>a[0]-b[0]) })).filter(p=>(p.old||p.known.length)&&(!p.when||p.when()));
 }
 const historyRead = p => Math.min(p.known.length,(G.year?.torn||{})[p.id]|0);
 const historyFresh = () => historyOpen() ? historyPages().filter(p=>p.known.length>historyRead(p)) : [];
 function historySeen(p){ if(!yearOn() || historyRead(p)===p.known.length) return; (G.year.torn||={})[p.id]=p.known.length; saveGame(); }
-const cleanTorn = v => Object.fromEntries(HISTORY.filter(p=>v&&typeof v==='object'&&v[p.id]>0).map(p=>[p.id,num(v[p.id],0,p.truth.length,0)|0]));
+const cleanTorn = v => Object.fromEntries(HISTORY.filter(p=>v&&typeof v==='object'&&v[p.id]>0).map(p=>[p.id,num(v[p.id],0,p.truth.length+Object.values(QUESTS).filter(q=>q.page===p.id).length,0)|0]));
 
 // ---- the pictures ---- painted by the painters of the story, a step per frame, cut to what a page shows and kept while the book is open
 const HIST_CUT = 1290, histArt = new Map(); let histJobs=[], histTick=0;
@@ -100,7 +100,7 @@ function histWork(){
   histTick=0; const j=histJobs[0]; if(!j) return; let done=true; try{ done=j.step(); } catch(e){ console.error(e); }
   if(done){ histJobs.shift(); histShow(); } if(histJobs.length) histTick=requestAnimationFrame(histWork);
 }
-function histShow(){ document.querySelectorAll('#card.hist canvas[data-k]').forEach(c=>{ const a=histArt.get(c.dataset.k); if(!a || c.dataset.ok) return; c.width=a.width; c.height=a.height; c.getContext('2d').drawImage(a,0,0); c.dataset.ok=1; }); }
+function histShow(){ document.querySelectorAll('#card canvas[data-k]').forEach(c=>{ const a=histArt.get(c.dataset.k); if(!a || c.dataset.ok) return; c.width=a.width; c.height=a.height; c.getContext('2d').drawImage(a,0,0); c.dataset.ok=1; }); }
 
 // ---- the book ----
 const TEAR = [[100,150],[95,168],[91,160],[86,186],[81,178],[75,204],[70,196],[65,226],[59,218],[53,246],[46,240],[41,268],[34,262],[28,292],[20,286],[12,318],[6,312],[0,334]];   // x in %, y in px: from the right edge to the left

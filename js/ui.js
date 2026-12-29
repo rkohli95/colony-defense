@@ -114,7 +114,7 @@ $('hHow').onclick=()=>{ openModal(`<h2>${ic('mug')}Barkeep's Advice</h2><div cla
   <div class="row"><button id="hHowClose" class="pri">Back to my ale</button></div>`,'parch',{close:true});
   $('card').querySelectorAll('.lesson').forEach(b=>b.onclick=()=>openGuide(b.dataset.k,{back:$('hHow').onclick})); };
 $('card').addEventListener('click',e=>{ if(e.target.id==='hHowClose') closeModal(); });
-$('bHome').onclick=()=>lessonOn()?leaveLesson():G.side?leaveSide():showHome();   // leaving a side mode returns to the campaign
+$('bHome').onclick=()=>lessonOn()?leaveLesson():questOn()?leaveQuest():G.side?leaveSide():showHome();   // leaving a side mode returns to the campaign
 
 // ===================== PORTRAITS =====================
 // Character sheet portrait: a layered cartoon bust drawn as inline SVG in a 120x120 box.
@@ -336,6 +336,7 @@ function portraitSVG(t,bust){   // bust: true = a cut-out, without the badge beh
   if(extra.length) s+=wear(REGALIA[extra[0]].shoulders(p));
   if(own?.neck) s+=own.neck(p);
   if(own) s+=kinSVG(t,p);
+  s+=keepSVG(t,p);   // what a quest brought home
 
   // braids hang in front of the shoulders
   if(style==='braids') for(const sd of [-1,1]){ const bx=cx+sd*(rx-1);
@@ -552,7 +553,7 @@ function swipeDone(e){
 $('card').addEventListener('pointerup',swipeDone); $('card').addEventListener('pointercancel',swipeDone);
 $('modal').addEventListener('click',e=>{ if(performance.now()-swipeEnd<80){ e.stopImmediatePropagation(); e.preventDefault(); } },true);   // a swipe that ends on a button is not a tap
 window.addEventListener('keydown',e=>{ if((e.key==='ArrowLeft'||e.key==='ArrowRight') && e.target.tagName!=='INPUT' && sheetShown()) stepSheet(e.key==='ArrowLeft'?-1:1); });
-function openSheet(t, focus){
+function openSheet(t, focus){ if(notHere()) return;
   if(focus) sheetTab='growth';   // Ascend and Potential live on the Growth tab (F32)
   const keep=sheetOf===t && !focus && !$('modal').classList.contains('hidden') && $('shBody') ? $('shBody').scrollTop : 0; sheetOf=t;   // an upgrade redraws in place
   const st=towerStats(t), sp=SPECIES[t.sp];
@@ -803,7 +804,8 @@ function dismiss(t){
   S.towers=S.towers.filter(x=>x!==t); S.selected=null; S.moveMode=false; }
 $('bHeroic').onclick=()=>{ if(canHeroic()) startHeroic(); };
 $('bWave').onclick=()=>{
-  if(G.side && S.state==='done') G.side.mode==='expedition' && !G.side.done ? expeditionNext() : leaveSide();
+  if(questOn() && S.state==='done') G.side.won?questCard(questOf(),G.side.pay):leaveQuest();
+  else if(G.side && S.state==='done') G.side.mode==='expedition' && !G.side.done ? expeditionNext() : leaveSide();
   else if(G.side && S.state==='lost') SIDE[G.side.mode].retry();
   else if(S.state==='lost' && S.heroic) endHeroic();
   else if(S.state==='lost') openBroke(()=>loadRegion(S.regionIdx,S.start,S.map));
@@ -936,7 +938,7 @@ window.addEventListener('keydown',ev=>{
 
 // ---- multiclass screens ----
 // Everyone t could merge with, ready ones first; the rest say what is missing.
-function openPartners(t){
+function openPartners(t){ if(notHere()) return;
   if(yearCtx()) return chordPartners(t);
   if(!t.cls.length) return msg(`${t.look.name} picks a class at Lv3. Two classed heroes at Lv${mergeRule(2).level} can multiclass.`);
   const all=S.towers.filter(o=>mergeAdds(t,o)), rest=S.towers.length-1-all.length;
@@ -1039,12 +1041,12 @@ function updateNextButton(){
 const LOW_LIVES = 5;   // the lives plate turns red: one more boss ends it
 const shortNum = n => n>=1e12?n.toExponential(1).replace('+',''):n>=1e9?`${Math.floor(n/1e8)/10}B`:n>=1e6?`${Math.floor(n/1e5)/10}M`:n>=1e5?`${Math.floor(n/1e3)}k`:String(Math.floor(n));   // exact up to 99,999, then 123k
 function sheetButton(t){   // the selected hero's face, with a dot when the Growth tab has something to buy
-  const b=$('bSheet'), k=JSON.stringify([t.uid,t.sp,t.cls,t.look,t.rank|0,!!(ascReady(t)||potReady(t))]); if(b._k===k) return; b._k=k;
+  const b=$('bSheet'), k=JSON.stringify([t.uid,t.sp,t.cls,t.look,t.rank|0,!!(ascReady(t)||potReady(t)),keepOf(t)]); if(b._k===k) return; b._k=k;
   b.innerHTML=`${portraitSVG(t)}<span>Sheet</span>${ascReady(t)||potReady(t)?'<i class="dotNew"></i>':''}`;
 }
 function updateUI(){
   const [n1,n2]=wmSplit(S.region.name), X=G.side;   // the region's full name on two lines; the phase is on the realm map
-  setRich2($('region'),`${X?(X.mode==='daily'?'{scroll}':X.mode==='lesson'?'{book}':'{compass}'):''}${drillOn()?'The drill':lessonOn()?'Practice':n1}`,drillOn()?'the last night':lessonOn()?'road':`${n2} ${X?(X.order?`${X.leg+1}/${X.order.length}`:''):`${S.regionIdx+1}/${REGIONS.length}`}`);
+  setRich2($('region'),`${X?(X.mode==='daily'||X.mode==='quest'?'{scroll}':X.mode==='lesson'?'{book}':'{compass}'):''}${drillOn()?'The drill':lessonOn()?'Practice':n1}`,drillOn()?'the last night':lessonOn()?'road':`${n2} ${X?(X.order?`${X.leg+1}/${X.order.length}`:''):`${S.regionIdx+1}/${REGIONS.length}`}`);
   const pts=X?0:starsToSpend(), rg=$('region'); if(rg.dataset.n!==String(pts)){ rg.dataset.n=pts; rg.title=pts?`World map: ${pts} stars to spend at Camp`:'World map'; $('starDot').classList.toggle('hidden',!pts); setRich($('starDot'),`{star}${pts}`); }
   $('lives').textContent=Math.max(0,S.lives); $('livesW').classList.toggle('low',S.lives<=LOW_LIVES);
   $('gold').textContent=shortNum(S.gold);
@@ -1061,14 +1063,14 @@ function updateUI(){
   const t=S.selected, bu=$('bUp'), bf=$('bFuse'), bs=$('bSell'), bw=$('bWave');
   const atCap=t&&t.level>=levelCap(t);
   const nxt=t&&atCap&&!flatRules()&&nextRank(t), rdy=nxt&&ascReady(t), un=t&&UNLOCKS[t.level+1], mates=t?partnersOf(t).length:0, full5=t&&t.cls.length>=Object.keys(CLASSES).length;
-  bu.disabled=!t||(atCap&&!nxt);
+  bu.disabled=!t||(atCap&&!nxt)||questOn();
   const lack=nxt&&!rdy&&ascNeeds(t).find(n=>n.have<n.need);
-  setRich2(bu,!t?'Train':nxt?'{sigil}Ascend':atCap?'Max level':'Train',!t?'':rdy?`${sigilsShort(t)<nxt.sigils?`${nxt.sigils-sigilsShort(t)}{sigil} `:''}${ascGold(t)}{coin}`:nxt?`{lock}${shortNum(lack.need-lack.have)}{${lack.icon}} short`:atCap?'':`${upCost(t)}{coin}${un?'{star}':''}`);
-  bu.classList.toggle('hot',!!rdy);
-  bf.disabled=!t||full5;
-  setRich2(bf,drillOn()?'{rings}Strike':yearOn()?'{rings}Chord':'Multiclass',!t||full5||drillOn()?'':!chordsOpen()?'the egg':mates?`${mates} ready`:!t.cls.length?'{lock}Lv3':t.level<mergeRule(t.cls.length+1).level?`{lock}Lv${mergeRule(t.cls.length+1).level}`:'see who');
+  if(questOn()) setRich2(bu,'Train',t?'at home':''); else setRich2(bu,!t?'Train':nxt?'{sigil}Ascend':atCap?'Max level':'Train',!t?'':rdy?`${sigilsShort(t)<nxt.sigils?`${nxt.sigils-sigilsShort(t)}{sigil} `:''}${ascGold(t)}{coin}`:nxt?`{lock}${shortNum(lack.need-lack.have)}{${lack.icon}} short`:atCap?'':`${upCost(t)}{coin}${un?'{star}':''}`);
+  bu.classList.toggle('hot',!!rdy&&!questOn());
+  bf.disabled=!t||full5||questOn();
+  if(questOn()) setRich2(bf,'{rings}Chord',t?'at home':''); else setRich2(bf,drillOn()?'{rings}Strike':yearOn()?'{rings}Chord':'Multiclass',!t||full5||drillOn()?'':!chordsOpen()?'the egg':mates?`${mates} ready`:!t.cls.length?'{lock}Lv3':t.level<mergeRule(t.cls.length+1).level?`{lock}Lv${mergeRule(t.cls.length+1).level}`:'see who');
   bf.classList.toggle('hot',mates>0);
-  $('bSheet').disabled=!t; if(t) sheetButton(t);
+  $('bSheet').disabled=!t||questOn(); if(t) sheetButton(t);
   if(S.waveActive) S.moveMode=false;
   $('bMove').disabled=!t||S.waveActive; setRich2($('bMove'),S.moveMode?'Cancel':'{move}Move',S.moveMode?'':S.waveActive?'after wave':'or drag'); $('bMove').classList.toggle('sel',!!S.moveMode);
   renderPlate(t);

@@ -56,7 +56,7 @@ const GREETINGS = {
     ['sealed',    f=>f.seals>=1, 'You saved the whole realm once. It didn\'t stay saved.'],
     ['phase',     f=>f.run&&f.phase>=2, f=>`Phase ${f.phase}. The world got harder. So did you.`],
     ['streak',    f=>f.streak>=3, f=>`${f.streak} daily quests in a row. I set my clock by you.`],
-    ['daily',     f=>!f.dailyDone, 'There\'s a new daily quest on the board.'],
+    ['daily',     f=>!f.dailyDone, 'There\'s a new daily quest today.'],
     ['exp',       f=>f.exp>=10, f=>`${f.exp} waves on one expedition. Did you eat?`],
     ['tale',      f=>f.tales>=1, 'Folk here still tell that last story of yours.'],
     ['codex',     f=>f.codex>=3, f=>`${f.codex} codex pages filled. I can't read half of it.`],

@@ -165,7 +165,11 @@ const ascNeeds = t => { const nx=nextRank(t); return nx?[
   {k:'sigils', icon:'sigil', name:'Sigils', have:G.sigils|0,   need:nx.sigils-sigilsShort(t), short:sigilsShort(t)},
   {k:'gold',   icon:'coin',  name:'Gold',   have:Math.floor(S.gold), need:ascGold(t)}]:[]; };
 // Side modes play by short flat rules (one merge price, no Ascension); a practice lesson teaches the campaign's own.
-const flatRules = () => !!G.side && G.side.mode!=='lesson';
+const questOn = () => G.side?.mode==='quest';   // a quest from the notice board (quests.js): a side mode with the campaign's own heroes and rules
+const sideRules = () => !!G.side && !questOn();
+const flatRules = () => sideRules() && G.side.mode!=='lesson';
+const wavesHere = () => questOn() ? QUEST.waves : WAVES_PER_REGION;
+const notHere = () => questOn() && (msg('Your heroes fight as they are here. Training waits at home.'), true);
 const ascReady = t => !flatRules() && !!nextRank(t) && ascNeeds(t).every(n=>n.have>=n.need);
 function buyNode(t,r){   // true, or the reason it can't (also shown in the message bar)
   const n=t.pot?.[r]||0, route=POTENTIAL[r], no=w=>(msg(w),w); if(!route || n>=route.nodes.length) return no('That route is complete');
@@ -176,7 +180,7 @@ function buyNode(t,r){   // true, or the reason it can't (also shown in the mess
   t.ins-=c; t.pot={...(t.pot||{}), [r]:n+1}; emit('potential',{t, r, n:n+1});
   msg(`${t.look.name}: ${route.name} ${n+1} unlocked (${route.nodes[n].blurb}).`); saveGame(); return true;
 }
-function ascend(t){
+function ascend(t){ if(notHere()) return false;
   const nx=nextRank(t); if(!nx) return false;
   if(flatRules()){ msg('Ascension is for campaign heroes'); return false; }
   if(t.level<levelCap(t)){ msg(`Train ${t.look.name} to Lv${levelCap(t)} first`); return false; }
@@ -267,7 +271,7 @@ function tryPlace(x,y){
   return true;
 }
 
-function train(t){
+function train(t){ if(notHere()) return;
   if(t.level>=levelCap(t)) return canAscend(t) ? openSheet(t,'asc') : undefined;   // at the cap the Growth tab holds Ascend
   const c=upCost(t); if(S.gold<c) return msg(`Need ${c}{coin}`);
   S.gold-=c; t.spent+=c; t.level++; burst(t.x,t.y,'#ffd27a',10); emit('level',{t});
@@ -283,7 +287,7 @@ const mergeAdds = (a,b) => a!==b && a.cls.length>0 && b.cls.length>0 && (yearCtx
 const mergeFit  = (a,b) => mergeAdds(a,b) && (drillOn() || Math.min(a.level,b.level)>=mergeLevel(a,b));   // classes and levels are right
 // Between waves heroes move freely, so distance doesn't matter; during a wave the two must stand close.
 const inReach   = (a,b) => drillOn() || !S.waveActive || dist(a.x,a.y,b.x,b.y)<=fuseRange();
-const canFuse   = (a,b) => mergeFit(a,b) && inReach(a,b);
+const canFuse   = (a,b) => !questOn() && mergeFit(a,b) && inReach(a,b);
 const mergeReady = () => S.towers.some(a=>S.towers.some(b=>mergeFit(a,b)));
 // Pairs of classed heroes who could become one hero of two or more classes, nearest to ready first.
 const mergePairs = () => S.towers.flatMap((a,i)=>S.towers.slice(i+1).filter(b=>mergeAdds(a,b)).map(b=>isMC(b)?[b,a]:[a,b]))
@@ -293,6 +297,7 @@ const growthPick = () => [...S.towers].sort((a,b)=>ascReady(b)-ascReady(a) || ca
 const newPage = cls => !lessonOn() && !P.codex[codexKey(cls)];   // practice never spoils a codex find
 const partnersOf = t => S.towers.filter(o=>canFuse(t,o) && S.gold>=fuseCost(t,o));   // heroes t could merge with right now
 function whyNoFuse(a,b){   // what stops these two from merging, as a sentence
+  if(questOn()) return 'Chords wait until you are home';
   if(yearOn()){ const lv=mergeAdds(a,b)&&mergeLevel(a,b), low=[a,b].filter(t=>t.level<lv); return !chordsOpen()?'Only the egg teaches here: one thrum after each region.':!lv?`${a.look.name} already has everything ${b.look.name} can teach`:low.length?`This chord needs both at Lv${lv}: ${low.map(t=>`${t.look.name} is Lv${t.level}`).join(', ')}`:'Too far apart. During a wave, heroes must stand close to make a chord.'; }
   if(!a.cls.length||!b.cls.length) return `Both heroes need a class (Lv3) and Lv${mergeRule(2).level} to multiclass`;
   if(!mergeAdds(a,b)) return 'Multiclassing needs a new class';
@@ -424,7 +429,7 @@ function fire(t,st,target){
 const heroHp = t => towerStats(t,true).hp;
 const leakCost = e => e.role==='boss' ? 5 : e.lives||1;   // lives lost when it reaches the exit
 const foeStrikes = e => e.role==='boss' || hasTrait(e,'raider');
-const foeDmg = e => FOE_ATTACK.dmg[e.role]*(1+FOE_ATTACK.perWave*(Math.min(G.side?Infinity:FOE_ATTACK.until,globalWave(e.n))-1));
+const foeDmg = e => FOE_ATTACK.dmg[e.role]*(1+FOE_ATTACK.perWave*(Math.min(sideRules()?Infinity:FOE_ATTACK.until,globalWave(e.n))-1));
 const canStrike = (e,t) => !(t.downT>0) && dist(e.x,e.y,t.x,t.y)<=FOE_ATTACK.range[e.role] && !sightBlocked(t,e);
 function healHero(t,n,by){ const got=Math.min(n,t.hurt||0); if(!(got>0)) return; t.hurt-=got; credit(by,'heal',got); }
 function hurtHero(t,n){ if(yearHold()) return;
@@ -547,7 +552,7 @@ function drawSkillBubbles(sel){
 const nearestMark = (list,x,y,r) => list.map(b=>({...b, off:dist(x,y,b.x,b.y)})).filter(b=>b.off<=r*view.k).sort((a,b)=>a.off-b.off)[0]||null;
 // Marks beside a hero that is ready to grow, shown between waves; a tap opens the matching screen.
 function heroBadges(t){
-  if(S.waveActive || S.state!=='play' || S.drag || S.moveMode) return [];
+  if(S.waveActive || S.state!=='play' || S.drag || S.moveMode || questOn()) return [];
   return [...(ascReady(t)?[{k:'asc',icon:'sigil'}]:[]), ...(partnersOf(t).length?[{k:'fuse',icon:'rings'}]:[])]
     .map((b,i)=>({...b, t, x:t.x+HERO_BADGE.dx, y:t.y+HERO_BADGE.dy-i*HERO_BADGE.gap}));
 }
@@ -583,16 +588,16 @@ function makeWave(n){
   return w;
 }
 // Side modes run their own flat curve (wave + offset) so the region they borrow doesn't change difficulty.
-const globalWave = n => G.side ? n+(S.waveOffset||0) : ((curvePhase()-1)*REGIONS.length + S.regionIdx)*WAVES_PER_REGION + n;
+const globalWave = n => questOn() ? G.side.at+n : G.side ? n+(S.waveOffset||0) : ((curvePhase()-1)*REGIONS.length + S.regionIdx)*WAVES_PER_REGION + n;
 function hpCurve(g){   // HP_CURVE at global wave g
   const C=HP_CURVE, i=C.findIndex(([w])=>g<=w); if(i<1) return i?C[C.length-1][1]:C[0][1];
   const [a,x]=C[i-1], [b,y]=C[i]; return x+(y-x)*(g-a)/(b-a);
 }
-const hpScale = n => (G.side?1:hpCurve(globalWave(n)))*(1+(G.side?SIDE_HP_PER_WAVE:HP_PER_WAVE)*(globalWave(n)-1))*(G.side?1:Math.pow(HP_GROWTH,globalWave(n)-1))*S.region.hpMult*(G.side?1:Math.pow(STRONGHOLD_HP,strongholdsBefore(curvePhase(),S.regionIdx)))*(S.heroic?HEROIC.hpMult:1)*(S.hpMul||1)*(mut().hpMul||1)*(S.tale?.hp||1)*(yearOn()?yearHp(n):1);
+const hpScale = n => (sideRules()?1:hpCurve(globalWave(n)))*(1+(sideRules()?SIDE_HP_PER_WAVE:HP_PER_WAVE)*(globalWave(n)-1))*(sideRules()?1:Math.pow(HP_GROWTH,globalWave(n)-1))*S.region.hpMult*(sideRules()?1:Math.pow(STRONGHOLD_HP,strongholdsBefore(curvePhase(),questOn()?Math.floor((globalWave(n)-1)/WAVES_PER_REGION):S.regionIdx)))*(S.heroic?HEROIC.hpMult:1)*(S.hpMul||1)*(mut().hpMul||1)*(S.tale?.hp||1)*(yearOn()?yearHp(n):1);
 function spawn({role, n, traits=[], j=S.crand()}){   // j = speed jitter, rolled with the wave so seeded waves match   // n = the wave this enemy belongs to, so overlapping waves keep their own HP
   const b=unitDef(role), f=FACTIONS[role==='boss'?bossFoe():G.faction], hp=b.hp*hpScale(n);
   const [x,y]=posAt(0);
-  const e={role,n,hp,maxHp:hp,speed:b.speed*(0.9+j*0.2)*(mut().speedMul||1),reward:b.reward*(G.side?1:KILL_GOLD)*(1+(mut().gold||0)),traits:[...traits],
+  const e={role,n,hp,maxHp:hp,speed:b.speed*(0.9+j*0.2)*(mut().speedMul||1),reward:b.reward*(sideRules()?1:KILL_GOLD)*(1+(mut().gold||0)),traits:[...traits],
     r:b.r,armor:b.armor||0,color:b.color,weak:b.weak||f.weak,resist:b.resist||f.resist,d:0,x,y,slowT:0,slowF:1,len:S.path.total};
   if(traits.includes('shield')) e.shield=e.maxShield=hp*TRAITS.shield.shield;
   if(traits.includes('flying')){ e.from=[x,y]; e.to=posAt(S.path.total); e.len=dist(x,y,...e.to); e.speed*=TRAITS.flying.speedMul; }
@@ -606,12 +611,12 @@ function spawn({role, n, traits=[], j=S.crand()}){   // j = speed jitter, rolled
   return e;
 }
 // Waves are rolled one ahead so the preview always matches what actually spawns.
-const rollNext = () => S.wave<WAVES_PER_REGION ? makeWave(S.wave+1) : null;
-const canCallEarly = () => !lessonOn() && !(onBridge() && S.wave===BRIDGE.wave) && S.state==='play' && S.waveActive && S.wave+1<WAVES_PER_REGION;
+const rollNext = () => S.wave<wavesHere() ? makeWave(S.wave+1) : null;
+const canCallEarly = () => !lessonOn() && !(onBridge() && S.wave===BRIDGE.wave) && S.state==='play' && S.waveActive && S.wave+1<wavesHere();
 // Counts only the latest wave's enemies (queued or alive), so chaining calls doesn't pay for the same enemies twice.
 const earlyBonus = () => CALL_EARLY_BASE + CALL_EARLY_PER_ENEMY*(S.queue.filter(q=>q.n===S.wave).length + S.enemies.filter(e=>e.n===S.wave).length);
 function startWave(){
-  if(S.state!=='play' || S.wave>=WAVES_PER_REGION) return;
+  if(S.state!=='play' || S.wave>=wavesHere()) return;
   if(S.waveActive && !canCallEarly()) return;
   let bonus=0;
   if(S.waveActive){ bonus=earlyBonus(); S.gold+=bonus; for(const k in S.cd) S.cd[k]=Math.max(0,S.cd[k]-POWER_EARLY_CUT); }
@@ -659,7 +664,7 @@ function renderNext(){
       :S.state==='world'?`${phaseName()} complete · onward when ready`:S.state==='lost'?'The line broke · try again':S.state==='done'?'Quest complete':''; return; }
   const {f,th,units,boss,name,icon}=waveInfo(w.q), mu=mut();
   el.classList.toggle('boss',!!boss);
-  el.innerHTML=`<div class="tag">${w.now?'On the road':`Next · ${w.n}/${WAVES_PER_REGION}`}<b>${boss?'BOSS':w.now?'Final wave':`Wave ${w.n}`}</b></div>
+  el.innerHTML=`<div class="tag">${w.now?'On the road':`Next · ${w.n}/${wavesHere()}`}<b>${boss?'BOSS':w.now?'Final wave':`Wave ${w.n}`}</b></div>
     <div class="foes">${units.map(u=>`<span class="foe${u.main?' main':''}" title="${u.unit.name}"><img src="${unitImg(u.role)}" alt="${u.unit.name}"><b>${u.role==='boss'&&u.n===1?'':u.n}</b>${
       Object.keys(u.traits).length?`<span class="tr">${Object.keys(u.traits).map(k=>ic(TRAITS[k].icon)).join('')}</span>`:''}</span>`).join('')}</div>
     <div class="side">${mu.name?`<span title="${esc(mu.name)}: ${esc(mu.blurb)}">${ic(mu.icon)}<span class="sr">${mu.name}</span></span>`:''}<span title="Scout the wave">${ic('spyglass')}</span></div>
@@ -667,12 +672,12 @@ function renderNext(){
 }
 // One segment per wave, filled by the share of its foes already gone.
 function renderTrack(){
-  const el=$('track'); if(!el.firstChild) el.innerHTML='<i><u></u></i>'.repeat(WAVES_PER_REGION)+ic('skull');
+  const el=$('track'); const all=wavesHere(); if(el.children.length!==all+1){ el.innerHTML='<i><u></u></i>'.repeat(all)+ic('skull'); el._k=''; }
   const left={}; if(S.waveActive) for(const e of fieldLeft()) left[e.n]=(left[e.n]||0)+1;
   const fill=n=>n>S.wave?0:Math.round(100*(1-Math.min(1,(left[n]||0)/(S.sizes?.[n]||1))));
-  const fills=Array.from({length:WAVES_PER_REGION},(_,i)=>fill(i+1)), key=fills+'|'+S.wave; if(el._k===key) return; el._k=key;
+  const fills=Array.from({length:all},(_,i)=>fill(i+1)), key=fills+'|'+S.wave; if(el._k===key) return; el._k=key;
   fills.forEach((p,i)=>{ el.children[i].firstChild.style.width=p+'%'; el.children[i].classList.toggle('nx',i===S.wave); });
-  el.title=`${S.wave} of ${WAVES_PER_REGION} waves`;
+  el.title=`${S.wave} of ${all} waves`;
 }
 
 // ===================== STATE =====================
@@ -685,7 +690,7 @@ const mapFor = phase => G.side ? 0 : (phase-1)%MAPS.length;
 const mapSeed = () => S.regionIdx+(S.map||0)*REGIONS.length;   // scenery is scattered differently on each map
 function loadRegion(i, carry, map=mapFor(G.phase)){
   const r=mapAt(i)||regionMap(i,map);   // the story has its own maps (year.js)
-  if(yearOn()){ if(G.phase<=3) G.faction=yearFoe(i); if(G.started) G.year.hold=null; }
+  if(yearOn()){ if(G.phase<=3) G.faction=questOn()?G.side.foe:yearFoe(i); if(G.started) G.year.hold=null; }
   S={ regionIdx:i, map, region:r, path:buildPath(r.path), wave:0, lives:20, gold:carry?carry.gold:Math.round(START_GOLD*(1+R('startGold'))),
       towers:[], enemies:[], fx:[], queue:[], spawnT:0, autoT:0, waveActive:false,
       selected:null, moveMode:false, drag:null, placing:false, hover:null, state:'play', banner:3, time:0, paused:false,
@@ -1532,9 +1537,9 @@ function update(dt){
     let bonus=0; for(let n=(S.clearedThrough||0)+1;n<=S.wave;n++) bonus+=Math.round((20+5*n)*(1+(mut().gold||0)));   // one clear bonus per wave, called early or not
     mendAll();
     const nCleared=S.wave-(S.clearedThrough||0);
-    S.clearedThrough=S.wave; S.gold+=bonus; emit(S.wave>=WAVES_PER_REGION?'regionClear':'clear');
-    if(settings.autoWave && S.wave<WAVES_PER_REGION) S.autoT=PACING.autoDelay;
-    if(S.wave>=WAVES_PER_REGION){
+    S.clearedThrough=S.wave; S.gold+=bonus; emit(S.wave>=wavesHere()?'regionClear':'clear');
+    if(settings.autoWave && S.wave<wavesHere()) S.autoT=PACING.autoDelay;
+    if(S.wave>=wavesHere()){
       S.state=G.side?'done':S.regionIdx<REGIONS.length-1?'cleared':'world';
       regionCleared();
       if(!G.side) msg(S.heroic?'Heroic victory! You earned a laurel.'

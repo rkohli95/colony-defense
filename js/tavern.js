@@ -59,14 +59,14 @@ function resizeHome(){
   // fit the scene between the barkeep's words at the top and the menu (its fade may overlap the floor): the sign, the party and the pets stay in view
   const menu=$('homeUi').getBoundingClientRect().height-22, room=Math.max(r.height*0.45,r.height-menu), top=$('hGreet').getBoundingClientRect().bottom-r.top+4;
   const s=Math.min(r.height/H, room/TAVERN_FOLD, (room-top)/(TAVERN_FOLD-TAVERN_SIGN));
-  home.view={s, ox:(r.width-W*s)/2, oy:Math.max(0,top-TAVERN_SIGN*s), dpr, w:r.width}; placeHistory();
+  home.view={s, ox:(r.width-W*s)/2, oy:Math.max(0,top-TAVERN_SIGN*s), dpr, w:r.width}; placeHistory(); placeQuests();
 }
 function withCtx(c, fn){ const main=ctx; ctx=c; try{ fn(); } finally{ ctx=main; } }   // reuse the map helpers on another canvas
 
 // ---- static layer, repainted only when the visible area or pixel density changes ----
 function tavernLayer(){
   const V=home.view, x0=Math.max(-W/2,Math.floor(-V.ox/V.s)), x1=Math.min(W*1.5,Math.ceil((V.w-V.ox)/V.s)), k=Math.min(3,V.s*V.dpr);
-  const key=`${x0},${x1},${k.toFixed(2)}`;
+  const key=`${x0},${x1},${k.toFixed(2)},${!!home.quests}`;
   if(home.key===key) return home.layer;
   const c=document.createElement('canvas'); c.width=Math.max(1,Math.ceil((x1-x0)*k)); c.height=Math.ceil(H*k);
   const g=c.getContext('2d'); g.scale(k,k); g.translate(-x0,0);
@@ -172,6 +172,7 @@ function paintBoard(A){
   ctx.fillStyle='rgba(90,55,25,0.35)'; for(let i=0;i<60;i++){ circle(310+((i*37)%84),216+((i*53)%106),0.9); ctx.fill(); }
   ctx.beginPath(); ctx.roundRect(322,194,60,18,3); inked(A.beam,2);
   ctx.textAlign='center'; ctx.font='900 11px Georgia'; ctx.fillStyle='#ffd27a'; ctx.fillText('QUESTS',352,207);
+  if(home.quests) return void(ctx.textAlign='left');   // the slips of this campaign are drawn by drawQuests()
   const note=(x,y,w,h,rot,fn)=>{ ctx.save(); ctx.translate(x,y); ctx.rotate(rot);
     ctx.fillStyle='rgba(0,0,0,0.25)'; ctx.fillRect(-w/2+2,-h/2+3,w,h);
     ctx.beginPath(); ctx.moveTo(-w/2,-h/2); ctx.lineTo(w/2,-h/2); ctx.lineTo(w/2,h/2-3); ctx.lineTo(w/2-5,h/2); ctx.lineTo(-w/2,h/2); ctx.closePath(); inked(A.parchment,1.4);
@@ -324,6 +325,7 @@ function drawTavern(now){
   for(const e of home.embers){ e.x+=e.vx*dt+Math.sin(t*4+e.vy)*0.3; e.y+=e.vy*dt; ctx.globalAlpha=Math.min(1,e.life); ctx.fillStyle='#ffb02e'; circle(e.x,e.y,1.4); ctx.fill(); }
   ctx.globalAlpha=1;
 
+  drawQuests(t);
   // moonlight through the window, with drifting dust motes
   ctx.save(); ctx.globalCompositeOperation='lighter';
   ctx.beginPath(); ctx.moveTo(200,318); ctx.lineTo(282,318); ctx.lineTo(380,620); ctx.lineTo(250,620); ctx.closePath();

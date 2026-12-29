@@ -2,6 +2,7 @@
 //   node tests/year-balance.js                      both profiles, all three books, SEEDS
 //   node tests/year-balance.js chords 1             one profile, Book One only
 //   TRY='YEAR_HP.river=[[1,2],[80,2]]' node ...     tries a number without editing the tables
+//   QUESTS=0 ...                                    leaves the quests of the notice board (js/quests.js) out
 // casual = posts and trains, never makes a chord or uses a power. chords = makes chords and uses the powers too.
 // Every seed answers the questions differently, so each run is also a test that the story can be played to its end.
 const { chromium } = require('playwright'), { films, URL } = require('./lib');
@@ -13,7 +14,7 @@ async function play(name, books, seed, from = 1) {
   page.on('pageerror', e => errors.push(String(e.stack).slice(0, 400)));
   await page.goto(URL); await page.waitForTimeout(150); await films(page);
   if (process.env.TRY) await page.evaluate(process.env.TRY);
-  const res = await page.evaluate(({ prof, books, seed, from }) => {
+  const res = await page.evaluate(({ prof, books, seed, from, quests }) => {
     let s = seed | 0; const dice = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     Math.random = dice; settings.scenes = false; P.tutorial = 999; P.tips.stars = 1; P.lessons = { merge: 1, ascend: 1 }; requestAnimationFrame = () => 0;
     const said = []; let marched = 0;
@@ -35,16 +36,19 @@ async function play(name, books, seed, from = 1) {
         const up = S.towers.filter(t => t.level < levelCap(t)).sort((a, b) => upCost(a) - upCost(b))[0]; if (up && S.gold >= upCost(up)) { train(up); shut(); continue; }
         break; } };
     const cast = () => { const PW = powersNow(); for (const k of Object.keys(PW)) { if (S.cd[k] > 0 || S.noPowers) continue; let best = null; for (const e of S.enemies) { const n = S.enemies.filter(o => dist(o.x, o.y, e.x, e.y) < PW[k].r).length; if (!best || n > best.n) best = { e, n }; } if (best && (best.n >= 4 || best.e.role === 'boss')) castPower(k, best.e.x, best.e.y); } };
-    const rows = [], tries = {}, bad = []; let leaks = {}; on('leak', ({ e }) => { const q = [e.role, ...(e.traits || [])].join('+'); leaks[q] = (leaks[q] || 0) + 1; }); let stuck = '', loops = 0, shown = 0;
+    const rows = [], jobs = [], tries = {}, bad = []; let leaks = {}; on('leak', ({ e }) => { const q = [e.role, ...(e.traits || [])].join('+'); leaks[q] = (leaks[q] || 0) + 1; }); let stuck = '', loops = 0, shown = 0;
     for (; loops < 2500 && G.phase <= books; loops++) { shut(); const k = G.phase + ':' + S.regionIdx;
       if (S.state === 'lost') { tries[k] = (tries[k] || 0) + 1; bad.push(`${k} w${S.wave}: ${Object.entries(leaks).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([q, n]) => n + ' ' + q).join(', ')}`); leaks = {}; if (tries[k] > 4) { stuck = k; break; } $('bWave').click(); shut(); continue; }
       if (S.state === 'cleared' || S.state === 'world') { rows.push({ k, name: S.region.name, lives: S.lives, gold: Math.floor(S.gold), sig: G.sigils | 0, who: S.towers.map(t => `${t.look.name} ${t.level}${t.cls.length > 1 ? 'x' + t.cls.length : ''}`).join(', '), tries: tries[k] || 0 });
+        if (quests) for (const q of questFresh()) { if (!heroWho(q.id)) continue; const run = S; startQuest(q.id); let lost = 0; for (;;) { for (const t of S.towers) { t.x = t.y = -999; } for (const t of S.towers) { const p = spot(); if (p) [t.x, t.y] = [p.x, p.y]; }
+            while (S.state === 'play') { startWave(); for (let n = 0; S.waveActive && S.state === 'play' && n < 12000; n++) { update(1 / 30); if (prof.powers) cast(); } update(1 / 30); } if (S.state === 'lost' && ++lost < 4) { SIDE.quest.retry(); continue; } break; }
+          jobs.push(`${q.id} at ${k}: ${S.state} with ${S.lives} lives, ${lost} losses`); leaveQuest(); leaveHome(); shut(); }
         leaks = {}; const was = k; marchOn(); shut(); if (G.phase + ':' + S.regionIdx === was) { stuck = 'no way on from ' + was; break; } continue; }
       if (S.nextQueue.length) for (const q of S.nextQueue) if (!FACTIONS[G.faction].units[q.role]) { stuck = 'no unit ' + q.role; break; }
       spend(); S.paused = false; startWave(); let n = 0; for (; S.waveActive && S.state === 'play' && n < 30 * 400; n++) { update(1 / 30); if (panels) shut(); if (prof.powers) cast(); }
       update(1 / 30); if (n >= 12000) { stuck = 'wave never ends at ' + k; break; } }
-    const y = G.year; return { rows, bad, stuck, chords, said, end: G.phase, story: { ...y.p, ...G.story?.p }, fallen: y.fallen?.name, guest: y.guest };
-  }, { prof: PROFILES[name], books, seed, from });
+    const y = G.year; return { rows, jobs, bad, stuck, chords, said, end: G.phase, story: { ...y.p, ...G.story?.p }, fallen: y.fallen?.name, guest: y.guest };
+  }, { prof: PROFILES[name], books, seed, from, quests: process.env.QUESTS !== '0' });
   await browser.close(); return { ...res, errors };
 }
 module.exports = { play };
@@ -53,6 +57,7 @@ if (require.main === module) (async () => {
   await Promise.all(Array.from({ length: Math.max(2, require('os').cpus().length) }, async () => { for (let j; (j = jobs[i++]);) j.r = await play(j.n, books, j.seed, from); }));
   for (const { n, seed, r } of jobs) { console.log(`\n${n} (seed ${seed}): ${r.rows.length} regions, chords ${r.chords}, ${r.bad.length} losses${r.bad.length ? ` (${r.bad.join(', ')})` : ''}${r.stuck ? `, STUCK ${r.stuck}` : ''}; gave up ${r.fallen}, guest ${r.guest}, ${JSON.stringify(r.story)}`);
     for (const w of r.rows) console.log(`  ${w.k.padEnd(4)} ${w.name.padEnd(20)} lives ${String(w.lives).padStart(2)} gold ${String(w.gold).padStart(6)} sigils ${w.sig} retries ${w.tries}  ${w.who}`);
+    if (r.jobs.length) console.log('  quests: ' + r.jobs.join(' · '));
     if (r.errors.length) { failed++; console.log('  ERRORS', r.errors.slice(0, 3).join('\n')); } if (n === 'chords' && (r.stuck || r.rows.length < (books - from + 1) * 10)) short++; if (process.env.SAID) console.log(r.said.join('\n')); }
   console.log(`\n${short} chords runs did not reach the end (at most 1 in 5 may)`); process.exit(failed || short > SEEDS.length / 5 ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

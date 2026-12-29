@@ -11,7 +11,7 @@ const YEAR_IDS = ['uninvited','river','nobodies'];
 const YEAR_ALL = Object.fromEntries(YEAR_IDS.flatMap(b=>Object.entries(YEAR_FOUR[b]).map(([sp,h])=>[h.id,{ ...h, sp, book:b }])));
 for(const id in YEAR_GUESTS) YEAR_ALL[id]={ ...YEAR_GUESTS[id], id, guest:true };
 let yearNew=null;
-const yearOn = () => !G.side && G.tale==='year';
+const yearOn = () => (!G.side || questOn()) && G.tale==='year';
 const drillOn = () => G.side?.k==='drill';
 const yearCtx = () => !!yearNew || yearOn();
 const yearBookId = (p=G.phase) => yearNew ? YEAR_IDS[0] : YEAR_IDS[Math.min(p,3)-1];
@@ -30,7 +30,7 @@ const YEAR_HP = {
 // more slowly with levels here than in older runs (RANGE_PER_LEVEL), and past `full` only the share `past` of it counts.
 const YEAR_REACH = { level:.015, full:170, past:.5 };
 const YEAR_MERCY = { per:.12, most:3 };   // a book should be readable to its end: foes lose this share of their HP for each loss on the same map
-const yearMercy = () => YEAR_MERCY.per*Math.min(YEAR_MERCY.most,lossesHere());
+const yearMercy = () => YEAR_MERCY.per*Math.min(YEAR_MERCY.most,questOn()?G.side.tries:lossesHere());
 function yearHp(n){ if(G.phase>3) return 1; const C=YEAR_HP[YEAR_IDS[G.phase-1]], g=globalWave(n), i=C.findIndex(([w])=>g<=w); if(i<1) return (i?C.at(-1)[1]:C[0][1])*(1-yearMercy()); const [a,x]=C[i-1], [b,y]=C[i]; return (x+(y-x)*(g-a)/(b-a))*(1-yearMercy()); }
 
 // ---- who is who ----
@@ -88,7 +88,7 @@ function yearMap(i, p=G.phase){   // region i of a book: the road it borrows, un
   if(m.art==='The Cradle') r.hazards={ ...r.hazards, blocks:(r.hazards?.blocks||[]).map(b=>({ ...b, kind:'pond' })) };   // springs, not lava: it is a place to be born
   return yearMaps[key]=r;
 }
-const mapAt = i => drillOn() ? RING_MAP : yearOn() && G.phase<=3 ? yearMap(i) : null;
+const mapAt = i => drillOn() ? RING_MAP : questOn() ? questMap() : yearOn() && G.phase<=3 ? yearMap(i) : null;
 
 const yearDice = n => { let s=n; return ()=>(s=(s*16807)%2147483647)/2147483647; };
 function yrFlag(x,y,c){ ctx.beginPath(); ctx.moveTo(x-7,y); ctx.lineTo(x+7,y); ctx.lineTo(x,y+14); ctx.closePath(); inked(c,1.4); }
@@ -306,7 +306,7 @@ function askYear(p,key,K,took){   // a question answered with a hero. false = an
 // Each answer has its own effect, shown on its card before you pick. An effect with `next` starts with the next book, from the picks kept in G.year.p.
 const yearFx = () => { const p=yearOn()&&G.phase>1&&G.phase<4&&G.year.p||{}, K=YEAR_BOOKS[YEAR_IDS[G.phase-2]]?.picks||{}; return Object.keys(K).map(k=>K[k].o?.[p[k]]?.fx).filter(f=>f?.next).map(f=>({ ...f, at:taleAt(G.phase,0) })); };
 const fxShort = (f,when) => { const p=v=>Math.round(Math.abs(v-1)*100)+'%', n=f.n||1; return [f.hp?`{swords}Foes ${p(f.hp)} ${f.hp>1?'tougher':'weaker'}`:'', f.range?`{eye}${f.range>1?'+':'-'}${p(f.range)} range`:'', f.lives?`{heart}+${f.lives} lives`:'', f.forts?`{castle}Forts ${p(f.forts)} ${f.forts>1?'dearer':'cheaper'}`:''].filter(Boolean).join(', ')+(when?` · ${f.next?'next book, ':'next '}${n>1?n+' maps':'map'}`:''); };
-on('wave',({n})=>{ if(n!==1 || !yearOn() || !G.story) return; const i=taleAt(), L=[...G.story.fx,...yearFx()].filter(f=>i>=f.at&&i<f.at+(f.n||1)); if(L.length) msg(`What you chose: ${L.map(f=>fxShort(f)).join(', ')}`); });
+on('wave',({n})=>{ if(n!==1 || !yearOn() || questOn() || !G.story) return; const i=taleAt(), L=[...G.story.fx,...yearFx()].filter(f=>i>=f.at&&i<f.at+(f.n||1)); if(L.length) msg(`What you chose: ${L.map(f=>fxShort(f)).join(', ')}`); });
 
 // ---- guests, and the bridge ----
 function addGuest(id){   // stands beside the four from now on: as grown as the middle of them, and free
@@ -336,7 +336,7 @@ on('wave',({n})=>{ if(!yearHold()) return; for(const [w,who,text,t] of yearBook(
 
 // ---- the first region teaches while it is played ----
 const wallTell = (k,text,t=.8) => { const T=S.told||={}; if(T[k]) return; T[k]=1; (S.says||=[]).push({ t, who:'bodkin', text }); };
-on('clear',()=>{ if(!yearOn() || G.phase>1 || S.regionIdx>1) return; if(!S.towers.some(t=>t.level>1)) wallTell('train','Tap a hero, then Train. At level 5 you can hold what you made in the ring.'); else if(S.towers.length<4&&S.wave>1) wallTell('more','There\'s room on the road. Post the others when you can pay.'); });
+on('clear',()=>{ if(!yearOn() || questOn() || G.phase>1 || S.regionIdx>1) return; if(!S.towers.some(t=>t.level>1)) wallTell('train','Tap a hero, then Train. At level 5 you can hold what you made in the ring.'); else if(S.towers.length<4&&S.wave>1) wallTell('more','There\'s room on the road. Post the others when you can pay.'); });
 on('level',({t})=>{ if(yearOn()&&G.phase===1&&!S.towers.some(o=>o.cls.length>1&&!YEAR_ALL[o.who]?.guest)&&S.towers.some(o=>o!==t&&(mergeFit(o,t)||mergeFit(t,o)))) wallTell('chord',S.waveActive?'Level 5, both of you! After this wave, pick who learns and tap Chord.':'Level 5, both of you! Pick who learns and tap Chord, like in the ring.',.4); });
 
 // ===================== FROM BOOK TO BOOK =====================
@@ -393,7 +393,7 @@ function cleanYear(y){   // from a save
   const rec=r=>r&&id(r.id)?{ id:r.id, sp:YEAR_ALL[r.id].sp, name:cleanName(r.name)||YEAR_ALL[r.id].name, look:{...YEAR_ALL[r.id].look,...o(r.look)}, cls:(Array.isArray(r.cls)?r.cls:[]).filter(k=>Object.hasOwn(CLASSES,k)), level:num(r.level,1,MAX_LEVEL,1)|0, rank:num(r.rank,0,ASCENSION.length-1,0)|0, perk:MULTICLASS_PERKS[r.perk]?r.perk:null }:null;
   foeSprites.clear(); const two=(Array.isArray(y.two)?y.two:[]).filter(id);
   return { names:Object.fromEntries(Object.entries(o(y.names)).filter(([k,v])=>id(k)&&cleanName(v)).map(([k,v])=>[k,cleanName(v)])), p:Object.fromEntries(Object.entries(o(y.p)).filter(([k,v])=>/^\w{1,12}$/.test(k)&&typeof v==='string').slice(0,60).map(([k,v])=>[k,v.slice(0,24)])),
-    fallen:rec(y.fallen), old:(Array.isArray(y.old)?y.old:[]).map(rec).filter(Boolean).slice(0,3), two:two.length===2?two:null, guest:id(y.guest), lit:id(y.lit), torn:cleanTorn(y.torn), hold:id(y.hold?.id)?{ id:y.hold.id, mul:num(y.hold.mul,1,40,2) }:null };
+    fallen:rec(y.fallen), old:(Array.isArray(y.old)?y.old:[]).map(rec).filter(Boolean).slice(0,3), two:two.length===2?two:null, guest:id(y.guest), lit:id(y.lit), torn:cleanTorn(y.torn), quests:cleanQuests(y.quests), hold:id(y.hold?.id)?{ id:y.hold.id, mul:num(y.hold.mul,1,40,2) }:null };
 }
 
 // ===================== THE DRILL =====================
@@ -434,6 +434,6 @@ function yearCards(){   // each frame, before updateUI() goes through the cards:
     const h=yearFour()[sp], t=heroWho(h.id), n=yearName(h.id), k=[h.id,n,!!t,(t?.cls||[]).join()].join('|'); if(b._yr!==k){ b._yr=k; b.dataset.sp=sp; b.classList.add('yrC'); b.style.order=YEAR_ORDER.indexOf(sp); b.style.setProperty('--c',CLASSES[h.cls]?.color||'#c9a46a');
       b.innerHTML=`<span class="yrF">${portraitSVG(t||{ sp, cls:h.cls?[h.cls]:[], look:yearLook(h.id), rank:0, level:1 })}</span><b>${esc(n)}</b><small><span class="pc"></span><span class="coin">${ic('coin')}</span></small>`; } b.classList.toggle('out',!!t||!!yearHold()); }
 }
-const cardShut = sp => yearCtx() && (yearPosted(sp) || !!yearHold() || (drillOn() && lessonStep()?.sp!==sp));
-const cardSays = sp => !yearCtx() ? '' : yearPosted(sp) ? 'Posted' : yearHold() ? 'Across' : drillOn() ? (lessonStep()?.sp===sp?'Free':THRUM[yearFour()[sp].cls]) : '';
+const cardShut = sp => yearCtx() && (questOn() || yearPosted(sp) || !!yearHold() || (drillOn() && lessonStep()?.sp!==sp));
+const cardSays = sp => !yearCtx() ? '' : yearPosted(sp) ? 'Posted' : questOn() ? 'At home' : yearHold() ? 'Across' : drillOn() ? (lessonStep()?.sp===sp?'Free':THRUM[yearFour()[sp].cls]) : '';
 const partyFullSays = () => yearOn() ? 'All your heroes are posted' : `Your party is full (${S.towers.length}/${partyCap()}). Multiclass two heroes to make room, or Dismiss one.`;
