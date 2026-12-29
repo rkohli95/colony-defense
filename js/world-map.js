@@ -8,25 +8,23 @@
 //   opens  { place: circles }, clear once that place (0 to 9) can be reached; the place itself always is
 //   r      how far the clouds clear round a place, 130 if left out
 //   names  [x, y, text, size, from]: what is written, from which place on
-// Books One and Two are the same land. Two goes on down the river, so its sheet is longer and the card scrolls.
+// There is one mainland (Ravi's rule): every battle is in or near one of its kingdoms, the river joins them, and only the Cradle lies across
+// the ocean. So a book adds no lands of its own, and what is written stays short. Books Two and Three go on down the river on a longer sheet.
 const KW_REALM=[[190,330,240],[190,560,230],[210,780,230],[420,250,250],[560,420,260],[560,680,260],[800,290,250],[700,520,220],[760,900,210],[560,920,190],[900,360,190],[690,730,190],[860,960,120],[420,850,200],[660,1070,140],[540,140,255],[960,420,135],[850,580,130]];
 const KW_EAST=[[960,660,150]], KW_COAST=[[960,1050,185],[960,850,150]];
 const KW_CITIES=[[190,370,'Rimehold',50],[872,360,'Ironmantle',50],[190,770,'Cinderhall',50],[770,1020,'Galemoor',50],[625,686,'Dawnmere',60]];
+const KW_SOUTH=[[505,1300,190],[640,1440,190],[530,1660,210],[860,1640,220],[880,1330,200],[760,1240,150]];
 const KW_BOOKS={
   1:{ h:1330, seen:KW_REALM, opens:{ 1:KW_EAST, 4:KW_COAST },
     stops:[[815,600],[975,660],[372,250],[190,640],[950,1010],[960,850],[872,240],[515,775],[785,760],[404,690]],
-    names:[...KW_CITIES,[950,790,'The Hollows',44,1],[900,1185,'Saltwind Coast',44,4]] },
-  2:{ h:1900, seen:[...KW_REALM,...KW_EAST,...KW_COAST], opens:{ 5:[[505,1300,190]], 6:[[600,1440,190]], 7:[[270,1450,190]], 8:[[500,1660,220]], 9:[[860,1640,210]] },
-    stops:[[525,900],[320,560],[960,850],[322,790],[372,250],[505,1290],[640,1465],[250,1470],[470,1665],[870,1650]],
-    names:[...KW_CITIES,[365,1012,'New Dawnmere',42],[950,790,'The Hollows',44],[900,1185,'Saltwind Coast',44],[505,1390,'The Singing Caves',42,5],[640,1530,'The River Temple',42,6],[255,1545,'The Broken Stair',42,7],[380,1735,'The River Mouth',42,8],[870,1727,'The Last House',42,9]] },
-  // Book Three has the whole known world on one sheet: the realm small in the east (KW_FAR), the country across the sea, and the Cradle's own continent
-  3:{ h:1680, r:185, opens:{ 0:[[720,1010,210]], 7:[[330,960,150]], 8:[[270,640,240],[230,840,170]], 9:[[200,260,270],[470,380,150]] },
-    seen:[[560,300,120],[570,620,150],[660,850,150],[1000,170,150],[690,100,150],[690,500,150],[700,700,120],[860,120,190],[880,330,220],[930,560,180]],
-    stops:[[720,1010],[710,1260],[720,1500],[440,1520],[150,1510],[160,1280],[440,1280],[200,1050],[270,640],[200,260]],
-    names:[[708,158,'Rimehold',38],[978,154,'Ironmantle',38],[702,330,'Cinderhall',38],[898,293,'Dawnmere',44],[951,434,'Galemoor',38],
-      [700,1095,'The Cellar Market',42],[715,1345,'The Lost Road',42,1],[725,1585,'The Red Dunes',42,2],[450,1645,"Hangman's Stair",42,3],[180,1595,'The Third Winter',42,4],[165,1365,"Rip's Canyon",42,5],[438,1402,'The House of Hoods',42,6],[215,1135,'The Dry Wells',42,7],[270,725,'The Last Climb',42,8],[205,370,'The Cradle',54,9]] },
+    names:[...KW_CITIES,[950,790,'The Hollows',44,1]] },
+  2:{ h:1900, seen:[...KW_REALM,...KW_EAST,...KW_COAST], opens:{ 5:[[505,1300,190]], 6:[[640,1440,190]], 8:[[530,1660,220]], 9:[[860,1640,220]] },
+    stops:[[525,900],[320,560],[960,850],[322,790],[372,250],[505,1290],[640,1465],[872,240],[530,1665],[870,1650]],
+    names:[...KW_CITIES,[365,1012,'New Dawnmere',42],[950,790,'The Hollows',44],[800,1735,"The River's End",44,8]] },
+  3:{ h:1900, seen:[...KW_REALM,...KW_EAST,...KW_COAST,...KW_SOUTH], opens:{ 8:[[355,1290,190]], 9:[[110,1480,260],[300,1450,190],[200,1240,160]] },
+    stops:[[880,1330],[975,660],[930,1240],[690,165],[372,250],[960,850],[190,640],[872,240],[362,1270],[115,1490]],
+    names:[...KW_CITIES,[950,790,'The Hollows',44],[800,1735,"The River's End",44],[140,1590,'The Cradle',52,9]] },
 };
-const KW_FAR=[628,0,.42];   // where the realm of Books One and Two lies on the sheet of Book Three: x, y, scale
 const KW=(()=>{
 const {INK,seeded,lerp,clamp,tone,ramp,fbm,cv,brush,ink,line,disc,glow,smooth}=PA.lib, W=1080;
 const STAR='M0,-20 L5.6,-7 L19,-6.200 L8.700,2.700 L11.800,16.200 L0,8.900 L-11.800,16.200 L-8.700,2.700 L-19,-6.200 L-5.600,-7Z';
@@ -55,12 +53,12 @@ const ground=(c,H,base,G)=>{ const col=(x,y)=>{ let r=base, n=fbm(x/70,y/70,3)-.
   c.fillStyle=`rgb(${base})`; c.fillRect(0,0,W,H); brush(c,{h:H,n:Math.round(H*4),len:64,wd:26,a:.62,seed:3,jit:12,ang:(x,y)=>fbm(x/200,y/200,2)*5,col}); };
 const water=(c,p,y,h,rim='#f0dca0')=>{ line(c,p,rim,34); c.save(); c.fillStyle='#2f86a4'; c.fill(p); c.clip(p); brush(c,{x:-40,y,w:1160,h,n:Math.round(h*1.4),len:110,wd:14,a:.5,seed:4,ang:()=>0,col:(x,Y)=>[50+fbm(x/90,Y/30,2)*90,150,180]}); c.restore(); line(c,p,INK,7); };
 const DENS=[[172,470,'#4a9ac8'],[962,420,'#a04a52'],[170,870,'#c05a22'],[665,1075,'#6a4aa8'],[655,790,'#d8a22a']];
-function realm(c,s){ const two=s.book===2, H=KW_BOOKS[s.book].h;
-  ground(c,H,[112,158,82],[[200,330,300,240,[226,240,246]],[190,760,300,240,[176,98,66]],[880,300,300,230,[150,142,150]],[810,980,300,230,[122,108,160]],[610,640,260,220,[176,196,92]],[990,680,200,170,[66,118,66]],...(two?[[505,1330,330,170,[120,128,120]],[260,1470,260,190,[138,118,138]],[640,1460,230,170,[98,150,128]],[560,1720,700,190,[108,132,142]]]:[])]);
-  if(!two) water(c,smooth([[-60,1010],[90,1000],[230,1050],[300,1150],[270,1260],[200,1400],[-60,1400]],true),990,360);
+function realm(c,s){ const two=s.book>1, H=KW_BOOKS[s.book].h;
+  ground(c,H,[112,158,82],[[200,330,300,240,[226,240,246]],[190,760,300,240,[176,98,66]],[880,300,300,230,[150,142,150]],[810,980,300,230,[122,108,160]],[610,640,260,220,[176,196,92]],[990,680,200,170,[66,118,66]],...(two?[[505,1330,330,170,[120,128,120]],[640,1460,230,170,[98,150,128]],[880,1290,230,130,[206,176,112]],[560,1720,700,190,[108,132,142]]]:[])]);
+  const ocean=smooth([[-60,1010],[90,1000],[225,1050],[290,1150],[300,1260],[372,1370],[392,1500],[372,1620],[420,1720],[400,1960],[-60,1960]],true); water(c,ocean,990,H-960);
   water(c,smooth([[1150,930],[1030,985],[930,1060],[930,1160],[1020,1215],[1150,1240]],true),900,360);
   if(two){ const e=smooth([[-40,1790],[150,1762],[330,1786],[540,1756],[760,1782],[930,1756],[1120,1786]]), ed=new Path2D(e); ed.lineTo(1140,1940); ed.lineTo(-60,1940); ed.closePath(); c.save(); c.clip(ed); c.fillStyle='#0c1030'; c.fillRect(0,1700,W,240); const q=seeded(5); for(let i=0;i<60;i++) disc(c,q()*W,1770+q()*130,1.5+q()*3,'#e8e4ff'); c.restore(); line(c,e,INK,9); }   // where the world stops
-  const R='M540,205 C520,300 600,340 560,420 C500,500 404,540 404,680 C404,800 540,830 570,920 C600,1010 490,1080 500,1180 '+(two?'C508,1230 505,1260 505,1290 M505,1350 C505,1420 430,1440 450,1520 C470,1590 560,1610 552,1764':'C508,1250 520,1300 520,1380');
+  const R='M540,205 C520,300 600,340 560,420 C500,500 404,540 404,680 C404,800 540,830 570,920 C600,1010 490,1080 500,1180 '+(two?'C508,1230 505,1260 505,1290 M505,1350 C505,1420 490,1450 515,1520 C540,1590 575,1620 560,1764':'C508,1250 520,1300 520,1380');
   const arms=['M290,390 C400,392 480,430 552,448','M800,400 C740,410 640,392 566,402','M262,790 C330,780 380,760 414,740','M760,1030 C700,1030 640,960 582,950']; line(c,R,INK,56); for(const d of arms) line(c,d,INK,28); line(c,R,'#2f8aac',42); for(const d of arms) line(c,d,'#2f8aac',16); line(c,R,'#a8e6ea',12,.8);
   peak(c,400,150,.76); peak(c,680,150,.8); peak(c,540,120,1.12,'#8a7a90');
   for(const [x,y,k] of [[60,380,1],[330,350,1],[300,430,.9],[60,240,.9],[95,410,.8],[350,420,.8]]) pine(c,x,y,k,'#5a9aa8');
@@ -74,32 +72,13 @@ function realm(c,s){ const two=s.book===2, H=KW_BOOKS[s.book].h;
   if(two){ for(const [x,k] of [[315,.8],[366,1.1],[417,.8]]) hut(c,x,950,k); mounds(c,960,900,'#8a8494'); boat(c,404,560,0); boat(c,500,1150,0);
     peak(c,380,1290,.8,'#6f7a78',null); peak(c,640,1300,.85,'#6f7a78',null); peak(c,505,1270,1.05,'#7f8a88',null); ink(c,'M462,1344 Q466,1284 505,1282 Q544,1284 548,1344Z','#14202c',{lw:6,tex:0}); glow(c,505,1330,90,'#4ad8d0',.9);
     at(c,690,1440,1.1,()=>{ ink(c,'M-70,20 L-70,8 L70,8 L70,20Z','#c8c4b4',{lw:5,tex:0}); for(const x of [-50,-17,17,50]) ink(c,`M${x-8},8 l0,-56 l16,0 l0,56Z`,'#ece6d4',{lw:4,tex:0}); ink(c,'M-74,-48 L0,-88 L74,-48Z','#5aa49c',{lw:5,tex:0}); });
-    at(c,250,1440,1,()=>{ ink(c,'M-100,60 L-100,30 L-60,30 L-60,0 L-20,0 L-20,-30 L20,-30 L20,-62 L70,-62 L104,60Z','#8a7a90',{lw:7,tn:30,box:[-100,-62,204,122]}); line(c,'M-10,-28 l10,22 l-12,16 l10,24','#2a1a34',7); });
-    for(const [x,y] of [[430,1560],[520,1600],[590,1650],[470,1610],[545,1700]]) boat(c,x,y,0);
+    hut(c,850,1290,.9); hut(c,925,1300,1); hut(c,890,1255,.8); for(const [x,y,k] of [[1000,1270,1],[1030,1310,.8]]) at(c,x,y,k,()=>ink(c,'M-70,16 Q-30,-40 6,-34 Q34,-6 74,16Z','#e8b070',{lw:5,tex:0}));
+    const isle=smooth([[-80,1290],[60,1262],[170,1300],[222,1400],[205,1520],[232,1620],[140,1700],[-80,1710]],true); line(c,isle,INK,20); line(c,isle,'#f0dca0',30); c.fillStyle='#d8b070'; c.fill(isle); line(c,isle,INK,7); boat(c,305,1500);   // the Cradle, across the ocean
+    at(c,-45,1330,.75,()=>{ ink(c,smooth([[70,190],[130,130],[230,120],[330,150],[370,220],[310,280],[190,290],[90,250]],true),'#f0b868',{lw:9,tex:0}); glow(c,215,210,170,'#ffe08a',.8);
+      for(const [x,y,r] of [[105,190,-.4],[160,155,-.2],[275,155,.2],[330,195,.4]]){ c.save(); c.translate(x,y); c.rotate(r); ink(c,'M-15,34 Q-20,-24 4,-66 Q22,-20 15,34Z','#efe4cc',{lw:7,tex:0}); c.restore(); } });
+    for(const [x,y] of [[510,1520],[560,1600],[610,1660],[490,1610],[550,1710]]) boat(c,x,y,0);
     at(c,975,1610,1.1,()=>{ ink(c,'M-44,20 L-44,-14 L44,-14 L44,20Z','#8a6a4a',{lw:5,tex:0}); ink(c,'M-62,-12 Q0,-84 62,-12Z','#6a4a34',{lw:6,tex:0}); line(c,'M0,-46 l0,32 M-28,-32 l0,18 M28,-32 l0,18',INK,4,.6); ink(c,'M-9,20 l0,-22 l18,0 l0,22Z','#ffd070',{lw:4,tex:0}); }); }
 }
-function west(c,s){ const H=KW_BOOKS[3].h, sheet=new Path2D('M-20,-20 H1100 V1720 H-20Z'); water(c,sheet,-40,H+80);
-  const shore=(d,f)=>{ const p=new Path2D(d); line(c,p,INK,20); line(c,p,'#f0dca0',30); c.save(); c.clip(p); f(); c.restore(); line(c,p,INK,7); };
-  // the realm, as the first two books left it
-  at(c,KW_FAR[0],KW_FAR[1],KW_FAR[2],()=>shore(smooth([[40,-60],[-10,200],[24,480],[-14,760],[50,1000],[150,1180],[110,1420],[50,1600],[90,1960],[1300,1960],[1300,-60]],true),()=>realm(c,{ book:2, at:9, sunk:true, truth:true })));
-  // the country across the sea: no dragon, no city
-  shore(smooth([[-80,960],[90,905],[260,930],[420,985],[570,935],[720,905],[830,960],[850,1080],[815,1230],[862,1380],[830,1540],[860,1760],[-80,1760]],true),()=>{
-    ground(c,H,[150,158,92],[[710,1260,190,140,[70,112,66]],[720,1500,210,150,[214,142,84]],[440,1520,190,150,[136,120,130]],[150,1510,230,160,[226,236,244]],[160,1280,200,130,[196,112,74]],[440,1270,190,150,[74,60,84]],[200,1040,230,140,[204,176,116]]]);
-    city(c,690,965,.72,'port'); hut(c,600,1010,.9); hut(c,560,1050,.8);
-    for(const [x,y] of [[620,1220],[660,1185],[740,1180],[795,1220],[610,1280],[640,1300],[790,1290],[700,1210]]) oak(c,x,y,1.3,'#2f6a3c');
-    for(const [x,y,k] of [[640,1450,1],[750,1425,1.1],[800,1480,.9],[630,1530,.9],[800,1540,.8]]) at(c,x,y,k,()=>ink(c,'M-70,16 Q-30,-40 6,-34 Q34,-6 74,16Z','#e8b070',{lw:5,tex:0}));
-    at(c,430,1500,1.1,()=>{ ink(c,'M-90,60 L-90,-40 L-50,-40 L-50,-10 L-10,-10 L-10,16 L30,16 L30,40 L76,40 L76,60Z','#8a7f8c',{lw:7,tn:30,box:[-90,-40,166,100]}); line(c,'M-72,-40 l0,-50 l40,0 l0,18',INK,8); });
-    for(const [x,y,k] of [[50,1480,1.2],[95,1445,1],[215,1450,1.2],[260,1500,1],[75,1535,.9],[240,1545,.9]]) pine(c,x,y,k,'#6aa8b8');
-    for(const [x,k] of [[92,-1],[232,1]]) at(c,x,1265,1,()=>ink(c,k<0?'M-50,50 L-44,-50 L10,-50 L26,-10 L14,50Z':'M50,50 L44,-46 L-10,-46 L-24,-6 L-14,50Z','#c0643a',{lw:7,tn:30,box:[-50,-50,100,100]}));
-    at(c,440,1240,1,()=>{ ink(c,'M-84,40 L-84,-20 L84,-20 L84,40Z','#4a3c54',{lw:6,tex:0}); for(const [x,h] of [[-70,70],[0,110],[70,70]]){ ink(c,`M${x-18},-10 L${x-18},${-h} L${x},${-h-44} L${x+18},${-h} L${x+18},-10Z`,'#362a42',{lw:6,tex:0}); line(c,`M${x},${-h+6} l0,14`,'#ff8a4a',8); } ink(c,'M-13,40 l0,-34 q13,-16 26,0 l0,34Z','#1a1020',{lw:4,tex:0}); });
-    for(const [x,y] of [[130,1010],[285,1020]]) hut(c,x,y,1,'#d8c09a','#8a6a3a'); for(const [x,y] of [[200,995],[90,1065],[310,1080]]) at(c,x,y,.8,()=>{ ink(c,'M-22,20 L-22,0 L22,0 L22,20Z','#a89a90',{lw:5,tex:0}); line(c,'M-18,0 l0,-30 M18,0 l0,-30',INK,6); ink(c,'M-28,-28 L0,-46 L28,-28Z','#7a4a2c',{lw:4,tex:0}); }); });
-  // a third land, across more water: the Cradle
-  shore(smooth([[-80,-80],[330,-80],[420,60],[440,240],[400,400],[440,560],[400,700],[290,775],[120,760],[-80,790]],true),()=>{
-    ground(c,820,[150,158,92],[[270,640,230,170,[150,144,158]],[200,250,300,230,[236,188,112]]]);
-    peak(c,180,645,.75); peak(c,362,640,.75); peak(c,270,600,1,'#8a7a90');
-    at(c,-15,40,1,()=>{ ink(c,smooth([[70,190],[130,130],[230,120],[330,150],[370,220],[310,280],[190,290],[90,250]],true),'#f0b868',{lw:8,tex:0}); glow(c,215,210,170,'#ffe08a',.8);
-      for(const [x,y,r] of [[105,190,-.4],[160,155,-.2],[275,155,.2],[330,195,.4]]){ c.save(); c.translate(x,y); c.rotate(r); ink(c,'M-15,34 Q-20,-24 4,-66 Q22,-20 15,34Z','#efe4cc',{lw:6,tex:0}); c.restore(); } }); });
-  boat(c,540,420); boat(c,560,760); boat(c,905,960); boat(c,240,850); }
 // ---- clouds ----
 const PUFFS={};
 const puffs=H=>PUFFS[H]||=(()=>{ const q=seeded(12), L=[]; for(let y=-20;y<H+90;y+=58) for(let x=-30;x<W+80;x+=84) L.push([x+(q()-.5)*50,y+(q()-.5)*26,62+q()*34,q()]); return L.sort((a,b)=>a[1]-b[1]); })();
@@ -127,7 +106,7 @@ function over(s){ const B=KW_BOOKS[s.book], pts=B.stops.slice(0,s.at+1); let o='
   return o; }
 // ---- put together ----
 let art=null, shown='', run=0;
-function land(s,q){ const key=[s.book,s.book===1?+(s.at>=9):1,+s.sunk,+s.truth,q].join(); if(art?.key!==key){ const c=cv(W,KW_BOOKS[s.book].h,q); (s.book===3?west:realm)(c,s); art={ key, c }; } return art.c.canvas; }
+function land(s,q){ const key=[s.book,s.book===1?+(s.at>=9):2,+s.sunk,+s.truth,q].join(); if(art?.key!==key){ const c=cv(W,KW_BOOKS[s.book].h,q); realm(c,s); art={ key, c }; } return art.c.canvas; }
 // s = where the story is: { book, at: the last place that can be reached, you, sunk, truth, stars[], laurel[], face }
 function state(){ const book=G.phase, done=S.state==='cleared'||S.state==='world', you=S.regionIdx, at=Math.min(9,S.state==='cleared'?you+1:you), star=i=>P.stars[`${phaseKey()}:${i}`]||0, best=[...S.towers].sort((a,b)=>b.rank-a.rank||b.level-a.level)[0], n=[...Array(10).keys()];
   const face=best?portraitSVG(best,true).replace('<svg','<svg x="-52" y="-166" width="104" height="104" stroke="none"'):icAt('flag',0,-112,70);
