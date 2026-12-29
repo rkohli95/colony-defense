@@ -1,4 +1,4 @@
-// Warden's Watch: the history book on the barrel in the tavern. Its pages, how they are torn, and the book itself.
+// Warden's Watch: the history book on the table in the tavern. Its pages, how they are torn, and the book itself.
 // Loaded after year.js and before ui.js, so its functions may only be called while the game runs.
 // ===================== THE HISTORY BOOK =====================
 // The book starts as the schoolbook of Dawnmere: what everybody believes. When the heroes have learned better, the page comes loose, the player tears it
@@ -149,8 +149,8 @@ function historyDrag(box,loose){
 }
 $('hBook').onclick=()=>openHistory();
 
-// ---- on the barrel ----
-const HIST_SPOT = { x:405, y:396, w:78, h:92 };   // world units of the tavern; the button #hBook lies over it
+// ---- on the table ----
+const HIST_SPOT = { x:241, y:511, w:86, h:78 };   // world units of the tavern; the button #hBook lies over it
 const histX = () => { const V=home.view; return Math.min(HIST_SPOT.x,(V.w-V.ox)/V.s-HIST_SPOT.w/2-3); };   // always wholly on screen
 function placeHistory(){ const b=$('hBook'), V=home.view, q=HIST_SPOT, n=historyFresh().length; b.classList.toggle('hidden',!historyOpen()); home.fresh=n;
   b.setAttribute('aria-label',n?`History book: ${n} ${n>1?'pages have':'page has'} changed`:'History book'); Object.assign(b.style,{ left:`${(histX()-q.w/2)*V.s+V.ox}px`, top:`${(q.y-46)*V.s+V.oy}px`, width:`${q.w*V.s}px`, height:`${q.h*V.s}px` }); }
@@ -163,6 +163,6 @@ function drawHistory(t){   // an open book with a quill, a small sign, and a dot
   ctx.beginPath(); ctx.moveTo(-25,-26); ctx.quadraticCurveTo(-15,-30,-6,-25); ctx.lineTo(-6,-15); ctx.quadraticCurveTo(-15,-20,-26,-16); ctx.closePath(); inked('#c8452e',1.2);
   ctx.beginPath(); ctx.moveTo(8,2); ctx.lineTo(8,17); ctx.lineTo(12,13); ctx.lineTo(16,17); ctx.lineTo(15,0); ctx.closePath(); inked('#d9a02a',1.4);
   ctx.translate(23,-28); ctx.rotate(.5); ctx.beginPath(); ctx.moveTo(0,10); ctx.quadraticCurveTo(-7,-10,3,-26); ctx.quadraticCurveTo(10,-10,0,10); ctx.closePath(); inked('#e8eef6',1.4); ctx.restore();
-  ctx.beginPath(); ctx.roundRect(x-33,y+20,66,18,3); inked(TAVERN_ART.beam,2); ctx.textAlign='center'; ctx.font='900 12px Georgia'; ctx.fillStyle='#ffd27a'; ctx.fillText('HISTORY',x,y+33); ctx.textAlign='left';
+  ctx.beginPath(); ctx.roundRect(x-33,y+14,66,18,3); inked(TAVERN_ART.beam,2); ctx.textAlign='center'; ctx.font='900 12px Georgia'; ctx.fillStyle='#ffd27a'; ctx.fillText('HISTORY',x,y+27); ctx.textAlign='left';
   if(home.fresh){ circle(x-33,y-32+up,7); inked('#ff7b54',2); }
 }

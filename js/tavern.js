@@ -50,14 +50,16 @@ const TAVERN_RUMORS = [
 ];
 
 const TAVERN_FOLD = 610;   // world y of the lowest art that must stay above the home menu (the front nameplates)
+const TAVERN_SIGN = 88;    // world y of the top of the name sign, which stays below the greeting
 const hcv=$('hcv'); let hctx=hcv.getContext('2d');
 const home={ view:{s:1,ox:0,oy:0,dpr:1}, layer:null, key:'', motes:[], embers:[], party:[], t:0, last:0 };
 function resizeHome(){
   const r=hcv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
   hcv.width=Math.round(r.width*dpr); hcv.height=Math.round(r.height*dpr);
-  // fit the scene to the space above the menu (its fade may overlap the floor), so the party at the table stays in view
-  const menu=$('homeUi').getBoundingClientRect().height-22, s=Math.min(r.height/H, Math.max(r.height*0.6,r.height-menu)/TAVERN_FOLD);
-  home.view={s, ox:(r.width-W*s)/2, oy:0, dpr, w:r.width}; placeHistory();
+  // fit the scene between the barkeep's words at the top and the menu (its fade may overlap the floor): the sign, the party and the pets stay in view
+  const menu=$('homeUi').getBoundingClientRect().height-22, room=Math.max(r.height*0.45,r.height-menu), top=$('hGreet').getBoundingClientRect().bottom-r.top+4;
+  const s=Math.min(r.height/H, room/TAVERN_FOLD, (room-top)/(TAVERN_FOLD-TAVERN_SIGN));
+  home.view={s, ox:(r.width-W*s)/2, oy:Math.max(0,top-TAVERN_SIGN*s), dpr, w:r.width}; placeHistory();
 }
 function withCtx(c, fn){ const main=ctx; ctx=c; try{ fn(); } finally{ ctx=main; } }   // reuse the map helpers on another canvas
 
@@ -333,7 +335,7 @@ function drawTavern(now){
 
   // the party: back seats, table, front seats; someone raises a mug every few seconds
   const party=home.party, sit=h=>drawPatron(h,t);
-  drawPets(t,false); drawHistory(t);
+  drawPets(t,false);
   party.filter(h=>h.seat<2).forEach(sit);
   ctx.fillStyle='rgba(0,0,0,0.3)'; ell(244,562,46,9); ctx.fill();
   ctx.beginPath(); ctx.moveTo(226,520); ctx.lineTo(230,556); ctx.lineTo(252,556); ctx.lineTo(256,520); ctx.closePath(); inked(TAVERN_ART.tableDark,2);
@@ -341,16 +343,19 @@ function drawTavern(now){
   ell(241,522,84,25); inked(TAVERN_ART.tableDark,2.2); ell(241,515,84,25); inked(TAVERN_ART.table,2.2);
   ctx.strokeStyle='rgba(40,20,8,0.35)'; ctx.lineWidth=1.2; for(const dy of [-12,0,12]){ ctx.beginPath(); ctx.moveTo(241-Math.sqrt(1-(dy/25)**2)*80,515+dy); ctx.lineTo(241+Math.sqrt(1-(dy/25)**2)*80,515+dy); ctx.stroke(); }
   ctx.fillStyle='rgba(255,220,160,0.18)'; ell(226,508,50,10); ctx.fill();
+  const bookHere=historyOpen();   // the history book lies open among the heroes who write in it; without it, the map and the bread
+  if(!bookHere){
   ctx.save(); ctx.translate(276,512); ctx.rotate(0.12); ctx.beginPath(); ctx.rect(-18,-9,36,18); inked(TAVERN_ART.parchment,1.4);   // campaign map
   ctx.strokeStyle='#7a2e12'; ctx.setLineDash([2,2]); ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(-12,4); ctx.quadraticCurveTo(0,-8,12,2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
   ell(204,518,14,5); inked('#b7b2a8',1.4); ell(204,516,8,3.5); inked('#d9a35a',1.1);   // bread on a plate
   ctx.beginPath(); ctx.roundRect(233,506,16,5,2); inked('#b8925a',1.3); ctx.beginPath(); ctx.roundRect(237,490,8,17,2); inked('#f4ead2',1.3);
+  } else { ctx.beginPath(); ctx.roundRect(173,512,16,5,2); inked('#b8925a',1.3); ctx.beginPath(); ctx.roundRect(177,496,8,17,2); inked('#f4ead2',1.3); drawHistory(t); }
   party.filter(h=>h.seat>=2).forEach(sit);
   drawPets(t,true);
 
   // candle flames (table, mantel) and their glow
-  ctx.save(); ctx.globalCompositeOperation='lighter'; glow(241,482,90,'rgba(255,190,90,A)',0.3*flick); glow(119,200,70,'rgba(255,190,90,A)',0.25*flick); ctx.restore();
-  flame(241,490,3.2,11*flick,t,1); flame(119,208,3.2,11*flick,t,2);
+  ctx.save(); ctx.globalCompositeOperation='lighter'; glow(bookHere?181:241,482,90,'rgba(255,190,90,A)',0.3*flick); glow(119,200,70,'rgba(255,190,90,A)',0.25*flick); ctx.restore();
+  flame(bookHere?181:241,bookHere?496:490,3.2,11*flick,t,1); flame(119,208,3.2,11*flick,t,2);
 
   // hanging lanterns
   for(const [lx,ph] of [[94,0],[386,1.7]]){ const a=0.05*Math.sin(t*1.2+ph);

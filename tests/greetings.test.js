@@ -51,6 +51,9 @@ const { open, newRun, check } = require('./lib');
           if ($('hGreet').offsetHeight > h || $('hGreet').scrollWidth > $('hGreet').clientWidth || /undefined|NaN/.test($('hGreet').textContent)) bad.push(id + (big ? ' (large text)' : '')); } }
       return bad; });
     check(tall.length === 0, 'every greeting fits two rows at 320 px ' + tall.join(', '));
+    const hid = []; for (const [w, h, top] of [[320, 568, 10], [375, 553, 34], [390, 664, 34], [393, 740, 34], [430, 840, 34]]) { await page.setViewportSize({ width: w, height: h });
+      const q = await page.evaluate(top => { settings.bigText = false; applySettings(); document.documentElement.style.setProperty('--sceneTop', top + 'px'); showHome(); const V = home.view, y = v => v * V.s + V.oy; return { sign: y(90) - $('hGreet').getBoundingClientRect().bottom, dog: $('hPlay').getBoundingClientRect().top - y(PET_SPOTS[2].y + 18) }; }, top); if (q.sign < 0 || q.dog < 0) hid.push(`${w}x${h} ${JSON.stringify(q)}`); }
+    check(hid.length === 0, 'no words or buttons cover the name sign, the party or the dog on the rug ' + hid.join(', '));
     if (errors.length) throw new Error(errors.join(' | '));
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
