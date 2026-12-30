@@ -34,6 +34,13 @@ const rowsOf = s => / \/ |\*/.test(s) ? s.split(' / ').map(r=>r.split(/(\*[^*]+\
 const evenRows = s => (s.includes(' / ')?plainRows(s):(s.match(/[^.!?]+[.!?]+["']?\s*|[^.!?]+$/g)||[s]).flatMap(p=>wrap(p.trim(),26))).map(t=>[{t}]);   // the Thousandth Year: every word the same size
 const plainRows = s => s.replace(/\*/g,'').split(' / ').flatMap(r=>r.length>34?wrap(r,28):[r]);
 
+// The Thousandth Year: as large as the free part of the picture lets it be, up to `most`. Each sentence begins a row, and its rows are about as long as each other.
+function fillRows(s,W,h,most){ const P=(plainLine(s).match(/[^.!?]+[.!?]+["']?\s*|[^.!?]+$/g)||[s]).map(p=>p.trim()).filter(Boolean);
+  const rows=(p,z)=>{ const w=p.split(' '), n=w.length, R=w.map(q=>wide(q,z)), sp=wide(' ',z), best=[[0,0]]; if(R.some(v=>v>W)) return null;   // best[i] = the cheapest way to set the first i words: [rows so far, unevenness, where the last row begins]
+    for(let i=1;i<=n;i++){ let t=-sp; for(let j=i-1;j>=0&&(t+=R[j]+sp)<=W;j--){ const q=best[j], c=[q[0]+1,q[1]+(1-t/W)**2+(i<n&&/^(a|an|the|of|to|and|in|on|with|was|had|he|she|it|they)$/i.test(w[i-1])?.06:0)-(i<n&&/,$/.test(w[i-1])?.05:0),j]; if(!best[i]||c[0]<best[i][0]||(c[0]===best[i][0]&&c[1]<best[i][1])) best[i]=c; } }
+    const out=[]; for(let i=n;i>0;i=best[i][2]) out.unshift(w.slice(best[i][2],i).join(' ')); return out; };
+  for(let z=most;;z-=1){ const L=P.map(p=>rows(p,z)); if(z<=16||(L.every(Boolean)&&L.flat().length*z*.98+z*.3<=h)) return { z, rows:L.map((r,i)=>r||[P[i]]).flat().map(t=>[{t}]) }; } }
+
 // One word on its own canvas: cold (cream, dry-brushed) or burning.
 function inked(s,z,big,L,dpr,hot,seed,ink){ const w=wide(s,z,big), pad=z*.5+8, c=document.createElement('canvas'); c.width=Math.ceil((w+2*pad)*dpr); c.height=Math.ceil((z*1.35+2*pad)*dpr); const g=c.getContext('2d'); g.scale(dpr,dpr); font(g,z,big); g.lineJoin='round'; const x=pad, y=pad+z;
   const fill=g.createLinearGradient(0,y-z*.75,0,y+z*.18); if(hot){ fill.addColorStop(0,L.core); fill.addColorStop(.45,L.core); fill.addColorStop(1,L.hot); } else { fill.addColorStop(0,'#fff6e0'); fill.addColorStop(.5,'#fbe8c4'); fill.addColorStop(1,L.cool); }
@@ -44,7 +51,7 @@ function inked(s,z,big,L,dpr,hot,seed,ink){ const w=wide(s,z,big), pad=z*.5+8, c
   g.setTransform(1,0,0,1,0,0); g.drawImage(o,0,0); return { c, pad, w }; }
 
 // Sets a line into the box { x, w, y, h } (css px), as large as it fits, resting on the middle of it. foe picks the light; pace = seconds between two words.
-function set(s,box,foe,dpr,ink){ const L=LETTER_LIGHT[foe]||LETTER_LIGHT.goblins, W=Math.min(box.w,520), even=yearCtx(), R=even?evenRows(s):rowsOf(s), base=Math.min(even?33:29,W*(even?.086:.076)*(box.z||1)), lead=z=>z*.98;
+function set(s,box,foe,dpr,ink){ const L=LETTER_LIGHT[foe]||LETTER_LIGHT.goblins, W=Math.min(box.w,520), even=yearCtx(), fill=even&&box.fill?fillRows(s,W,box.h,Math.min(56,W*.116)):null, R=fill?fill.rows:even?evenRows(s):rowsOf(s), base=fill?fill.z:Math.min(even?33:29,W*(even?.086:.076)*(box.z||1)), lead=z=>z*.98;
   const run=(r,z,b)=>wide(r.t,b?z*1:z,b), width=(r,z,b)=>r.reduce((a,q)=>a+run(q,q.big?b:z,q.big)+z*.3,-z*.3), Z=R.map(r=>{ const small=Math.min(base,base*W/width(r,base,0)); if(!r.some(q=>q.big)) return { z:Math.min(base,base*W/width(r,base,base)), b:0 };
     const rest=r.filter(q=>!q.big).reduce((a,q)=>a+run(q,base)+base*.3,0), per=r.filter(q=>q.big).reduce((a,q)=>a+wide(q.t,1000,true),0)/1000; let b=Math.min(base*3.1,(W-rest)/per), z=base; if(b<base*1.15){ const k=W/width(r,base,base*1.15); b=base*1.15*Math.min(1,k); z=base*Math.min(1,k); } return { z, b }; });
   const top=o=>o.b||o.z, tall=()=>Z.reduce((a,o)=>a+lead(top(o)),0)+base*.3, k=Math.min(1,box.h/tall()); if(k<1){ for(const o of Z) if(o.b) o.b=Math.min(o.b,Math.max(base*1.05,o.b*Math.pow(k,1.7))); const k2=Math.min(1,box.h/tall()); for(const o of Z){ o.b*=k2; o.z*=k2; } }   // too tall: the large words give way first

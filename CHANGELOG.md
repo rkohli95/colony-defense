@@ -5,7 +5,13 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 
 ## [Unreleased]
 
+### Fixed
+- **No bubble covers a face in the three books.** Whoever faced us in a scene (Kuma, Fimbul, Una and others) was missing from the list of heads, so their bubble landed in the middle of the picture, often on their own face, without a tail. The older test only played the older stories; `tests/year-scenes.test.js` now plays every line of the three books at three phone sizes.
+- People at the edges of a scene with four are no longer cut off by the screen.
+
 ### Changed
+- **Story scenes fill the screen (the three books).** The narrator's words are as large as the free part of the picture allows (31 -> up to 42 px on an iPhone) and stand in the middle of it, in place of the top quarter. People stand up to 1.4 times larger (`FRAME` in js/year-scenes.js). Bubbles are set at 20 px (was 17), and somebody outside the picture speaks from the middle of the free part.
+- **The dragons look like dragons, in the color of their power.** A sleeping dragon was one plain head seen from the side. It now faces you, with horns, plates and claws, and its light under the shut lids (js/dragon-art.js, Ravi's pick). `DRAGONS` holds the colors: Steel is iron with a red light, Fire red, Ice blue, Storm violet, Light gold. Used at the Warm Door, the Four Locks, the hatching, the endings, the fenced hills, the history book and the map. The wall in Rip's grandmother's house shows all five, with the egg.
 - The barkeep no longer says that the daily quest hangs on the board: it is started from its own button.
 - **Nothing covers the tavern room.** What the barkeep says moved from above the menu to a plank under the ceiling, beside What's new. The room is fitted between the plank and the menu, so the party and all three pets are in view on every phone (before, the text hid the dog on an iPhone in Safari).
 - **Dawnmere believes it beat the goblins; the dragons are a secret until map 7** (Ravi's choice). The opening has a new picture and says that the goblins attacked a thousand years ago, and that humans, elves and dwarves beat them. On the moor (map 6) the goblins turn out to have fought on our side, and nobody says against what. At the Warm Door (map 7) a new shot shows the first dragon, and King Regin gives the reason: the kings wanted the dragons kept secret, and the goblins thanked them out loud every sunrise. The heads of sleeping dragons are no longer cut off by the edge of the picture.
