@@ -473,6 +473,7 @@
   #pnGo{position:absolute;right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:58px;height:58px;min-width:0;padding:5px;border:none;border-radius:50%;outline:none;box-shadow:0 3px 10px rgba(0,0,0,.5);background:conic-gradient(#ffd27a var(--f,0deg),rgba(251,233,198,.28) 0)} #pnGo::before{content:'';position:absolute;inset:5px;border-radius:50%;background:#2a1712} #pnGo svg{position:relative;display:block;width:100%;height:100%} #pnGo:active{transform:scale(.94)} #pnGo.last{background:#ffd27a} #pnGo.last::before{background:#d99a3a} #pnGo.hidden{display:none}
   #pnTap{position:absolute;left:14px;right:80px;text-align:right;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 20px);font-size:var(--t4);font-weight:bold;color:#ffd27a;text-shadow:0 0 5px #120904,0 0 5px #120904}
   .bub{position:absolute;box-sizing:border-box;width:max-content;max-width:min(78%,330px);padding:8px 14px 10px;border:3px solid #1c1016;border-radius:22px 18px 24px 17px / 19px 24px 18px 22px;background:#fdf1d6;color:#22130c;box-shadow:3px 5px 0 rgba(18,7,16,.45);display:flex;gap:10px;align-items:center;animation:bubIn .22s cubic-bezier(.3,1.6,.6,1)} .bub p{margin:0;font-size:var(--t6);line-height:1.25;overflow-wrap:break-word} .bub b{display:block;font-size:var(--t2);color:#9a3c1c;letter-spacing:.02em}
+  @media (min-height:601px){ #panels.cine .bub:not(.nar){max-width:min(84%,350px)} #panels.cine .bub p{font-size:var(--t7)} }
   .bub .tail{position:absolute;bottom:-22px;width:30px;height:26px;overflow:visible} .bub .tail path{fill:#fdf1d6;stroke:#1c1016;stroke-width:3;stroke-linejoin:round;stroke-dasharray:0} .bub .tail.up{bottom:auto;top:-22px;transform:scaleY(-1)}
   .bub.foe{background:#3a1018;color:#ffe9cf;border-color:#12060a} .bub.foe b{color:#ffa06a} .bub.foe .tail path{fill:#3a1018;stroke:#12060a} .bub.nar{opacity:0!important;animation:none;max-width:none;padding:0;border:none;overflow:hidden} .bub.npc b{color:#2a5f86}
   .pnFace{flex:none;width:58px;height:58px;border-radius:50%;overflow:hidden;border:3px solid #1c1016;background:#241015} .pnFace svg{width:100%;height:100%;display:block}
@@ -708,6 +709,7 @@
 <script src="js/opening-art.js"></script>
 <script src="js/saga-art.js"></script>
 <script src="js/saga-scenes.js"></script>
+<script src="js/dragon-art.js"></script>
 <script src="js/year-art.js"></script>
 <script src="js/year-scenes.js"></script>
 <script src="js/history-art.js"></script>

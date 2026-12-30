@@ -52,7 +52,7 @@ const hut=(c,x,y,k,wall='#d8b98a',roof='#a5432f')=>at(c,x,y,k,()=>{ ink(c,'M-26,
 const ground=(c,H,base,G)=>{ const col=(x,y)=>{ let r=base, n=fbm(x/70,y/70,3)-.5; for(const [a,b,w,h,q] of G){ const k=clamp(1.15-((x-a)/w)**2-((y-b)/h)**2-n*.8)*.92; if(k>0) r=r.map((v,i)=>lerp(v,q[i],k)); } const m=1+n*.35; return r.map(v=>v*m); };
   c.fillStyle=`rgb(${base})`; c.fillRect(0,0,W,H); brush(c,{h:H,n:Math.round(H*4),len:64,wd:26,a:.62,seed:3,jit:12,ang:(x,y)=>fbm(x/200,y/200,2)*5,col}); };
 const water=(c,p,y,h,rim='#f0dca0')=>{ line(c,p,rim,34); c.save(); c.fillStyle='#2f86a4'; c.fill(p); c.clip(p); brush(c,{x:-40,y,w:1160,h,n:Math.round(h*1.4),len:110,wd:14,a:.5,seed:4,ang:()=>0,col:(x,Y)=>[50+fbm(x/90,Y/30,2)*90,150,180]}); c.restore(); line(c,p,INK,7); };
-const DENS=[[172,470,'#4a9ac8'],[962,420,'#a04a52'],[170,870,'#c05a22'],[665,1075,'#6a4aa8'],[655,790,'#d8a22a']];
+const DENS=[[172,470,DRAGONS.ice[0]],[962,420,DRAGONS.steel[0]],[170,870,DRAGONS.fire[0]],[665,1075,DRAGONS.storm[0]],[655,790,DRAGONS.light[0]]];
 function realm(c,s){ const two=s.book>1, H=KW_BOOKS[s.book].h;
   ground(c,H,[112,158,82],[[200,330,300,240,[226,240,246]],[190,760,300,240,[176,98,66]],[880,300,300,230,[150,142,150]],[810,980,300,230,[122,108,160]],[610,640,260,220,[176,196,92]],[990,680,200,170,[66,118,66]],...(two?[[505,1330,330,170,[120,128,120]],[640,1460,230,170,[98,150,128]],[880,1290,230,130,[206,176,112]],[560,1720,700,190,[108,132,142]]]:[])]);
   const ocean=smooth([[-60,1010],[90,1000],[225,1050],[290,1150],[300,1260],[372,1370],[392,1500],[372,1620],[420,1720],[400,1960],[-60,1960]],true); water(c,ocean,990,H-960);

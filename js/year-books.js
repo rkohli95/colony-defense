@@ -300,8 +300,8 @@ brokk: Is WHO still asleep?`,
           8:`boss: Open the door, little king! We know what is behind it!
 brokk: That's nearly an hour, my king.
 regin: Nearly.` },
-        fire:[Y('cave','night',[['door',540,1400,1.1]],[['regin',330,1660,1.4,'f'],['brokk',780,1690,1.4]],`n: King Regin had carried the key / since he was twelve. / Now he used it.`,{ d:1, tail:.8 }),
-          Y('cave','night',[['sleeper',250,1420,.95,'#8d97a6'],['glow',540,1260,1.5,'#ff9a5a']],[['regin',250,1740,1.3,'l'],['brokk',830,1750,1.3]],`n: Behind the door / a dragon was asleep.
+        fire:[Y('cave','night',[['door',540,1400,1.1,'steel']],[['regin',330,1660,1.4,'f'],['brokk',780,1690,1.4]],`n: King Regin had carried the key / since he was twelve. / Now he used it.`,{ d:1, tail:.8 }),
+          Y('cave','night',[['sleeper',540,1432,1,'steel']],[['regin',330,1800,.86,'l'],['brokk',770,1805,.86]],`n: Behind the door / a dragon was asleep.
 brokk: Dragons are a bedtime story.
 regin: We made them one. His name's Fafnir. That hum in your chest is his heartbeat.
 brokk: You told us it was in our blood.
@@ -382,7 +382,7 @@ bodkin: You put your pencil down, lad.`,
         fire:[Y('cave','night',[['ray',540,1420,2.2],['glow',540,1200,1.6,'#ffe08a']],four('brokk','puck','gerda','jack',1700),`n: The door opened anyway. / Behind it was the Light, / the thrum that heals.
 n: The rulers had told everybody / that it had died out.
 @light`,{ d:.8, gap:.4, tail:.8 }),
-          Y('cave','night',[['sleeper',250,1440,.95,'#d8a22a'],['glow',540,1300,1.5,'#ffe08a']],[],`n: Then Ladon, / the dragon behind the door, / turned over in his sleep.
+          Y('cave','night',[['sleeper',540,1680,1.08,'light']],[],`n: Then Ladon, / the dragon behind the door, / turned over in his sleep.
 bodkin: Everybody over the river! Everybody! Leave the pots!
 n: And under Dawnmere, / the old goblin city / fell in.`,{ d:1, tail:1.2 })] },
       { title:'Whoever Holds It', by:'Dawnmere, before sunrise', boss:{ a:'Queen Brynhild\'s general', b:'Shuten' }, turn:'',
@@ -652,7 +652,7 @@ rip: I know where we are.
 sancho: You what?
 rip: I was born over there. I have been lost since the day I left.`,{ d:.4, tail:.6 })],
         battle:[[3,'sindri','He knows the way. I feel like I don\'t know him at all.',3],[6,'lupa','It kicked! Did anybody see that? It kicked!',3],[8,'sancho','Isn\'t that the one we beat in the dunes?',4]],
-        fire:[Y('cave','dusk',[['sleeper',250,1400,.9,'#7a5a4a'],['candle',300,1640,1.2]],[['rip',400,1730,1.4,'l'],['lupa',800,1740,1.35]],`n: On the wall / of Rip's grandmother's house / somebody had painted / five dragons, asleep, / and beside them, an egg.
+        fire:[Y('cave','dusk',[['mural',540,1400,1]],[['rip',330,1790,1.05,'l'],['lupa',770,1795,1.05]],`n: On the wall / of Rip's grandmother's house / somebody had painted / five dragons, asleep, / and beside them, an egg.
 rip: It says that a scholar wrote the words that put the dragons to sleep. He left the feast early, with something under his coat.
 lupa: Real dragons? But that was a thousand years ago.
 rip: Yes. He has kept very well.`,{ d:.5, tail:.7 }),
