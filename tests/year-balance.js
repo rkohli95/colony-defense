@@ -4,10 +4,11 @@
 //   TRY='YEAR_HP.river=[[1,2],[80,2]]' node ...     tries a number without editing the tables
 //   QUESTS=0 ...                                    leaves the quests of the notice board (js/quests.js) out
 // casual = posts and trains, never makes a chord or uses a power. chords = makes chords and uses the powers too.
+// bunched = the same, but every hero stands where most of the road is in reach, side by side: with keg throwers on the road this must cost it far more.
 // Every seed answers the questions differently, so each run is also a test that the story can be played to its end.
 const { chromium } = require('playwright'), { films, URL } = require('./lib');
 const SEEDS = process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : [1, 2, 3, 4, 5, 6];
-const PROFILES = { casual: { chord: false, powers: false }, chords: { chord: true, powers: true } };
+const PROFILES = { casual: { chord: false, powers: false }, chords: { chord: true, powers: true, apart: true }, bunched: { chord: true, powers: true } };
 
 async function play(name, books, seed, from = 1) {
   const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 420, height: 860 } }), errors = [];
@@ -24,9 +25,14 @@ async function play(name, books, seed, from = 1) {
     if (from > 1) { G.phase = from; G.year.fallen = null; for (const id of ['brokk', 'puck', 'gerda', 'jack']) (G.year.old ||= []).push({ id, sp: YEAR_ALL[id].sp, name: YEAR_ALL[id].name, look: yearLook(id), cls: ['fighter', 'wizard'], level: 14, rank: 2, perk: 'fighter+wizard' }); if (from) { G.year.fallen = G.year.old.shift(); G.year.p.side = 'a'; } G.story = null; loadRegion(0); arrive(); shut(); }
     const spot = () => { const pts = []; for (let d = 0; d < S.path.total; d += 10) pts.push(posAt(d)); if (globalWave(S.wave + 1) >= TRAITS.flying.from - 1) { const [ax, ay] = posAt(0), [bx, by] = posAt(S.path.total); for (let i = 0; i <= 50; i++) pts.push([ax + (bx - ax) * i / 50, ay + (by - ay) * i / 50]); }
       let best = null; for (let x = 24; x <= W - 24; x += 16) for (let y = 24; y <= H - 24; y += 16) { if (!canStand(x, y)) continue; let c = 0; for (const [px, py] of pts) if (dist(px, py, x, y) < 100) c++; if (!best || c > best.c) best = { x, y, c }; } return best; };
+    // Where keg throwers walk, nobody stands within a keg of another: the strongest pick first, each the ground that sees most road (and flight line) not yet watched. After a loss they look to the flight line more, as a player would.
+    const keggers = () => S.nextQueue?.some(q => q.traits.includes('keg'));
+    const apart = () => { const T = S.towers, pts = [], seen = []; for (const t of T) t.x = t.y = -999; for (let d = 0; d < S.path.total; d += 14) pts.push(posAt(d)); const [ax, ay] = posAt(0), [bx, by] = posAt(S.path.total); const air = 60 * (1 + (tries[G.phase + ':' + S.regionIdx] || 0)); for (let i = 0; i <= air; i++) pts.push([ax + (bx - ax) * i / air, ay + (by - ay) * i / air]);
+      for (const t of [...T].sort((a, b) => dps(towerStats(b, true)) - dps(towerStats(a, true)))) { const r = towerStats(t, true).range; let b = null; for (let x = 24; x <= W - 24; x += 16) for (let y = 24; y <= H - 24; y += 16) { if (!canStand(x, y, t) || T.some(o => o !== t && dist(o.x, o.y, x, y) <= TRAITS.keg.r + 5)) continue; let q = 0; pts.forEach((p, i) => { if (dist(p[0], p[1], x, y) < r) q += 1 / (1 + (seen[i] || 0)); }); if (!b || q > b.q) b = { x, y, q }; }
+        if (b) { t.x = b.x; t.y = b.y; pts.forEach((p, i) => { if (dist(p[0], p[1], b.x, b.y) < r) seen[i] = (seen[i] || 0) + 1; }); } else { const p = spot(); if (p) [t.x, t.y] = [p.x, p.y]; } } };
     let at = '', chords = 0;
     const spend = () => {
-      const key = G.phase + ':' + S.regionIdx + ':' + S.towers.length; if (key !== at) { at = key; for (const t of S.towers) { const x = t.x, y = t.y; t.x = t.y = -999; const p = spot(); [t.x, t.y] = p ? [p.x, p.y] : [x, y]; } }
+      const key = G.phase + ':' + S.regionIdx + ':' + S.towers.length; if (key !== at) { at = key; if (prof.apart && keggers()) apart(); else for (const t of S.towers) { const x = t.x, y = t.y; t.x = t.y = -999; const p = spot(); [t.x, t.y] = p ? [p.x, p.y] : [x, y]; } }
       for (let guard = 0; guard < 300; guard++) { shut();
         for (const t of S.towers) { if (ascReady(t)) { ascend(t); shut(); } for (const r of [SPECIES[t.sp].routes[0], SPECIES[t.sp].routes[2]]) while (canBuyNode(t, r)) buyNode(t, r); }
         const next = !G.year.hold && YEAR_ORDER.filter(sp => !yearPosted(sp)).sort((a, b) => placeCost(a) - placeCost(b))[0];
@@ -38,7 +44,7 @@ async function play(name, books, seed, from = 1) {
     const cast = () => { const PW = powersNow(); for (const k of Object.keys(PW)) { if (S.cd[k] > 0 || S.noPowers) continue; let best = null; for (const e of S.enemies) { const n = S.enemies.filter(o => dist(o.x, o.y, e.x, e.y) < PW[k].r).length; if (!best || n > best.n) best = { e, n }; } if (best && (best.n >= 4 || best.e.role === 'boss')) castPower(k, best.e.x, best.e.y); } };
     const rows = [], jobs = [], tries = {}, bad = []; let leaks = {}; on('leak', ({ e }) => { const q = [e.role, ...(e.traits || [])].join('+'); leaks[q] = (leaks[q] || 0) + 1; }); let stuck = '', loops = 0, shown = 0;
     for (; loops < 2500 && G.phase <= books; loops++) { shut(); const k = G.phase + ':' + S.regionIdx;
-      if (S.state === 'lost') { tries[k] = (tries[k] || 0) + 1; bad.push(`${k} w${S.wave}: ${Object.entries(leaks).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([q, n]) => n + ' ' + q).join(', ')}`); leaks = {}; if (tries[k] > 4) { stuck = k; break; } $('bWave').click(); shut(); continue; }
+      if (S.state === 'lost') { tries[k] = (tries[k] || 0) + 1; at = ''; bad.push(`${k} w${S.wave}: ${Object.entries(leaks).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([q, n]) => n + ' ' + q).join(', ')}`); leaks = {}; if (tries[k] > 4) { stuck = k; break; } $('bWave').click(); shut(); continue; }
       if (S.state === 'cleared' || S.state === 'world') { rows.push({ k, name: S.region.name, lives: S.lives, gold: Math.floor(S.gold), sig: G.sigils | 0, who: S.towers.map(t => `${t.look.name} ${t.level}${t.cls.length > 1 ? 'x' + t.cls.length : ''}`).join(', '), tries: tries[k] || 0 });
         if (quests) for (const q of questFresh()) { if (!heroWho(q.id)) continue; const run = S; startQuest(q.id); let lost = 0; for (;;) { for (const t of S.towers) { t.x = t.y = -999; } for (const t of S.towers) { const p = spot(); if (p) [t.x, t.y] = [p.x, p.y]; }
             while (S.state === 'play') { startWave(); for (let n = 0; S.waveActive && S.state === 'play' && n < 12000; n++) { update(1 / 30); if (prof.powers) cast(); } update(1 / 30); } if (S.state === 'lost' && ++lost < 4) { SIDE.quest.retry(); continue; } break; }
@@ -53,7 +59,7 @@ async function play(name, books, seed, from = 1) {
 }
 module.exports = { play };
 if (require.main === module) (async () => {
-  const a = process.argv.slice(2), names = a.filter(x => PROFILES[x]), books = +(a.find(x => /^[1-3]$/.test(x)) || 3), from = +(process.env.FROM || 1), jobs = (names.length ? names : Object.keys(PROFILES)).flatMap(n => SEEDS.map(seed => ({ n, seed }))); let i = 0, failed = 0, short = 0;
+  const a = process.argv.slice(2), names = a.filter(x => PROFILES[x]), books = +(a.find(x => /^[1-3]$/.test(x)) || 3), from = +(process.env.FROM || 1), jobs = (names.length ? names : ['casual', 'chords']).flatMap(n => SEEDS.map(seed => ({ n, seed }))); let i = 0, failed = 0, short = 0;
   await Promise.all(Array.from({ length: Math.max(2, require('os').cpus().length) }, async () => { for (let j; (j = jobs[i++]);) j.r = await play(j.n, books, j.seed, from); }));
   for (const { n, seed, r } of jobs) { console.log(`\n${n} (seed ${seed}): ${r.rows.length} regions, chords ${r.chords}, ${r.bad.length} losses${r.bad.length ? ` (${r.bad.join(', ')})` : ''}${r.stuck ? `, STUCK ${r.stuck}` : ''}; gave up ${r.fallen}, guest ${r.guest}, ${JSON.stringify(r.story)}`);
     for (const w of r.rows) console.log(`  ${w.k.padEnd(4)} ${w.name.padEnd(20)} lives ${String(w.lives).padStart(2)} gold ${String(w.gold).padStart(6)} sigils ${w.sig} retries ${w.tries}  ${w.who}`);

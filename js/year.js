@@ -22,9 +22,9 @@ const phaseTitle = () => yearOn() && G.phase<=3 ? YEAR_BOOKS[YEAR_IDS[G.phase-1]
 const curvePhase = () => yearOn() ? Math.max(1,G.phase-2) : G.phase;   // each book starts with new heroes, so each runs on the curve of a first phase
 // HP of the foes by book: [wave of the book (1-80), x], straight lines between. This is the place to tune the story.
 const YEAR_HP = {
-  uninvited:[[1,1.1],[23,1.2],[25,.9],[34,.9],[40,.62],[48,.5],[50,.8],[56,.8],[57,.6],[64,.85],[72,1.4],[80,2.1]],
+  uninvited:[[1,1.1],[23,1.2],[25,1.05],[34,1.2],[40,1.25],[42,1],[48,.8],[50,1.2],[56,1.2],[57,1],[64,1.15],[72,1.45],[80,1.9]],
   river:    [[1,1.4],[24,1.7],[32,1.5],[40,1.4],[48,1.3],[49,.8],[56,.7],[57,.66],[64,.75],[72,.75],[80,.75]],
-  nobodies: [[1,.6],[8,.44],[14,.33],[17,.17],[24,.16],[25,.18],[40,.19],[48,.25],[56,.3],[64,.34],[65,.21],[72,.24],[80,.5]],   // these four begin without a thrum, and only the egg teaches them
+  nobodies: [[1,.6],[8,.42],[14,.27],[17,.16],[24,.15],[25,.16],[40,.15],[48,.18],[56,.23],[64,.31],[65,.2],[72,.22],[80,.43]],   // these four begin without a thrum, and only the egg teaches them
 };
 // Reach decides who carries a battle: at Lv14 an elf saw 60% of the map's width from one spot, out of every foe's reach, and cleared a region alone. So range grows
 // more slowly with levels here than in older runs (RANGE_PER_LEVEL), and past `full` only the share `past` of it counts.
@@ -206,7 +206,7 @@ function powersNow(){ if(!(yearOn() && G.phase===2 && G.year?.old?.length)) retu
 
 // ===================== CHORDS: ONE LEARNS, BOTH STAY =====================
 // The hero you picked learns ONE thing another hero can do (Ravi's rule): learn is fixed, the only choice is the ability. Whoever teaches keeps it.
-// Levels and prices are the game's own multiclass rules (MERGE_RULES), by how many the learner will have; both need the level.
+// Levels and prices are in YEAR_CHORDS, by how many the learner will have; both need the level.
 const chordsOpen = () => drillOn() || !(yearOn() && G.phase===3);
 const chordGives = (learn,teach) => teach.cls.filter(k=>!learn.cls.includes(k));
 const thrumIcon = k => DTYPES[CLASSES[k].dtype].icon;

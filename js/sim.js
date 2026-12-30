@@ -200,7 +200,7 @@ const fortScale = () => 1 + (globalWave(Math.max(1,S.wave+(S.waveActive?0:1)))-1
 const fortCost = k => Math.round(FORTS[k].cost*fortScale()*(S.tale?.forts||1));
 const partyFull = () => S.towers.length >= partyCap();
 const placeCost = sp => drillOn() ? 0 : Math.round(SPECIES[sp].cost*(1-R('placeCost')));
-const mergeRule = n => flatRules() ? SIDE_MERGE : MERGE_RULES[Math.max(2,Math.min(5,n))];   // n = classes after the merge
+const mergeRule = n => flatRules() ? SIDE_MERGE : (yearOn()?YEAR_CHORDS:MERGE_RULES)[Math.max(2,Math.min(5,n))];   // n = classes after the merge
 const mergeCount = (a,b) => yearCtx() ? a.cls.length+1 : fusedCls(a,b).length;   // classes a will have: a chord adds one at a time (year.js)
 const mergeLevel = (a,b) => mergeRule(mergeCount(a,b)).level;   // both heroes need it
 const fuseCost  = (a,b) => Math.round(mergeRule(mergeCount(a,b)).gold*(1-R('fuseCost')));
@@ -271,11 +271,14 @@ function tryPlace(x,y){
   return true;
 }
 
+const unlocks = () => yearOn() ? YEAR_UNLOCKS : UNLOCKS;
+// What a hero picks on reaching a level. One who began under the older levels may be a pick ahead: in the Thousandth Year it waits until the levels catch up.
+const pickAt = (t,lv) => { const u=unlocks()[lv]; return u==='ability' && yearOn() && t.abil.length>=abilityUnlocks(lv) ? undefined : u; };
 function train(t){ if(notHere()) return;
   if(t.level>=levelCap(t)) return canAscend(t) ? openSheet(t,'asc') : undefined;   // at the cap the Growth tab holds Ascend
   const c=upCost(t); if(S.gold<c) return msg(`Need ${c}{coin}`);
   S.gold-=c; t.spent+=c; t.level++; burst(t.x,t.y,'#ffd27a',10); emit('level',{t});
-  const u=UNLOCKS[t.level];
+  const u=pickAt(t,t.level);
   if(u==='class' && !t.cls.length && !t.who) return chooseClass(t);
   if(u==='ability') return chooseAbility(t);
   describe(t);
@@ -454,6 +457,20 @@ function updateHeroHealth(t,dt){   // false while the hero is down
     for(const o of S.towers) if(o.hurt>0 && !(o.downT>0)){ r||=towerStats(t,true).auraR; if(dist(o.x,o.y,t.x,t.y)<=r) healHero(o,heroHp(o)*HERO_HP.aura,t); } }
   return true;
 }
+// Keg throwers: they aim at a crowd of heroes, never at one who stands alone. S.kegs = the kegs in the air, { x, y, x0, y0, t, dmg }.
+const kegsHere = () => yearOn() && !questOn();
+const kegCrowd = (x,y,self) => S.towers.filter(o=>o!==self && !(o.downT>0) && dist(o.x,o.y,x,y)<=TRAITS.keg.r);   // who a keg at (x,y) would hit
+function updateKegs(dt){
+  const K=TRAITS.keg;
+  for(const k of S.kegs) if((k.t-=dt)<=0){ const hit=kegCrowd(k.x,k.y);
+    for(const t of hit){ hurtHero(t,k.dmg); if(t.downT>0){ if(S.aar) S.aar.kegs=(S.aar.kegs||0)+1; } else t.stunT=Math.max(t.stunT||0,K.stun); }
+    S.fx.push({k:'ring',x:k.x,y:k.y,r:K.r,c:'#ff9a3a',t:0.6,m:0.6}); emit('keg',{x:k.x,y:k.y,hit}); }
+  S.kegs=S.kegs.filter(k=>k.t>0);
+  for(const e of S.enemies){ if(e.dead || !hasTrait(e,'keg') || e.rootT>0 || e.stunT>0 || (e.kegT=(e.kegT??K.first)-dt)>0) continue;
+    let at=null, n=1; for(const t of S.towers){ if(t.downT>0 || dist(t.x,t.y,e.x,e.y)>K.range) continue; const c=kegCrowd(t.x,t.y).length; if(c>n){ n=c; at=t; } }
+    if(!at){ e.kegT=0.4; continue; }   // nobody stands close to another: look again soon
+    e.kegT=K.every; S.kegs.push({ x:at.x, y:at.y, x0:e.x, y0:e.y-e.r*2, t:K.fall, dmg:foeDmg(e)*K.dmg }); }
+}
 const mendAll = () => { for(const t of S.towers){ t.hurt=0; t.downT=0; } };
 
 // ===================== CLASS SKILLS =====================
@@ -585,6 +602,7 @@ function makeWave(n){
   const w=q.map(role=>({ role, j:S.rand(), traits:Object.entries(TRAITS)
     .filter(([k,tr])=>tr.chance && gw>=tr.from && tr.roles.includes(role) && S.rand()<tr.chance).map(([k])=>k) }));
   const o=TRAITS.outrider; if(!G.side && gw>=o.from && o.waves.includes(n)) w.splice(w.length>>1,0,{ role:o.roles[0], j:0.5, traits:['outrider'] });   // in the thick of the wave
+  const kg=TRAITS.keg; if(kegsHere() && gw>=kg.from) for(let i=1;i<=kg.n;i++) w.splice(Math.floor(w.length*i/(kg.n+1)),0,{ role:kg.roles[0], j:0.5, traits:['keg'] });
   return w;
 }
 // Side modes run their own flat curve (wave + offset) so the region they borrow doesn't change difficulty.
@@ -694,7 +712,7 @@ function loadRegion(i, carry, map=mapFor(G.phase)){
   S={ regionIdx:i, map, region:r, path:buildPath(r.path), wave:0, lives:20, gold:carry?carry.gold:Math.round(START_GOLD*(1+R('startGold'))),
       towers:[], enemies:[], fx:[], queue:[], spawnT:0, autoT:0, waveActive:false,
       selected:null, moveMode:false, drag:null, placing:false, hover:null, state:'play', banner:3, time:0, paused:false,
-      cd:Object.fromEntries(Object.keys(powersNow()).map(k=>[k,0])), aim:null, aimAt:null, zones:[], field:{}, forts:[], fortPlacing:null, rand:Math.random, crand:rng((Math.random()*2147483647)|0) };   // rand rolls waves; crand is combat luck (crits, rockslides)
+      cd:Object.fromEntries(Object.keys(powersNow()).map(k=>[k,0])), aim:null, aimAt:null, zones:[], kegs:[], field:{}, forts:[], fortPlacing:null, rand:Math.random, crand:rng((Math.random()*2147483647)|0) };   // rand rolls waves; crand is combat luck (crits, rockslides)
   S.props=r.scene==='ring'?[]:makeProps(mapSeed());
   S.tale=taleMods(); S.lives=Math.max(5,S.lives+S.tale.lives); S.breath=S.tale.breath;   // what story choices changed (story.js)
   if(Number.isFinite(carry?.sigils)) G.sigils=carry.sigils;   // Retry and Heroic restore the sigils of their snapshot
@@ -1286,6 +1304,7 @@ on('heroDown', d=>{ sfx('leak'); shake('leak'); burst(d.t.x,d.t.y-10,'#e8402a',1
   msg(`${d.t.look.name} is knocked down and stands up in ${HERO_HP.down} s`); });
 on('boon', ()=>sfx('laurel'));
 on('rockslide', d=>{ sfx('flameStrike'); shake('power'); if(d.hit.length) msg(`${slideKind(hz().slides).say} ${d.hit.map(t=>t.look.name).join(', ')} stunned.`); });
+on('keg', d=>{ sfx('flameStrike'); shake('power'); burst(d.x,d.y,'#ff8a2a',22); burst(d.x,d.y,'#5a4a44',12); comicWord(d.x,d.y-20,'BOOM!','#ffb04a'); if(d.hit.length>1) msg(`{keg} A keg hit ${d.hit.map(t=>t.look.name).join(', ')}. Between waves, drag them apart.`); });
 on('power', d=>{ sfx(d.k); if(d.k==='flameStrike') shake('power'); });
 for(const k of ['place','clear','regionClear','lost','laurel']) on(k, ()=>{ if(!(k==='regionClear' && yearHold())) sfx(k); });   // no fanfare on the bridge
 on('star', d=>{ audio.last.star=-1; sfx('star'); });
@@ -1309,7 +1328,7 @@ function abilityOffer(t, swap){
   return [...sp.slice(0,a), ...cl.slice(0,size-a)];
 }
 const canRespec = t => !S.waveActive && abilityPool(t).length>0;   // free swaps between waves
-const abilityUnlocks = lv => Object.entries(UNLOCKS).filter(([l,u])=>u==='ability' && +l<=lv).length;
+const abilityUnlocks = lv => Object.entries(unlocks()).filter(([l,u])=>u==='ability' && +l<=lv).length;
 function pendingPick(){
   if(S.state!=='play' && S.state!=='cleared' && S.state!=='world') return;
   for(const t of S.towers){
@@ -1349,7 +1368,7 @@ function openReport(){
   const rows=r.groups.slice(0,5).map(g=>`<div class="li"><b>${g.n} ${unitName(g.role,g.n)}</b><span>${g.traits.map(k=>`${ic(TRAITS[k].icon)} ${TRAITS[k].name}`).join(' · ')||'&nbsp;'}</span></div>`).join('');
   openModal(`<h2>${ic('scroll')}After-action report</h2><div class="sub">Wave ${S.wave} of ${S.region.name}. The line fell.</div>
     <div class="sec">Got through</div>${rows||'<div class="li dim">Nothing recorded</div>'}
-    ${S.aar?.downs?`<div class="li"><b>${ic('stun')} ${S.aar.downs} knockdown${S.aar.downs>1?'s':''}</b><span>${AAR_TIPS.raider}</span></div>`:''}
+    ${S.aar?.downs?`<div class="li"><b>${ic('stun')} ${S.aar.downs} knockdown${S.aar.downs>1?'s':''}</b><span>${AAR_TIPS[S.aar.kegs*2>=S.aar.downs?'keg':'raider']}</span></div>`:''}
     ${r.fogged?`<div class="li"><b>${ic('eye')} ${r.fogged} slipped through the fog</b><span>unseen by heroes without true sight</span></div>`:''}
     <div class="sec">Carried the wave</div>${battleTable('w',3)}
     ${r.cause?`<div class="sec">Try this</div><div class="li"><span>${rich(AAR_TIPS[r.cause])}</span></div>`:''}
@@ -1515,6 +1534,7 @@ function update(dt){
   if(S.forts.length) S.forts=S.forts.filter(f=>f.hp===undefined||f.hp>0).filter(f=>f.uses===undefined||f.uses>0);
   updateZones(dt);
   updateHazards(dt);
+  updateKegs(dt);
   for(const t of S.towers){
     if(!updateHeroHealth(t,dt)) continue;
     t.cd-=dt; if(t.surgeT>0) t.surgeT-=dt; if(t.cheerT>0) t.cheerT-=dt;
@@ -1534,7 +1554,7 @@ function update(dt){
     if(!G.side) openReport();
     if(G.side && SIDE[G.side.mode].lost) SIDE[G.side.mode].lost(); }
   else if(S.waveActive && !S.stand && !S.queue.length && !S.enemies.length){
-    S.waveActive=false;
+    S.waveActive=false; S.kegs=[];   // a keg still in the air must not wound anybody after the healing
     let bonus=0; for(let n=(S.clearedThrough||0)+1;n<=S.wave;n++) bonus+=Math.round((20+5*n)*(1+(mut().gold||0)));   // one clear bonus per wave, called early or not
     mendAll();
     const nCleared=S.wave-(S.clearedThrough||0);

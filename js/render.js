@@ -531,12 +531,22 @@ function drawStandTag(t,[x,y]){   // what the place gives: terrain and the chang
   const st=towerStats({...t,x,y,skip:[t]}), d=Math.round(dps(st)-dps(towerStats(t))), parts=[...st.terrain.map(k=>`${TERRAIN_KINDS[k].name} ${TERRAIN_KINDS[k].blurb}`), ...(d?[`${d>0?'+':''}${d} DPS`]:[])];
   if(parts.length) drawTag(x,y+34,parts.join(' · '),false);
 }
+// Keg throwers: the keg on a thrower's back and in the air, and the ground it will hit.
+function drawKeg(x,y,a,s=1){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(a); ctx.scale(s,s); ctx.beginPath(); ctx.roundRect(-8,-10,16,20,5); inked('#a5622e',2); ctx.fillStyle='#e0a25a'; ctx.fillRect(-4,-8,3,16); ctx.fillStyle='#4a4650'; ctx.fillRect(-8,-6,16,3); ctx.fillRect(-8,4,16,3);
+  ctx.strokeStyle=MAP_INK; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(0,-10); ctx.quadraticCurveTo(2,-16,6,-16); ctx.stroke();
+  const f=3+(reducedMotion()?0:Math.sin(S.time*30)); ctx.fillStyle='#ffd24a'; circle(6,-16,f+1); ctx.fill(); ctx.fillStyle='#ff6a2a'; circle(6,-16,f*0.55); ctx.fill(); ctx.restore();
+}
+function kegMark(x,y,p,c='#e8502a'){ circle(x,y,TRAITS.keg.r); ctx.fillStyle=`rgba(230,80,40,${0.12+0.16*p})`; ctx.fill(); ctx.strokeStyle=c; ctx.lineWidth=3; ctx.setLineDash([10,7]); ctx.stroke(); ctx.setLineDash([]); }
+const drawKegMarks = () => { for(const k of S.kegs) kegMark(k.x,k.y,reducedMotion()?0.5:0.5+0.5*Math.sin(S.time*14)); };
+function drawKegs(){ for(const k of S.kegs){ const q=1-k.t/TRAITS.keg.fall; drawKeg(k.x0+(k.x-k.x0)*q,k.y0+(k.y-10-k.y0)*q-Math.sin(q*Math.PI)*90,q*9,1.25); } }
 function drawDragUnder(D){   // the way from the old place, the range at the new one, and rings on every possible partner
   const {t,spot,over}=D;
   if(D.kind==='merge' && !over){ ctx.strokeStyle='#ffd27a'; ctx.lineWidth=2; ctx.setLineDash([5,5]); circle(t.x,t.y,fuseRange()); ctx.stroke(); ctx.setLineDash([]); }
   if(D.kind==='move' && !over){ const p=spot||[D.x,D.y];
     ctx.setLineDash([4,7]); ctx.lineWidth=2.5; ctx.strokeStyle='rgba(255,243,214,.8)'; ctx.beginPath(); ctx.moveTo(t.x,t.y+6); ctx.lineTo(p[0],p[1]+6); ctx.stroke(); ctx.setLineDash([]);
-    drawStand(t,p,!!spot); }
+    drawStand(t,p,!!spot);
+    if(S.nextQueue?.some(q=>q.traits.includes('keg')) && kegCrowd(...p,t).length){ kegMark(...p,1,'#ffc04a'); drawKeg(p[0]+TRAITS.keg.r*0.7,p[1]-TRAITS.keg.r*0.7,0.2,1.3); } }   // keg throwers are coming, and this is close to somebody
   for(const o of S.towers){ if(!mergeAdds(t,o) || !inReach(t,o)) continue; const ok=mergeFit(t,o), pulse=reducedMotion()?0:2*Math.sin(S.time*8);
     ctx.strokeStyle=ok?'#ffd27a':'#b8ab96'; ctx.lineWidth=o===over?5:3; if(!ok) ctx.setLineDash([4,4]); ell(o.x,o.y+8,27+pulse,13+pulse/2); ctx.stroke(); ctx.setLineDash([]); }
 }
@@ -594,6 +604,7 @@ function draw(){
   drawForts();
   drawZones();
   drawHazards();
+  drawKegMarks();
   const actors=[...S.towers.map(t=>({y:t.y+8,t})), ...S.enemies.map(e=>({y:e.y,e}))].sort((a,b)=>a.y-b.y);
   for(const a of actors){ if(a.t && a.t.downT>0){ drawFallen(a.t); continue; }
     if(a.t){ if(lifting && a.t===D.t){ ctx.save(); ctx.globalAlpha=0.35; drawHero(a.t,false); ctx.restore(); continue; }   // its old place, faint
@@ -604,7 +615,7 @@ function draw(){
       continue; }
     const e=a.e; ctx.globalAlpha=(hasTrait(e,'invisible')?0.35:1)*edgeFade(e);
     if(hasTrait(e,'flying')) drawWings(e);
-    drawEnemy(e); drawTraitMarks(e); ctx.globalAlpha=1;
+    drawEnemy(e); if(hasTrait(e,'keg')) drawKeg(e.x-(e.face||1)*4,e.y-e.r*2.7,(e.face||1)*0.25+Math.sin(e.d*0.22)*0.1,1.15); drawTraitMarks(e); ctx.globalAlpha=1;
     if(e.stunT>0) drawIc('stun',e.x,e.y-e.r-9,13); else if(e.markT>0) drawIc('sparkle',e.x,e.y-e.r-9,10); }
 
   for(const t of S.towers) if(t.downT>0) drawDownRing(t);   // above every figure
@@ -613,6 +624,7 @@ function draw(){
   else if(S.moveMode && sel && S.hover){ const p=snapSpot(...S.hover,sel); if(p) drawStandTag(sel,p); }
   else if(S.state==='play'){ drawSkillBubbles(sel); drawHeroBadges(); }
   drawFx();
+  drawKegs();
   drawPowers();
   drawTutorial(); drawLesson();
   const showResult=S.result && (S.state==='cleared'||S.state==='world'||S.state==='done');

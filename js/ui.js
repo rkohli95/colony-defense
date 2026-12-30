@@ -106,8 +106,8 @@ $('hNewGame').onclick=confirmNewGame;
 $('hHow').onclick=()=>{ openModal(`<h2>${ic('mug')}Barkeep's Advice</h2><div class="rumor">${esc(home.rumor||pick(TAVERN_RUMORS))}</div>${royalDecree()?`<div class="decree">${ic('castle')}<span><small>By order of the King</small>${esc(royalDecree())}</span></div>`:''}
   <div class="row lessons">${Object.entries(LESSONS).filter(([k])=>lessonShown(k)).map(([k,L])=>`<button class="lesson" data-k="${k}">${ic(L.icon)}${L.name}<small class="bsub">${P.lessons[k]===2?`${ic('check')}practised`:'practice, 1 minute'}</small></button>`).join('')}</div>
   <p>Pick a hero below the map and tap anywhere off the road to post them. Start the wave when ready.</p>
-  <p>Select a hero and <b>Train</b> it. ${lessonShown('merge')?'At Lv3 it takes a class; at':'At'} Lv5 and Lv6 it learns an ability (${ic('star')} on the button).</p>
-  <p>${!lessonShown('merge')?`Two heroes of Lv${MERGE_RULES[2].level} can make a <b>Chord</b>. Select the one who should learn, tap Chord and pick an ability. The teacher keeps it, and both stay on the road. Each new combination fills a page of the <b>${ic('book')} Codex</b> and pays a reward. A third power needs both heroes at Lv${MERGE_RULES[3].level}, a fourth Lv${MERGE_RULES[4].level}, a fifth Lv${MERGE_RULES[5].level}.</p>`:`Two classed heroes of Lv${MERGE_RULES[2].level} standing close can <b>Multiclass</b> into one hero who keeps both trades, and then some. Each new combination fills a page of the <b>${ic('book')} Codex</b> and pays a reward. A third class needs both heroes at Lv${MERGE_RULES[3].level}, a fourth Lv${MERGE_RULES[4].level}, a fifth Lv${MERGE_RULES[5].level}, and each costs more gold.</p>`}
+  <p>Select a hero and <b>Train</b> it. ${lessonShown('merge')?'At Lv3 it takes a class; at Lv5 and Lv6':`At Lv${Object.keys(YEAR_UNLOCKS).slice(0,4).join(', ')}`} it learns an ability (${ic('star')} on the button).</p>
+  <p>${!lessonShown('merge')?`Two heroes of Lv${YEAR_CHORDS[2].level} can make a <b>Chord</b>. Select the one who should learn, tap Chord and pick an ability. The teacher keeps it, and both stay on the road. Each new combination fills a page of the <b>${ic('book')} Codex</b> and pays a reward. A third power needs both heroes at Lv${YEAR_CHORDS[3].level}, a fourth Lv${YEAR_CHORDS[4].level}, a fifth Lv${YEAR_CHORDS[5].level}.</p>`:`Two classed heroes of Lv${MERGE_RULES[2].level} standing close can <b>Multiclass</b> into one hero who keeps both trades, and then some. Each new combination fills a page of the <b>${ic('book')} Codex</b> and pays a reward. A third class needs both heroes at Lv${MERGE_RULES[3].level}, a fourth Lv${MERGE_RULES[4].level}, a fifth Lv${MERGE_RULES[5].level}, and each costs more gold.</p>`}
   <p>Mind the foe: each faction is weak to some damage and shrugs off other kinds.</p>
   <p>Your own spells sit bottom-left: tap ${ic('leaf')} <b>Entangle</b> or ${ic('fire')} <b>Flame Strike</b>, then tap the road to cast.</p>
   <p>Tap a selected hero, or <b>Sheet</b>, to see their character sheet and change their look.</p>
@@ -568,7 +568,7 @@ function openSheet(t, focus){ if(notHere()) return;
   const cap=levelCap(t), rk=rankOf(t), nx=nextRank(t), lo=(t.rank|0)?ASCENSION[(t.rank|0)-1].cap+1:1;
   const up=t.level<cap?towerStats({...t, level:t.level+1, skip:[t]}):null;   // skip: a Cleric's copy must not bless itself
   const tile=(label,val,sub='')=>`<div class="tile"><small>${label}</small><b>${val}</b>${sub?`<i>${sub}</i>`:''}</div>`;
-  const pips=Array.from({length:cap-lo+1},(_,i)=>{ const l=lo+i, u=UNLOCKS[l];
+  const pips=Array.from({length:cap-lo+1},(_,i)=>{ const l=lo+i, u=l<=t.level?unlocks()[l]:pickAt(t,l);
     return `<span class="pip${l<=t.level?' on':''}" title="Lv${l}${u?': '+u+' pick':''}">${u==='class'?ic('fleur'):u==='ability'?ic('star'):l}</span>`; }).join('');
   const chips=[];
   if(st.crit) chips.push(['dice',`Crit ${Math.round(st.crit*100)}%`]);
@@ -602,7 +602,7 @@ function openSheet(t, focus){ if(notHere()) return;
   const respec=canRespec(t);
   const perk=MULTICLASS_PERKS[perkOf(t)];
   const abilRows=[...(perk?[`<div class="li"><b>${ic('star')} ${perk.name}</b><span>${perk.blurb} Multiclass perk.</span></div>`]:[]), ...t.abil.map(k=>`<div class="li ab"><span class="abPic">${abilityArt(k)}</span><div><b>${ABILITIES[k].name}</b><span>${ABILITIES[k].blurb}</span></div>${respec?`<button class="swap" data-ab="${k}">Swap</button>`:''}</div>`),
-    ...Object.entries(UNLOCKS).filter(([l,u])=>u==='ability' && +l>t.level).map(([l])=>`<div class="li dim"><b>Lv${l}</b><span>Ability pick</span></div>`)];
+    ...Object.entries(unlocks()).filter(([l])=>+l>t.level && pickAt(t,+l)==='ability').map(([l])=>`<div class="li dim"><b>Lv${l}</b><span>Ability pick</span></div>`)];
   const rec=battleSummary('r'), mine=rec.cols.filter(k=>t.tally?.r[k]>0);   // what this hero did in the region so far
   const recTiles=mine.map(k=>tile(BATTLE_STATS[k].name,statText(k,t.tally.r[k]),`${Math.round(t.tally.r[k]/rec.total[k]*100)}% of the party`));
   const skillRows=t.cls.filter(k=>SKILLS[k]).map(k=>{ const sk=SKILLS[k], c=t.charge?.[k]||0;
@@ -672,7 +672,7 @@ function openSheet(t, focus){ if(notHere()) return;
     <div class="tabs"><button data-tab="stats">${ic('chart')}Stats</button><button data-tab="growth">${ic('sigil')}Growth${ascReady(t)||potReady(t)?'<i class="dotNew"></i>':''}</button><button data-tab="look">${ic('palette')}Look</button></div>
     <div id="shBody"><div id="paneStats">${statsPane}</div><div id="paneGrowth">${growthPane}</div><div id="paneLook">${lookPane}</div></div>
     <div class="row">
-      <button id="shTrain"${t.level>=cap&&!nx||S.state!=='play'&&S.state!=='cleared'&&S.state!=='world'?' disabled':''}>${t.level>=cap?(nx?`${ic('sigil')}Ascend`:'Max level'):`Train<small class="bsub">${upCost(t)}${ic('coin')}${UNLOCKS[t.level+1]?ic('star'):''}</small>`}</button>
+      <button id="shTrain"${t.level>=cap&&!nx||S.state!=='play'&&S.state!=='cleared'&&S.state!=='world'?' disabled':''}>${t.level>=cap?(nx?`${ic('sigil')}Ascend`:'Max level'):`Train<small class="bsub">${upCost(t)}${ic('coin')}${pickAt(t,t.level+1)?ic('star'):''}</small>`}</button>
       <button id="shAim">${ic('target')}${tgt.name}</button><button id="shClose" class="pri">Done</button></div>`, 'sheet', {close:()=>{ closeModal(); describe(t); }});
   const tabs=()=>{ $('card').querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('sel',b.dataset.tab===sheetTab));
     $('paneStats').classList.toggle('hidden',sheetTab!=='stats'); $('paneGrowth').classList.toggle('hidden',sheetTab!=='growth'); $('paneLook').classList.toggle('hidden',sheetTab!=='look'); };
@@ -1066,7 +1066,7 @@ function updateUI(){
   }
   const t=S.selected, bu=$('bUp'), bf=$('bFuse'), bs=$('bSell'), bw=$('bWave');
   const atCap=t&&t.level>=levelCap(t);
-  const nxt=t&&atCap&&!flatRules()&&nextRank(t), rdy=nxt&&ascReady(t), un=t&&UNLOCKS[t.level+1], mates=t?partnersOf(t).length:0, full5=t&&t.cls.length>=Object.keys(CLASSES).length;
+  const nxt=t&&atCap&&!flatRules()&&nextRank(t), rdy=nxt&&ascReady(t), un=t&&pickAt(t,t.level+1), mates=t?partnersOf(t).length:0, full5=t&&t.cls.length>=Object.keys(CLASSES).length;
   bu.disabled=!t||(atCap&&!nxt)||questOn();
   const lack=nxt&&!rdy&&ascNeeds(t).find(n=>n.have<n.need);
   if(questOn()) setRich2(bu,'Train',t?'at home':''); else setRich2(bu,!t?'Train':nxt?'{sigil}Ascend':atCap?'Max level':'Train',!t?'':rdy?`${sigilsShort(t)<nxt.sigils?`${nxt.sigils-sigilsShort(t)}{sigil} `:''}${ascGold(t)}{coin}`:nxt?`{lock}${shortNum(lack.need-lack.have)}{${lack.icon}} short`:atCap?'':`${upCost(t)}{coin}${un?'{star}':''}`);
