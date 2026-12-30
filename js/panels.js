@@ -102,7 +102,7 @@ function openPanels(after){ cancelMode(true); if(bookNow()) return openBookFire(
 function openScene(){
   const X=G.side, i=S.regionIdx, T=mcWaiting()?[mcLook()]:S.towers, twin=mut().twinBoss, f=faction(), land=landOf(S.region,i), base=unitDef('boss').name, g0=globalWave(1), g1=globalWave(WAVES_PER_REGION);
   const where=[X?(X.mode==='daily'?'Daily quest':`Expedition · Leg ${X.leg+1} of ${X.order.length}`):`${phaseName()} · Region ${i+1} of ${REGIONS.length}`, S.region.place, S.region.stronghold&&!X&&'Stronghold'].filter(Boolean).join(' · ');
-  const name=twin?(bossName()!==base?`${bossName()} and a second ${base}`:`Two ${base}s`):bossName(), fresh=Object.entries(TRAITS).filter(([id,t])=>t.from>=g0 && t.from<=g1 && !P.seen[id]).map(([,t])=>t), party=T.slice(0,5);
+  const name=twin?(bossName()!==base?`${bossName()} and a second ${base}`:`Two ${base}s`):bossName(), fresh=Object.entries(TRAITS).filter(([id,t])=>t.from>=g0 && t.from<=g1 && !P.seen[id] && (id!=='keg'||kegsHere())).map(([,t])=>t), party=T.slice(0,5);
   const info=`<i class="crest">${factionCrest(G.faction)}</i><div><small>${esc(where)}</small><b>${esc(name)}</b><small>${f.name}</small>${fresh.length?`<span class="new"><b>New here</b>${fresh.map(t=>`${ic(t.icon)}${t.name}`).join(' ')}</span>`:''}</div>`;
   const list=[{ kind:'arrive', word:S.region.name, info, feed:[], lines:sceneLines().map(l=>l.who==='narrator'?{ nar:true, text:l.text }:l.hero&&party.some(t=>t.uid===l.hero.uid)?{ uid:l.hero.uid, name:l.name||l.hero.look.name, text:l.text }
     :l.who==='boss'&&(l.by!=='v'||i===REGIONS.length-1)?{ foe:true, big:true, voice:'', name:l.name||bossName(), text:l.text }:{ voice:speakerArt(l), foe:l.who==='boss', name:l.name, text:l.text }),

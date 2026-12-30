@@ -35,6 +35,7 @@ const ICONS = {
   bolt:    '<path d="M13.5 2.5L5 13.5h6l-1.5 8 8.5-11h-6z" fill="#ffd23a"/>',
   sun:     '<path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke-width="2.2"/><circle cx="12" cy="12" r="4.8" fill="#ffd23a"/>',
   comet:   '<path d="M3 4l9 6M6 2.5l7.5 7.5M2.5 7.5l8 4.5" stroke="#f08a24" stroke-width="2.2"/><circle cx="15" cy="15" r="6" fill="#f08a24"/><circle cx="14" cy="14" r="2.5" fill="#ffd27a" stroke-width="1.2"/>',
+  keg:     '<path d="M7 7.5c-1.8 4-1.8 8.5 0 13h9c1.8-4.5 1.8-9 0-13z" fill="#c0762f"/><path d="M5.9 11.2h11.2M5.9 16.8h11.2" stroke-width="2.2"/><path d="M11.5 7.5c0-3 1.5-4 4-3.800"/><circle cx="17.3" cy="3.9" r="2.2" fill="#ffd24a" stroke="#e8502a" stroke-width="1.4"/>',
   cross:   '<path d="M9 3.5h6v5.5h5.5v6H15v5.5H9V15H3.5V9H9z" fill="#6fe07a"/>',
   wing:    '<path d="M3 17c4-1 7-4 9-11 3 3 6 9 9 10-5 3-12 3-18 1z" fill="#fff8ea"/><path d="M9.5 13.5c2.3.5 5 .4 7.5-.3M8 16.2c3 .6 6 .5 9-.1" stroke-width="1.2"/>',
   burst:   '<path d="M12 2l2 6.5 6.5-2.5-4 5.5 5.5 3.5-7 .5 1 6.5L12 17l-4 4 1-6.5-7-.5 5.5-3.5-4-5.5L10 8.5z" fill="#ffb03a"/>',
@@ -114,6 +115,7 @@ const FUSE_RANGE = 90, WAVES_PER_REGION = 8;   // MAX_LEVEL comes from ASCENSION
 // A merge adds a whole class of damage at the lead's level, so a cheap recruit must not be enough to buy one. Side modes
 // (heroes capped at Lv6, short runs) use the flat SIDE_MERGE. Read with mergeRule(n) / mergeLevel(a,b) / fuseCost(a,b).
 const MERGE_RULES = { 2:{level:5, gold:120}, 3:{level:8, gold:350}, 4:{level:12, gold:800}, 5:{level:14, gold:1500} };
+const YEAR_CHORDS = { 2:{level:5, gold:120}, 3:{level:9, gold:350}, 4:{level:13, gold:800}, 5:{level:16, gold:1500} };   // the same for a chord of the Thousandth Year, by how many classes the learner will have
 // Damage multiplier on the summed DPS of a hero's classes, by class count: a pair is worth 2.6 single heroes, then 3.4, 4.2 and 5.
 const SYNERGY = [1, 1, 1.3, 1.13, 1.05, 1];
 // Splash and chain hits do this share of their usual damage, by class count: one hero with every trade should not clear a pack alone.
@@ -279,6 +281,7 @@ const AAR_TIPS = {
   invisible: 'Invisible foes can only be targeted by Elves, Clerics, heroes in a Cleric aura and True Sight.',
   shield:    'Shields soak damage first. Sorcerer lightning and Dwarves break them twice as fast.',
   raider:    'Raiders shoot heroes. Post a Fighter in front, a Cleric beside the party, or set a hero to target Raiders.',
+  keg:       'Keg throwers aim at heroes who stand close together. Spread them out between waves.',
   healer:    'Healers keep the pack alive. Set a hero to target Strong, or splash the pack with a Wizard.',
   split:     'Splitters burst into swarms when they fall. Wizard splash and a Spike Pit clean up the pieces.',
   outrider:  'An outrider costs 3 lives. Slow it with frost, hold it with Entangle or a Barricade, and keep a skill ready.',
@@ -291,6 +294,7 @@ const AAR_TIPS = {
 const THREAT_COUNTER = {
   boss:      'save your powers and skills for it',
   outrider:  'slow it, hold it, worth 3 lives',
+  keg:       'don\'t stand close together',
   flying:    'Elves on the flight line',
   invisible: 'Elves, Clerics or True Sight see them',
   shield:    'Sorcerers and Dwarves break shields',
@@ -300,12 +304,13 @@ const THREAT_COUNTER = {
   tank:      'Dwarves pierce armour',
   rush:      'Caltrops, frost and splash',
 };
-const THREAT_NAME = { boss:'the boss', outrider:'outrider', flying:'flyers', invisible:'invisible foes', shield:'shields', raider:'raiders', healer:'healers', split:'splitters', tank:'armoured tanks', rush:'a swarm' };
+const THREAT_NAME = { boss:'the boss', outrider:'outrider', keg:'keg throwers', flying:'flyers', invisible:'invisible foes', shield:'shields', raider:'raiders', healer:'healers', split:'splitters', tank:'armoured tanks', rush:'a swarm' };
 const THREAT_ICON = { boss:'skull', rush:'burst', tank:'anvil' };   // the trait's own icon otherwise
 function threatOf(q){
   if(!q || !q.length) return null;
   if(q.some(x=>x.role==='boss')) return {k:'boss', n:1};
   if(q.some(x=>x.traits?.includes('outrider'))) return {k:'outrider', n:1};
+  const kegs=q.filter(x=>x.traits?.includes('keg')).length; if(kegs && !P.seen.keg) return {k:'keg', n:kegs};   // news before you meet them, one of many after
   const tc={}; for(const {traits} of q) for(const k of traits||[]) if(THREAT_COUNTER[k]) tc[k]=(tc[k]||0)+1;
   const top=Object.entries(tc).sort((a,b)=>b[1]-a[1])[0];
   if(top && top[1]>=2) return {k:top[0], n:top[1]};
@@ -344,6 +349,9 @@ const FORTS = {
 };
 const FORT_MAX = 6;
 const UNLOCKS = { 3:'class', 5:'ability', 6:'ability', 12:'ability' };   // level reached -> what the player picks
+// In the Thousandth Year a party meets something new on almost every map: with 5, 6 and 12, eight of a book's twelve picks fell on its first two maps
+// and then nothing for two. Read either table through unlocks().
+const YEAR_UNLOCKS = { 5:'ability', 8:'ability', 11:'ability', 14:'ability', 17:'ability' };
 
 // Towers are species. Base stats, one passive trait, and a gift that decides how the species is played:
 //   gift    fields added to towerStats() from Lv1 (see GIFT below); hidden = foes strike other heroes first
@@ -619,6 +627,11 @@ const TRAITS = {
   // Never rolled: one named foe (FACTIONS[*].outrider) rides in on these waves of every region. `lives` = what it costs if it gets through.
   outrider:  { name:'Outrider',  icon:'flag', from:33, roles:['scout'], waves:[3,6], lives:3, hpMul:17, speedMul:1.1, size:1.5, reward:5,
                blurb:'Fast and tough. Costs 3 lives if it gets through.' },
+  // Never rolled either, and only in the Thousandth Year: `n` of them walk in every wave from map 5 of a book on. Every `every` s one throws a keg at the
+  // spot within `range` where most heroes stand within `r` of each other. It lands after `fall` s, takes `dmg` x a tank's blow from each and stops them for `stun` s.
+  // A hero with nobody within `r` is never a target, so this is the price of standing bunched (updateKegs()).
+  keg:       { name:'Keg thrower', icon:'keg', from:33, roles:['tank'], few:2, full:41, n:4, r:75, range:240, first:1.5, every:4, fall:1.4, dmg:0.6, stun:1.5,
+               blurb:'Throws powder kegs at heroes who stand close together. Spread them out.' },
   invisible: { name:'Invisible', icon:'eye', from:25, roles:['scout','grunt'], chance:0.15,
                blurb:'Unseen. Only Elves, True Sight, Clerics and heroes in a Cleric aura can target it.' },
 };

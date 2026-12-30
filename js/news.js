@@ -34,12 +34,13 @@ const NEWS = {
     [1, 'A species twist on every skill', 'The same class skill does something extra for each species. The hero sheet says what.'],
     [4, 'Ascension', `Sigils from cleared regions raise a hero's level cap, up to Lv${MAX_LEVEL}. Missing some? In new games, pay the rest in gold.`],
     [1, 'Potential: choose two paths', `A hero follows ${POTENTIAL_PATHS} paths, bought with the Insight it earns by fighting. Leave one between waves for a refund.`],
+    [6, 'New abilities all the way', `In new games, a hero picks one at Lv${Object.keys(YEAR_UNLOCKS).slice(0,4).join(', ')}. Heroes in a saved game get the picks they missed.`],
     [1, 'Abilities as picture cards', 'Up to four at a time, from the hero\'s own species and classes. Swap one for free between waves.'],
   ]},
   merge:{ name:'Chords', icon:'rings', rows:[
     [4, 'Pick who learns first', 'Tap Chord, or drag the learner onto a teacher, and pick one ability. The teacher keeps it and stays.'],
     [4, 'The egg teaches', 'In Book Three nobody has a power at first. After each region, you choose who the egg teaches.'],
-    [1, 'Up to five powers in one hero', `Two need both heroes at Lv${MERGE_RULES[2].level}, three Lv${MERGE_RULES[3].level}, four Lv${MERGE_RULES[4].level} and five Lv${MERGE_RULES[5].level}.`],
+    [6, 'Up to five powers in one hero', `Two need both heroes at Lv${YEAR_CHORDS[2].level}, three Lv${YEAR_CHORDS[3].level}, four Lv${YEAR_CHORDS[4].level} and five Lv${YEAR_CHORDS[5].level}.`],
     [1, 'A perk for every pair', 'Each of the ten class pairs has its own bonus and its own page in the Codex.'],
   ]},
   looks:{ name:'Looks', icon:'palette', rows:[
@@ -49,6 +50,7 @@ const NEWS = {
     [1, 'Every foe has its own body', 'Wolf riders ride, drakes walk on four legs, and bosses look as they do in the story.'],
   ]},
   battle:{ name:'Battle', icon:'swords', rows:[
+    [6, 'Keg throwers', 'From the fifth map, big foes throw powder kegs at heroes who stand close together. Spread them out.'],
     [1, 'Foes fight back', 'Raiders and bosses strike your heroes. Fighters draw the blows, and Clerics heal.'],
     [1, 'Outriders', 'From region 5, one fast, tough foe with a name rides ahead in some waves. Don\'t let it through.'],
     [1, 'Foes with tricks', 'Some fly, some are shielded, unseen or heal the others, and bosses change tactics when hurt.'],
