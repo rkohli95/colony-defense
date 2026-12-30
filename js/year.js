@@ -385,7 +385,7 @@ function nextBook(){   // the last fire of a book has been read: new names, new 
 function yearMarch(i){   // before region i is loaded with today's party
   if(G.phase===2 && i===9 && G.year.old?.length) addGuest([...G.year.old].sort((a,b)=>b.level-a.level)[0].id);   // one of the old four comes along to the last house
 }
-function yearArrive(){ const B=yearBook(), i=S.regionIdx, L=yearShots([...(i?[]:B.open),...B.ch[i].arrive]), end=()=>{ S.paused=!$('modal').classList.contains('hidden'); saveGame(); if(!S.paused) pendingPick(); }; if(!L.length) return end(); openFilm(L.map(bookShot),end,{ last:'Tap to defend', scene:true }); }
+function yearArrive(){ const B=yearBook(), i=S.regionIdx, L=[...(i&&settings.scenes?[KW.trip()]:[]),...yearShots([...(i?[]:B.open),...B.ch[i].arrive]).map(bookShot)], end=()=>{ S.paused=!$('modal').classList.contains('hidden'); saveGame(); if(!S.paused) pendingPick(); }; if(!L.length) return end(); openFilm(L,end,{ last:'Tap to defend', scene:true }); }
 function yearFire(after){ const L=yearShots(yearBook().ch[S.regionIdx].fire); if(!L.length) return endCamp(after); openFilm(L.map(bookShot),()=>endCamp(after),{ last:after?'Tap to march on':'Tap to go on' }); }
 function retrySay(){ const B=yearBook(); if(B) (S.says||=[]).push({ t:1.6, who:'boss', text:B.broke[S.regionIdx>5?1:0] }); if(B && yearMercy()) msg(`Once more. The foe is worn down too: {heart}-${Math.round(yearMercy()*100)}%`); }   // after a loss, in place of a scene: one line from the other side
 function cleanYear(y){   // from a save

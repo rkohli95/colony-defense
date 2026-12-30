@@ -5,7 +5,11 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 
 ## [Unreleased]
 
+### Added
+- **The journey to a new region is shown on the map** (Ravi's ask and pick, "Rise and dive"; the three books). Before each arrival, 5.5 seconds: close on your own heroes at the place they leave, up until the whole known world is in view while they travel the red road, and down to the new place, whose clouds part and whose name appears. They go by boat where the story or the sea asks for it (the river to Galemoor; the way to the caves and to the river's mouth; the crossing to the Cradle). A tap or Skip moves on; with reduced motion it is one still picture; with Story scenes off it does not play.
+
 ### Changed
+- The map card after a win keeps the clouds over the next place (its flag is there): they part during the journey. The red roads on the map follow the way the heroes took, round cities and over the bridge, in place of straight bends across them.
 - The barkeep no longer says that the daily quest hangs on the board: it is started from its own button.
 - **Nothing covers the tavern room.** What the barkeep says moved from above the menu to a plank under the ceiling, beside What's new. The room is fitted between the plank and the menu, so the party and all three pets are in view on every phone (before, the text hid the dog on an iPhone in Safari).
 - **Dawnmere believes it beat the goblins; the dragons are a secret until map 7** (Ravi's choice). The opening has a new picture and says that the goblins attacked a thousand years ago, and that humans, elves and dwarves beat them. On the moor (map 6) the goblins turn out to have fought on our side, and nobody says against what. At the Warm Door (map 7) a new shot shows the first dragon, and King Regin gives the reason: the kings wanted the dragons kept secret, and the goblins thanked them out loud every sunrise. The heads of sleeping dragons are no longer cut off by the edge of the picture.

@@ -25,6 +25,19 @@ const KW_BOOKS={
     stops:[[880,1330],[975,660],[930,1240],[690,165],[372,250],[960,850],[190,640],[872,240],[362,1270],[115,1490]],
     names:[...KW_CITIES,[950,790,'The Hollows',44],[800,1735,"The River's End",44],[140,1590,'The Cradle',52,9]] },
 };
+// How the heroes got from one place to the next (KW.trip(), and the red road on the map): the points they passed, between the two stops. Without a row the road
+// is a gentle bend. boat = [from, to]: between these points (counted from the stop they left, which is 0) they are in a boat, only where the story or the sea
+// says so; under = [y, y]: there the river runs under the hills, and nobody is seen.
+const KW_LEGS={
+  1:{ 2:{ by:[[905,560],[860,470],[760,436],[640,452],[520,440],[440,340]] }, 3:{ by:[[332,360],[304,470],[262,560]] }, 4:{ by:[[262,684],[300,740],[322,778],[414,742],[476,811],[532,866],[576,940],[670,994],[760,1030],[850,1046]], boat:[3,9] },
+    6:{ by:[[1012,740],[1010,590],[920,500],[884,380]] }, 7:{ by:[[800,370],[762,470],[776,620],[720,720],[620,764]] }, 8:{ by:[[600,802],[700,802]] }, 9:{ by:[[700,744],[610,748],[500,730]] } },
+  2:{ 1:{ by:[[440,840],[345,760],[318,660]] }, 2:{ by:[[404,688],[540,752],[700,772],[840,800]] }, 3:{ by:[[850,872],[700,840],[590,772],[480,712],[404,688],[340,730]] }, 4:{ by:[[330,660],[306,520],[330,380]] },
+    5:{ by:[[440,330],[556,426],[459,527],[404,680],[476,811],[570,920],[543,1046],[500,1180]], boat:[2,9], under:[1195,1262] }, 6:{ by:[[504,1400],[515,1510],[580,1494]], boat:[0,2] },
+    7:{ by:[[740,1400],[790,1260],[856,1120],[905,970],[900,820],[900,650],[896,480]] }, 8:{ by:[[822,330],[800,398],[680,406],[562,412],[459,527],[404,680],[476,811],[570,920],[543,1046],[500,1180],[505,1290],[504,1400],[515,1520],[552,1614]], boat:[2,14], under:[1195,1322] }, 9:{ by:[[640,1692],[760,1692]] } },
+  3:{ 1:{ by:[[820,1240],[870,1110],[902,960],[926,800]] }, 2:{ by:[[920,800],[902,960],[872,1110]] }, 3:{ by:[[870,1110],[902,960],[900,800],[900,640],[888,500],[770,436],[730,310]] }, 4:{ by:[[620,272],[500,276]] },
+    5:{ by:[[440,340],[520,440],[640,456],[780,470],[790,600],[790,720],[870,812]] }, 6:{ by:[[850,872],[700,840],[590,772],[480,712],[404,688],[300,664]] }, 7:{ by:[[300,540],[420,420],[560,344],[700,340],[800,326]] },
+    8:{ by:[[760,336],[640,360],[500,400],[350,520],[318,680],[336,840],[466,960],[440,1100],[384,1190]] }, 9:{ by:[[322,1318],[292,1400],[250,1446],[208,1466]], boat:[1,4] } },
+};
 const KW=(()=>{
 const {INK,seeded,lerp,clamp,tone,ramp,fbm,cv,brush,ink,line,disc,glow,smooth}=PA.lib, W=1080;
 const STAR='M0,-20 L5.6,-7 L19,-6.200 L8.700,2.700 L11.800,16.200 L0,8.900 L-11.800,16.200 L-8.700,2.700 L-19,-6.200 L-5.600,-7Z';
@@ -67,7 +80,7 @@ function realm(c,s){ const two=s.book>1, H=KW_BOOKS[s.book].h;
   for(const [x,y] of [[60,760],[310,850],[70,620]]){ ink(c,`M${x-30},${y+16} L${x-8},${y-26} L${x+10},${y-26} L${x+32},${y+16}Z`,'#6a3a30',{lw:5,tex:0}); glow(c,x,y-30,40,'#ff8a3a',.9); }
   mounds(c,975,690,'#7a8a4a'); const wall='M826,480 C850,540 812,600 838,672'; line(c,wall,INK,30); line(c,wall,'#b8a8a8',18); for(let i=0;i<5;i++) line(c,`M${818+(i%2)*8},${500+i*38} l22,0`,INK,4,.6);
   city(c,190,300,1,'ice'); city(c,872,290,1,'steel'); city(c,190,700,1,'fire'); city(c,770,950,1,'storm'); if(s.sunk) drowned(c,625,600,1.25); else city(c,625,610,1.25,'light');
-  if(s.at>=9||two){ ink(c,'M342,682 Q404,636 466,682 L466,700 Q404,662 342,700Z','#b8a8a8',{lw:5,tex:0}); if(two) line(c,'M398,654 l8,12 l-8,8 l8,12','#2f8aac',18); }
+  if(s.now>=9||two){ ink(c,'M342,682 Q404,636 466,682 L466,700 Q404,662 342,700Z','#b8a8a8',{lw:5,tex:0}); if(two) line(c,'M398,654 l8,12 l-8,8 l8,12','#2f8aac',18); }
   for(const [x,y,col] of DENS) den(c,x,y,col,s.truth); boat(c,556,430); boat(c,555,890);
   if(two){ for(const [x,k] of [[315,.8],[366,1.1],[417,.8]]) hut(c,x,950,k); mounds(c,960,900,'#8a8494'); boat(c,404,560,0); boat(c,500,1150,0);
     peak(c,380,1290,.8,'#6f7a78',null); peak(c,640,1300,.85,'#6f7a78',null); peak(c,505,1270,1.05,'#7f8a88',null); ink(c,'M462,1344 Q466,1284 505,1282 Q544,1284 548,1344Z','#14202c',{lw:6,tex:0}); glow(c,505,1330,90,'#4ad8d0',.9);
@@ -84,18 +97,24 @@ const PUFFS={};
 const puffs=H=>PUFFS[H]||=(()=>{ const q=seeded(12), L=[]; for(let y=-20;y<H+90;y+=58) for(let x=-30;x<W+80;x+=84) L.push([x+(q()-.5)*50,y+(q()-.5)*26,62+q()*34,q()]); return L.sort((a,b)=>a[1]-b[1]); })();
 const seen=(book,at)=>{ const B=KW_BOOKS[book], L=[...B.seen]; for(let i=0;i<=at;i++) L.push([...B.stops[i],B.r||130],...(B.opens[i]||[])); return L; };
 const hidden=(L,x,y)=>L.every(([a,b,r])=>(x-a)**2+(y-b)**2>(r*.86+34)**2);
-// k = 0 to 1: how far the clouds over what opened last have gone
-function clouds(c,book,at,k=1){ const H=KW_BOOKS[book].h, now=seen(book,at), was=k<1&&at?seen(book,at-1):now, [sx,sy]=KW_BOOKS[book].stops[at], L=[];
-  for(const [x,y,r,q] of puffs(H)){ if(hidden(now,x,y)) L.push([x,y,r,q]); else if(k<1&&hidden(was,x,y)){ const e=clamp(k*1.3-q*.3), a=Math.atan2(y-sy,x-sx), z=r*(1-e*e); if(z>4) L.push([x+Math.cos(a)*e*150,y+Math.sin(a)*e*110,z,1]); } }
+const heap=(c,L)=>{
   const lay=(dx,dy,col,g,fx=1.18,fy=.82)=>{ c.fillStyle=col; c.beginPath(); for(const [x,y,r] of L){ const w=r*fx+g; c.moveTo(x+dx+w,y+dy); c.ellipse(x+dx,y+dy,w,r*fy+g,0,0,6.2832); } c.fill(); };
   c.save(); c.globalAlpha=.3; lay(14,52,'#1a2a4a',0,1.2,.8); c.restore(); lay(0,0,INK,7); lay(0,0,'#a8b4d4',0);
   for(const [x,y,r] of L){ c.fillStyle='#c4cce4'; c.beginPath(); c.ellipse(x,y,r*1.12,r*.74,0,0,7); c.fill(); c.fillStyle='#f4f2f6'; c.beginPath(); c.ellipse(x-6,y-9,r*1.02,r*.62,0,0,7); c.fill(); }
-  for(const [x,y,r,q] of L) if(q<.13) line(c,`M${x-r*.5},${y+4} q${r*.25},${r*.28} ${r*.5},0 q${r*.2},${r*.2} ${r*.42},-4`,'#8a96bc',6,.75); }
+  for(const [x,y,r,q] of L) if(q<.13) line(c,`M${x-r*.5},${y+4} q${r*.25},${r*.28} ${r*.5},0 q${r*.2},${r*.2} ${r*.42},-4`,'#8a96bc',6,.75); };   // L = clouds, [x, y, size, 0 to 1]
+// k = 0 to 1: how far the clouds over what opened last have gone
+function clouds(c,book,at,k=1){ const H=KW_BOOKS[book].h, now=seen(book,at), was=k<1&&at?seen(book,at-1):now, [sx,sy]=KW_BOOKS[book].stops[at], L=[];
+  for(const [x,y,r,q] of puffs(H)){ if(hidden(now,x,y)) L.push([x,y,r,q]); else if(k<1&&hidden(was,x,y)){ const e=clamp(k*1.3-q*.3), a=Math.atan2(y-sy,x-sx), z=r*(1-e*e); if(z>4) L.push([x+Math.cos(a)*e*150,y+Math.sin(a)*e*110,z,1]); } }
+  heap(c,L); }
 // ---- the svg on top: road, names, flags, and you ----
-const leg=([a,b],[x,y])=>`M${a} ${b}Q${(a+x)/2+(y-b)*.12} ${(b+y)/2-(x-a)*.12} ${x} ${y}`;
+// The way to place i as a line of points: { p, len, at(way) = the point after so many units, boat = [from, to] in units, under }.
+const LEGS={}, legOf=(book,i)=>LEGS[book+':'+i]||=(()=>{ const B=KW_BOOKS[book].stops, K=KW_LEGS[book][i]||{}, [a,b]=B[i-1], [x,y]=B[i], P=[B[i-1],...(K.by||[[(a+x)/2+(y-b)*.06,(b+y)/2-(x-a)*.06]]),B[i]], p=[], d=[0], N=16;
+  for(let j=0;j<P.length-1;j++) for(let t=0;t<N;t++){ const q=[P[Math.max(0,j-1)],P[j],P[j+1],P[Math.min(P.length-1,j+2)]], u=t/N, f=n=>.5*(2*q[1][n]+(q[2][n]-q[0][n])*u+(2*q[0][n]-5*q[1][n]+4*q[2][n]-q[3][n])*u*u+(3*q[1][n]-q[0][n]-3*q[2][n]+q[3][n])*u*u*u); p.push([Math.round(f(0)),Math.round(f(1))]); }
+  p.push(B[i]); for(let j=1;j<p.length;j++) d.push(d[j-1]+Math.hypot(p[j][0]-p[j-1][0],p[j][1]-p[j-1][1])); const len=d.at(-1);
+  return { p, len, under:K.under, boat:K.boat?.map(j=>d[j*N]), at:s=>{ s=clamp(s,0,len); const j=Math.max(1,d.findIndex(v=>v>=s)), k=(s-d[j-1])/((d[j]-d[j-1])||1); return [lerp(p[j-1][0],p[j][0],k),lerp(p[j-1][1],p[j][1],k)]; } }; })();
 function over(s){ const B=KW_BOOKS[s.book], pts=B.stops.slice(0,s.at+1); let o='';
-  pts.forEach((p,i)=>{ if(!i) return; const old=i<s.at, d=leg(pts[i-1],p); o+=`<g fill="none" stroke-linecap="round"${old?' opacity=".6"':''}><path d="${d}" stroke="#fff3d6" stroke-width="${old?11:20}"${old?' opacity=".6"':''}/><path d="${d}" stroke="#b5301f" stroke-width="${old?8:13}" stroke-dasharray="3 25"/></g>`; });
-  for(const [x,y,t,z,from] of B.names) if((from||0)<=s.at) o+=`<text x="${x}" y="${y}" style="font-size:${z}px">${t}</text>`;
+  pts.forEach((p,i)=>{ if(!i) return; const old=i<s.at, d='M'+legOf(s.book,i).p.map(q=>q.join(' ')).join('L'); o+=`<g fill="none" stroke-linecap="round"${old?' opacity=".6"':''}><path d="${d}" stroke="#fff3d6" stroke-width="${old?11:20}"${old?' opacity=".6"':''}/><path d="${d}" stroke="#b5301f" stroke-width="${old?8:13}" stroke-dasharray="3 25"/></g>`; });
+  for(const [x,y,t,z,from] of B.names) if((from||0)<=s.now) o+=`<text x="${x}" y="${y}" style="font-size:${z}px">${t}</text>`;
   const row=pts.map((p,i)=>[p,i]).sort((a,b)=>(a[1]===s.you)-(b[1]===s.you)||a[0][1]-b[0][1]);   // you on top, then the nearer flag over the farther one
   for(const [[x,y],i] of row){ const n=s.stars[i]|0, you=i===s.you, next=i>s.you;
     o+=`<g class="stop${you?' here':''}" data-i="${i}" transform="translate(${x} ${y})" stroke="#1c1016" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><circle cy="-30" r="70" fill="transparent" stroke="none"/>`;
@@ -106,15 +125,48 @@ function over(s){ const B=KW_BOOKS[s.book], pts=B.stops.slice(0,s.at+1); let o='
   return o; }
 // ---- put together ----
 let art=null, shown='', run=0;
-function land(s,q){ const key=[s.book,s.book===1?+(s.at>=9):2,+s.sunk,+s.truth,q].join(); if(art?.key!==key){ const c=cv(W,KW_BOOKS[s.book].h,q); realm(c,s); art={ key, c }; } return art.c.canvas; }
-// s = where the story is: { book, at: the last place that can be reached, you, sunk, truth, stars[], laurel[], face }
-function state(){ const book=G.phase, done=S.state==='cleared'||S.state==='world', you=S.regionIdx, at=Math.min(9,S.state==='cleared'?you+1:you), star=i=>P.stars[`${phaseKey()}:${i}`]||0, best=[...S.towers].sort((a,b)=>b.rank-a.rank||b.level-a.level)[0], n=[...Array(10).keys()];
+function land(s){ const key=[s.book,s.book===1?+(s.now>=9):2,+s.sunk,+s.truth].join(); if(art?.key!==key){ const c=cv(W,KW_BOOKS[s.book].h,1.5); realm(c,s); art={ key, c }; } return art.c.canvas; }
+// s = where the story is: { book, at: the last place that can be reached, now: how far the clouds are open (the journey there opens the rest), you, sunk, truth, stars[], laurel[], face }
+const lay=(book,at)=>({ sunk:book>1||at===9, truth:book>1||at>=7 });   // what the land looks like by then
+function state(){ const book=G.phase, done=S.state==='cleared'||S.state==='world', you=S.regionIdx, at=Math.min(9,S.state==='cleared'?you+1:you), now=settings.scenes?you:at, star=i=>P.stars[`${phaseKey()}:${i}`]||0, best=[...S.towers].sort((a,b)=>b.rank-a.rank||b.level-a.level)[0], n=[...Array(10).keys()];
   const face=best?portraitSVG(best,true).replace('<svg','<svg x="-52" y="-166" width="104" height="104" stroke="none"'):icAt('flag',0,-112,70);
-  return { book, at, you, sunk:book>1||at===9, truth:book>1||at>=7, stars:n.map(star), laurel:n.map(i=>!!P.laurels[`${phaseKey()}:${i}`]), face, open:done&&at>you }; }
+  return { book, at, now, you, ...lay(book,now), stars:n.map(star), laurel:n.map(i=>!!P.laurels[`${phaseKey()}:${i}`]), face, open:done&&at>you }; }
 const html=s=>`<div class="kw" style="aspect-ratio:${W}/${KW_BOOKS[s.book].h}"><canvas></canvas><svg viewBox="0 0 ${W} ${KW_BOOKS[s.book].h}" class="wm">${over(s)}</svg></div>`;
 function paint(box,s){ const cvs=box.querySelector('canvas'), H=KW_BOOKS[s.book].h, q=clamp(Math.ceil(box.clientWidth*(window.devicePixelRatio||1)/W*10)/10,.5,1.2), me=++run; cvs.width=Math.ceil(W*q); cvs.height=Math.ceil(H*q); const c=cvs.getContext('2d');
-  const draw=k=>{ c.setTransform(1,0,0,1,0,0); c.drawImage(land(s,q),0,0); c.scale(q,q); clouds(c,s.book,s.at,k); };
-  const id=s.book+':'+s.at; if(!s.open||shown===id||reducedMotion()){ if(s.open) shown=id; return draw(1); }
+  const draw=k=>{ c.setTransform(1,0,0,1,0,0); c.scale(q,q); c.drawImage(land(s),0,0,W,H); clouds(c,s.book,s.now,k); };
+  const id=s.book+':'+s.at; if(!s.open||s.now<s.at||shown===id||reducedMotion()){ if(s.open&&s.now===s.at) shown=id; return draw(1); }
   shown=id; draw(0); let t0=0; const step=t=>{ if(me!==run||!cvs.isConnected) return; t0||=t+350; const k=clamp((t-t0)/1500); draw(k); if(k<1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
-return { state, html, paint, focus:s=>KW_BOOKS[s.book].stops[s.at][1]/KW_BOOKS[s.book].h };
+// ---- the journey to a new place ----
+// Ravi's pick (2026-12-30, "Rise and dive"): the first shot of the arrival film in the three books. It starts close on the heroes at the place they leave, rises until
+// the whole world is in view while they walk (or sail) the red road, and dives to the new place, whose clouds part and whose name appears. TRIP = seconds.
+const TRIP={ rise:1.5, walk:[1,3.9], part:[2,3.7], dive:3.5, down:1.9, name:4, end:5.5 }, NEAR=430, LAND=330;   // NEAR, LAND = how much of the map is in view, across, at the start and at the end
+PANEL_TIME.trip={ say:0, end:TRIP.end, shot:TRIP.end, a:.2, b:TRIP.walk[1], c:TRIP.name, snd:[['a','panelWind'],['b','place'],['c','stand']] };
+const FAR={}, far=H=>FAR[H]||=(()=>{ const q=seeded(31), L=[...puffs(H)]; for(let y=-822;y<H+820;y+=80) if(y<-30||y>H+60) for(let x=-30;x<W+100;x+=116) L.push([x+(q()-.5)*66,y+(q()-.5)*36,92+q()*44,.5+q()]); return L.sort((a,b)=>a[1]-b[1]); })();   // clouds beyond the sheet
+function drift(c,book,i,k,T,y0,y1){ const H=KW_BOOKS[book].h, now=seen(book,i), was=seen(book,i-1), [sx,sy]=KW_BOOKS[book].stops[i], L=[];
+  for(const [x,y,r,q] of far(H)){ if(y<y0-160||y>y1+160) continue; const X=x+Math.sin(T*.5+q*20)*7; if(y<-30||y>H+60||hidden(now,x,y)) L.push([X,y,r,q]); else if(k<1&&hidden(was,x,y)){ const e=clamp(k*1.3-q*.3), a=Math.atan2(y-sy,x-sx), z=r*(1-e*e); if(z>4) L.push([X+Math.cos(a)*e*170,y+Math.sin(a)*e*130,z,1]); } }
+  heap(c,L); }
+const road=(c,p,z,a)=>{ if(p.length<2) return; c.save(); c.globalAlpha=a; c.lineCap=c.lineJoin='round'; c.beginPath(); for(const q of p) c.lineTo(...q); c.strokeStyle='#fff3d6'; c.lineWidth=z*1.5; c.stroke(); c.strokeStyle='#b5301f'; c.lineWidth=z; c.setLineDash([3,25]); c.stroke(); c.restore(); };
+const flag=(c,x,y,k,col)=>at(c,x,y,k,()=>{ line(c,'M0,4 L0,-72',INK,13); line(c,'M0,2 L0,-70','#8a5a30',5); ink(c,'M2,-72 L58,-56 L2,-36Z',col,{lw:6,tex:0}); disc(c,0,4,10,col,5); });
+function small(c,t,x,y,z,face,step){ const was=ctx; ctx=c; c.save(); c.translate(x,y-Math.abs(Math.sin(step))*6*z); c.rotate(Math.sin(step)*.07); c.scale(z*face,z); try{ drawHero({ ...t, x:0, y:0, face:1, fireAt:-9 },false,{ bare:true, kick:0 }); } finally{ c.restore(); ctx=was; } }   // a hero as on the battle map
+function crew(c,L,s,z,T,party,go){   // one behind the other on the road, or together in a boat
+  const [x,y]=L.at(s), [x0]=L.at(s-12), [x2]=L.at(s+12), f=x2-x0>=-1?1:-1, wet=v=>L.boat&&v>=L.boat[0]&&(v<L.boat[1]||L.boat[1]>=L.len), n=party.length;
+  if(L.under){ const a=clamp(Math.max(L.under[0]-y,y-L.under[1])/22); if(!a) return; c.globalAlpha=a; }
+  if(wet(s)) at(c,x,y+Math.sin(T*4)*3,z*.33+.6,()=>{ c.scale(f,1); c.rotate(Math.sin(T*3)*.04); ink(c,'M4,-120 L4,-30','#5a3420',{lw:9}); ink(c,'M8,-118 C62,-104 62,-56 8,-38Z','#f6ead0',{lw:6,tex:0}); party.forEach((t,i)=>small(c,t,n>1?-46+94*i/(n-1):0,-16,1.05,1,0));
+    ink(c,'M-78,-24 Q0,-6 80,-28 Q62,26 0,24 Q-58,24 -78,-24Z','#9a5a34',{lw:7,tex:0}); line(c,'M-64,-6 Q0,10 66,-10','#5a3420',5); for(const d of [-70,-10,50]) line(c,`M${d},30 q12,-9 24,0 t24,0`,'#dff6f4',5); });
+  else party.map((t,i)=>{ const b=s-i*30*z, [a,e]=L.at(b), k=Math.min(0,b); return [t,a+f*k*.9,e+(k?i%2*9*z:0),i,b]; }).filter(q=>!wet(q[4])).sort((a,b)=>a[2]-b[2]).forEach(([t,a,e,i])=>small(c,t,a,e,z,f,go?T*11+i*1.7:0));
+  c.globalAlpha=1; }
+PA.add({ trip:({ book, i, party, name })=>{ const B=KW_BOOKS[book], H=B.h, L=legOf(book,i), a=B.stops[i-1], b=B.stops[i]; let img=null;
+  return { heads:{}, prep:[()=>{ img=land({ book, now:i, ...lay(book,i) }); return true; }], draw(g,now){ const m=panels, V=m.V, T=now, C=m.calm?2.5:T, wide=Math.min(V.w,PA.W*m.VC.k), ez=k=>{ k=clamp(k); return k*k*(3-2*k); };   // reduced motion: one still of the whole way
+    const k=ez((T-TRIP.walk[0])/(TRIP.walk[1]-TRIP.walk[0])), way=k*L.len, p=L.at(way), dn=ez((C-TRIP.dive)/TRIP.down), up=dn?1-dn:ez(C/TRIP.rise), w=(dn?LAND:NEAR)*(W/(dn?LAND:NEAR))**up, o=clamp((w-NEAR)/(W-NEAR)), z=wide/w*V.dpr;
+    const tall=V.h/wide*W, mid=tall>=H*.94?H/2:clamp((a[1]+b[1])/2,tall/2,H-tall/2), near=dn?b:a, x=clamp(lerp(near[0],W/2,up),w/2,W-w/2), y=lerp(near[1]-30,mid,up), X=V.w*V.dpr/2-x*z, Y=V.h*V.dpr*lerp(.56,tall>H*1.2?.54:.5,o)-y*z;
+    g.save(); g.setTransform(z,0,0,z,X,Y); g.fillStyle='#a8b4d4'; g.fillRect(0,-900,W,H+1800); g.drawImage(img,0,0,W,H);
+    for(let j=1;j<i;j++) road(g,legOf(book,j).p,8,.5); road(g,k<1?[...Array(Math.ceil(way/14)).keys()].map(j=>L.at(j*14)).concat(way?[p]:[]):L.p,13,1); for(let j=0;j<i;j++) flag(g,...B.stops[j],.8,'#d0402a');
+    drift(g,book,i,clamp((T-TRIP.part[0])/(TRIP.part[1]-TRIP.part[0])),T,-Y/z,(V.h*V.dpr-Y)/z);   // the names and the heroes are over the clouds, so they are always whole
+    g.textAlign='center'; g.lineJoin='round'; g.globalAlpha=clamp(1.2-Math.max(0,540-w)/90); for(const [u,v,t,q,from] of B.names) if((from||0)<i){ g.font=`700 ${q}px 'Grenze Gotisch',Georgia,serif`; g.strokeStyle='#f8e8c4'; g.lineWidth=14; g.strokeText(t,u,v); g.fillStyle='#3a1a18'; g.fillText(t,u,v); } g.globalAlpha=1;
+    if(k>=1){ const e=clamp((T-TRIP.walk[1])/.35); flag(g,b[0]+(b[0]>W-90?-50:58),b[1]-(1-e)*60,(1+Math.sin(e*Math.PI)*.35)*Math.min(1,e*3+.01),'#ffcf4a'); }
+    crew(g,L,way,1.1*lerp(1,2.3,o),T,party,k>0&&k<1); g.restore();
+    const n=clamp((T-TRIP.name)/.5); if(n){ const s=1.25-.25*(1-(1-n)**3), F=q=>g.font=`700 ${q}px 'Grenze Gotisch',Georgia,serif`; g.save(); g.setTransform(V.dpr,0,0,V.dpr,0,0); let q=Math.min(84,wide*.17); F(q); q*=Math.min(1,(wide-44)/g.measureText(name).width); F(q); g.globalAlpha=Math.min(1,n*2); g.translate(V.w/2,Math.max(V.row+q*1.1,V.h*.17)); g.scale(s,s); g.textAlign='center'; g.lineJoin='round';
+      for(const [c,l] of [[INK,.32],['#f8e8c4',.22]]){ g.strokeStyle=c; g.lineWidth=q*l; g.strokeText(name,0,0); } g.fillStyle='#7a1f18'; g.fillText(name,0,0); g.restore(); } } }; } });
+const trip=()=>({ kind:'trip', cine:true, word:'', lines:[], feed:[], d:{ book:G.phase, i:S.regionIdx, party:S.towers.slice(0,5), name:S.region.name } });   // to the place you are at now
+return { trip, legOf, state, html, paint, focus:s=>KW_BOOKS[s.book].stops[s.at][1]/KW_BOOKS[s.book].h };
 })();
