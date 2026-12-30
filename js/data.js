@@ -630,7 +630,7 @@ const TRAITS = {
   // Never rolled either, and only in the Thousandth Year: `n` of them walk in every wave from map 5 of a book on. Every `every` s one throws a keg at the
   // spot within `range` where most heroes stand within `r` of each other. It lands after `fall` s, takes `dmg` x a tank's blow from each and stops them for `stun` s.
   // A hero with nobody within `r` is never a target, so this is the price of standing bunched (updateKegs()).
-  keg:       { name:'Keg thrower', icon:'keg', from:33, roles:['tank'], n:4, r:75, range:240, first:1.5, every:4, fall:1.4, dmg:0.6, stun:1.5,
+  keg:       { name:'Keg thrower', icon:'keg', from:33, roles:['tank'], few:2, full:41, n:4, r:75, range:240, first:1.5, every:4, fall:1.4, dmg:0.6, stun:1.5,
                blurb:'Throws powder kegs at heroes who stand close together. Spread them out.' },
   invisible: { name:'Invisible', icon:'eye', from:25, roles:['scout','grunt'], chance:0.15,
                blurb:'Unseen. Only Elves, True Sight, Clerics and heroes in a Cleric aura can target it.' },

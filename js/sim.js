@@ -459,6 +459,7 @@ function updateHeroHealth(t,dt){   // false while the hero is down
 }
 // Keg throwers: they aim at a crowd of heroes, never at one who stands alone. S.kegs = the kegs in the air, { x, y, x0, y0, t, dmg }.
 const kegsHere = () => yearOn() && !questOn();
+const kegCount = gw => { const K=TRAITS.keg; return Math.max(1,(gw<K.full?K.few:K.n)-lossesHere()); };   // a first map to learn on, and one thrower less for each loss on the same map
 const kegCrowd = (x,y,self) => S.towers.filter(o=>o!==self && !(o.downT>0) && dist(o.x,o.y,x,y)<=TRAITS.keg.r);   // who a keg at (x,y) would hit
 function updateKegs(dt){
   const K=TRAITS.keg;
@@ -602,7 +603,7 @@ function makeWave(n){
   const w=q.map(role=>({ role, j:S.rand(), traits:Object.entries(TRAITS)
     .filter(([k,tr])=>tr.chance && gw>=tr.from && tr.roles.includes(role) && S.rand()<tr.chance).map(([k])=>k) }));
   const o=TRAITS.outrider; if(!G.side && gw>=o.from && o.waves.includes(n)) w.splice(w.length>>1,0,{ role:o.roles[0], j:0.5, traits:['outrider'] });   // in the thick of the wave
-  const kg=TRAITS.keg; if(kegsHere() && gw>=kg.from) for(let i=1;i<=kg.n;i++) w.splice(Math.floor(w.length*i/(kg.n+1)),0,{ role:kg.roles[0], j:0.5, traits:['keg'] });
+  const kg=TRAITS.keg; if(kegsHere() && gw>=kg.from) for(let i=1,n=kegCount(gw);i<=n;i++) w.splice(Math.floor(w.length*i/(n+1)),0,{ role:kg.roles[0], j:0.5, traits:['keg'] });
   return w;
 }
 // Side modes run their own flat curve (wave + offset) so the region they borrow doesn't change difficulty.

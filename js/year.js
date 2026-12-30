@@ -22,7 +22,7 @@ const phaseTitle = () => yearOn() && G.phase<=3 ? YEAR_BOOKS[YEAR_IDS[G.phase-1]
 const curvePhase = () => yearOn() ? Math.max(1,G.phase-2) : G.phase;   // each book starts with new heroes, so each runs on the curve of a first phase
 // HP of the foes by book: [wave of the book (1-80), x], straight lines between. This is the place to tune the story.
 const YEAR_HP = {
-  uninvited:[[1,1.1],[23,1.2],[25,1.05],[34,1.2],[40,1.25],[42,1],[48,.8],[50,1.2],[56,1.2],[57,1],[64,1.15],[72,1.45],[80,1.9]],
+  uninvited:[[1,1.1],[23,1.2],[25,1.05],[34,1.2],[40,1.25],[42,.88],[48,.72],[50,1.2],[56,1.2],[57,1],[64,1.15],[72,1.45],[80,1.9]],
   river:    [[1,1.4],[24,1.7],[32,1.5],[40,1.4],[48,1.3],[49,.8],[56,.7],[57,.66],[64,.75],[72,.75],[80,.75]],
   nobodies: [[1,.6],[8,.42],[14,.27],[17,.16],[24,.15],[25,.16],[40,.15],[48,.18],[56,.23],[64,.31],[65,.2],[72,.22],[80,.43]],   // these four begin without a thrum, and only the egg teaches them
 };
