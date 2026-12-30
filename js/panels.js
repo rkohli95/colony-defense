@@ -176,11 +176,13 @@ function panelLay(){
 // The narrator has no bubble: the line is lettered into the free part of the picture, over everybody's head. Its element stays, unseen, for screen readers.
 function panelLetters(el,l){ const m=panels, p=m.list[m.i], V=m.VP, heads=Object.entries(p.art?.heads||{}).filter(([k,q])=>Array.isArray(q)&&!['fire','below','torch'].includes(k)).map(([,q])=>V.y+q[1]*V.k);
   if(l.card){ m.let=bookCard(l,V); const b=m.let.box; Object.assign(el.style,{ left:b.x+'px', top:b.y+'px', width:b.w+'px', height:b.h+'px' }); return; }
-  const y=p.cine?V.nar:V.top+10, h=(p.cine?V.foot:Math.max(y+96,Math.min(V.h*.62,...heads)-26))-y; const o=V.on; m.let=Lettering.set(l.set||l.text,o?{ x:V.x+o.x*V.k, y:V.y+o.y*V.k, w:o.w*V.k, h:o.h*V.k, z:o.z }:{ x:14, w:V.w-28, y, h:p.cine?h:Math.min(h,V.h*.3) },p.d.foe||G.faction,V.dpr,o?.ink); const b=m.let.box; Object.assign(el.style,{ left:b.x+'px', top:b.y+'px', width:b.w+'px', height:b.h+'px' }); }
+  const y=p.cine?V.nar:V.top+10, h=(p.cine?freeFoot(p,V):Math.max(y+96,Math.min(V.h*.62,...heads)-26))-y; const o=V.on; m.let=Lettering.set(l.set||l.text,o?{ x:V.x+o.x*V.k, y:V.y+o.y*V.k, w:o.w*V.k, h:o.h*V.k, z:o.z }:{ x:14, w:V.w-28, y, h:p.cine?h:Math.min(h,V.h*.3), fill:!!p.art?.top },p.d.foe||G.faction,V.dpr,o?.ink); const b=m.let.box; Object.assign(el.style,{ left:b.x+'px', top:b.y+'px', width:b.w+'px', height:b.h+'px' }); }
+// How far down the words of a cine shot may come: to just above what the picture shows (`top` of its art), or to where NARRATION says.
+const freeFoot = (p,V) => p.art?.top ? Math.max(V.row+90,V.y+p.art.top*V.k-24) : V.foot;
 function panelPlace(el,l,top,cards){   // over the head of whoever speaks, higher if somebody else's head is in the way, with a tail long enough to reach them. cards = the top of the answers: then right above those
   const m=panels, V=m.VP, art=m.list[m.i].art, X=x=>V.x+x*V.k, Y=y=>V.y+y*V.k, w=el.offsetWidth, h=el.offsetHeight, H=art&&art.heads[l.big?'foe':l.uid]||null, tail=el.querySelector('.tail'), above=m.list[m.i].kind==='arrive'&&!l.uid;   // on arrival whoever holds the land fills the sky: a voice stays above them
   const hx=H?X(H[0]):V.w/2; let x=clampN(hx-w/2,10,V.w-w-10), y, len=22;
-  if(cards) y=cards-10-h; else if(above) y=top; else if(!H) y=Math.max(top,Y(300));
+  if(cards) y=cards-10-h; else if(above) y=top; else if(!H) y=art?.top?Math.max(top,(top+freeFoot(m.list[m.i],V)-h)/2):Math.max(top,Y(300));   // somebody outside the picture: in the free part of it
   else { const want=Y(H[1])-h-20, near=Object.entries(art.heads).filter(([k,p])=>Array.isArray(p)&&k!=='foe'&&p!==H&&Y(p[1])<Y(H[1])+60&&Math.abs(X(p[0])-(x+w/2))<w/2+75*V.k).map(([,p])=>Y(p[1])-h-8); y=Math.min(want,...near); }
   const y1=clampN(y,top-2,V.h-h-80); if(H) len=clampN(Y(H[1])-y1-h+2,16,150); el.style.left=x+'px'; el.style.top=y1+'px';
   if(tail){ const tx=clampN(hx-x-15,14,w-44); tail.style.display=cards?'none':''; tail.style.left=tx+'px'; tail.style.height=len+4+'px'; tail.style.bottom=-len+'px'; el.style.transformOrigin=`${tx+15}px ${h}px`; } }
@@ -249,7 +251,7 @@ function panelDraw(){
   const speaking=l?.uid&&(m.calm||m.T-m.at<holdFor(l.text)*0.8)?l.uid:null; p.art.draw(g,T,speaking); g.restore();
   const letters=()=>{ if(!m.let) return; if(m.let.cards) return bookCards(g,m.let,m.T-m.at); if(p.art.cam){ const [x,y,a,b,d]=p.art.cam, s=a+(b-a)*PA.lib.ease(T/d), X=A.x+x*A.k, Y=A.y+y*A.k; if(A.on){ g.translate(X,Y); g.scale(s,s); g.translate(-X,-Y); } }   // written on something: it moves with it
     Lettering.draw(g,m.let,m.calm?99:m.T-m.at,m.calm?1:NARRATION[p.kind]?.heat(T,B)??.75,p.word&&p.cine&&B.title?1-clamp01((T-B.title+.7)/.6):1); g.setTransform(V.dpr,0,0,V.dpr,0,0); };   // a title takes the place of the words before it
-  g.setTransform(V.dpr,0,0,V.dpr,0,0); if(p.cine){ if(p.kind==='book'){ if(l?.nar&&!l.card&&!l.title) bookScrim(g,V.w,A.foot,m.calm?1:clamp01((T-m.at)*2)); } else if(p.lines.length&&!A.on) PA.scrim(g,V.w,A.foot,A.y); letters(); PA.title(g,p.word,p.sub,clamp01((T-(B.title||B.name||0))/0.9),V.w,V.h); } else { PA.plate(g,V.w,A.top); PA.words(g,p.word,clamp01((T-B.word)/0.4),V.w/2,V.row+V.cap*0.8,V.w-28,V.cap); letters(); }
+  g.setTransform(V.dpr,0,0,V.dpr,0,0); if(p.cine){ if(p.kind==='book'){ if(l?.nar&&!l.card&&!l.title) bookScrim(g,V.w,freeFoot(p,A),m.calm?1:clamp01((T-m.at)*2)); } else if(p.lines.length&&!A.on) PA.scrim(g,V.w,A.foot,A.y); letters(); PA.title(g,p.word,p.sub,clamp01((T-(B.title||B.name||0))/0.9),V.w,V.h); } else { PA.plate(g,V.w,A.top); PA.words(g,p.word,clamp01((T-B.word)/0.4),V.w/2,V.row+V.cap*0.8,V.w-28,V.cap); letters(); }
   const f=m.fade?PANEL_TIME.fade*(m.i?1:0):0; if(!m.calm&&(m.i===0||m.fade)&&T-f<0.4) black(1-clamp01((T-f)/0.4)); g.globalAlpha=1;
 }
 $('panels').addEventListener('click',panelTap);
