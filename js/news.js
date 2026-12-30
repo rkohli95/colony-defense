@@ -13,6 +13,9 @@ const NEWS_DATES = ['December 25', 'December 26', 'December 27', 'December 28', 
 const NEWS = {
   story:{ name:'Story', icon:'book', rows:[
     [6, 'Travel across the map', 'Watch your heroes walk or sail to each new region, from high above the known world. A tap skips it.'],
+    [6, 'Bigger, clearer scenes', 'Larger words and larger people fill the picture, and nothing that is said covers a face.'],
+    [6, 'A last stand on the bridge', 'The end of Book One is a new kind of fight. Nobody can win it. Hold on until everybody is across.'],
+    [6, 'A healer joins you', 'The fifth hero of Book One brings the Light, starts a little behind, and trains at half price until they catch up.'],
     [5, 'A map of the known world', 'Clouds lie over every place your heroes have not been to. They part as the story moves on.'],
     [4, 'The Thousandth Year', 'A new story in three books and thirty chapters, with three endings. Every new game begins at the feast.'],
     [5, 'The history book', 'It lies open in the tavern and says what everybody believes. As your heroes learn more, tear off a page.'],

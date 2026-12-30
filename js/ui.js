@@ -130,6 +130,7 @@ const SPECIES_ART = {
   elf:      { cy:58, rx:18.5, ry:23.5, jaw:0.4,  ear:'pointy', nose:'fine',   brow:1.8, sh:40, eyes:'#4f9a6a', almond:true },
   dwarf:    { cy:60, rx:23,   ry:21,   jaw:0.85, ear:'small',  nose:'big',    brow:3.6, sh:52, eyes:'#6b4a2e', beard:true },
   halfling: { cy:62, rx:21,   ry:20.5, jaw:0.66, ear:'round',  nose:'button', brow:2.2, sh:38, eyes:'#7d6a34', freckles:true },
+  goblin:   { cy:60, rx:22,   ry:20.5, jaw:0.5,  ear:'goblin', nose:'button', brow:3,   sh:41, eyes:'#e0a81a', tusk:true },
 };
 
 // Mix a hex colour toward white (amt > 0) or black (amt < 0).
@@ -346,6 +347,7 @@ function portraitSVG(t,bust){   // bust: true = a cut-out, without the badge beh
   // ears
   for(const sd of [-1,1]){ const e=cx+sd*rx;
     if(A.ear==='pointy') s+=svgP(`M${e-sd*2},${eyeY-4} Q${e+sd*9},${eyeY-9} ${e+sd*17},${eyeY-17} Q${e+sd*11},${eyeY+2} ${e-sd*1},${eyeY+7}Z`,skin)+svgL(`M${e+sd*1},${eyeY-1} Q${e+sd*8},${eyeY-6} ${e+sd*13},${eyeY-12}`,skinS,1.6);
+    else if(A.ear==='goblin') s+=svgP(`M${e-sd*3},${eyeY-7} Q${e+sd*12},${eyeY-17} ${e+sd*30},${eyeY-13} Q${e+sd*20},${eyeY+4} ${e-sd*1},${eyeY+7}Z`,skin)+svgL(`M${e+sd*2},${eyeY-3} Q${e+sd*12},${eyeY-9} ${e+sd*23},${eyeY-9.6}`,shade(skin,-0.45),2)+svgE(e+sd*10,eyeY+3.4,2.3,2.7,'#e7c25a',1.2);
     else if(A.ear==='round') s+=svgP(`M${e-sd*2},${eyeY-6} Q${e+sd*9},${eyeY-12} ${e+sd*7.5},${eyeY+1} Q${e+sd*6.5},${eyeY+9} ${e-sd*1},${eyeY+6}Z`,skin)+svgL(`M${e+sd*1.5},${eyeY-3} Q${e+sd*5.5},${eyeY-4} ${e+sd*4},${eyeY+3}`,skinS,1.6);
     else { const r=A.ear==='small'?4:4.6; s+=svgE(e+sd*1.5,eyeY+1.5,r,r*1.35,skin)+svgL(`M${e+sd*1},${eyeY-1.5} Q${e+sd*3.5},${eyeY+1.5} ${e+sd*1},${eyeY+4}`,skinS,1.5); } }
 
@@ -393,6 +395,7 @@ function portraitSVG(t,bust){   // bust: true = a cut-out, without the badge beh
   else s+=svgP(`M${cx-5},${my} Q${cx},${my+1.2} ${cx+5},${my-0.4} Q${cx+0.5},${my+6.5} ${cx-5},${my}Z`,'#7a2c26',1.5)
     + `<path d="M${cx-3.8},${my+0.8} Q${cx},${my+1.7} ${cx+3.8},${my+0.3} L${cx+3.2},${my+1.9} Q${cx},${my+2.9} ${cx-3.2},${my+2.2}Z" fill="#fff"/>`
     + `<ellipse cx="${cx+0.4}" cy="${my+3.7}" rx="2" ry="1" fill="#e0706a"/>`;
+  if(A.tusk) for(const sd of [-1,1]) s+=svgP(`M${cx+sd*5},${my+3} Q${cx+sd*5.2},${my-1} ${cx+sd*7.4},${my-3} Q${cx+sd*8.6},${my+.6} ${cx+sd*7.6},${my+3.4}Z`,'#fff3d6',1.2);
   if(A.beard) s+=svgP(`M${cx},${ny+6.4} C${cx-4},${ny+4.4} ${cx-9},${ny+5} ${cx-12},${ny+10} C${cx-8},${ny+8.6} ${cx-4},${ny+9.4} ${cx},${ny+8.6} C${cx+4},${ny+9.4} ${cx+8},${ny+8.6} ${cx+12},${ny+10} C${cx+9},${ny+5} ${cx+4},${ny+4.4} ${cx},${ny+6.4}Z`,hair,1.6);
 
   // hair, front layer (cap + fringe); a helmet hides it, a hat brim covers its top
@@ -804,6 +807,7 @@ function dismiss(t){
   S.towers=S.towers.filter(x=>x!==t); S.selected=null; S.moveMode=false; }
 $('bHeroic').onclick=()=>{ if(canHeroic()) startHeroic(); };
 $('bWave').onclick=()=>{
+  if(S.stand?.down) return standUp();
   if(questOn() && S.state==='done') G.side.won?questCard(questOf(),G.side.pay):leaveQuest();
   else if(G.side && S.state==='done') G.side.mode==='expedition' && !G.side.done ? expeditionNext() : leaveSide();
   else if(G.side && S.state==='lost') SIDE[G.side.mode].retry();
@@ -1075,14 +1079,14 @@ function updateUI(){
   $('bMove').disabled=!t||S.waveActive; setRich2($('bMove'),S.moveMode?'Cancel':'{move}Move',S.moveMode?'':S.waveActive?'after wave':'or drag'); $('bMove').classList.toggle('sel',!!S.moveMode);
   renderPlate(t);
   bs.disabled=!t; bs.classList.toggle('hidden',!!t&&(isMC(t)||!!t.who));   // the main character stays, and so do the people of the story
-  bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly();
+  bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly()&&!S.stand?.down; bw.classList.toggle('hot',!!S.stand?.down);
   const h=canHeroic(); $('bHeroic').classList.toggle('hidden',!h); $('bDesel').classList.toggle('hidden',!t);
   $('build').classList.toggle('hidden',!!t||!!G.fortRow); $('forts').classList.toggle('hidden',!!t||!G.fortRow); $('heroRow').classList.toggle('hidden',!t);
   setRich($('bForts'),G.fortRow?'Heroes':'{anvil}Forts'); $('bForts').classList.toggle('hidden',!!t||S.state!=='play'||drillOn());
   if(G.fortRow) for(const [k,b] of Object.entries(fortBtns)){ const on=S.fortPlacing===k, c=fortCost(k);
     b.classList.toggle('sel',on); b.classList.toggle('poor',!on && (S.gold<c || S.forts.length>=FORT_MAX));
     const pc=b.querySelector('.pc'), lbl=on?'{close}Cancel':String(c); if(pc._rich!==lbl){ setRich(pc,lbl); b.querySelector('.coin').classList.toggle('hidden',on); } }   // one row: hero cards, or the selected hero's actions
-  setRich(bw, S.state==='done'?(G.side?.mode==='expedition'&&!G.side.done?'{compass}March on':'{mug}Back to the tavern') : S.state==='lost'?(G.side?'Try again':S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'||S.state==='world'?'{map}Realm map' : S.waveActive?(canCallEarly()?`{play}Call early +${earlyBonus()}{coin}`:`Wave ${S.wave} · ${fieldLeft().length} left`) : S.autoT>0?`{play}Wave ${S.wave+1} in ${Math.ceil(S.autoT)}`:`{play}Start wave ${S.wave+1}`);
+  setRich(bw, S.stand?(S.stand.down?'{flag}Get up!':'{shield}Hold the bridge') : S.state==='done'?(G.side?.mode==='expedition'&&!G.side.done?'{compass}March on':'{mug}Back to the tavern') : S.state==='lost'?(G.side?'Try again':S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'||S.state==='world'?'{map}Realm map' : S.waveActive?(canCallEarly()?`{play}Call early +${earlyBonus()}{coin}`:`Wave ${S.wave} · ${fieldLeft().length} left`) : S.autoT>0?`{play}Wave ${S.wave+1} in ${Math.ceil(S.autoT)}`:`{play}Start wave ${S.wave+1}`);
   bw.classList.toggle('quiet', S.state==='cleared'||S.state==='world');   // the big map button is the primary then
   $('bStats').classList.toggle('hidden',!!t||S.state==='play'); $('bSpeed').classList.toggle('hidden',!t&&S.state!=='play');   // the fight is over: stats, not speed
   updateNextButton();

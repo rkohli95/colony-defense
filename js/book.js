@@ -32,7 +32,7 @@ function bookShot([sc,o,text,x={}]){
   return { kind:'book', cine:true, cut:!!x.cut, x, beats, on, word:x.title?.[0]||'', sub:x.title?.[1], lines:[], when:x.if?()=>condOk(x.if):null,
     feed:[...(x.card?[{who:'n',card:x.card}]:[]), ...(x.page?[{who:'n',card:{ page:x.page, say:x.say }}]:[]), ...(text?[{late:text}]:[]), ...(x.title?[{who:'n',title:x.title}]:[])], d:{ sc, o, foe:'goblins', at:Array(12).fill(1e3) } };
 }
-PA.add({ book:d=>{ bookCast(); const s=Saga.S[d.sc]({...d.o}); return { prep:s.prep, heads:s.heads||{}, draw:(c,T,who)=>s.draw(c,T,d.at,0,who) }; } });
+PA.add({ book:d=>{ bookCast(); const s=Saga.S[d.sc]({...d.o}); return { prep:s.prep, heads:s.heads||{}, top:s.top, draw:(c,T,who)=>s.draw(c,T,d.at,0,who) }; } });
 function bookLine(x,p){   // an item of the feed as a line of the engine
   if(x.title) return { nar:true, title:true, text:x.title.join('. ') };
   if(x.card){ const c=x.card, say=c.say&&bookTok(c.say); return { nar:true, card:{ ...c, say }, text:bookTok([c.top&&plainLine(c.top),plainLine(c.page),say].filter(Boolean).map(t=>/[.!?"]$/.test(t)?t:t+'.').join(' ')), page:bookTok(c.page), top:bookTok(c.top||'') }; }
@@ -46,7 +46,7 @@ function bookHold(p,l,n){ const m=panels, x=p.x, read=l.title?3.8:l.card?Math.ma
 function bookCard(l,V){ const m=panels, X=v=>V.x+v*V.k, Y=v=>V.y+v*V.k, foe=m.list[m.i].d.foe, page=Lettering.set(l.page,{ x:X(212), y:Y(850), w:656*V.k, h:540*V.k, z:1.4 },foe,V.dpr,true), top=l.top||l.card.say, over=top&&Lettering.set(top,{ x:20, w:V.w-40, y:V.nar+8, h:Y(790)-V.nar-24 },foe,V.dpr), w=m.list[m.i].beats.word;
   return { cards:[{ set:page, at:l.top?1:.3, paper:[X(540),Y(1130)] },...(over?[{ set:over, at:l.top?.1:page.last+w }]:[])], box:page.box, last:0 }; }
 function bookCards(g,L,t){ for(const c of L.cards){ g.save(); if(c.paper){ g.translate(...c.paper); g.rotate(-.025); g.translate(-c.paper[0],-c.paper[1]); } Lettering.draw(g,c.set,panels.calm?99:t-c.at,c.paper?0:.8); g.restore(); } }
-function bookScrim(g,w,foot,a){ const h=foot+60, q=g.createLinearGradient(0,0,0,h); q.addColorStop(0,`rgba(10,5,16,${.78*a})`); q.addColorStop(.6,`rgba(10,5,16,${.5*a})`); q.addColorStop(1,'rgba(10,5,16,0)'); g.fillStyle=q; g.fillRect(0,0,w,h); }
+function bookScrim(g,w,foot,a){ const h=foot+60, q=g.createLinearGradient(0,0,0,h); q.addColorStop(0,`rgba(10,5,16,${(yearCtx()?.58:.78)*a})`); q.addColorStop(.6,`rgba(10,5,16,${(yearCtx()?.38:.5)*a})`); q.addColorStop(1,'rgba(10,5,16,0)'); g.fillStyle=q; g.fillRect(0,0,w,h); }
 
 // ---- a chapter ----
 const cardOf = (c,i) => { const page=typeof c.card==='string'?c.card:c.card[Object.keys(c.card).find(k=>condOk(k))]; return ['letter',{ n:i+1, blue:c.blue },'',{ card:{ top:`Chapter ${NUMBER[i].toLowerCase()} / *${c.title}* / told by ${c.by}`, page }, tail:0 }]; };

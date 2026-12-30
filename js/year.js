@@ -63,6 +63,7 @@ function yearCast(){   // the pictures show your own heroes
   const put=(k,id,L)=>{ if(FIGS[id]) FIGS[k]={ ...FIGS[id], ...Object.fromEntries(['skin','hair','style','cloak','eyes'].map(q=>[q,L[q]])) }; };
   for(const h of Object.values(yearFour())) put(h.id,h.id,heroWho(h.id)?.look||yearLook(h.id));
   for(const k in YEAR_PART){ const q=YEAR_PART[k](G.year||{}); if(!q) continue; const id=typeof q==='string'?q:q.id; put(k,id,typeof q==='string'?yearPerson(k).look:q.look); }
+  for(const id in YEAR_GUESTS) if(heroWho(id)) put(id,id,heroWho(id).look);
   if(G.year?.fallen && G.phase===2 && FIGS.fallen) Object.assign(FIGS.fallen,{ skin:'#a9bccf', eyes:'#2ec8e6', metal:'#c8d0dc' });
 }
 
@@ -137,7 +138,7 @@ function drawBridgeFolk(){   // the people of Dawnmere on the bridge, every fram
   if(S.region.scene!=='bridge' || S.state==='lost') return; const h=G.year?.hold, left=h?yearPeople():9000, calm=reducedMotion(), n=left>0?Math.min(20,4+Math.ceil(left/150)):0, L=[];
   for(let i=0;i<n;i++){ const f=((calm?0:S.time*.045)+i/n)%1; L.push([240+(hash(i*3)-.5)*46,BANK_Y+10+f*230,i]); }
   for(const [x,y,i] of L.sort((a,b)=>a[1]-b[1])){ const hop=calm?0:Math.abs(Math.sin(S.time*5+i))*1.6, c=['#7a4a5a','#4f5a86','#8a6a3a','#4a7060','#93503c'][i%5]; ctx.beginPath(); ctx.roundRect(x-4.5,y-11-hop,9,12,4); inked(c,1.3); circle(x,y-14.5-hop,3.8); inked(['#d8b090','#c98a5e','#a8764e','#e8d0b8'][i%4],1.3); if(i%3===0){ circle(x+5,y-8-hop,3); inked('#c9a46a',1.2); } }
-  if(!h) return; const t=left>0?`${left.toLocaleString('en-US')} still to cross`:'Everybody is across', k=view.k, y=BANK_Y+62; ctx.font=`900 ${15*k}px Georgia`; ctx.textAlign='center'; const w=ctx.measureText(t).width/2+12*k; ctx.beginPath(); ctx.roundRect(120-Math.min(w,112),y-13*k,2*Math.min(w,112),25*k,8*k); inked('#f0dcae',2*k); fitFont(t,['900 {n}px Georgia',15*k],2*Math.min(w,112)-12*k); ctx.fillStyle='#5a2e12'; ctx.textBaseline='middle'; ctx.fillText(t,120,y); ctx.textBaseline='alphabetic'; ctx.textAlign='left';
+  if(!h) return; const t=S.state==='play'&&left>0?`${left.toLocaleString('en-US')} still to cross`:'Everybody is across', k=view.k, y=BANK_Y+62; ctx.font=`900 ${15*k}px Georgia`; ctx.textAlign='center'; const w=ctx.measureText(t).width/2+12*k; ctx.beginPath(); ctx.roundRect(120-Math.min(w,112),y-13*k,2*Math.min(w,112),25*k,8*k); inked('#f0dcae',2*k); fitFont(t,['900 {n}px Georgia',15*k],2*Math.min(w,112)-12*k); ctx.fillStyle='#5a2e12'; ctx.textBaseline='middle'; ctx.fillText(t,120,y); ctx.textBaseline='alphabetic'; ctx.textAlign='left';
 }
 
 // ---- who comes down the road ----
@@ -309,14 +310,19 @@ const fxShort = (f,when) => { const p=v=>Math.round(Math.abs(v-1)*100)+'%', n=f.
 on('wave',({n})=>{ if(n!==1 || !yearOn() || questOn() || !G.story) return; const i=taleAt(), L=[...G.story.fx,...yearFx()].filter(f=>i>=f.at&&i<f.at+(f.n||1)); if(L.length) msg(`What you chose: ${L.map(f=>fxShort(f)).join(', ')}`); });
 
 // ---- guests, and the bridge ----
-function addGuest(id){   // stands beside the four from now on: as grown as the middle of them, and free
-  if(!yearOn() || heroWho(id)) return; const k=YEAR_ALL[id], T=S.towers, avg=T.length?Math.max(1,Math.floor(T.reduce((a,t)=>a+t.level,0)/T.length)):1, rank=Math.max(0,ASCENSION.findIndex(a=>a.cap>=avg)), old=G.year.old?.find(o=>o.id===id), cls=old?old.cls:[].concat(k.cls||[]);
+// Ibara and Una join YEAR_LATE.behind levels under the middle of the party, and train at a lower price until they have caught up. An old friend is as grown as the rest.
+const YEAR_LATE = { behind:2, train:.5 };
+const midLevel = T => T.length?Math.max(1,Math.floor(T.reduce((a,t)=>a+t.level,0)/T.length)):1;
+const lateCost = t => yearOn() && Object.hasOwn(YEAR_GUESTS,t.who||'') && t.level<midLevel(S.towers.filter(o=>o!==t)) ? YEAR_LATE.train : 1;   // what training costs them, x the usual price
+// Ibara was an elf with Steel and Storm until December 30, 2026. In a run where she had joined she turns into the goblin healer she is, and keeps what she learned.
+const ibaraWas = t => t?.who!=='ibara' || t.sp!=='elf' ? t : { ...t, sp:'goblin', cls:[...new Set([...(Array.isArray(t.cls)?t.cls:[]),'cleric'])].sort(), look:{ ...t.look, ...(t.look?.skin==='#7a9a4a'?{ skin:YEAR_GUESTS.ibara.look.skin }:{}) } };
+function addGuest(id){   // stands beside the four from now on, and free
+  if(!yearOn() || heroWho(id)) return; const k=YEAR_ALL[id], T=S.towers, avg=Math.max(1,midLevel(T)-(Object.hasOwn(YEAR_GUESTS,id)?YEAR_LATE.behind:0)), rank=Math.max(0,ASCENSION.findIndex(a=>a.cap>=avg)), old=G.year.old?.find(o=>o.id===id), cls=old?old.cls:[].concat(k.cls||[]);
   G.year.guest=id; const [x,y]=freeSpot(240,300); T.push({ x, y, sp:k.sp, who:id, target:'first', cls:[...cls].sort(), abil:[], level:avg, baseCost:SPECIES[k.sp].cost, spent:SPECIES[k.sp].cost, cd:0, shot:0, look:old?{...old.look}:yearLook(id), uid:newUid(), renown:0, rank, pot:{}, ins:0, met:true, perk:cls.length===2?[...cls].sort().join('+'):null });
 }
 const onBridge = () => yearOn() && S.region.scene==='bridge';
 const yearHold = () => onBridge() && G.year.hold || null;
-const BRIDGE = { wave:6, people:2000 };   // after this wave the bridge breaks; how many are still to cross then
-const yearPeople = () => { const h=G.year.hold; if(!h) return BRIDGE.people; const n=WAVES_PER_REGION-BRIDGE.wave, w=S.wave-BRIDGE.wave, all=S.sizes?.[S.wave]||1, part=w<1?0:w-1+(S.waveActive?1-Math.min(1,fieldLeft(S.wave).length/all):1); return Math.max(0,Math.round(BRIDGE.people*(1-part/n))); };
+const BRIDGE = { wave:6, people:2000 };   // after this wave the bridge breaks; how many are still to cross then. What follows is js/stand.js
 function pickTwo(){ G.year.two=originals().sort((a,b)=>!!a.absent-!!b.absent||b.rank-a.rank||b.level-a.level||b.cls.length-a.cls.length||(b.renown||0)-(a.renown||0)).slice(0,2).map(t=>t.who); }
 function setFallen(id){ keepNames(); const L=originals(); G.year.fallen=recordOf(L.find(t=>t.who===id)); G.year.old=L.filter(t=>t.who!==id).map(recordOf); foeSprites.clear(); for(const k in unitImgs) if(k.startsWith('fallen')) delete unitImgs[k]; }
 const yearFilm = (shots,end,last,o) => openFilm(yearShots(shots).map(bookShot),end,{ last, scene:true, ...o });
@@ -326,13 +332,13 @@ function bridgeBreaks(){   // the sixth wave is over: two put a hand up, and you
   if(!G.year.two) pickTwo(); cancelMode(true); S.selected=null; S.autoT=0; const B=yearBook();
   yearFilm(B.ch[S.regionIdx].mid,()=>{ if(!G.year.fallen) setFallen(G.story.p.fall||G.year.two[0]); const id=G.year.fallen.id, all=S.towers.reduce((a,t)=>a+dps(towerStats(t)),0); let t=heroWho(id);
     if(!t){ const h=originals().find(t=>t.who===id), top=Math.max(1,...S.towers.map(t=>t.level)); t={ ...h, absent:undefined, x:240, y:530, target:'first', abil:[], level:top, rank:Math.max(0,ASCENSION.findIndex(a=>a.cap>=top)), baseCost:1, spent:1, cd:0, shot:0, uid:newUid(), renown:0, pot:{}, ins:0 }; }
-    t.hurt=0; t.downT=0; S.towers=[t]; [t.x,t.y]=freeSpot(170,520,t); G.year.hold={ id, mul:+Math.min(40,Math.max(1.5,all*1.5/Math.max(1,dps(towerStats(t))))).toFixed(2) };
-    S.paused=false; msg(`${t.look.name} holds the bridge. Nothing gets past them now.`); saveGame(); },'Tap to hold the bridge');
+    t.hurt=0; t.downT=0; S.towers=[t]; G.year.hold={ id, mul:+Math.min(40,Math.max(1.5,all*1.5/Math.max(1,dps(towerStats(t))))).toFixed(2) };
+    standPost(); S.paused=false; msg(`${t.look.name} stands on the bridge. Hold it until everybody is across.`); saveGame(); },'Tap to hold the bridge');
 }
 function yearStep(){   // every step of the simulation
   if(!yearOn() || S.state!=='play') return; if(onBridge() && S.wave===BRIDGE.wave && !S.waveActive && !G.year.hold && !panels && !merge && yearBook()) bridgeBreaks();
+  standPost();
 }
-on('wave',({n})=>{ if(!yearHold()) return; for(const [w,who,text,t] of yearBook()?.ch[S.regionIdx].hold||[]) if(w===n) (S.says||=[]).push({ t:t||2, who, text }); });
 
 // ---- the first region teaches while it is played ----
 const wallTell = (k,text,t=.8) => { const T=S.told||={}; if(T[k]) return; T[k]=1; (S.says||=[]).push({ t, who:'bodkin', text }); };
@@ -343,8 +349,13 @@ on('level',({t})=>{ if(yearOn()&&G.phase===1&&!S.towers.some(o=>o.cls.length>1&&
 const YEAR_FILM = {
   start:[['k',{ p:'victory' },`n: A thousand years ago / the goblins attacked. / Humans, elves and dwarves / beat them together.
 n: There has been peace ever since. / That is what every child / in Dawnmere learns.`,{ tail:1 }],
-    ['k',{ p:'drill', pre:1 },`n: Every year, on this night, / all of Dawnmere / comes out to celebrate.
-bodkin: Front row, step up! Tell them your names, and make it loud.`,{ tail:.4 }]],
+    ['yr',{ at:'plain', t:'night', p:[['town',540,1130,1],['crowd',0,1300,.9]], who:[['bodkin',330,1690,1.6,'f'],['tam',760,1700,1.6,'f']] },`n: Every year, on this night, / all of Dawnmere / comes out to celebrate.
+n: Bodkin the drillmaster / trains the four / who stand in the front row.
+bodkin: Backs straight! They've been drinking since noon, and they can still see you.
+n: Tam sells chestnuts / and keeps the score. / He has never once / got it right.
+tam: Nine to nothing!
+bodkin: We haven't started, Tam.`,{ tail:.6 }],
+    ['k',{ p:'drill', pre:1 },`bodkin: Front row, step up! Tell them your names, and make it loud.`,{ tail:.4 }]],
   chord:[['k',{ p:'drill', crack:1 },`puck: That was your Steel, Brokk. I had it in my hands.
 brokk: Then why is there lightning in my beard?
 gerda: It's fading. Look.
