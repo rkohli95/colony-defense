@@ -30,7 +30,7 @@ const YEAR_FOUR = {   // book -> species -> hero. cls = the thrum they grew up w
     halfling:{ id:'lupa', name:'Lupa', cls:null, land:'Steals things', say:'Feels terrible about it', look:{ skin:'#d9a878', hair:'#6a4a2c', style:'short', cloak:'#8a7a3a', eyes:'#5a3a1e' } } },
 };
 const YEAR_GUESTS = {   // who comes along for a while, or for good. They stand beside the four and cost nothing
-  ibara:{ sp:'elf', name:'Ibara', cls:['fighter','sorcerer'], look:{ skin:'#7a9a4a', hair:'#2b2118', style:'long', cloak:'#3a5a4a', eyes:'#e0a81a', tusk:1 } },
+  ibara:{ sp:'goblin', name:'Ibara', cls:['cleric'], look:{ skin:'#b85a3a', hair:'#2a1a16', style:'long', cloak:'#3a5a4a', eyes:'#e0a81a' } },
   una:{ sp:'human', name:'Una', cls:['cleric'], look:{ skin:'#efd3b5', hair:'#f0e0a8', style:'long', cloak:'#e8d8a8', eyes:'#8a6a1e' } },
 };
 const YEAR_WHY = {   // what each of the four says when the bridge needs somebody
@@ -314,6 +314,8 @@ regin: Then we wrote the schoolbooks. We've celebrated that night ever since.`,{
 ibara: There are forty thousand outside it who never did either.
 @side`,{ tail:.4 }),
           Y('camp','night',camp(),four('jack','ibara','gerda','puck'),`n: That night Ibara the goblin / sat down at their fire. / She ate what she was given, / and in the morning / she paid for it.
+jack: The burn on my hand. It's gone.
+ibara: That is the Light. Your kings wrote that it died out. I was only asleep.
 ibara: I don't like owing people. You'll have the kings' soldiers after you now.`,{ if:'side=a', tail:.8 }),
           Y('hall','night',[['candle',240,1560,1.2]],[['una',540,1640,1.5,'f'],['nestor',900,1700,1.3]],`nestor: Then there's someone you should meet. They hid her from me, too.
 una: I'm Una. I mend things. I was told never to let anybody see.
@@ -414,10 +416,12 @@ x2: [why2]
 @fall`,{ cut:1, tail:.3 }),
           Y('river','night',[['bridge',0,1330,1.2,1],['chord',540,1580,.8]],[['fallen',540,1740,1.5]],`fallen: It'll stand for as long as I do. Go and catch them at the other end.
 n: Nobody moved. / "Go," said [fallen] again. / So they went.`,{ tail:1.4 })],
-        hold:[[7,'fallen','Keep walking! Don\'t look at me, look at your feet!',2],[7,'tam','Two thousand to go!',14],[8,'fallen','Is that everyone? Tam! Is that everyone?',9]],
+        hold:[[.04,'fallen','Keep walking! Don\'t look at me, look at your feet!'],[.2,'tam','Sixteen hundred to go!'],[.36,'fallen','I\'m up. I\'m up. Who told you to stop walking?'],[.5,'tam','A thousand! That\'s half!'],
+          [.66,'nestor','[fallen] got up again. How did [fallen] get up again?'],[.78,'fallen','Funny. My arms have stopped hurting.'],[.95,'fallen','Is that everyone? Tam! Is that everyone?']],
         fire:[K('bridge',`n: The last one over / was Tam. / He turned round / to give the score.
 tam: Nine thousand! Nine thousand to nothing!
-n: For the first time, / Tam had the score / exactly right.`,{ d:1, tail:1.6 },{ who:'fallen' }),
+n: For the first time, / Tam had the score / exactly right.
+@letgo`,{ d:1, tail:.4 },{ who:'fallen' }),
           Y('river','night',[['stones',540,1500,1],['moon',820,460,.8]],[],`n: Then [fallen] / let go.`,{ d:1.6, tail:3.4 }),
           Y('river','dawn',[['boat',540,1420,1,1]],[['old1',210,1730,1.3],['old2',540,1770,1.3],['old3',870,1730,1.3]],`n: The other three searched / until morning. / Then they sent an empty boat / down the river for [fallen], / with a candle in it.
 nestor: Has anybody eaten?
@@ -430,9 +434,10 @@ lupa: It's warm. Why is it warm?`,{ d:.8, title:['The Uninvited','End of Book On
     ],
     picks:{
       hoshi:{ ask:'She is shivering. What do you do?', o:{ a:{ label:'Give her your blanket', fx:{hp:.9,n:2}, say:'hoshi: Thank you. The last people who were this kind to us were kings.' }, b:{ label:'Keep the lantern on her', fx:{range:1.12,n:2}, say:'hoshi: You\'re right to be careful. We weren\'t.' } } },
-      side:{ ask:'Where do you stand?', o:{ a:{ label:'With the goblins', note:'{swords}Ibara joins you. The kings\' soldiers are next.', act:()=>addGuest('ibara') }, b:{ label:'With the city', note:'{sun}Una joins you. The goblins are next.', act:()=>addGuest('una') } } },
+      side:{ ask:'Where do you stand?', o:{ a:{ label:'With the goblins', note:'{sun}Ibara the healer joins you. The kings\' soldiers are next.', act:()=>addGuest('ibara') }, b:{ label:'With the city', note:'{sun}Una the healer joins you. The goblins are next.', act:()=>addGuest('una') } } },
       light:{ ask:'Who carries the light?', chord:'cleric', say:'n: The Light settled / in [lit]\'s hands / as if it had been waiting.' },
       fall:{ ask:'Who holds the bridge?', two:true },
+      letgo:{ ask:'Everybody is across.', o:{ a:{ label:'Let go', note:'There is no other way off the bridge' } } },
       // asked in the middle of a battle: the answer counts at once, on this map (js/chat.js)
       beds:{ chat:1, ask:'What do we do about the beds?', o:{ a:{ label:'Walk round them', fx:{lives:3}, say:'jack: Round them. Right. I\'ll fight on one leg.' }, b:{ label:'Stand in them', fx:{range:1.1}, say:'puck: One sees a great deal from here. I feel terrible.' } } },
       kids:{ chat:1, ask:'Nobody is moving. What do we do?', o:{ a:{ label:'Let them cross', fx:{lives:3}, say:'gerda: Go on, little ones. Quickly, and don\'t run.' }, b:{ label:'Use the moment', fx:{hp:.9}, say:'brokk: I don\'t like it either. Swing.' } } },

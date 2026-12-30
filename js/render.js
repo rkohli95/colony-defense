@@ -54,7 +54,7 @@ const REMIX_ART = {
 };
 const regionArt = r => ({...(REGION_ART[r.art||r.name]||REGION_ART['Wildwood Grove']), ...(r.remixed?REMIX_ART[r.art||r.name]:{})});   // art = whose colours a map of the story borrows
 // Map figures per species (scale on the post, default weapon before a class is picked).
-const SPECIES_FIG = { human:{ scale:1, weapon:'spear' }, elf:{ scale:1, weapon:'bow' }, dwarf:{ scale:0.9, weapon:'axe', beard:true }, halfling:{ scale:0.82, weapon:'sling' } };
+const SPECIES_FIG = { human:{ scale:1, weapon:'spear' }, elf:{ scale:1, weapon:'bow' }, dwarf:{ scale:0.9, weapon:'axe', beard:true }, halfling:{ scale:0.82, weapon:'sling' }, goblin:{ scale:0.94, weapon:'spear', tusk:true } };
 const COMIC = { physical:['POW!','WHAM!','BONK!'], fire:['FWOOSH!','BOOM!'], cold:['CRACK!','FRZZT!'], lightning:['ZAP!','KZZT!'], radiant:['SMITE!','SHING!'] };
 
 function inked(fill, lw=2){ ctx.fillStyle=fill; ctx.fill(); ctx.strokeStyle=MAP_INK; ctx.lineWidth=lw; ctx.stroke(); }
@@ -264,12 +264,14 @@ function drawHero(t, sel, o={}){
   drawWeapon(o.weapon||SF.weapon, kick, skin, o.weapon?null:F, rank, own?.grip);
   if(SPECIES_ART[t.sp]?.ear==='pointy'){ ctx.beginPath(); ctx.moveTo(-5,-21); ctx.lineTo(-11.5,-25); ctx.lineTo(-5.5,-18); ctx.closePath(); inked(skin,1.4);
     ctx.beginPath(); ctx.moveTo(5,-21); ctx.lineTo(11.5,-25); ctx.lineTo(5.5,-18); ctx.closePath(); inked(skin,1.4); }
+  else if(SPECIES_ART[t.sp]?.ear==='goblin') both(()=>pd('M5.4,-22.6 Q12,-27.4 19,-25 Q14.6,-18.6 5.6,-17Z',skin,1.4));
   else if(SPECIES_ART[t.sp]?.ear==='round'){ circle(-7,-19.5,2.6); inked(skin,1.3); circle(7,-19.5,2.6); inked(skin,1.3); }
   circle(0,-20,7.2); inked(skin,1.8);
   ctx.fillStyle='rgba(0,0,0,0.13)'; ctx.beginPath(); ctx.arc(0,-20,6.2,-0.9,1.9); ctx.fill();
   if(L.style!=='bald' && F?.cover!=='all'){ ctx.beginPath(); ctx.arc(0,-21,7.6,Math.PI*1.02,Math.PI*1.98); ctx.quadraticCurveTo(3,-23.5,-1,-22.2); ctx.quadraticCurveTo(-5,-24,-7.6,-20.5); ctx.closePath(); inked(hair,1.6); }
   if(L.style==='braids'){ for(const s of [-1,1]){ ell(s*7,-14.5,1.8,3.2); inked(hair,1.2); } }
   ctx.fillStyle=MAP_INK; ell(1.2,-19.5,1.1,1.5); ctx.fill(); ell(4.6,-19.5,1.1,1.5); ctx.fill();
+  if(SF.tusk) for(const s of [0,1]) pd(`M${1+s*3.4},-15.4 L${1.7+s*3.4},-18.2 L${2.5+s*3.4},-15.4Z`,'#fff3d6',.8);
   if(SF.beard){ ctx.beginPath(); ctx.moveTo(-5.5,-18); ctx.quadraticCurveTo(-4,-9,2.5,-9.5); ctx.quadraticCurveTo(7.5,-11,6.8,-17.5); ctx.quadraticCurveTo(2,-15,-5.5,-18); ctx.closePath(); inked(hair,1.4); }
   else { ctx.strokeStyle=MAP_INK; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(3,-16.5,1.8,0.3,Math.PI-0.3); ctx.stroke(); }
   if(F){ const [hx,hy,ha=0]=own?.hat||[1,1]; ctx.save(); ctx.translate(0,-20); ctx.rotate(ha*Math.PI/180); ctx.scale(hx,hy); ctx.translate(0,20); F.hat(rank,metal,L.cloak); ctx.restore(); W?.head?.(rank,metal); }
@@ -588,6 +590,7 @@ function draw(){
 
   // heroes and enemies share one back-to-front pass so overlaps read correctly
   drawBridgeFolk();
+  drawStand();
   drawForts();
   drawZones();
   drawHazards();
