@@ -431,7 +431,7 @@ const leakCost = e => e.role==='boss' ? 5 : e.lives||1;   // lives lost when it 
 const foeStrikes = e => e.role==='boss' || hasTrait(e,'raider');
 const foeDmg = e => FOE_ATTACK.dmg[e.role]*(1+FOE_ATTACK.perWave*(Math.min(sideRules()?Infinity:FOE_ATTACK.until,globalWave(e.n))-1));
 const canStrike = (e,t) => !(t.downT>0) && dist(e.x,e.y,t.x,t.y)<=FOE_ATTACK.range[e.role] && !sightBlocked(t,e);
-function healHero(t,n,by){ const got=Math.min(n,t.hurt||0); if(!(got>0)) return; t.hurt-=got; credit(by,'heal',got); }
+function healHero(t,n,by){ if(yearHold()) return; const got=Math.min(n,t.hurt||0); if(!(got>0)) return; t.hurt-=got; credit(by,'heal',got); }
 function hurtHero(t,n){ if(yearHold()) return;   // on the bridge the wounds follow their own clock (stand.js)
   if(t.downT>0) return; const own=towerStats(t,true), max=own.hp; n*=1-(own.ward||0); const got=Math.min(n,max-(t.hurt||0));
   t.hurt=(t.hurt||0)+got; t.hurtAt=S.time; if(got>0){ (t.tally||=newTally()); credit(t,'taken',got); }

@@ -351,16 +351,16 @@ function drawWings(e){   // flapping wings behind a flyer
 }
 // A wounded hero's HP bar, under its level. A fallen hero lies on its side while a ring counts down to standing up.
 function drawHeroHp(t){
-  if(!(t.hurt>0)) return; const fr=Math.max(0,1-t.hurt/heroHp(t)), w=34, x=t.x-w/2, y=t.y+16.5+18.2*view.k;
-  ctx.fillStyle=MAP_INK; ctx.fillRect(x-1.5,y-1.5,w+3,7); ctx.fillStyle='#5a1010'; ctx.fillRect(x,y,w,4);
-  ctx.fillStyle=S.time-(t.hurtAt??-9)<0.12?'#ffffff':fr>0.5?'#5fc3f0':fr>0.25?'#f0c030':'#e8503a'; ctx.fillRect(x,y,w*fr,4);
+  if(!(t.hurt>0)) return; const fr=Math.max(0,1-t.hurt/heroHp(t)), big=!!S.stand, w=big?64:34, h=big?8:4, x=t.x-w/2, y=t.y+16.5+18.2*view.k+(big?2:0);   // on the bridge it is the story, so it is large
+  ctx.fillStyle=MAP_INK; ctx.fillRect(x-1.5,y-1.5,w+3,h+3); ctx.fillStyle='#5a1010'; ctx.fillRect(x,y,w,h);
+  ctx.fillStyle=S.time-(t.hurtAt??-9)<0.12?'#ffffff':fr>0.5?'#5fc3f0':fr>0.25?'#f0c030':'#e8503a'; ctx.fillRect(x,y,w*fr,h);
 }
 function drawFallen(t){
   ctx.save(); ctx.globalAlpha=0.6; ctx.translate(t.x+14*(t.face||1),t.y+6); ctx.rotate(-Math.PI/2*(t.face||1)); ctx.translate(-t.x,-t.y);
   drawHero(t,false,{bare:true,kick:0}); ctx.restore();
 }
 function drawDownRing(t){
-  const k=1-t.downT/HERO_HP.down, y=t.y-22;
+  if(S.stand?.end) return; const k=1-t.downT/HERO_HP.down, y=t.y-22;
   circle(t.x,y,11); inked('rgba(12,10,7,0.85)',1.5); ctx.strokeStyle='#bff0a0'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(t.x,y,9,-Math.PI/2,-Math.PI/2+Math.PI*2*k); ctx.stroke();
   drawIc('stun',t.x,y,12);
 }
