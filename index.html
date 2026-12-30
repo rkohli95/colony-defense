@@ -525,7 +525,7 @@
     background:linear-gradient(rgba(16,9,4,0),rgba(16,9,4,.86) 34px,#140b05)}
   #homeUi>*{width:min(360px,100%)}
   /* the history book on the table: an unseen button over the drawing, and the open book (js/history.js) */
-  #hBook{position:absolute;min-width:44px;min-height:44px;padding:0;background:none;border:0;box-shadow:none;border-radius:var(--r3)}
+  #hBook,#hBoard{position:absolute;min-width:44px;min-height:44px;padding:0;background:none;border:0;box-shadow:none;border-radius:var(--r3)}
   @font-face{font-family:HandBrokk;src:url(assets/hand-brokk.woff2);font-display:swap} @font-face{font-family:HandPuck;src:url(assets/hand-puck.woff2);font-display:swap} @font-face{font-family:HandGerda;src:url(assets/hand-gerda.woff2);font-display:swap} @font-face{font-family:HandJack;src:url(assets/hand-jack.woff2);font-display:swap}
   #frame.hist{width:min(calc(100% - 12px),430px);max-width:none;padding:9px 8px 9px 14px;background:linear-gradient(90deg,#3c140e,#6e2a1c 8%,#7c3322 50%,#5c2015);border:3px solid #1c0d08;border-radius:var(--r3);box-shadow:0 12px 30px #000,inset 0 0 0 2px rgba(192,138,58,.5)}
   #card.hist{position:relative;width:auto;max-width:none;height:min(calc(100dvh - 96px),760px);max-height:none;padding:0;overflow:hidden;color:#3a2414;text-align:left;background:#f4e3b8;border:2px solid #2a1608;border-radius:4px 9px 9px 4px;box-shadow:none}
@@ -544,6 +544,21 @@
   #card.hist .hsNav .hsTear{display:flex;align-items:center;gap:6px;width:auto;height:46px;padding:4px 14px;font-size:var(--t5);color:#fff8e6;background:#b5452a;border:2px solid #2a1608;border-radius:var(--r3);box-shadow:0 0 0 3px rgba(255,196,90,.75),0 4px 0 #5a1a0c;animation:hsPull 1.5s ease-in-out infinite alternate} .hsTear .ic{width:22px;height:22px;margin:0} @keyframes hsPull{to{transform:translateY(5px) rotate(-1.2deg)}} body.calm .hsTear{animation:none}
   #card.hist .hsNav .hsBack{width:auto;min-width:128px;padding:3px 12px} .hsBack b{display:block;font-size:var(--t3)} .hsBack small{display:block;font:italic var(--t1)/1.1 Georgia,serif;color:#6b4a2e}
   .hsNav{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;padding:14px 14px 8px;font-style:italic;font-size:var(--t3);color:#6b4a2e;background:linear-gradient(rgba(240,220,172,0),#f0dcac 40%)} #card.hist .hsNav button{position:relative;flex:none;overflow:visible;width:52px;height:44px;min-height:44px;padding:0 0 4px;font:700 var(--t8)/1 Georgia,serif;color:#7a2416;text-shadow:none;background:#fff4d6;border:2px solid #7a5230;border-radius:var(--r2);box-shadow:none} #card.hist .hsNav button:disabled{opacity:.3} .hsNav .dot::after{content:'';position:absolute;right:-5px;top:-5px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:#ff7b54;border:2px solid #1a0f07}
+  /* the notice board (js/quests.js): slips on cork, and one of them opened */
+  #card.qb{background:radial-gradient(ellipse at 50% 25%,#cfa268,#94633a);color:#3a2414}
+  .qbCork{display:grid;grid-template-columns:1fr 1fr;gap:18px 12px;padding:10px 2px 6px}
+  #card.qb .qbNote{position:relative;display:block;width:auto;min-height:0;margin:0;padding:7px 7px 9px;text-align:center;white-space:normal;overflow:visible;color:#3a2414;text-shadow:none;letter-spacing:0;background:linear-gradient(#fbf0d0,#ecd6a0);border:2px solid #2a1608;border-radius:2px;box-shadow:2px 5px 0 rgba(50,24,8,.4);transform:rotate(1.1deg)} #card.qb .qbNote.tilt{transform:rotate(-1.2deg)}
+  .qbNote.big{grid-column:1/3} .qbNote.none{align-self:center;min-height:0} #card.qb .qbNote.done{background:#e2cb98}
+  .qbPin{position:absolute;left:50%;top:-8px;width:13px;height:13px;margin-left:-8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9a86,#c0392b 60%);border:2px solid #2a1608;z-index:1}
+  .qbPic{position:relative;display:block} .qbPic canvas{display:block;box-sizing:border-box;width:100%;height:clamp(92px,18dvh,150px);object-fit:cover;object-position:50% 74%;border:2px solid #2a1608;background:#2a1a2c} .qbNote.big .qbPic canvas{height:clamp(110px,22dvh,200px)} .qbNote.done .qbPic canvas{filter:saturate(.75)}
+  .qbFace{position:absolute;left:-4px;bottom:-12px;width:42px;height:42px;border-radius:50%;border:3px solid var(--c);box-shadow:0 0 0 2px #2a1608;overflow:hidden;background:#2a1a10} .qbFace svg{display:block;width:100%;height:100%} .qbNote.big .qbFace{width:56px;height:56px}
+  .qbPic em{position:absolute;right:-4px;bottom:-12px;width:42px;height:42px;box-sizing:border-box;padding:3px;border-radius:50%;background:#fff6dc;border:2px solid #2a1608} .qbPic em svg{display:block;width:100%;height:100%}
+  .qbNote b,.qbOne h3{display:block;margin:12px 0 0;font:700 var(--t6)/1.08 'Grenze Gotisch',Georgia,serif;color:#5a1a0c} .qbNote.big b{font-size:var(--t9);margin-top:9px} .qbNote.none b{margin:4px 0 0} .qbNote small{display:block;margin-top:2px;font:italic var(--t2)/1.25 Georgia,serif;color:#6b4a2e}
+  .qbOne{position:relative;padding:9px 11px 13px;text-align:center;background:linear-gradient(#fbf0d0,#ecd6a0);border:2px solid #2a1608;border-radius:2px;box-shadow:2px 5px 0 rgba(50,24,8,.4);margin-top:6px} .qbOne .qbPic canvas{height:clamp(96px,calc(100dvh - 555px),250px)} .qbOne .qbFace{left:50%;margin-left:-34px;bottom:-26px;width:62px;height:62px}
+  .qbOne h3{margin-top:32px;font-size:var(--t8)} .qbOne .hand{margin:8px 4px 4px;font-size:var(--t7);line-height:1.2;color:#4a2a14} .qbOne .by{display:block;font:italic var(--t3)/1.3 Georgia,serif;color:#6b4a2e}
+  .qbPay{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px} .qbPay>span{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 3px;background:#fff6dc;border:2px solid #8a6136;border-radius:var(--r2)} .qbPay i{display:flex;align-items:center;justify-content:center;gap:4px;height:34px;font-style:normal} .qbPay i svg{height:32px;width:26px} .qbPay b{font-size:var(--t7);color:#2f6a2a} .qbPay small{font-size:var(--t2);line-height:1.2;color:#4a3018}
+  .qbKeep{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px;text-align:left} .qbKeep svg{width:46px;height:56px} .qbKeep b{display:block;font:700 var(--t7)/1.1 'Grenze Gotisch',Georgia,serif;color:#5a1a0c} .qbKeep small{font-size:var(--t3);color:#6b4a2e}
+  .qbHero{display:block;width:min(62%,210px);margin:2px auto 0} .qbHero svg{display:block;width:100%;height:auto} .qbOne.home h3{margin-top:10px} #card.qb .row button small{display:inline;margin-left:6px;font-size:var(--t3);font-weight:normal}
   /* what's new: a slip of parchment in the corner, with a dot while there is an update the player has not read */
   #hNews{position:absolute;right:6px;top:var(--sceneTop);width:68px;min-height:46px;padding:4px 0 3px;display:flex;flex-direction:column;align-items:center;gap:1px;overflow:visible;font-size:var(--t0);letter-spacing:0;white-space:nowrap;color:#3a2414;text-shadow:none;background:linear-gradient(#f8ebcb,#e4c98f);border:2px solid #2a1608;border-radius:var(--r2);box-shadow:0 3px 0 #0a0603}
   #hNews .ic{width:24px;height:24px;margin:0}
@@ -651,6 +666,7 @@
   </div>
   <div id="home" class="hidden">
     <canvas id="hcv"></canvas>
+    <button id="hBoard" class="hidden" aria-label="Notice board"></button>
     <button id="hBook" class="hidden" aria-label="History book"></button>
     <p id="hGreet"></p>
     <button id="hNews" data-ic="scroll">What's new</button>
@@ -699,6 +715,7 @@
 <script src="js/book.js"></script>
 <script src="js/year.js"></script>
 <script src="js/history.js"></script>
+<script src="js/quests.js"></script>
 <script src="js/chat.js"></script>
 <script src="js/lessons.js"></script>
 <script src="js/gear.js"></script>

@@ -494,7 +494,7 @@ function drawBanner(R){   // parchment ribbon for the region title
   if(R.place) line(R.place,'#ffd27a');
   line(R.desc,'#fff3d0');
   if(R.hazard) line('{warn} '+R.hazard,'#ffb08a');
-  line(`${G.side?(G.side.mode==='daily'?'{scroll} Daily quest':'{compass} Expedition'):yearBook()?`{${yearBook().icon}} ${phaseName()}, chapter ${S.regionIdx+1}`:'Phase '+G.phase} · vs. ${faction().name}`,'#ffd27a');
+  line(`${G.side?(questOn()?'{scroll} Notice board':G.side.mode==='daily'?'{scroll} Daily quest':'{compass} Expedition'):yearBook()?`{${yearBook().icon}} ${phaseName()}, chapter ${S.regionIdx+1}`:'Phase '+G.phase} · vs. ${faction().name}`,'#ffd27a');
   const best=!G.side&&P.stars[regionKey()], lau=!G.side&&P.laurels[regionKey()];
   if(S.heroic||best) line(S.heroic?'{swords} Heroic challenge':`Best ${starText(best)}${lau?' {medal}':''}`,'#ffd27a');
   ctx.restore(); ctx.globalAlpha=1;
