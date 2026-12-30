@@ -5,11 +5,15 @@ New entries go under **Unreleased**; balance changes list old -> new values and 
 
 ## [Unreleased]
 
+### Added
+- **The journey to a new region is shown on the map** (Ravi's ask and pick, "Rise and dive"; the three books). Before each arrival, 5.5 seconds: close on your own heroes at the place they leave, up until the whole known world is in view while they travel the red road, and down to the new place, whose clouds part and whose name appears. They go by boat where the story or the sea asks for it (the river to Galemoor; the way to the caves and to the river's mouth; the crossing to the Cradle). A tap or Skip moves on; with reduced motion it is one still picture; with Story scenes off it does not play.
+
 ### Fixed
 - **No bubble covers a face in the three books.** Whoever faced us in a scene (Kuma, Fimbul, Una and others) was missing from the list of heads, so their bubble landed in the middle of the picture, often on their own face, without a tail. The older test only played the older stories; `tests/year-scenes.test.js` now plays every line of the three books at three phone sizes.
 - People at the edges of a scene with four are no longer cut off by the screen.
 
 ### Changed
+- The map card after a win keeps the clouds over the next place (its flag is there): they part during the journey. The red roads on the map follow the way the heroes took, round cities and over the bridge, in place of straight bends across them.
 - **Story scenes fill the screen (the three books).** The narrator's words are as large as the free part of the picture allows (31 -> up to 42 px on an iPhone) and stand in the middle of it, in place of the top quarter. People stand up to 1.4 times larger (`FRAME` in js/year-scenes.js). Bubbles are set at 20 px (was 17), and somebody outside the picture speaks from the middle of the free part.
 - **The dragons look like dragons, in the color of their power.** A sleeping dragon was one plain head seen from the side. It now faces you, with horns, plates and claws, and its light under the shut lids (js/dragon-art.js, Ravi's pick). `DRAGONS` holds the colors: Steel is iron with a red light, Fire red, Ice blue, Storm violet, Light gold. Used at the Warm Door, the Four Locks, the hatching, the endings, the fenced hills, the history book and the map. The wall in Rip's grandmother's house shows all five, with the egg.
 - **The last stand on the bridge can't be won (Book One, map 10).** The hero who stays used to get up to 40 times the damage and no wounds, and beat everybody. Now they stand in the mouth of the bridge (js/stand.js, numbers in `STAND`), wounds count, and the foes never stop coming: a foe's HP grows from 0.9 to 6 seconds of the hero's own damage, so no build gets past it. The number still to cross falls over 62 seconds. Three times the hero goes down and the crossing stops until you tap Get up (or 5 seconds pass). The last answer of the chapter is "Let go". No stars or fanfare, the film starts by itself, and the bridge is empty after it. It can't be lost either, so nobody has to repeat it. Waves 7 and 8 are one fight.
