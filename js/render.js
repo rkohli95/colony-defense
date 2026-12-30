@@ -507,11 +507,11 @@ function drawBanner(R){   // parchment ribbon for the region title
 const BLOCKED_WASH='rgba(190,30,20,.42)';
 let blockedC=null, blockedKey='';
 function blockedLayer(self){
-  const others=S.towers.filter(t=>t!==self && !(self && mergeAdds(self,t))), key=[S.region.name,S.map,self?.uid,self?.cls,...S.towers.map(t=>`${t.x|0},${t.y|0}`)].join('|');
+  const others=S.towers.filter(t=>t!==self && !(self && mergeAdds(self,t))), key=[S.region.name,S.map,self?.uid,self?.cls,...S.towers.map(t=>`${t.x|0},${t.y|0}`),'r',...S.runes.map(f=>`${f.x|0},${f.y|0}`)].join('|');
   if(key===blockedKey && blockedC) return blockedC; blockedKey=key;
   const q=5, c=blockedC||=document.createElement('canvas'); c.width=W/q; c.height=H/q; const g=c.getContext('2d'); g.fillStyle=BLOCKED_WASH;
   for(let y=q/2;y<H;y+=q) for(let x=q/2;x<W;x+=q)
-    if(onPath(x,y,30) || blockAt(x,y,10) || thicketAt(x,y,6) || others.some(t=>dist(x,y,t.x,t.y)<32)) g.fillRect((x/q)|0,(y/q)|0,1,1);
+    if(onPath(x,y,30) || blockAt(x,y,10) || thicketAt(x,y,6) || others.some(t=>dist(x,y,t.x,t.y)<32) || S.runes.some(f=>dist(x,y,f.x,f.y)<28)) g.fillRect((x/q)|0,(y/q)|0,1,1);
   return c;
 }
 function drawTag(x,y,text,hot){   // a small name plate on the map, kept on screen
@@ -601,7 +601,7 @@ function draw(){
   // heroes and enemies share one back-to-front pass so overlaps read correctly
   drawBridgeFolk();
   drawStand();
-  drawForts();
+  drawForts(); drawRunes();
   drawZones();
   drawHazards();
   drawKegMarks();

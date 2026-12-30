@@ -35,6 +35,7 @@ const ICONS = {
   bolt:    '<path d="M13.5 2.5L5 13.5h6l-1.5 8 8.5-11h-6z" fill="#ffd23a"/>',
   sun:     '<path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke-width="2.2"/><circle cx="12" cy="12" r="4.8" fill="#ffd23a"/>',
   comet:   '<path d="M3 4l9 6M6 2.5l7.5 7.5M2.5 7.5l8 4.5" stroke="#f08a24" stroke-width="2.2"/><circle cx="15" cy="15" r="6" fill="#f08a24"/><circle cx="14" cy="14" r="2.5" fill="#ffd27a" stroke-width="1.2"/>',
+  runestone: '<path d="M7 21L6 8l5-6 6 4 1 15z" fill="#a79fbd"/><path d="M10 8l4 3-4 3 4 3" stroke="#fff0a8" stroke-width="2"/><path d="M4 21h16"/>',
   keg:     '<path d="M7 7.5c-1.8 4-1.8 8.5 0 13h9c1.8-4.5 1.8-9 0-13z" fill="#c0762f"/><path d="M5.9 11.2h11.2M5.9 16.8h11.2" stroke-width="2.2"/><path d="M11.5 7.5c0-3 1.5-4 4-3.800"/><circle cx="17.3" cy="3.9" r="2.2" fill="#ffd24a" stroke="#e8502a" stroke-width="1.4"/>',
   cross:   '<path d="M9 3.5h6v5.5h5.5v6H15v5.5H9V15H3.5V9H9z" fill="#6fe07a"/>',
   wing:    '<path d="M3 17c4-1 7-4 9-11 3 3 6 9 9 10-5 3-12 3-18 1z" fill="#fff8ea"/><path d="M9.5 13.5c2.3.5 5 .4 7.5-.3M8 16.2c3 .6 6 .5 9-.1" stroke-width="1.2"/>',
@@ -243,6 +244,7 @@ const TIPS = {
   skill:  { on:'skillReady', when:d=>!d.t || !isAuto(d.t), text:'{star} A skill is ready: tap the bubble over the hero.' },
   auto:   { on:'skill',      when:d=>d.auto, text:'{star} Heroes use their skills by themselves. To choose the moment, open a Sheet.' },
   down:   { on:'heroDown',   text:'{heart} A hero fell! They stand up in a few seconds. Clerics heal.' },
+  rune:   { on:'clear',      when:()=>S.regionIdx>0 && !S.runes.length && !S.stand && partyFull() && S.gold>=fortCost('rune'), text:'{runestone} Forts sells Rune Stones. Each copies the hero beside it.' },
   battle: { on:'clear',      when:()=>S.wave>=2, text:'{flag} Tap the party flag up top to see what each hero did.' },
   heroic: { on:'regionClear',when:()=>!S.heroic && !G.side, text:'{swords} Cleared! Try Heroic: 5 lives, tougher foes, a laurel.' },
 };
@@ -346,8 +348,17 @@ const FORTS = {
   spikes:    { name:'Spike Pit', icon:'dagger', cost:40, r:20, dmg:45, uses:8,  blurb:'Wounds the first 8 foes to cross.' },
   caltrops:  { name:'Caltrops',  icon:'burst',  cost:60, r:34, slow:0.6,         blurb:'Slows foes on this stretch by 40% all region.' },
   barricade: { name:'Barricade', icon:'shield', cost:80, r:16, hp:260, chew:14, bossChew:6, blurb:'Holds foes in place until they break it.' },
+  rune:      { name:'Rune Stone', icon:'runestone', cost:40, grow:.25, beside:true, blurb:'Copies the magic of the nearest hero.' },   // stands beside the road, see RUNE
 };
 const FORT_MAX = 6;
+// Rune stones (js/runes.js): bought with the Forts button, at most `max`, on open ground `near` px from the middle of the road and `gap` apart, for one region. A stone
+// wakes to the nearest hero within `link`, one hero per stone, so a crowd gains nothing by sharing one. It works the stretch of road beside it (radius r) once every
+// `every` s with that hero's class: their own first, or any other they know (a tap between waves turns it). Damage = the hero's DPS x `share` x `known` (by how many classes
+// the hero has: a stone grows with what its hero learns)
+// x `party` (by how many heroes are posted, so that one strong hero with a stone can't hold a map alone). It never makes a hero stronger: that would bring bunching back.
+const RUNE = { max:3, near:[28,64], gap:90, link:130, r:62, every:1, known:[0,1,3,7,10,12], party:[0,.05,.4,.7,1],
+  share:{ fighter:.5, wizard:.16, druid:.06, sorcerer:.2, cleric:.08 }, stun:.5, slow:.6, leaps:3, mark:.15,
+  does:{ fighter:'strikes', wizard:'burns', druid:'slows', sorcerer:'leaps from foe to foe', cleric:'marks foes to take more damage' } };
 const UNLOCKS = { 3:'class', 5:'ability', 6:'ability', 12:'ability' };   // level reached -> what the player picks
 // In the Thousandth Year a party meets something new on almost every map: with 5, 6 and 12, eight of a book's twelve picks fell on its first two maps
 // and then nothing for two. Read either table through unlocks().

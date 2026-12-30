@@ -197,7 +197,7 @@ const partyCapAt = n => Math.min(PARTY.max, PARTY.base + Math.floor(n/PARTY.ever
 const partyCap = () => yearCtx() ? 4+(G.year?.guest?1:0) : lessonOn() ? S.towers.length : G.side ? PARTY.side : partyCapAt((G.phase-1)*REGIONS.length + S.regionIdx);
 const newSlot = (n=(G.phase-1)*REGIONS.length+S.regionIdx) => !yearOn() && n>0 && partyCapAt(n)>partyCapAt(n-1) ? partyCapAt(n) : 0;   // the party limit if it grew on reaching this region, else 0
 const fortScale = () => 1 + (globalWave(Math.max(1,S.wave+(S.waveActive?0:1)))-1)/8;   // +1x per region of the campaign
-const fortCost = k => Math.round(FORTS[k].cost*fortScale()*(S.tale?.forts||1));
+const fortCost = k => Math.round(FORTS[k].cost*(1+(fortScale()-1)*(FORTS[k].grow??1))*(S.tale?.forts||1));
 const partyFull = () => S.towers.length >= partyCap();
 const placeCost = sp => drillOn() ? 0 : Math.round(SPECIES[sp].cost*(1-R('placeCost')));
 const mergeRule = n => flatRules() ? SIDE_MERGE : (yearOn()?YEAR_CHORDS:MERGE_RULES)[Math.max(2,Math.min(5,n))];   // n = classes after the merge
@@ -713,7 +713,7 @@ function loadRegion(i, carry, map=mapFor(G.phase)){
   S={ regionIdx:i, map, region:r, path:buildPath(r.path), wave:0, lives:20, gold:carry?carry.gold:Math.round(START_GOLD*(1+R('startGold'))),
       towers:[], enemies:[], fx:[], queue:[], spawnT:0, autoT:0, waveActive:false,
       selected:null, moveMode:false, drag:null, placing:false, hover:null, state:'play', banner:3, time:0, paused:false,
-      cd:Object.fromEntries(Object.keys(powersNow()).map(k=>[k,0])), aim:null, aimAt:null, zones:[], kegs:[], field:{}, forts:[], fortPlacing:null, rand:Math.random, crand:rng((Math.random()*2147483647)|0) };   // rand rolls waves; crand is combat luck (crits, rockslides)
+      cd:Object.fromEntries(Object.keys(powersNow()).map(k=>[k,0])), aim:null, aimAt:null, zones:[], kegs:[], field:{}, forts:[], runes:[], fortPlacing:null, rand:Math.random, crand:rng((Math.random()*2147483647)|0) };   // rand rolls waves; crand is combat luck (crits, rockslides)
   S.props=r.scene==='ring'?[]:makeProps(mapSeed());
   S.tale=taleMods(); S.lives=Math.max(5,S.lives+S.tale.lives); S.breath=S.tale.breath;   // what story choices changed (story.js)
   if(Number.isFinite(carry?.sigils)) G.sigils=carry.sigils;   // Retry and Heroic restore the sigils of their snapshot
@@ -730,7 +730,7 @@ function loadRegion(i, carry, map=mapFor(G.phase)){
 // Clear a hero's per-region combat state. fireAt is a time on the old region's clock (S.time restarts at 0), so it must not carry over.
 function readyHero(t){ t.cd=0; t.shot=0; t.surgeT=0; t.cheerT=0; t.stunT=0; t.hurt=0; t.downT=0; delete t.hurtAt; delete t.fireAt; delete t.tally; }
 const canStand = (x,y,self) => x>=16 && x<=W-16 && y>=16 && y<=H-16 && !onPath(x,y,30) && !blockAt(x,y,10) && !thicketAt(x,y,6)
-  && !S.towers.some(t=>t!==self && dist(x,y,t.x,t.y)<32);
+  && !S.towers.some(t=>t!==self && dist(x,y,t.x,t.y)<32) && !S.runes.some(f=>dist(x,y,f.x,f.y)<28);
 // Where a hero let go at (x,y) would stand: there, or the nearest legal ground within DRAG.snap, or null.
 function snapSpot(x,y,self){
   x=Math.max(16,Math.min(W-16,x)); y=Math.max(16,Math.min(H-16,y));
@@ -798,7 +798,7 @@ function serialize(){
     G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction, sigils:G.sigils|0, mutator:G.mutator||null, needMutator:!!G.needMutator, tale:G.tale||null, year:keepNames(), mc:mcData(), story:G.story, told:G.told, said:G.said, losses:G.losses, heart:G.heart },
     S:{ regionIdx:S.regionIdx, map:S.map, wave:S.wave, lives:S.lives, breath:S.breath|0, gold:Math.floor(S.gold), state:S.state,
         towers:S.towers.map(saveTower), field:cleanTally(S.field.tally?.r),
-        forts:S.forts.map(f=>({k:f.k, x:f.x, y:f.y, d:f.d, cost:f.cost, uses:f.uses, hp:f.hp, maxHp:f.maxHp})),
+        forts:S.forts.map(f=>({k:f.k, x:f.x, y:f.y, d:f.d, cost:f.cost, uses:f.uses, hp:f.hp, maxHp:f.maxHp})), runes:S.runes.map(f=>({x:f.x, y:f.y, pick:f.pick})),
         start:{ gold:Math.floor(S.start.gold), sigils:S.start.sigils|0, towers:S.start.towers.map(saveTower) },   // what Retry restores
         heroic:!!S.heroic, afterClear:S.afterClear?{ gold:Math.floor(S.afterClear.gold), sigils:S.afterClear.sigils|0, towers:S.afterClear.towers.map(saveTower) }:null } };
 }
@@ -856,6 +856,7 @@ function hydrate(d){
   S.forts=(Array.isArray(s.forts)?s.forts:[]).filter(f=>f && FORTS[f.k] && Number.isFinite(f.d)).slice(0,FORT_MAX).map(f=>({k:f.k,
     d:num(f.d,0,S.path.total,0), x:num(f.x,0,W,0), y:num(f.y,0,H,0), cost:num(f.cost,0,1e9,0),
     ...(FORTS[f.k].uses?{uses:num(f.uses,0,FORTS[f.k].uses,0)|0}:{}), ...(FORTS[f.k].hp?{hp:num(f.hp,0,1e12,0), maxHp:num(f.maxHp,1,1e12,1)}:{})}));
+  S.runes=[]; for(const f of Array.isArray(s.runes)?s.runes:[]) if(f && Number.isFinite(f.x) && Number.isFinite(f.y) && !runeBad(f.x,f.y)) S.runes.push(newRune(f.x,f.y,CLASSES[f.pick]?f.pick:null));
   for(const t of S.towers) if(!canStand(t.x,t.y,t)) [t.x,t.y]=freeSpot(t.x,t.y,t);   // saves from before hazards, or from another map (v3)
   const st=s.start&&typeof s.start==='object'?s.start:null;   // older saves have no retry snapshot: use the current heroes
   S.start={ gold:num(st?st.gold:S.gold,0,1e9,S.gold), sigils:num(st?.sigils,0,1e6,G.sigils)|0, towers:st?heroList(st.towers):structuredClone(S.towers) };
@@ -1382,7 +1383,7 @@ function openReport(){
 // A fort sits on the road at path distance d. fortEffects() runs for every walking enemy each tick (flyers skip it)
 // and returns the enemy's speed after caltrops and barricades; spike pits hit each foe once.
 function tryFort(x,y){
-  const k=S.fortPlacing, f=FORTS[k]; if(!f) return;
+  const k=S.fortPlacing, f=FORTS[k]; if(!f) return; if(f.beside) return tryRune(x,y);
   if(!onPath(x,y,22)) return msg(`${f.name}: place it on the road`);
   if(S.forts.length>=FORT_MAX) return msg(`The road holds ${FORT_MAX} fortifications at most`);
   const d=pathD(x,y), [px,py]=posAt(d);
@@ -1428,7 +1429,7 @@ function drawForts(){
       ctx.beginPath(); ctx.roundRect(fo.x-17,fo.y-4,34,8,2); inked('#c98b4a',1.8);
       const k=Math.max(0,fo.hp/fo.maxHp); ctx.fillStyle='rgba(12,10,7,.8)'; ctx.fillRect(fo.x-16,fo.y-24,32,4); ctx.fillStyle=k>0.4?'#9ad16a':'#e07a3a'; ctx.fillRect(fo.x-16,fo.y-24,32*k,4); }
   }
-  if(S.fortPlacing && S.hover){ const [hx,hy]=S.hover, f=FORTS[S.fortPlacing], ok=onPath(hx,hy,22);
+  if(S.fortPlacing && !FORTS[S.fortPlacing].beside && S.hover){ const [hx,hy]=S.hover, f=FORTS[S.fortPlacing], ok=onPath(hx,hy,22);
     ctx.setLineDash([6,5]); circle(hx,hy,f.r+6); ctx.strokeStyle=ok?'rgba(150,240,150,.85)':'rgba(240,100,80,.85)'; ctx.lineWidth=2; ctx.stroke(); ctx.setLineDash([]); }
 }
 
@@ -1536,6 +1537,7 @@ function update(dt){
   updateZones(dt);
   updateHazards(dt);
   updateKegs(dt);
+  updateRunes(dt);
   for(const t of S.towers){
     if(!updateHeroHealth(t,dt)) continue;
     t.cd-=dt; if(t.surgeT>0) t.surgeT-=dt; if(t.cheerT>0) t.cheerT-=dt;

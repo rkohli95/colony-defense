@@ -9,7 +9,8 @@
 // Every seed answers the questions differently, so each run is also a test that the story can be played to its end.
 const { chromium } = require('playwright'), { films, URL } = require('./lib');
 const SEEDS = process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : [1, 2, 3, 4, 5, 6];
-const PROFILES = { casual: { chord: false, powers: false }, chords: { chord: true, powers: true, apart: true }, bunched: { chord: true, powers: true },
+// stones, builder, pack = chords, learner and bunched, who also buy Rune Stones from map 4 on: builder should lose clearly less than learner, stones about as rarely as chords, and pack far more often than either.
+const PROFILES = { casual: { chord: false, powers: false }, chords: { chord: true, powers: true, apart: true }, bunched: { chord: true, powers: true }, stones: { chord: true, powers: true, apart: true, stones: true }, pack: { chord: true, powers: true, stones: true }, builder: { chord: true, powers: true, sloppy: true, stones: true },
   learner: { chord: true, powers: true, sloppy: true } };
 
 async function play(name, books, seed, from = 1) {
@@ -44,6 +45,10 @@ async function play(name, books, seed, from = 1) {
         if (prof.chord && chordsOpen()) { let best = null; for (const a of S.towers) for (const b of S.towers) if (canFuse(a, b) && S.gold >= fuseCost(a, b)) for (const k of chordGives(a, b)) { const v = dps(towerStats(chordAfter(a, k))) / dps(towerStats(a)); if (!best || (prof.sloppy ? v > 1.05 && dice() < .3 : v > best.v)) best = { a, b, k, v }; } if (best && best.v > 1.05) { doChord(best.a, best.b, best.k); shut(); chords++; continue; } }
         const up = S.towers.filter(t => t.level < levelCap(t)).sort((a, b) => upCost(a) - upCost(b))[0]; if (up && S.gold >= upCost(up)) { train(up); shut(); continue; }
         break; } };
+    // One stone per hero, the strongest first, where it reaches the most road that no stone has yet.
+    const stones = () => { if (S.regionIdx < 3 || S.stand) return; while (S.runes.length < RUNE.max && S.gold >= fortCost('rune')) { const n = runeLinks().size; let b = null;
+      for (let x = 20; x < W; x += 14) for (let y = 40; y < H; y += 14) { if (runeBad(x, y)) continue; const f = newRune(x, y), L = runeLinks([...S.runes, f]); if (L.size <= n || !L.get(f)) continue; let q = 0; for (let d = 0; d < S.path.total; d += 12) { const [px, py] = posAt(d); if (dist(px, py, f.rx, f.ry) < RUNE.r && !S.runes.some(o => dist(px, py, o.rx, o.ry) < RUNE.r)) q++; } q *= dps(towerStats(L.get(f))); if (!b || q > b.q) b = { x, y, q }; }
+      if (!b || !tryRune(b.x, b.y)) break; } };
     const cast = () => { const PW = powersNow(); for (const k of Object.keys(PW)) { if (S.cd[k] > 0 || S.noPowers) continue; let best = null; for (const e of S.enemies) { const n = S.enemies.filter(o => dist(o.x, o.y, e.x, e.y) < PW[k].r).length; if (!best || n > best.n) best = { e, n }; } if (best && (best.n >= (prof.sloppy ? 8 : 4) || best.e.role === 'boss')) castPower(k, best.e.x, best.e.y); } };
     const rows = [], jobs = [], tries = {}, bad = []; let leaks = {}; on('leak', ({ e }) => { const q = [e.role, ...(e.traits || [])].join('+'); leaks[q] = (leaks[q] || 0) + 1; }); let stuck = '', loops = 0, shown = 0;
     for (; loops < 2500 && G.phase <= books; loops++) { shut(); const k = G.phase + ':' + S.regionIdx;
@@ -54,7 +59,7 @@ async function play(name, books, seed, from = 1) {
           jobs.push(`${q.id} at ${k}: ${S.state} with ${S.lives} lives, ${lost} losses`); leaveQuest(); leaveHome(); shut(); }
         leaks = {}; const was = k; marchOn(); shut(); if (G.phase + ':' + S.regionIdx === was) { stuck = 'no way on from ' + was; break; } continue; }
       if (S.nextQueue.length) for (const q of S.nextQueue) if (!FACTIONS[G.faction].units[q.role]) { stuck = 'no unit ' + q.role; break; }
-      spend(); S.paused = false; startWave(); let n = 0; for (; S.waveActive && S.state === 'play' && n < 30 * 400; n++) { update(1 / 30); if (panels) shut(); if (prof.powers) cast(); }
+      spend(); if (prof.stones) stones(); S.paused = false; startWave(); let n = 0; for (; S.waveActive && S.state === 'play' && n < 30 * 400; n++) { update(1 / 30); if (panels) shut(); if (prof.powers) cast(); }
       update(1 / 30); if (n >= 12000) { stuck = 'wave never ends at ' + k; break; } }
     const y = G.year; return { rows, jobs, bad, stuck, chords, said, end: G.phase, story: { ...y.p, ...G.story?.p }, fallen: y.fallen?.name, guest: y.guest };
   }, { prof: PROFILES[name], books, seed, from, quests: process.env.QUESTS !== '0' });
