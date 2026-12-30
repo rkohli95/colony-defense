@@ -119,7 +119,7 @@ function towerStats(t, noAura){
 }
 const rallies = t => !!(SPECIES[t.sp].gift.rally || t.kin?.some(k=>SPECIES[k].kin.add.rally) || t.pot?.banner);   // has a rally of its own
 const againP = st => st.crit && st.again ? Math.min(st.again, GIFT.againMax/st.crit) : 0;   // chance a crit strikes again
-const upCost  = t => Math.round(t.baseCost*0.5*t.level*(1+TRAIN_LATE*Math.max(0,t.level-6))*(1-(SPECIES[t.sp].upDiscount||0))*(1-R('trainCost')));
+const upCost  = t => Math.round(t.baseCost*0.5*t.level*(1+TRAIN_LATE*Math.max(0,t.level-6))*(1-(SPECIES[t.sp].upDiscount||0))*(1-R('trainCost'))*lateCost(t));
 // Ascension and Potential helpers. t.rank = index into ASCENSION, t.pot = {route: nodes bought}, t.ins = unspent Insight.
 const rankOf = t => ASCENSION[Math.min(ASCENSION.length-1, t.rank|0)];
 const levelCap = t => rankOf(t).cap;
@@ -432,7 +432,7 @@ const foeStrikes = e => e.role==='boss' || hasTrait(e,'raider');
 const foeDmg = e => FOE_ATTACK.dmg[e.role]*(1+FOE_ATTACK.perWave*(Math.min(sideRules()?Infinity:FOE_ATTACK.until,globalWave(e.n))-1));
 const canStrike = (e,t) => !(t.downT>0) && dist(e.x,e.y,t.x,t.y)<=FOE_ATTACK.range[e.role] && !sightBlocked(t,e);
 function healHero(t,n,by){ const got=Math.min(n,t.hurt||0); if(!(got>0)) return; t.hurt-=got; credit(by,'heal',got); }
-function hurtHero(t,n){ if(yearHold()) return;
+function hurtHero(t,n){ if(yearHold()) return;   // on the bridge the wounds follow their own clock (stand.js)
   if(t.downT>0) return; const own=towerStats(t,true), max=own.hp; n*=1-(own.ward||0); const got=Math.min(n,max-(t.hurt||0));
   t.hurt=(t.hurt||0)+got; t.hurtAt=S.time; if(got>0){ (t.tally||=newTally()); credit(t,'taken',got); }
   if(t.hurt<max-1e-9) return;
@@ -612,7 +612,7 @@ function spawn({role, n, traits=[], j=S.crand()}){   // j = speed jitter, rolled
 }
 // Waves are rolled one ahead so the preview always matches what actually spawns.
 const rollNext = () => S.wave<wavesHere() ? makeWave(S.wave+1) : null;
-const canCallEarly = () => !lessonOn() && !(onBridge() && S.wave===BRIDGE.wave) && S.state==='play' && S.waveActive && S.wave+1<wavesHere();
+const canCallEarly = () => !lessonOn() && !S.stand && !(onBridge() && S.wave===BRIDGE.wave) && S.state==='play' && S.waveActive && S.wave+1<wavesHere();
 // Counts only the latest wave's enemies (queued or alive), so chaining calls doesn't pay for the same enemies twice.
 const earlyBonus = () => CALL_EARLY_BASE + CALL_EARLY_PER_ENEMY*(S.queue.filter(q=>q.n===S.wave).length + S.enemies.filter(e=>e.n===S.wave).length);
 function startWave(){
@@ -668,7 +668,7 @@ function renderNext(){
     <div class="foes">${units.map(u=>`<span class="foe${u.main?' main':''}" title="${u.unit.name}"><img src="${unitImg(u.role)}" alt="${u.unit.name}"><b>${u.role==='boss'&&u.n===1?'':u.n}</b>${
       Object.keys(u.traits).length?`<span class="tr">${Object.keys(u.traits).map(k=>ic(TRAITS[k].icon)).join('')}</span>`:''}</span>`).join('')}</div>
     <div class="side">${mu.name?`<span title="${esc(mu.name)}: ${esc(mu.blurb)}">${ic(mu.icon)}<span class="sr">${mu.name}</span></span>`:''}<span title="Scout the wave">${ic('spyglass')}</span></div>
-    <div class="threat">${th?`${ic(icon)}<b>${name}</b> · ${THREAT_COUNTER[th.k]}`:`<b>${f.name}</b> · ${f.weak.length?`weak to ${f.weak.map(dtText).join(', ')}`:f.blurb}`}</div>`;
+    <div class="threat">${S.stand?`${ic('shield')}<b>They keep coming</b> · Hold until everybody is across`:th?`${ic(icon)}<b>${name}</b> · ${THREAT_COUNTER[th.k]}`:`<b>${f.name}</b> · ${f.weak.length?`weak to ${f.weak.map(dtText).join(', ')}`:f.blurb}`}</div>`;
 }
 // One segment per wave, filled by the share of its foes already gone.
 function renderTrack(){
@@ -816,7 +816,7 @@ function hydrate(d){
   S.lives=num(s.lives,0,999,20); S.breath=num(s.breath,0,3,S.breath)|0;
   S.gold=num(s.gold,0,1e9,S.gold);
   S.state=STATES.includes(s.state)?s.state:'play';
-  const heroList = a => (Array.isArray(a)?a:[]).filter(t=>t && SPECIES[t.sp]).map(t=>({
+  const heroList = a => (Array.isArray(a)?a:[]).map(ibaraWas).filter(t=>t && SPECIES[t.sp]).map(t=>({
     x:num(t.x,16,W-16,W/2), y:num(t.y,16,H-16,H/2), sp:t.sp, target:TARGETING[t.target]?t.target:'first',
     cls:(Array.isArray(t.cls)?t.cls:[]).filter(k=>CLASSES[k]),
     abil:(Array.isArray(t.abil)?t.abil:[]).filter(k=>ABILITIES[k]), perk:MULTICLASS_PERKS[t.perk]?t.perk:null,
@@ -1287,7 +1287,7 @@ on('heroDown', d=>{ sfx('leak'); shake('leak'); burst(d.t.x,d.t.y-10,'#e8402a',1
 on('boon', ()=>sfx('laurel'));
 on('rockslide', d=>{ sfx('flameStrike'); shake('power'); if(d.hit.length) msg(`${slideKind(hz().slides).say} ${d.hit.map(t=>t.look.name).join(', ')} stunned.`); });
 on('power', d=>{ sfx(d.k); if(d.k==='flameStrike') shake('power'); });
-for(const k of ['place','clear','regionClear','lost','laurel']) on(k, ()=>sfx(k));
+for(const k of ['place','clear','regionClear','lost','laurel']) on(k, ()=>{ if(!(k==='regionClear' && yearHold())) sfx(k); });   // no fanfare on the bridge
 on('star', d=>{ audio.last.star=-1; sfx('star'); });
 window.addEventListener('pointerdown', audioUnlock, true);
 window.addEventListener('keydown', audioUnlock, true);
@@ -1466,7 +1466,7 @@ function paintBlocks(){   // called from terrainLayer(): scree under rockslide s
 
 // ===================== UPDATE =====================
 function update(dt){
-  S.time+=dt; yearStep(); drillTick(dt);
+  S.time+=dt; yearStep(); standTick(dt); drillTick(dt);
   if(S.shake>0) S.shake-=dt;
   if(S.waveActive) for(const k in S.cd) S.cd[k]=Math.max(0,S.cd[k]-dt);   // powers recharge only while a wave is on the field
   if(S.banner>0) S.banner-=dt;
@@ -1484,6 +1484,7 @@ function update(dt){
   if(S.autoT>0 && !S.waveActive && !S.drag){ if(!settings.autoWave || S.moveMode) S.autoT=0; else if((S.autoT-=dt)<=0){ S.autoT=0; startWave(); } }
   for(const e of S.enemies){
     if(e.dead) continue;   // burned by a story's fire earlier in this step
+    if(S.stand && standFoe(e,dt)) continue;   // it has reached the hero on the bridge
     let sp=e.speed*S.region.speedMult*(S.speedMul||1);
     const free=sp; let slowed=0;   // for the Control stat: the pace this foe would walk at, and the share a hero's slow takes
     if(e.slowT>0){ sp*=e.slowF; slowed=1-e.slowF; e.slowT-=dt; }
@@ -1501,7 +1502,7 @@ function update(dt){
     if(sp>0 && slowed>0) credit(e.slowBy,'hold',dt*slowed);   // nobody slows a foe that already stands still
     e.d+=sp*dt;
     if(e.d>=e.len && storyBreath(e)) continue;
-    if(e.d>=e.len && yearHold()){ e.dead=true; continue; }   // nobody is lost while a friend holds the bridge
+    if(e.d>=e.len && yearHold()){ e.dead=true; continue; }   // nobody is lost while a friend holds the bridge (they stop in front of the hero: standFoe())
     if(e.d>=e.len){ e.dead=true; S.lives-=leakCost(e); emit('leak',{e}); continue; }
     if(e.from){ const k=e.d/e.len; e.x=e.from[0]+(e.to[0]-e.from[0])*k; e.y=e.from[1]+(e.to[1]-e.from[1])*k; }
     else [e.x,e.y]=posAt(e.d);
@@ -1532,7 +1533,7 @@ function update(dt){
   if(S.lives<=0){ S.state='lost'; S.waveActive=false; msg(`The line has fallen! ${aarTip()||''} Tap Retry region.`); emit('lost'); saveGame();
     if(!G.side) openReport();
     if(G.side && SIDE[G.side.mode].lost) SIDE[G.side.mode].lost(); }
-  else if(S.waveActive && !S.queue.length && !S.enemies.length){
+  else if(S.waveActive && !S.stand && !S.queue.length && !S.enemies.length){
     S.waveActive=false;
     let bonus=0; for(let n=(S.clearedThrough||0)+1;n<=S.wave;n++) bonus+=Math.round((20+5*n)*(1+(mut().gold||0)));   // one clear bonus per wave, called early or not
     mendAll();
