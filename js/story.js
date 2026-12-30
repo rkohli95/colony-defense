@@ -142,7 +142,7 @@ function storyIn(){   // lines for the arrival scene, or null
 
 // ---- the campfire ----
 const talkKey = () => String(taleAt());
-const talkDue = () => !G.side && (settings.scenes||!!yearBook()) && !S.heroic && (S.state==='cleared'||S.state==='world') && G.told!==talkKey() && (storyNow()||S.towers.length>0);
+const talkDue = () => !G.side && (settings.scenes||!!yearBook()) && !S.heroic && (S.state==='cleared'||S.state==='world') && G.told!==talkKey() && (storyNow()||!!yearBook()||S.towers.length>0);
 function talkItems(){   // everything to be said at this fire, in order: only what moves the story, asks something, or pays off a choice
   const s=storyNow(), i=S.regionIdx; if(s) castParty();
   const items=s?storyLines(s.road[i].out):[], last=i===REGIONS.length-1;

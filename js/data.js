@@ -368,6 +368,11 @@ const SPECIES = {
     kin:{ add:{crit:0.05, again:0.25}, blurb:'+5% crit; a quarter of crits strike again' },
     twist:{ name:'Light fingers', icon:'clover', keep:0.25, blurb:'Using a skill leaves a quarter of its charge for the next one.' } },
 };
+// Goblins are not on any card: one joins as a guest of the story (YEAR_GUESTS in year-books.js), so they stay out of Object.keys(SPECIES).
+Object.defineProperty(SPECIES,'goblin',{ enumerable:false, value:{ name:'Goblin', cost:50, hp:95, range:105, rate:0.45, dmg:9.5, color:'#c8794f',
+    gift:{mark:0.08}, routes:['might','swift','reach','fortune'], trait:'Finds the weak spot: foes it hits take 8% more damage from everyone for 3 s.',
+    kin:{ add:{mark:0.04}, blurb:'foes it hits take 4% more damage from everyone' },
+    twist:{ name:'Give it back', icon:'sun', keep:0.25, blurb:'Using a skill leaves a quarter of its charge for the next one.' } } });
 // Species gifts and what their routes and abilities add, all plain towerStats() fields in the add / mul vocabulary:
 //   rally     heroes within rallyR attack this much faster (the best one counts, like a Cleric aura); rallyDmg = and hit harder
 //   study     extra skill charge per attack; encore = charge nearby heroes gain when this one uses a skill
