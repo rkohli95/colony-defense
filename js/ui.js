@@ -767,21 +767,23 @@ function pickCard(k){   // hold a hero card: the next tap on the map (or the end
 const fortBtns={};
 for(const [k,f] of Object.entries(FORTS)){
   const b=document.createElement('button');
-  b.innerHTML=`${ic(f.icon)}${f.name}<br><span class="pc"></span><span class="coin">${ic('coin')}</span>`; b.title=f.blurb;
+  b.innerHTML=`${f.name}<br>${ic(f.icon)} <span class="pc"></span><span class="coin">${ic('coin')}</span>`; b.title=f.blurb;
   b.onclick=()=>{
     if(S.fortPlacing===k) return cancelMode();
     cancelMode(true); S.selected=null; S.fortPlacing=k;
+    if(f.beside) return msg(`Tap beside the road. ${f.blurb}`);
     msg(`Tap the road to build a ${f.name} for ${fortCost(k)}{coin} ({close} or Esc cancels). ${f.blurb} Lasts this region; flyers pass over.`); };
+  if(f.beside) b.addEventListener('pointerdown',ev=>{ if(ev.isPrimary && ev.button===0 && !S.paused) cardDrag={k, fort:true, x:ev.clientX, y:ev.clientY, touch:ev.pointerType!=='mouse', on:false}; });   // like a hero card, it can be dragged onto the map
   $('forts').appendChild(b); fortBtns[k]=b;
 }
-$('bForts').onclick=()=>{ cancelMode(true); G.fortRow=!G.fortRow; msg(G.fortRow?`Fortifications: traps and barricades on the road, ${FORT_MAX} at most. They last this region.`:'Pick a hero card to post a hero'); };
+$('bForts').onclick=()=>{ cancelMode(true); G.fortRow=!G.fortRow; msg(G.fortRow?`On the road: ${FORT_MAX} at most. Beside it: ${RUNE.max} Rune Stones. They last this region.`:'Pick a hero card to post a hero'); };
 function refreshBuildCosts(){ for(const [k,b] of Object.entries(buildBtns)) b.querySelector('.pc').textContent=placeCost(k); }
 // Leave whatever mode the map is in (placing, moving, multiclass, aiming a power); with no mode, drop the selection.
 // quiet = switching straight into another mode, so no message.
 function cancelMode(quiet){
   const was=S.placing?'Placing':S.fortPlacing?FORTS[S.fortPlacing].name:S.drag||S.moveMode?'Move':S.aim?powersNow()[S.aim].name:null;
   if(!was && !quiet){ if(S.selected){ S.selected=null; msg('Pick a hero card to post a hero, or tap a hero to train it'); } return; }
-  S.placing=false; S.fortPlacing=null; S.hover=null; S.moveMode=false; S.drag=null; S.aim=null; S.aimAt=null;
+  S.placing=false; S.fortPlacing=null; S.hover=null; S.moveMode=false; S.drag=null; S.runeDrag=null; S.aim=null; S.aimAt=null;
   if(!quiet) msg(`${was} cancelled`);
 }
 refreshBuildCosts();
@@ -852,6 +854,7 @@ function renderPlate(t){
 // (x,y) where the held hero is drawn, spot the legal ground it would land on, over the hero it would merge with.
 let drag=null;
 const mapFree = () => !S.paused && !S.placing && !S.fortPlacing && !S.aim;
+const buttonAt = (x,y) => Object.keys(powersNow()).some((k,i)=>{ const [bx,by]=powerSlot(i); return dist(x,y,bx,by)<=powerR()+4*view.k; });
 function grabAt(x,y){   // the hero under a press, unless a button on the map is on top of it
   if(!mapFree() || !['play','cleared','world'].includes(S.state) || Object.keys(powersNow()).some((k,i)=>{ const [bx,by]=powerSlot(i); return dist(x,y,bx,by)<=powerR()+4*view.k; })) return null;
   if((tutStep()||tipShowing()) && y>=tutY() && y<=tutY()+tutH()) return null;
@@ -882,24 +885,26 @@ function endDrag(){
   if(D.spot) return moveHero(D.t,D.spot);
   msg(D.kind==='merge'?'Heroes move between waves':`${D.t.look.name} can't stand there and stays put`);
 }
-function dragCheck(){ if(S.drag && (S.paused || (S.waveActive && S.drag.kind==='move'))) S.drag=null; }   // each frame: a wave or a card came in between
-cv.addEventListener('pointerdown',ev=>{ if(ev.button===2 || !ev.isPrimary) return; const [x,y]=toWorld(ev), hero=grabAt(x,y);
-  drag={x:ev.clientX, y:ev.clientY, moved:false, ev, hero, gx:hero?hero.x-x:0, gy:hero?hero.y-y:0, touch:ev.pointerType!=='mouse'}; try{ cv.setPointerCapture(ev.pointerId); }catch(e){} });
+function dragCheck(){ if(S.runeDrag && (S.paused || S.waveActive)) S.runeDrag=null; if(S.drag && (S.paused || (S.waveActive && S.drag.kind==='move'))) S.drag=null; }   // each frame: a wave or a card came in between
+cv.addEventListener('pointerdown',ev=>{ if(ev.button===2 || !ev.isPrimary) return; const [x,y]=toWorld(ev), rune=mapFree()&&!buttonAt(x,y)&&runeAt(x,y), hero=rune?null:grabAt(x,y);
+  drag={rune, x:ev.clientX, y:ev.clientY, moved:false, ev, hero, gx:hero?hero.x-x:0, gy:hero?hero.y-y:0, touch:ev.pointerType!=='mouse'}; try{ cv.setPointerCapture(ev.pointerId); }catch(e){} });
 cv.addEventListener('pointermove',ev=>{ if(!drag || !ev.isPrimary) return;
   const dx=ev.clientX-drag.x, dy=ev.clientY-drag.y, first=!drag.moved && Math.hypot(dx,dy)>DRAG.slop; if(first) drag.moved=true;
-  if(first && drag.hero) drag.held=startDrag();
+  if(first && drag.hero) drag.held=startDrag(); if(first && drag.rune) drag.held=grabRune(drag.rune);
+  if(drag.held && S.runeDrag){ const [x,y]=toWorld(ev); runeTo(x,y-(drag.touch?DRAG.lift/view.s:0)); }
   if(drag.held && S.drag) dragTo(ev.clientX,ev.clientY); });
-window.addEventListener('pointerup',ev=>{ if(!ev.isPrimary) return; const d=drag; drag=null; if(d?.held) return endDrag(); if(d && !d.moved && ev.target===cv) mapTap(d.ev); });
-cv.addEventListener('pointercancel',()=>{ drag=null; S.drag=null; });
+window.addEventListener('pointerup',ev=>{ if(!ev.isPrimary) return; const d=drag; drag=null; if(d?.held) return d.rune?dropRune():endDrag(); if(d && !d.moved && ev.target===cv) mapTap(d.ev); });
+cv.addEventListener('pointercancel',()=>{ drag=null; S.drag=null; S.runeDrag=null; });
 // Dragging a hero card from the bar onto the map posts it there.
-function cardTo(cx,cy){ const [x,y]=toWorld({clientX:cx,clientY:cy}); const p=[x,y-(cardDrag.touch?DRAG.lift/view.s:0)]; S.hover=snapSpot(...p)||p; }
+function cardTo(cx,cy){ const [x,y]=toWorld({clientX:cx,clientY:cy}); const p=[x,y-(cardDrag.touch?DRAG.lift/view.s:0)]; S.hover=(cardDrag.fort?runeSpot(...p):snapSpot(...p))||p; }
 const overMap = ev => { const r=cv.getBoundingClientRect(); return ev.clientX>=r.left && ev.clientX<=r.right && ev.clientY>=r.top && ev.clientY<=r.bottom; };
 window.addEventListener('pointermove',ev=>{ const c=cardDrag; if(!c || !ev.isPrimary) return;
-  if(!c.on){ if(Math.hypot(ev.clientX-c.x,ev.clientY-c.y)<=DRAG.slop) return; if(!(S.placing && G.build===c.k) && !pickCard(c.k)){ cardDrag=null; return; } c.on=true; }
-  if(!S.placing){ cardDrag=null; return; }
+  if(!c.on){ if(Math.hypot(ev.clientX-c.x,ev.clientY-c.y)<=DRAG.slop) return; if(c.fort){ if(S.fortPlacing!==c.k) fortBtns[c.k].onclick(); } else if(!(S.placing && G.build===c.k) && !pickCard(c.k)){ cardDrag=null; return; } c.on=true; }
+  if(c.fort?S.fortPlacing!==c.k:!S.placing){ cardDrag=null; return; }
   if(overMap(ev)) cardTo(ev.clientX,ev.clientY); else S.hover=null; });
 window.addEventListener('pointerup',ev=>{ const c=cardDrag; if(!c || !ev.isPrimary) return; cardDrag=null;
-  if(!c.on || !S.placing || S.state!=='play' || !overMap(ev) || !S.hover) return;
+  if(!c.on || !(c.fort?S.fortPlacing===c.k:S.placing) || S.state!=='play' || !overMap(ev) || !S.hover) return;
+  if(c.fort){ if(tryFort(...S.hover)) S.fortPlacing=null; S.hover=null; return; }
   if(tryPlace(...S.hover)) S.placing=false; S.hover=null; });
 window.addEventListener('pointercancel',()=>{ if(cardDrag?.on) cancelMode(true); cardDrag=null; });
 function mapTap(ev){
@@ -924,6 +929,7 @@ function mapTap(ev){
   const bdg=!S.placing && !S.fortPlacing && badgeAt(x,y);
   if(bdg){ S.selected=bdg.t; return bdg.k==='asc' ? openSheet(bdg.t,'asc') : openPartners(bdg.t); }
   if(t){ S.placing=false; S.hover=null; if(t===S.selected) openSheet(t); else { S.selected=t; describe(t); } return; }   // tapping a hero always leaves placing
+  const rn=!S.placing && !S.fortPlacing && runeAt(x,y); if(rn) return tapRune(rn);
   if(S.selected){ S.selected=null; return; }
   if(S.fortPlacing && S.state==='play'){ if(tryFort(x,y)){ S.fortPlacing=null; S.hover=null; } return; }
   if(S.placing && S.state==='play'){ if(tryPlace(x,y)){ S.placing=false; S.hover=null; } return; }
@@ -1084,8 +1090,8 @@ function updateUI(){
   $('build').classList.toggle('hidden',!!t||!!G.fortRow); $('forts').classList.toggle('hidden',!!t||!G.fortRow); $('heroRow').classList.toggle('hidden',!t);
   setRich($('bForts'),G.fortRow?'Heroes':'{anvil}Forts'); $('bForts').classList.toggle('hidden',!!t||S.state!=='play'||drillOn());
   if(G.fortRow) for(const [k,b] of Object.entries(fortBtns)){ const on=S.fortPlacing===k, c=fortCost(k);
-    b.classList.toggle('sel',on); b.classList.toggle('poor',!on && (S.gold<c || S.forts.length>=FORT_MAX));
-    const pc=b.querySelector('.pc'), lbl=on?'{close}Cancel':String(c); if(pc._rich!==lbl){ setRich(pc,lbl); b.querySelector('.coin').classList.toggle('hidden',on); } }   // one row: hero cards, or the selected hero's actions
+    b.classList.toggle('sel',on); b.classList.toggle('poor',!on && (S.gold<c || (FORTS[k].beside?S.runes.length>=RUNE.max:S.forts.length>=FORT_MAX)));
+    const pc=b.querySelector('.pc'), lbl=on?'{close}Cancel':String(c); if(pc._rich!==lbl){ setRich(pc,lbl); b.querySelector('.coin').classList.toggle('hidden',on); b.querySelector('.ic').classList.toggle('hidden',on); } }   // one row: hero cards, or the selected hero's actions
   setRich(bw, S.stand?(S.stand.down?'{flag}Get up!':'{shield}Hold the bridge') : S.state==='done'?(G.side?.mode==='expedition'&&!G.side.done?'{compass}March on':'{mug}Back to the tavern') : S.state==='lost'?(G.side?'Try again':S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'||S.state==='world'?'{map}Realm map' : S.waveActive?(canCallEarly()?`{play}Call early +${earlyBonus()}{coin}`:`Wave ${S.wave} · ${fieldLeft().length} left`) : S.autoT>0?`{play}Wave ${S.wave+1} in ${Math.ceil(S.autoT)}`:`{play}Start wave ${S.wave+1}`);
   bw.classList.toggle('quiet', S.state==='cleared'||S.state==='world');   // the big map button is the primary then
   $('bStats').classList.toggle('hidden',!!t||S.state==='play'); $('bSpeed').classList.toggle('hidden',!t&&S.state!=='play');   // the fight is over: stats, not speed
