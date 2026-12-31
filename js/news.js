@@ -50,7 +50,8 @@ const NEWS = {
     [1, 'Every foe has its own body', 'Wolf riders ride, drakes walk on four legs, and bosses look as they do in the story.'],
   ]},
   battle:{ name:'Battle', icon:'swords', rows:[
-    [7, 'An answer to invisible foes', 'A Wizard can learn True Sight at the first ability pick, and then hits foes that others can\'t see.'],
+    [7, 'An answer to invisible foes', 'A Wizard can learn True Sight at any ability pick, and then hits foes that others can\'t see.'],
+    [7, 'Two powers of your own', 'The round buttons on the map are yours to use; heroes use their skills by themselves. The first map now shows you how.'],
     [6, 'Rune Stones', `Tap Forts to place up to ${RUNE.max} beside the road. Each copies the hero next to it. Tap one to turn it, drag it to move it.`],
     [6, 'Keg throwers', 'From the fifth map, big foes throw powder kegs at heroes who stand close together. Spread them out.'],
     [1, 'Foes fight back', 'Raiders and bosses strike your heroes. Fighters draw the blows, and Clerics heal.'],

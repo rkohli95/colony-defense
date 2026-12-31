@@ -663,6 +663,7 @@ function castPower(k, x, y){
 // The strip under the HUD: the next wave, or what is left of the final one. Same height in every state, so the map never jumps.
 // waveInfo() groups a queue by role, boss first; `main` marks the roles that carry the main threat.
 const fieldLeft = n => [...S.queue, ...S.enemies].filter(e=>!e.dead && (n===undefined || e.n===n));
+const answer = s => s.replace('{powers}',Object.values(powersNow()).map(p=>`{${p.icon}}`).join(''));   // a hint, with the icons of your own powers
 const waveShown = () => S.state!=='play' ? null : S.nextQueue ? {q:S.nextQueue, n:S.wave+1} : S.waveActive ? {q:fieldLeft(), n:S.wave, now:true} : null;
 function waveInfo(q){
   const f=faction(), th=threatOf(q), by={};
@@ -687,7 +688,7 @@ function renderNext(){
     <div class="foes">${units.map(u=>`<span class="foe${u.main?' main':''}" title="${u.unit.name}"><img src="${unitImg(u.role)}" alt="${u.unit.name}"><b>${u.role==='boss'&&u.n===1?'':u.n}</b>${
       Object.keys(u.traits).length?`<span class="tr">${Object.keys(u.traits).map(k=>ic(TRAITS[k].icon)).join('')}</span>`:''}</span>`).join('')}</div>
     <div class="side">${mu.name?`<span title="${esc(mu.name)}: ${esc(mu.blurb)}">${ic(mu.icon)}<span class="sr">${mu.name}</span></span>`:''}<span title="Scout the wave">${ic('spyglass')}</span></div>
-    <div class="threat">${S.stand?`${ic('shield')}<b>They keep coming</b> · Hold until everybody is across`:th?`${ic(icon)}<b>${name}</b> · ${THREAT_COUNTER[th.k]}`:`<b>${f.name}</b> · ${f.weak.length?`weak to ${f.weak.map(dtText).join(', ')}`:f.blurb}`}</div>`;
+    <div class="threat">${S.stand?`${ic('shield')}<b>They keep coming</b> · Hold until everybody is across`:th?`${ic(icon)}<b>${name}</b> · ${rich(answer(THREAT_COUNTER[th.k]))}`:`<b>${f.name}</b> · ${f.weak.length?`weak to ${f.weak.map(dtText).join(', ')}`:f.blurb}`}</div>`;
 }
 // One segment per wave, filled by the share of its foes already gone.
 function renderTrack(){
@@ -1139,20 +1140,30 @@ function dailyCleared(){
 }
 
 // ===================== TUTORIAL =====================
+function powerStep(){   // the first map of the new campaign: your own two powers, one per wave, while there are foes to use them on
+  const st=POWER_STEPS[P.tips.powers|0]; if(!st || G.home || G.side || G.phase!==1 || S.regionIdx!==0 || S.state!=='play' || S.noPowers || !S.waveActive || S.wave<st.wave || S.cd[st.k]>0) return null;
+  const e=S.enemies.filter(e=>!e.dead && e.x>30 && e.x<W-30 && e.y>80 && e.y<H-60).sort((a,b)=>b.d-a.d)[0]; if(!e) return null;
+  return S.aim===st.k ? { text:st.aim, point:{map:[e.x,e.y]}, done:'power' } : { text:st.text, point:{power:Object.keys(POWERS).indexOf(st.k)}, done:'power' };
+}
 function tutStep(){   // the active step, or null
-  if(P.tutorial>=TUTORIAL.length || G.home || G.side || yearOn() || G.phase!==1 || S.regionIdx!==0 || S.heroic || S.state!=='play') return null;
+  if(yearOn()) return powerStep();
+  if(P.tutorial>=TUTORIAL.length || G.home || G.side || G.phase!==1 || S.regionIdx!==0 || S.heroic || S.state!=='play') return null;
   let st=TUTORIAL[P.tutorial];
   while(st && st.skip && st.skip()){ P.tutorial++; saveProfile(); st=TUTORIAL[P.tutorial]; }
   if(!st || (st.ready && !st.ready())) return null;
   return st;
 }
 function tutAdvance(ev){
+  if(yearOn()) return;
   const st=tutStep(); if(!st || st.done!==ev) return;
   P.tutorial++; saveProfile(); sfx('coin');
   if(P.tutorial>=TUTORIAL.length) msg('You know the basics, warden. The rest is yours to discover.');
 }
 for(const ev of new Set(TUTORIAL.map(s=>s.done))) on(ev, ()=>tutAdvance(ev));
-function tutSkip(){ P.tutorial=999; saveProfile(); msg('Tutorial skipped. Barkeep\'s advice in the tavern has the basics.'); }
+// Cast in any order and at any time: a power the player has used needs no lesson.
+on('power',({k})=>{ if(!yearOn() || G.side || G.phase!==1 || S.regionIdx!==0) return; const n=P.tips.powers|0; if(POWER_STEPS[n]?.k!==k) return;
+  P.tips.powers=n+1; saveProfile(); sfx('coin'); if(n+1===POWER_STEPS.length) S.tip={ k:'powers', text:POWER_LEARNT, t:TIP_SECS }; });
+function tutSkip(){ if(yearOn()){ P.tips.powers=POWER_STEPS.length; saveProfile(); return; } P.tutorial=999; saveProfile(); msg('Tutorial skipped. Barkeep\'s advice in the tavern has the basics.'); }
 function showTip(k,d){
   const tp=TIPS[k]; if(P.tips[k] || G.side || G.home || S.tip || tutStep() || (tp.when && !tp.when(d||{}))) return;
   P.tips[k]=1; saveProfile(); S.tip={k, text:tp.text, t:TIP_SECS}; emit('tip',{k});
@@ -1364,9 +1375,9 @@ const unitName = (role,n) => { const u=unitDef(role); return n>1 && !/s$/.test(u
 function aarLine(){   // one line for the message bar after a wave that cost lives
   const r=aarSummary(); if(!r.lives) return '';
   const g=r.groups[0], what=`${g.n} ${unitName(g.role,g.n)}${g.traits.length?' ('+g.traits.map(k=>TRAITS[k].name.toLowerCase()).join(', ')+')':''}`;
-  return `${r.lives} ${r.lives>1?'lives':'life'} lost, mostly ${what}${r.cause==='fog'?' through the fog':''}. ${AAR_TIPS[r.cause]}`;
+  return `${r.lives} ${r.lives>1?'lives':'life'} lost, mostly ${what}${r.cause==='fog'?' through the fog':''}. ${answer(AAR_TIPS[r.cause])}`;
 }
-const aarTip = () => { const r=aarSummary(); return r.cause?AAR_TIPS[r.cause]:''; };
+const aarTip = () => { const r=aarSummary(); return r.cause?answer(AAR_TIPS[r.cause]):''; };
 function openReport(){
   const r=aarSummary();
   const rows=r.groups.slice(0,5).map(g=>`<div class="li"><b>${g.n} ${unitName(g.role,g.n)}</b><span>${g.traits.map(k=>`${ic(TRAITS[k].icon)} ${TRAITS[k].name}`).join(' · ')||'&nbsp;'}</span></div>`).join('');
@@ -1375,7 +1386,7 @@ function openReport(){
     ${S.aar?.downs?`<div class="li"><b>${ic('stun')} ${S.aar.downs} knockdown${S.aar.downs>1?'s':''}</b><span>${AAR_TIPS[S.aar.kegs*2>=S.aar.downs?'keg':'raider']}</span></div>`:''}
     ${r.fogged?`<div class="li"><b>${ic('eye')} ${r.fogged} slipped through the fog</b><span>unseen by heroes without true sight</span></div>`:''}
     <div class="sec">Carried the wave</div>${battleTable('w',3)}
-    ${r.cause?`<div class="sec">Try this</div><div class="li"><span>${rich(AAR_TIPS[r.cause])}</span></div>`:''}
+    ${r.cause?`<div class="sec">Try this</div><div class="li"><span>${rich(answer(AAR_TIPS[r.cause]))}</span></div>`:''}
     <div class="row"><button id="aarStats">${ic('chart')}Battle stats</button><button id="aarRetry" class="pri">${ic('play')}${S.heroic?'Leave Heroic':'Retry region'}</button></div>`, '', {close:true});
   $('aarStats').onclick=()=>openBattle('w',openReport);
   $('aarRetry').onclick=()=>{ closeModal(); $('bWave').click(); };

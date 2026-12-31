@@ -231,6 +231,13 @@ const TUTORIAL = [
   { text:`At Lv${MERGE_RULES[2].level}, drag one class onto another to Multiclass.`, point:{el:'bFuse'}, done:'fuse',
     ready:()=>mergeReady(), skip:()=>S.wave>=7 },
 ];
+// The new campaign teaches placing in the drill, so its first map only shows what is left: the player's own powers, the round buttons
+// in the corner. One step per wave, in the same strip. `k` = the power; `aim` = the words once its button is tapped. Progress is P.tips.powers.
+const POWER_STEPS = [
+  { k:'entangle',    wave:1, text:'Your own power: tap {leaf} to root foes', aim:'Now tap the foes on the road' },
+  { k:'flameStrike', wave:2, text:'Your own power: tap {fire} to burn foes', aim:'Now tap the foes on the road' },
+];
+const POWER_LEARNT = 'Heroes use their skills by themselves. {leaf}{fire} wait for you.';
 // Just-in-time tips (F33): each shows once per profile (P.tips), in the tutorial strip, the first time its event fires
 // and `when` holds. Campaign only; a tip waits while a tutorial step is showing. Tap the strip to dismiss; it fades after TIP_SECS.
 const TIPS = {
@@ -276,7 +283,7 @@ const BATTLE_STATS = {
   lives: { name:'Lives',   icon:'heart',  color:'#e0607a', blurb:'lives restored', grp:1 },
 };
 // After-action report (F29): what got through, the heroes who carried the wave, and one counter for the biggest cause
-// (weighted by lives lost). Causes: an enemy trait, 'fog' (slipped through fog unseen), 'boss', 'tank' or 'rush'.
+// (weighted by lives lost). {powers} = the icons of the player's own powers, which differ in Book Two (answer()). Causes: an enemy trait, 'fog' (slipped through fog unseen), 'boss', 'tank' or 'rush'.
 const AAR_TIPS = {
   fog:       'Foes in the fog can only be targeted by heroes that see invisible foes: post an Elf, or a hero in a Cleric aura, beside the fog.',
   flying:    'Flyers ignore the road and fly straight to the exit. Post heroes along that line; Elves hit flyers 50% harder.',
@@ -286,15 +293,15 @@ const AAR_TIPS = {
   keg:       'Keg throwers aim at heroes who stand close together. Spread them out between waves.',
   healer:    'Healers keep the pack alive. Set a hero to target Strong, or splash the pack with a Wizard.',
   split:     'Splitters burst into swarms when they fall. Wizard splash and a Spike Pit clean up the pieces.',
-  outrider:  'An outrider costs 3 lives. Slow it with frost, hold it with Entangle or a Barricade, and keep a skill ready.',
-  boss:      'The boss costs 5 lives. Save your powers and skills for it; a Barricade holds it in range.',
+  outrider:  'An outrider costs 3 lives. Slow it with frost, hold it with a Barricade, and keep your powers {powers} ready.',
+  boss:      'The boss costs 5 lives. Save your powers {powers} for it; a Barricade holds it in range.',
   tank:      'Tanks wear armour. Dwarves ignore some of it; Flame Strike and Spike Pits ignore all of it.',
   rush:      'Too many slipped past. Caltrops and Druid frost slow the road, a Barricade holds it, and Entangle roots a pack.',
 };
 // Threat preview (F30): the next-wave strip names the wave's main threat and a short counter, in plain words. Causes as
 // in AAR_TIPS; threatOf(queue) picks one (boss, then the most common trait, then a heavy tank or swarm share).
 const THREAT_COUNTER = {
-  boss:      'save your powers and skills for it',
+  boss:      'save your {powers} for it',
   outrider:  'slow it, hold it, worth 3 lives',
   keg:       'don\'t stand close together',
   flying:    'Elves on the flight line',
