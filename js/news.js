@@ -9,7 +9,7 @@
 //     Take numbers from the tables, so a balance change can't make a row wrong.
 //   - A new update = one more date, and that number on the rows that are new. Leave out fixes nobody would notice.
 // Rows of updates the player has not seen yet are tagged New, and the button in the tavern gets a dot (P.news = last update seen).
-const NEWS_DATES = ['December 25', 'December 26', 'December 27', 'December 28', 'December 29', 'December 30'];
+const NEWS_DATES = ['December 25', 'December 26', 'December 27', 'December 28', 'December 29', 'December 30', 'December 31'];
 const NEWS = {
   story:{ name:'Story', icon:'book', rows:[
     [6, 'Travel across the map', 'Watch your heroes walk or sail to each new region, from high above the known world. A tap skips it.'],
@@ -50,6 +50,7 @@ const NEWS = {
     [1, 'Every foe has its own body', 'Wolf riders ride, drakes walk on four legs, and bosses look as they do in the story.'],
   ]},
   battle:{ name:'Battle', icon:'swords', rows:[
+    [7, 'An answer to invisible foes', 'A Wizard can learn True Sight at the first ability pick, and then hits foes that others can\'t see.'],
     [6, 'Rune Stones', `Tap Forts to place up to ${RUNE.max} beside the road. Each copies the hero next to it. Tap one to turn it, drag it to move it.`],
     [6, 'Keg throwers', 'From the fifth map, big foes throw powder kegs at heroes who stand close together. Spread them out.'],
     [1, 'Foes fight back', 'Raiders and bosses strike your heroes. Fighters draw the blows, and Clerics heal.'],

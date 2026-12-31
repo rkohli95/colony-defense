@@ -14,10 +14,12 @@ run('abilities', async ({ page }) => {
     chooseAbility(t);
     return { offered: [...document.querySelectorAll('#card .opt')].map(b => b.dataset.k), pics: document.querySelectorAll('#card .opt .abArt').length };
   });
-  check(r.offered.join() === 'longShot,starArrow,fireball,evocation' && r.pics === 4, 'four cards: two of the Elf, two of the Wizard, each with a picture');
+  check(r.offered.join() === 'longShot,starArrow,keenEye,fireball' && r.pics === 4, 'four cards: two of the Elf, two of the Wizard, each with a picture');
+  const eye = await page.evaluate(() => Object.keys(SPECIES).filter(sp => !abilityOffer({ sp, kin: [], cls: ['wizard'], abil: [] }).includes('keenEye')));
+  check(!eye.length, 'every Wizard is offered True Sight on the first pick, before invisible foes come ' + eye);
   await page.click('#card .opt[data-k="fireball"]');
   const s = await page.evaluate(() => { const t = S.towers[0], next = abilityOffer(t); openSheet(t); return { next, abil: [...t.abil], swaps: document.querySelectorAll('#card button.swap').length }; });
-  check(s.next.join() === 'longShot,starArrow,evocation,keenEye', 'the next pick deals a new card for the one taken');
+  check(s.next.join() === 'longShot,starArrow,keenEye,evocation', 'the next pick deals a new card for the one taken');
   check(s.abil[0] === 'fireball' && s.swaps === 1, 'the sheet offers a Swap button between waves');
   await page.click('#card button.swap');
   const sw = await page.evaluate(() => [...document.querySelectorAll('#card .opt')].map(b => b.dataset.k));

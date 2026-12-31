@@ -526,9 +526,9 @@ const ABILITIES = {
   extraAttack: { name:'Extra Attack',      cls:'fighter',  blurb:'Attacks 25% faster',              mul:{rate:0.75} },
   greatWeapon: { name:'Great Weapon',      cls:'fighter',  blurb:'+40% damage, 10% slower',         mul:{dmg:1.4, rate:1.1} },
   toughness:   { name:'Toughness',         cls:'fighter',  blurb:'+40% HP',                         mul:{hp:1.4} },
+  keenEye:     { name:'True Sight',        cls:'wizard',   blurb:'+10% crit, sees invisible foes',  add:{crit:0.1}, sees:true },   // first of its class, so abilityOffer() deals it on the first pick: a party needs the answer before invisible foes come
   fireball:    { name:'Fireball',          cls:'wizard',   blurb:'Splash reaches 50% wider',        mul:{splash:1.5} },
   evocation:   { name:'Evocation',         cls:'wizard',   blurb:'+30% damage',                     mul:{dmg:1.3} },
-  keenEye:     { name:'True Sight',        cls:'wizard',   blurb:'+10% crit, sees invisible foes',  add:{crit:0.1}, sees:true },
   deepFreeze:  { name:'Deep Freeze',       cls:'druid',    blurb:'Slows 70% instead of 50%',        mul:{slow:0.6} },
   iceStorm:    { name:'Ice Storm',         cls:'druid',    blurb:'Every shot splashes',             add:{splash:35} },
   entangle:    { name:'Entangle',          cls:'druid',    blurb:'Every 4th hit holds a foe still', add:{stun:0.35} },
