@@ -388,7 +388,7 @@ function startYear(){   // from here on the run before is gone
   const names=yearNew.names, st=G.side?.stash; document.body.classList.remove('lesson'); document.querySelectorAll('.coachAt').forEach(e=>e.classList.remove('coachAt'));
   if(st){ G.side=null; Object.assign(G,{ phase:st.phase, faction:st.faction, build:st.build, sigils:st.sigils, started:false }); if(st.started) loadSave(); }
   if(G.started) syncRoster(); clearSave(); P.lessons.drill=2; saveProfile();
-  Object.assign(G,{ saveNote:'', phase:1, sigils:0, started:false, needFaction:false, mutator:null, needMutator:false, story:null, told:'', said:{}, losses:null, heart:null, mc:null, tale:'year', year:{ names, p:{} }, build:'dwarf', fortRow:false }); yearNew=null;
+  Object.assign(G,{ saveNote:'', phase:1, sigils:0, started:false, needFaction:false, mutator:null, needMutator:false, story:null, told:'', said:{}, losses:null, warned:null, heart:null, mc:null, tale:'year', year:{ names, p:{} }, build:'dwarf', fortRow:false }); yearNew=null;
   loadRegion(0); leaveHome(); G.started=true; S.paused=false; saveGame(); resize(); arrive(); if(!panels) msg('Hold the gate. Each post costs gold, so choose who goes first.');
 }
 function nextBook(){   // the last fire of a book has been read: new names, new heroes, the same world

@@ -52,7 +52,7 @@ function chatNew(){   // another map, or the same one after a loss or a reload: 
 }
 function chatStep(dt){   // every frame, with real seconds: a faster game does not talk faster
   if(chat.S!==S || chat.at!==chatAt()) chatNew(); if(S.says?.length){ chat.q.push(...S.says); chat.t=Math.max(chat.t,S.says[0].t||0); S.says=null; }
-  const live=!S.paused && !panels && !G.home && !merge; if(S.state==='lost'){ chat.q=[]; chat.ask=null; }
+  const live=!newsShown() && !S.paused && !panels && !G.home && !merge; if(S.state==='lost'){ chat.q=[]; chat.ask=null; }
   let fresh=false; const open=chatMode(), wait=!['play','cleared','world'].includes(S.state) || S.placing || S.fortPlacing || S.moveMode || S.drag || S.aim || (S.selected||!cardsSpent()) && performance.now()<msgUntil;
   if(live && !wait && !chat.ask){ chat.t-=dt; if(chat.t<=0 && chat.now && !chat.q.length && open==='line') chat.now=null;
     if(chat.t<=0 && chat.q.length){ const l=chat.q.shift(); if(condOk(l.if)){ if(!l.ask) chatSay(l), sfx('tick'), fresh=true; else if(!G.story.p[l.ask] && S.state==='play'){ chat.ask=l.ask; chat.now=null; sfx('tick'); fresh=true; } } } }

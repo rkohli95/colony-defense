@@ -320,6 +320,7 @@ function threatOf(q){
   if(q.some(x=>x.role==='boss')) return {k:'boss', n:1};
   if(q.some(x=>x.traits?.includes('outrider'))) return {k:'outrider', n:1};
   const kegs=q.filter(x=>x.traits?.includes('keg')).length; if(kegs && !P.seen.keg) return {k:'keg', n:kegs};   // news before you meet them, one of many after
+  const news=newsIn(q)[0]; if(news && THREAT_COUNTER[news]) return {k:news, n:q.filter(x=>x.traits?.includes(news)).length};   // what this run has not met yet goes before what is most common
   const tc={}; for(const {traits} of q) for(const k of traits||[]) if(THREAT_COUNTER[k]) tc[k]=(tc[k]||0)+1;
   const top=Object.entries(tc).sort((a,b)=>b[1]-a[1])[0];
   if(top && top[1]>=2) return {k:top[0], n:top[1]};
@@ -528,6 +529,7 @@ const codexKey = cls => cls.length===2 ? cls.join('+') : cls.length===3 ? 'champ
 // Picked at Lv5, Lv6 and Lv12. Every ability belongs to one class (cls) or one species (sp), three each, and nobody else is
 // offered it (abilityOffer() deals the cards). mul multiplies an existing stat, add adds to it; pictures are in ABILITY_ART.
 // Blurbs go on the cards: one short line, 38 characters at most.
+// shown = on every pick of a hero who can still learn it: without True Sight a party may have nobody to hit invisible foes with.
 const ABILITY_CARDS = 4;   // most cards on one pick
 const ABILITIES = {
   extraAttack: { name:'Extra Attack',      cls:'fighter',  blurb:'Attacks 25% faster',              mul:{rate:0.75} },
@@ -535,7 +537,7 @@ const ABILITIES = {
   toughness:   { name:'Toughness',         cls:'fighter',  blurb:'+40% HP',                         mul:{hp:1.4} },
   fireball:    { name:'Fireball',          cls:'wizard',   blurb:'Splash reaches 50% wider',        mul:{splash:1.5} },
   evocation:   { name:'Evocation',         cls:'wizard',   blurb:'+30% damage',                     mul:{dmg:1.3} },
-  keenEye:     { name:'True Sight',        cls:'wizard',   blurb:'+10% crit, sees invisible foes',  add:{crit:0.1}, sees:true },
+  keenEye:     { name:'True Sight',        cls:'wizard',   blurb:'+10% crit, sees invisible foes',  add:{crit:0.1}, sees:true, shown:true },
   deepFreeze:  { name:'Deep Freeze',       cls:'druid',    blurb:'Slows 70% instead of 50%',        mul:{slow:0.6} },
   iceStorm:    { name:'Ice Storm',         cls:'druid',    blurb:'Every shot splashes',             add:{splash:35} },
   entangle:    { name:'Entangle',          cls:'druid',    blurb:'Every 4th hit holds a foe still', add:{stun:0.35} },
@@ -652,6 +654,19 @@ const TRAITS = {
                blurb:'Throws powder kegs at heroes who stand close together. Spread them out.' },
   invisible: { name:'Invisible', icon:'eye', from:25, roles:['scout','grunt'], chance:0.15,
                blurb:'Unseen. Only Elves, True Sight, Clerics and heroes in a Cleric aura can target it.' },
+};
+// The card before a wave with a new kind of foe (js/warning.js), one row per trait. text = one short line (44 characters at most), answer(st, t) = the heroes who
+// deal with it best: a gold frame on the card and `icon` (else the trait's own) over their head on the map. only = nobody else can hit it, and `none` is the line
+// when no hero can. reach = the map shows how far they see, line = it shows the way through the air, bad(t) = heroes in danger where they stand.
+const FOE_NEWS = {
+  shield:    { text:'Lightning and Dwarves break shields fast.', icon:'bolt', answer:(st,t)=>t.cls.some(k=>TRAITS.shield.breakBy[CLASSES[k].dtype])||(st.traitMul?.shield||1)>1 },
+  flying:    { text:'They fly straight to the exit.', icon:'bow', line:true, answer:st=>(st.traitMul?.flying||1)>1 },
+  raider:    { text:'They shoot heroes. Fighters draw the fire.', icon:'shield', answer:(st,t)=>!!st.draws||t.cls.some(k=>CLASSES[k].guard) },
+  healer:    { text:'They heal others. Splash hits them all.', icon:'fire', answer:st=>st.splash>0 },
+  split:     { text:'Each bursts into two. Splash cleans up.', icon:'fire', answer:st=>st.splash>0 },
+  invisible: { text:'Only heroes with {eye} can hit them.', none:'No {eye} yet: Elf, Cleric, True Sight.', only:true, reach:true, answer:st=>!!st.sees },
+  outrider:  { text:'Fast, and costs 3 lives. Slow it down.', icon:'snow', answer:st=>!!st.slow||st.stun>0 },
+  keg:       { text:'Kegs hit heroes who stand close together.', icon:'check', answer:(st,t)=>!kegClose(t), bad:t=>kegClose(t) },
 };
 const hasTrait = (e,k) => e.traits && e.traits.includes(k);
 // Terrain (F22): features that make one legal spot better than another. Each region lists them in `terrain` as circles
