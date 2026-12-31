@@ -1,4 +1,4 @@
-// The music of the opening: every cue a shot asks for exists, it is heard, it follows the story, and its switches hold.
+// The music of the opening and of the maps: it exists, fits its bars and chords, is heard, follows the story and the battle, and its switches hold.
 const { open, check } = require('./lib');
 
 (async () => {
@@ -25,6 +25,28 @@ const { open, check } = require('./lib');
     check(await cue() === null && await page.evaluate(() => !music.on), 'it ends with the scene');
     const told = await page.evaluate(() => { document.getElementById('yrRow').hidden = true; yearFilm(YEAR_FILM.chord.slice(1), () => {}, ''); const out = []; for (const n of [0, 1, 2]) { panels.line = n; out.push(musicCue()); } dropped = panels; panels = null; return out.join(); });
     check(told === 'after,outside,run', 'the last shot changes with who speaks');
+
+    const wrong = await page.evaluate(() => { const out = [], seen = new Set();
+      for (const b of YEAR_IDS) { if (YEAR_MUSIC[b].length !== YEAR_MAPS[b].length) out.push(b); for (const k of YEAR_MUSIC[b]) { if (!BATTLE_MUSIC[k] || seen.has(k)) out.push('row ' + k); seen.add(k); } }
+      const tunes = new Set(); for (const [k, m] of Object.entries(BATTLE_MUSIC)) { const N = FEEL[m.feel]?.beats; if (tunes.has(m.A)) out.push(k + ' has the tune of another map'); tunes.add(m.A); for (const q of m.color) if (!COLOR[q]) out.push(k + ' color ' + q);
+        for (const [T, C] of [[m.A, m.CA], [m.B, m.CB]]) { const t = Music.tune(T), c = Music.chord(C); if (t.length !== 8 || c.length !== 8) out.push(k + ' bars');
+          t.forEach((bar, i) => { if (Math.abs(bar.reduce((a, x) => a + x[1], 0) - N) > .001) out.push(`${k} bar ${i + 1} beats`); for (const [n, d] of bar) if (n != null && d > N / 2 && !c[i].some(x => (x - n) % 12 === 0)) out.push(`${k} bar ${i + 1} clash`); }); } }
+      return out; });
+    check(!wrong.length, 'thirty maps, thirty tunes, every bar full and every long note in its chord ' + wrong.join(' | '));
+
+    await page.evaluate(() => { yearNew = { names: {} }; startYear(); panels = null; $('panels').classList.add('hidden'); closeModal(); S.paused = false; });
+    check(await page.evaluate(() => musicWant().join()) === 'wall,calm', 'the first map plays its own music, calm before the wave');
+    await page.waitForTimeout(2500);
+    check(await loud() > .008, 'and it is heard');
+    const at = await page.evaluate(async () => { S.waveActive = true; const f = musicWant()[1]; const real = S.enemies; S.enemies = [{ role: 'boss' }]; const b = musicWant()[1]; S.enemies = real; S.waveActive = false; const i = S.regionIdx; S.regionIdx = 4; const c = musicWant()[0]; S.regionIdx = i; G.home = true; const h = musicWant(); G.home = false; return [f, b, c, h].join(); });
+    check(at === 'fight,boss,coast,', 'a wave, a boss, another map and the tavern each change it');
+    const all = await page.evaluate(() => { const was = [G.tale, S.regionIdx, S.map], out = []; G.tale = ''; for (S.regionIdx = 0; S.regionIdx < 10; S.regionIdx++) for (S.map = 0; S.map < 4; S.map++) out.push(!!BATTLE_MUSIC[mapMusic()]); [G.tale, S.regionIdx, S.map] = was; return out.every(Boolean); });
+    check(all, 'every road of an older run has music too');
+    const gaps = await page.evaluate(async () => { const T = Music.TRACKS.wall.cues.calm, play = T.play, L = []; T.play = (I, b, t, ...a) => { L.push([G.speed, t]); return play(I, b, t, ...a); }; const nap = s => new Promise(r => setTimeout(r, s * 1000));
+      G.speed = 1; await nap(T.bar * 2.6); G.speed = 3; await nap(T.bar * 2.6); T.play = play; G.speed = 1; return { bar: T.bar, L: L.slice(1).map(([s, t], i) => [s, +(t - L[i][1]).toFixed(3)]) }; });
+    check(gaps.L.some(x => x[0] === 1) && gaps.L.some(x => x[0] === 3) && gaps.L.every(x => x[1] === gaps.bar), 'the tempo is the same at 1x and 3x');
+    const heard = await page.evaluate(() => { const L = []; sfx = k => { L.push(k); return []; }; const t = S.towers[0], e = { x: 0, y: 0, role: 'grunt' }; const go = () => { L.length = 0; emit('shot', { dtype: 'physical' }); emit('kill', { e }); emit('foeShot', {}); emit('leak', { e }); return L.join(); }; const off = go(); settings.battleSounds = true; const on = go(); settings.battleSounds = false; return [SETTINGS_DEFAULT.battleSounds, off, on]; });
+    check(heard[0] === false && heard[1] === 'leak' && heard[2].startsWith('physical,kill,foeShot,leak'), 'battle sounds are off by default, a leak is still heard, and the switch brings them back ' + heard.join(' / '));
     if (errors.length) throw new Error(errors.join(' | '));
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

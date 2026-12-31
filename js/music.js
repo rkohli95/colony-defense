@@ -1,4 +1,4 @@
-// Warden's Watch: music for the story, made in code like every other sound (no audio file). Loaded after sim.js.
+// Warden's Watch: music for the story, made in code like every other sound (no audio file); the tunes of the maps are in battle-music.js. Loaded after sim.js and battle-music.js.
 // ===================== MUSIC =====================
 // The Old Song (Ravi's pick, 2026-12-31): one tune that follows the opening as a hymn, a dance, drums and an alarm. A shot asks for it with
 // `music` in its last part ({ music:'feast' }, or a list with one cue per line), so any scene can: the names are the cues of TRACKS.song.
@@ -28,12 +28,16 @@ function band(c){
   return {
     lute(b,t,m,d,v=.5,pan=0,soft){ const s=c.createBufferSource(), g=G(); s.buffer=pluckBuf(m,soft); env(g,t,.002,Math.min(d,2.2),.25,v); s.connect(g); to(g,b,pan); s.start(t); s.stop(t+2.6); },
     choir(b,t,ms,d,v=.1,pan=0,dark){ const end=t+d+1.1, g=G(), O=ms.flatMap((m,i)=>[osc('sawtooth',hz(m),t,end,-7-i),osc('sawtooth',hz(m),t,end,7+i)]); vib(O,t,end,4.6,9,1); env(g,t,Math.min(.7,d*.45),d,.9,v/Math.sqrt(ms.length)); for(const [f,q,a] of dark?[[320,3,1.2],[640,5,.7],[2300,7,.1]]:[[480,2.5,.9],[760,5,1],[1150,6,.6],[2700,8,.22]]){ const e=F('bandpass',f,q), h=G(a); g.connect(e); e.connect(h); to(h,b,pan); } for(const o of O) o.connect(g); },
+    choirLead(b,t,m,d,v,pan){ this.choir(b,t,[m,m+12],d*.95,v,pan); },
     fiddle(b,t,m,d,v=.12,pan=0){ const end=t+d+.15, g=G(), o=osc('sawtooth',hz(m),t,end), o2=osc('sawtooth',hz(m),t,end,5), lp=F('lowpass',2600,.6), hp=F('highpass',240), bd=F('peaking',900,1.2); bd.gain.value=5; o.detune.setValueAtTime(-45,t); o.detune.linearRampToValueAtTime(0,t+.05); if(d>.3) vib([o2,o],t,end,5.6,14,.3); env(g,t,.035,d*.92,.09,v); o.connect(g); o2.connect(g); g.connect(hp); hp.connect(bd); bd.connect(lp); to(lp,b,pan); },
     whistle(b,t,m,d,v=.12,pan=0){ const end=t+d+.15, g=G(), o=osc('sine',hz(m),t,end), o2=osc('triangle',hz(m),t,end), h=G(.35), a=hiss(t,d+.1), bp=F('bandpass',hz(m)*2,3), ag=G(.16); if(d>.25) vib([o,o2],t,end,5.1,11,.25); env(g,t,.03,d*.94,.08,v); o.connect(g); o2.connect(h); h.connect(g); a.connect(bp); bp.connect(ag); ag.connect(g); to(g,b,pan); },
     horn(b,t,m,d,v=.14,pan=0){ const end=t+d+.4, g=G(), lp=F('lowpass',300,.8); lp.frequency.setValueAtTime(260,t); lp.frequency.linearRampToValueAtTime(1100,t+.14); lp.frequency.linearRampToValueAtTime(700,t+Math.max(.2,d)); for(const x of [-6,5]) osc('sawtooth',hz(m),t,end,x).connect(lp); osc('sine',hz(m),t,end).connect(lp); env(g,t,.07,d*.93,.22,v); lp.connect(g); to(g,b,pan); },
+    drone(b,t,ms,d,v=.1,bright=420){ const end=t+d+1.6, g=G(), lp=F('lowpass',bright*.5,1.5); lp.frequency.setValueAtTime(bright*.5,t); lp.frequency.linearRampToValueAtTime(bright,t+d*.5); lp.frequency.linearRampToValueAtTime(bright*.5,t+d+1); for(const m of ms) for(const x of [-5,6]) osc('sawtooth',hz(m),t,end,x).connect(lp); env(g,t,1.1,d,1.4,v); lp.connect(g); to(g,b); },
     drum(b,t,v=.5,f=95,d=.32,skin=1){ const o=c.createOscillator(), g=G(), s=hiss(t,.09), e=F('bandpass',f*7,.8), h=G(); o.frequency.setValueAtTime(f*1.9,t); o.frequency.exponentialRampToValueAtTime(f,t+.06); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.001,t+d); h.gain.setValueAtTime(v*.55*skin,t); h.gain.exponentialRampToValueAtTime(.001,t+.08); o.connect(g); to(g,b); s.connect(e); e.connect(h); to(h,b); o.start(t); o.stop(t+d+.02); },
     jingle(b,t,v=.08,d=.09){ const s=hiss(t,d+.02), e=F('highpass',6200), g=G(); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.001,t+d); s.connect(e); e.connect(g); to(g,b,.35); },
     bell(b,t,m,v=.08,d=2.6,pan=0){ for(const [r,a,k] of [[1,1,1],[2.01,.5,.7],[2.98,.28,.45],[4.16,.16,.3]]){ const g=G(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v*a,t+.004); g.gain.exponentialRampToValueAtTime(.0005,t+d*k); osc('sine',hz(m)*r,t,t+d).connect(g); to(g,b,pan); } },
+    anvil(b,t,v=.1,f=2100){ for(const [r,a,k] of [[1,1,.5],[1.48,.7,.35],[2.31,.5,.22]]){ const g=G(); g.gain.setValueAtTime(v*a,t); g.gain.exponentialRampToValueAtTime(.0004,t+k); osc('square',f*r,t,t+k).connect(g); const e=F('bandpass',f*r,4); g.connect(e); to(e,b,.3); } },
+    drop(b,t,m,v=.1,pan=0){ const o=osc('sine',hz(m),t,t+.5), g=G(); o.frequency.setValueAtTime(hz(m)*.72,t); o.frequency.exponentialRampToValueAtTime(hz(m),t+.05); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+.006); g.gain.exponentialRampToValueAtTime(.0004,t+.45); o.connect(g); to(g,b,pan); },
     wind(b,t,d,v=.05,f=420){ const s=hiss(t,d+1.4), e=F('bandpass',f,1.4), g=G(); e.frequency.setValueAtTime(f*.7,t); e.frequency.linearRampToValueAtTime(f*1.4,t+d*.6); e.frequency.linearRampToValueAtTime(f*.7,t+d+1.2); env(g,t,1,d,1.2,v); s.connect(e); e.connect(g); to(g,b); },
   };
 }
@@ -58,11 +62,24 @@ const TRACKS = {
   }},
 };
 
+
+// ---- battle music: a row of BATTLE_MUSIC as a track with the cues calm, fight and boss ----
+function battle(m){
+  const A=tune(m.A), B=tune(m.B), CA=chord(m.CA), CB=chord(m.CB), F=FEEL[m.feel], N=F.beats, low=Math.min(...A.flat().filter(x=>x[0]!=null).map(x=>x[0]))>=64?-12:0;
+  const write=hot=>(I,b,t,i,s)=>{ const r=Math.floor(i/8), k=i%8, f=FORM[r%6], second=f==='B', c=(second?CB:CA)[k], L=(second?B:A)[k];
+    F.play(I,b,t,i,s,c,hot); for(const q of m.color) COLOR[q](I,b,t,i,s,c,hot,N);
+    if(hot===2){ I.horn(b,t,c[0]-12,s*N*.9,.15,-.2); I.drum(b,t+s*(N-.5),.5,62,.3); I.drum(b,t+s*(N-1),.4,62,.3); I.choir(b,t,[c[0]-12,c[2]-12,c[1]],s*N,.3,0,true); }
+    if(f==='-' && hot<2) return;
+    if(!hot){ line((t,n,d)=>I.lute(b,t,n,d*1.5,.2,.2,true),L,t,s); return; }   // between waves: only a lute, thinking of it
+    const [who,up,v]=m.leads[(Math.floor(r/6)+(second?1:0))%m.leads.length]; line((t,n,d)=>I[who](b,t,n,d,v,.15),L,t,s,up,.92); if(hot===2) line((t,n,d)=>I.horn(b,t,n,d,.09,-.25),L,t,s,low,.92); };
+  return { flow:true, beats:N, cues:{ calm:{ db:m.db+.5, bar:m.bar, play:write(0) }, fight:{ db:m.db, bar:m.bar, play:write(1) }, boss:{ db:m.db-1, bar:m.bar, play:write(2) } } }; }
+for(const k in BATTLE_MUSIC) TRACKS[k]=battle(BATTLE_MUSIC[k]);
+
 function make(c,out,level=1){
   const I=band(c), master=c.createGain(), wet=c.createGain(), comp=c.createDynamicsCompressor(), rv=c.createConvolver(), len=Math.floor(c.sampleRate*2.3), ir=c.createBuffer(2,len,c.sampleRate);
   for(let ch=0;ch<2;ch++){ const d=ir.getChannelData(ch); let lp=0; for(let i=0;i<len;i++){ const u=i/len; lp+=(.55-.4*u)*((Math.random()*2-1)-lp); d[i]=lp*(1-u)**3.2; } }
   rv.buffer=ir; master.gain.value=level; wet.gain.value=.55; comp.threshold.value=-16; comp.ratio.value=3; comp.attack.value=.003; comp.release.value=.2; master.connect(comp); rv.connect(wet); wet.connect(master); const trim=c.createGain(); trim.gain.value=.8; comp.connect(trim); trim.connect(out);
-  let tr=null, cue=null, want=null, bus=null, was=1, at=0, i=0;
+  let tr=null, cue=null, want=null, bus=null, was=1, last=null, at=0, i=0;
   const newBus=()=>{ const g=c.createGain(); g.connect(master); g.connect(rv); return g; }, drop=(s,t=c.currentTime)=>{ if(!bus) return; const b=bus; b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value,t); b.gain.linearRampToValueAtTime(0,t+s); setTimeout(()=>b.disconnect(),(s+3)*1000); bus=null; };
   const api={ TRACKS,
     play(k){ if(tr===TRACKS[k]) return; drop(.5); tr=TRACKS[k]||null; cue=null; i=0; at=c.currentTime+(tr?.35:0); },
@@ -70,21 +87,29 @@ function make(c,out,level=1){
     stop(s=1.2){ drop(s); tr=null; cue=null; want=null; },
     tick(now=c.currentTime,ahead=.3){ if(!tr||!want) return; if(want!==cue && tr.cues[want]){ const q=tr.cues[want]; if(q.cut&&cue){ drop(.12,now); at=now+.05+(q.rest||0); cue=want; i=0; } }
       if(at<now-.5) at=now+.05;   // the page was asleep
-      while(at<now+ahead){ if(want!==cue){ cue=want; i=0; } const q=tr.cues[cue]; const t=Math.max(at,now), v=10**((q.db||0)/20); if(!bus){ bus=newBus(); bus.gain.value=v; } else if(i===0){ const t0=Math.max(now,t-.12); bus.gain.setValueAtTime(was,t0); bus.gain.linearRampToValueAtTime(v,Math.max(t,t0+.01)); } was=v; q.play(I,bus,Math.max(at,now),i,q.bar/3); at+=q.bar; i++; } } };
+      while(at<now+ahead){ if(want!==cue){ cue=want; if(!tr.flow) i=0; } const q=tr.cues[cue], fresh=q!==last; last=q; const t=Math.max(at,now), v=10**((q.db||0)/20); if(!bus){ bus=newBus(); bus.gain.value=v; } else if(fresh){ const t0=Math.max(now,t-.12); bus.gain.setValueAtTime(was,t0); bus.gain.linearRampToValueAtTime(v,Math.max(t,t0+.01)); } was=v; q.play(I,bus,Math.max(at,now),i,q.bar/(tr.beats||3), i); at+=q.bar; i++; } } };
   return api;
 }
-return { make, TRACKS };
+return { make, TRACKS, tune, chord };
 })();
 
 // ---- what plays now ----
 const music = { m:null };
-function musicCue(){   // the cue of the shot and line on the screen, or null
+function musicCue(){   // the opening: the cue of the shot and line on the screen, or null
   const m=panels, c=m?.list[m.i]?.x?.music; return Array.isArray(c) ? c[clampN(m.line,0,c.length-1)] : c||null; }
-function musicTick(){   // a timer and not the drawing loop: a heavy picture must not leave a hole in the tune
-  const cue=!settings.muted && settings.music && !document.hidden ? musicCue() : null;
-  if(!cue){ if(music.m && music.on){ music.on=false; music.m.stop(settings.muted||!settings.music?.2:2.5); } return; }
+// The row of BATTLE_MUSIC for the map in play. Older runs, side modes, quests and the endless road stand on the roads the books borrow, so they get that
+// map's music: the same road if a book has it, else the same region.
+function mapMusic(){
+  if(drillOn()) return null; if(yearOn() && !questOn() && G.phase<=3) return YEAR_MUSIC[YEAR_IDS[G.phase-1]][S.regionIdx];
+  const [i,m]=questOn()?questOf().road:[S.regionIdx,S.map|0], all=YEAR_IDS.flatMap(b=>YEAR_MAPS[b].map((r,k)=>[r.from,YEAR_MUSIC[b][k]])).filter(([f])=>f&&f[0]===i); return (all.find(([f])=>f[1]===m)||all[0])[1]; }
+function battleCue(){   // the state of the battle, or null where there is none
+  if(G.home || !G.started&&!G.side || panels || nameRowOpen() || S.state==='lost') return null; return S.stand||S.enemies.some(e=>e.role==='boss') ? 'boss' : S.waveActive ? 'fight' : 'calm'; }
+function musicWant(){ const c=musicCue(); if(c) return ['song',c]; const b=battleCue(), k=b&&mapMusic(); return k?[k,b]:null; }
+function musicTick(){   // a timer and not the drawing loop: a heavy picture must not leave a hole in the tune, and the speed of the battle must not reach it
+  const want=!settings.muted && settings.music && !document.hidden ? musicWant() : null;
+  if(!want){ if(music.m && music.on){ music.on=false; music.m.stop(settings.muted||!settings.music?.2:2.5); } return; }
   if(audio.ctx?.state!=='running') return;   // nobody has tapped yet
-  music.m||=Music.make(audio.ctx,audio.out); music.on=true; music.m.cue(cue); music.m.play('song'); music.m.tick();
+  music.m||=Music.make(audio.ctx,audio.out); music.on=true; music.m.cue(want[1]); music.m.play(want[0]); music.m.tick();
 }
 setInterval(musicTick,50);
 document.addEventListener('visibilitychange',()=>{ if(!audio.ctx) return; if(document.hidden) audio.ctx.suspend(); else audio.ctx.resume(); });   // no music out of a pocket

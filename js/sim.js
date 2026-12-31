@@ -1236,7 +1236,7 @@ const SFX_GAP = 0.05;         // the same sound plays at most once per 50 ms (sh
 const SHAKE = { leak:[0.25,4], boss:[0.4,5], bossKill:[0.5,6], power:[0.3,4] };   // [seconds, pixels]
 const SETTINGS_KEY = 'wardens-watch:settings';
 // Player settings (device-wide, separate from the run save and the profile). motion: auto follows the OS setting.
-const SETTINGS_DEFAULT = { muted:false, volume:0.8, music:true, motion:'auto', scenes:true, icons:true, bigText:false, autoWave:false, autoSkills:true };
+const SETTINGS_DEFAULT = { muted:false, volume:0.8, music:true, battleSounds:false, motion:'auto', scenes:true, icons:true, bigText:false, autoWave:false, autoSkills:true };
 const settings = (()=>{ try{ return {...SETTINGS_DEFAULT, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}; }catch(e){ return {...SETTINGS_DEFAULT}; } })();
 const saveSettings = () => { try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }catch(e){} applySettings(); };
 const osReduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1274,10 +1274,11 @@ function sfx(k, dur, mul=1){   // dur overrides the table's length, mul shifts t
   const now=audio.ctx.currentTime; if(now-(audio.last[k]||-1)<SFX_GAP) return []; audio.last[k]=now;
   return sd.notes ? sd.notes.map((f,i)=>tone(sd,f*mul,f*mul,now+i*sd.step)) : [tone(sd,sd.f[0]*mul,sd.f[1]*mul,now)];
 }
+const battleSfx = (...a) => settings.battleSounds ? sfx(...a) : [];   // what a battle makes by itself: off unless asked for (Ravi). What you do, and what you must hear (a foe gets through, a boss, a hero down), goes through sfx()
 function shake(kind){ if(reducedMotion()) return; const [t,amp]=SHAKE[kind]; if(!(S.shake>0) || amp>=S.shakeAmp){ S.shake=t; S.shakeAmp=amp; } }
-on('shot', d=>sfx(d.dtype));
-on('kill', d=>{ sfx('kill'); if(d.e.role==='boss') shake('bossKill'); });
-on('crit', ()=>sfx('crit'));
+on('shot', d=>battleSfx(d.dtype));
+on('kill', d=>{ battleSfx('kill'); if(d.e.role==='boss') shake('bossKill'); });
+on('crit', ()=>battleSfx('crit'));
 on('leak', ()=>{ sfx('leak'); shake('leak'); });
 on('wave', d=>sfx(d.early?'coin':'wave'));
 on('boss', ()=>{ sfx('boss'); shake('boss'); });
@@ -1299,12 +1300,12 @@ on('potential', d=>d.n>=POTENTIAL[d.r].nodes.length ? sfx('laurel') : sfx('level
 on('sigils', d=>msg(`+${d.n}{sigil} sigils (${G.sigils} in hand). Spend them in a hero's sheet to Ascend past its level cap.`));
 on('lost', ()=>syncRoster());
 on('skillReady', d=>{ if(isAuto(d.t)) return; sfx('star'); S.fx.push({k:'txt',x:d.t.x,y:d.t.y-74,s:`${SKILLS[d.k].name} ready!`,c:CLASSES[d.k].color,t:1.2,m:1.2}); });
-on('skill', d=>{ sfx(d.k==='wizard'?'fire':d.k==='sorcerer'?'lightning':d.k==='cleric'?'laurel':'level'); if(d.k==='wizard') shake('power'); });
+on('skill', d=>{ battleSfx(d.k==='wizard'?'fire':d.k==='sorcerer'?'lightning':d.k==='cleric'?'laurel':'level'); if(d.k==='wizard') shake('power'); });
 on('renown', d=>{ sfx('level'); burst(d.t.x,d.t.y,'#ffd84a',16);
   S.fx.push({k:'txt',x:d.t.x,y:d.t.y-46,s:`{medal} ${d.tier.title}!`,c:'#ffd84a',t:2,m:2});
   const extra=d.tier.cloak?' New cloak colours on the Sheet.':d.tier.badge?' A new badge marks them on the field.':'';
   msg(`{medal} ${d.t.look.name} is now ${d.tier.title} (${d.t.renown} renown).${extra}`); });
-on('shieldBreak', d=>{ sfx('crit'); comicWord(d.e.x,d.e.y,'CRACK!','#8fd0ff'); });
+on('shieldBreak', d=>{ battleSfx('crit'); comicWord(d.e.x,d.e.y,'CRACK!','#8fd0ff'); });
 for(const ev of ['fuse','chord']) on(ev, d=>{ const k=codexKey(d.t.cls); if(!k || !newPage(d.t.cls)) return;
   P.codex[k]=true; saveProfile(); S.gold+=CODEX_REWARD;
   S.fx.push({k:'txt',x:d.t.x,y:d.t.y-46,s:`{book} New codex page! +${CODEX_REWARD}{coin}`,c:'#ffd27a',t:2.2,m:2.2});
@@ -1312,13 +1313,13 @@ for(const ev of ['fuse','chord']) on(ev, d=>{ const k=codexKey(d.t.cls); if(!k |
 on('bossPhase', d=>{ sfx('boss'); shake('boss');
   S.fx.push({k:'txt',x:d.e.x,y:d.e.y-d.e.r*4.9,s:`"${d.ph.say}"`,c:'#ff9a6a',t:BOSS_WARN+0.6,m:BOSS_WARN+0.6});
   msg(`${bossName()}: "${d.ph.say}"`); });
-on('bossAct', ()=>sfx('flameStrike'));
-on('foeShot', ()=>sfx('foeShot'));
+on('bossAct', ()=>battleSfx('flameStrike'));
+on('foeShot', ()=>battleSfx('foeShot'));
 on('heroDown', d=>{ sfx('leak'); shake('leak'); burst(d.t.x,d.t.y-10,'#e8402a',14); comicWord(d.t.x,d.t.y-30,'DOWN!','#ff7a5a');
   msg(`${d.t.look.name} is knocked down and stands up in ${HERO_HP.down} s`); });
 on('boon', ()=>sfx('laurel'));
-on('rockslide', d=>{ sfx('flameStrike'); shake('power'); if(d.hit.length) msg(`${slideKind(hz().slides).say} ${d.hit.map(t=>t.look.name).join(', ')} stunned.`); });
-on('keg', d=>{ sfx('flameStrike'); shake('power'); burst(d.x,d.y,'#ff8a2a',22); burst(d.x,d.y,'#5a4a44',12); comicWord(d.x,d.y-20,'BOOM!','#ffb04a'); if(d.hit.length>1) msg(`{keg} A keg hit ${d.hit.map(t=>t.look.name).join(', ')}. Between waves, drag them apart.`); });
+on('rockslide', d=>{ battleSfx('flameStrike'); shake('power'); if(d.hit.length) msg(`${slideKind(hz().slides).say} ${d.hit.map(t=>t.look.name).join(', ')} stunned.`); });
+on('keg', d=>{ battleSfx('flameStrike'); shake('power'); burst(d.x,d.y,'#ff8a2a',22); burst(d.x,d.y,'#5a4a44',12); comicWord(d.x,d.y-20,'BOOM!','#ffb04a'); if(d.hit.length>1) msg(`{keg} A keg hit ${d.hit.map(t=>t.look.name).join(', ')}. Between waves, drag them apart.`); });
 on('power', d=>{ sfx(d.k); if(d.k==='flameStrike') shake('power'); });
 for(const k of ['place','clear','regionClear','lost','laurel']) on(k, ()=>{ if(!(k==='regionClear' && yearHold())) sfx(k); });   // no fanfare on the bridge
 on('star', d=>{ audio.last.star=-1; sfx('star'); });
