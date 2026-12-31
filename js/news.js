@@ -88,6 +88,7 @@ const NEWS = {
   controls:{ name:'Screen and controls', icon:'gear', rows:[
     [1, 'The whole map on screen', 'No more scrolling, on any phone.'],
     [1, 'Drag heroes to move them', 'Between waves, press and drag. Red ground is off limits.'],
+    [7, 'A bigger hero in the bar', 'Select a hero and tap their picture, now twice as large, to open the character sheet.'],
     [1, 'Swipe between heroes', 'On the character sheet, swipe or tap a face to go to the next hero.'],
     [1, 'Auto-start waves', 'Let the next wave start by itself. Turn it on in Settings.'],
     [1, 'Take your progress with you', 'Settings has a save code that moves your game to another device.'],

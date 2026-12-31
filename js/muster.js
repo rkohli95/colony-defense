@@ -3,9 +3,11 @@
 // ===================== MUSTER =====================
 //   S.gift      the first Rune Stone is still to be placed, free; saved
 //   S.bar       'pieces' | 'other' = what the player switched the bar to; null = barHome() decides. Forgotten when a wave starts or ends
+//               The cards of heroes who are all posted are never shown (Ravi's rule): then the bar holds the pieces, or the chat of a wave with lines, barChat()
 //   G.year.runes  true once the stones were found (YEAR_BOOKS.uninvited, the fire of The Hollows): runesOpen()
 const barHome = () => S.state==='play' && !S.stand && !drillOn() && (yearOn() ? cardsSpent() && !yearHold() : partyFull());   // nobody left to post: the bar is for building
-const fortRow = () => S.bar ? S.bar==='pieces' : barHome() && !(yearOn() && S.waveActive);   // during a wave of the story the chat has that place
+const barChat = () => yearOn() && S.waveActive && chat.wave===S.wave && !!(chat.log.length || chat.ask);   // somebody speaks in this wave: the chat may have the place of the pieces
+const fortRow = () => barHome() ? S.bar==='pieces' || !barChat() || !!(S.fortPlacing || S.moveMode || S.drag || S.aim) : S.bar==='pieces';
 on('wave',()=>{ if(barHome()) S.bar=null; }); on('clear',()=>{ if(barHome()) S.bar=null; });
 
 const runesOpen = () => !yearOn() || !!G.year?.runes;
@@ -29,7 +31,7 @@ function muster(){   // a new map of the story: called once, when it is entered
   if(G.phase<=3) for(const sp of YEAR_ORDER) if(!yearPosted(sp)) S.towers.push(newHero(sp,0,0,{ who:yearFour()[sp] }));
   if(fresh) S.gold=Math.round(MUSTER.gold*(1+R('startGold')));
   takePosts(); findRunes(); S.start={ gold:S.gold, sigils:G.sigils|0, towers:structuredClone(S.towers) };
-  msg(S.gift ? GIFT_SAYS : 'Drag a hero to move them. The bar has what you can build.');
+  msg(S.gift ? GIFT_SAYS : 'Drag a hero to move them, or build below.');
 }
 // Retry begins where everybody stood when the first wave came, not at the posts of the first minute.
 on('wave',({n})=>{ if(n===1 && yearOn() && !questOn()) for(const o of S.start.towers){ const t=S.towers.find(t=>t.uid===o.uid); if(t) [o.x,o.y]=[t.x,t.y]; } });

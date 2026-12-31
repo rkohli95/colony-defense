@@ -16,8 +16,9 @@ run('muster', async ({ page }) => {
 
   await page.evaluate(() => saveGame()); await page.reload(); await page.waitForTimeout(150);
 
-  const wave = await page.evaluate(() => { leaveHome(); closeModal(); S.paused = false; const t = S.towers[0]; const [x, y] = freeSpot(400, 600, t); [t.x, t.y] = [x, y]; startWave(); updateUI(); const o = { bar: fortRow(), but: $('bForts').textContent, moved: S.start.towers[0].x === x && S.start.towers[0].y === y }; $('bForts').click(); o.back = fortRow(); $('bForts').click(); o.chat = !fortRow();
+  const wave = await page.evaluate(() => { leaveHome(); closeModal(); S.paused = false; const t = S.towers[0]; const [x, y] = freeSpot(400, 600, t); [t.x, t.y] = [x, y]; startWave(); updateUI(); const quiet = fortRow() && !$('forts').classList.contains('hidden') && $('bForts').classList.contains('hidden'); chatSay({ who: 'jack', text: 'Here they come.' }); updateUI(); const o = { quiet, bar: fortRow(), but: $('bForts').textContent, moved: S.start.towers[0].x === x && S.start.towers[0].y === y }; $('bForts').click(); o.back = fortRow(); $('bForts').click(); o.chat = !fortRow();
     S.enemies = []; S.queue = []; for (let i = 0; i < 200 && S.waveActive; i++) update(1 / 60); o.after = !S.waveActive && fortRow(); return o; });
+  check(wave.quiet, 'while nobody speaks the bar keeps the pieces, and never shows the cards of posted heroes');
   check(!wave.bar && /Build/.test(wave.but) && wave.back && wave.chat && wave.after, 'the chat has the bar during a wave, Build brings the pieces back, and so does the end of the wave ' + JSON.stringify(wave));
   check(wave.moved, 'Retry starts from where the player put everybody');
 
