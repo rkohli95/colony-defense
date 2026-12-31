@@ -638,8 +638,8 @@ function openSheet(t, focus){ if(notHere()) return;
         <button id="shAscend"${ready?' class="pri"':' class="wait" disabled'}>${ready?`${ic('sigil')}Ascend to ${nx.name}`:needTxt}</button>
         ${sigilsShort(t)?`<div class="hint">Missing sigils can be paid in gold. The next one costs ${sigilPrice(1)}${ic('coin')}, and each one after it ${SIGIL_PRICE.step} more. Regions give ${SIGIL_GAIN.region}, strongholds ${SIGIL_GAIN.region+SIGIL_GAIN.stronghold}.</div>`:!flatRules()&&(G.sigils|0)<nx.sigils?`<div class="hint">Earn sigils by clearing regions (+${SIGIL_GAIN.region}), Heroic laurels (+${SIGIL_GAIN.laurel}) and strongholds (+${SIGIL_GAIN.stronghold}).</div>`:''}</div>`
       :`<div class="ascCard" style="--rc:${rk.color}"><div class="ascT"><b>${rk.name}</b>, the highest rank</div><div class="hint">${rk.form||''}</div></div>`}</div>
-    <div class="sec potH"><span>Potential <em>${mineP.length} of ${POTENTIAL_PATHS} paths</em></span><span class="ins">${ic('orb')}<b>${t.ins|0}</b> Insight</span></div>
-    <div class="hint potRule">${left?`${left===POTENTIAL_PATHS?'Two paths':'One more path'} can go past the first node. Try any of them first.`:'Both paths are chosen.'} ${mineP.length?'Leave one between waves to change it: all its Insight comes back.':''}</div>
+    <div class="sec potH"><span>Paths <em>${mineP.length} of ${POTENTIAL_PATHS}</em></span><span class="ins">${ic('orb')}<b>${t.ins|0}</b> Insight</span></div>
+    <div class="hint potRule">${yearOn()?`Insight is how clearly ${esc(t.look.name)} hears the thrum. A path is where it leads. `:''}${left?`${left===POTENTIAL_PATHS?'Two paths':'One more path'} can go past the first node. Try any of them first.`:'Both paths are chosen.'} ${mineP.length?'Leave one between waves to change it: all its Insight comes back.':''}</div>
     <div class="pot">${boardOf(t).map(r=>{ const R=POTENTIAL[r], n=t.pot?.[r]||0, nd=R.nodes[n], shut=pathShut(t,r), mine=mineP.includes(r), old=oldP.includes(r), now=n?pathNow(t,r,st):'';
       return `<div class="route${mine?' mine':shut&&!old?' dim':''}" style="--rc:${R.color}"><div class="rt"><b>${ic(R.icon)} ${R.name}${R.sp?` <em>${SPECIES[R.sp].name}</em>`:''}${old?' <em>from before</em>':''}</b>${now?`<span class="now">${now[0].toUpperCase()+now.slice(1)}</span>`:''}${nd&&!shut?`<span>${n?'Next: ':''}${nd.blurb.replace(/^Capstone: ./,x=>n?x.slice(10):x.slice(10).toUpperCase())}</span>`:''}
         <div class="nodes">${R.nodes.map((_,i)=>`<i class="node${i<n?' on':i===n&&!shut&&n<potOpen(t)?' open':''}${i===R.nodes.length-1?' cap':''}"></i>`).join('')}</div>${mine||old?`<button class="leave" data-r="${r}"${S.waveActive?' disabled':''}>Leave this path</button>`:''}</div>
@@ -1126,7 +1126,7 @@ function openAscend(d){
     <div class="mgWho">${esc(t.look.name)} the ${SPECIES[t.sp].name}</div>
     <div class="mgCls mgStars">${ASCENSION.slice(1).map((_,i)=>`<i class="${i<r?'on':''}">${ic('star')}</i>`).join('')}</div>
     <div class="mgDps"><b id="mgNum"></b> DPS<small>${up>0?`+${up}% right away`:''}</small></div>
-    <div class="mgPerk">${ic('star')}<span><b>Level cap ${rank.cap}</b> (was ${ASCENSION[r-1].cap}) and a new node on every Potential path</span></div>
+    <div class="mgPerk">${ic('star')}<span><b>Level cap ${rank.cap}</b> (was ${ASCENSION[r-1].cap}) and one more step on every path</span></div>
     ${rank.form?`<div class="mgNew">${ic('sun')}<span>${rank.form}</span></div>`:''}`;
   document.activeElement?.blur?.();
   $('merge').setAttribute('aria-label','Ascension'); $('merge').classList.remove('hidden'); S.paused=true; mergeDraw();

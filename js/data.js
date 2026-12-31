@@ -244,7 +244,7 @@ const TIPS = {
   move:   { on:'clear',      when:()=>S.towers.length>0 && S.state==='play', text:'{move} Between waves, drag a hero to move it.' },
   cap:    { on:'level',      when:d=>d.t && d.t.level>=levelCap(d.t) && levelCap(d.t)<MAX_LEVEL, text:'{sigil} Level cap. Tap Ascend to see what the next rank needs.' },
   rankup: { on:'clear',      when:()=>S.towers.some(ascReady), text:'{sigil} A hero can Ascend: tap the mark beside them.' },
-  insight:{ on:'clear',      when:()=>S.towers.some(potReady), text:'{orb} Insight to spend! Open a hero\'s Sheet, then Growth.' },
+  insight:{ on:'clear',      when:()=>S.towers.some(potReady), text:'{orb} Insight! A hero can step on a path: Sheet, then Growth.' },
   camp:   { on:'camp',       text:'{camp} Stars buy camp upgrades for good. Refunds are always free.' },
   fog:    { on:'wave',       when:()=>!!hz().fog?.length, text:'{eye} Fog hides foes. Only heroes who see invisible can hit them there.' },
   merge:  { on:'level',      when:()=>!G.side && !yearOn() && !Object.keys(P.codex).length && mergeReady(), text:'{rings} Two heroes can Multiclass: drag one onto the other.' },
@@ -956,7 +956,7 @@ const LESSONS = {
       ['star','The new levels are the prize',`${a.name} gives +${Math.round((a.mul-1)*100)}% damage. The ${a.cap-n.cap} levels it opens give +${Math.round((levelMul(a.cap)/levelMul(n.cap)-1)*100)}%. Keep training after you ascend.`],
       ['sigil','Back one or two heroes',`A phase pays ${phase}{sigil}, plus ${SIGIL_GAIN.laurel} for each Heroic laurel. One hero needs ${all} to reach ${ASCENSION[ASCENSION.length-1].name}.`],
       ['rings','Multiclass your best hero first',`Levels lift every class at once. A third class needs both heroes at Lv${MERGE_RULES[3].level}, so both must ascend. When they merge, the lower rank's sigils come back.`],
-      ['orb','Spend Insight as it comes','It goes to whoever lands the kill, and it buys nothing but Potential. Even a Novice can open the first node of each path.'],
+      ['orb','Spend Insight as it comes','It goes to whoever lands the kill, and it buys nothing but steps on a path. Even a Novice can open the first node of each path.'],
     ]; },
     next:()=>{ const t=growthPick(); if(!t) return 'Post a hero and train it. The one who fights most is the one to ascend.';
       const n=t.look.name, miss=ascNeeds(t).find(q=>q.have<q.need); if(potReady(t)) return `${n} has Insight to spend: open the Sheet, then Growth.`; if(!nextRank(t)) return `${n} holds the highest rank. Back a second hero.`;
