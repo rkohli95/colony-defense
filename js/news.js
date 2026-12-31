@@ -29,11 +29,12 @@ const NEWS = {
     [1, 'Painted scenes between regions', 'What happened at the fire, and what waits on the road ahead, all in animated paintings.'],
   ]},
   heroes:{ name:'Heroes and growth', icon:'star', rows:[
+    [7, 'What Insight is', 'After the first battle, a hero hears the thrum more clearly. You choose where it leads: the first step of a path, free.'],
     [2, 'Skills go off by themselves', 'Heroes use a charged skill when it counts. Prefer to tap? Choose Manual in Settings or on a hero\'s sheet.'],
     [1, 'Four species, four play styles', 'Humans speed up allies, elves hit harder from afar, dwarves stagger foes, halflings strike twice.'],
     [1, 'A species twist on every skill', 'The same class skill does something extra for each species. The hero sheet says what.'],
     [4, 'Ascension', `Sigils from cleared regions raise a hero's level cap, up to Lv${MAX_LEVEL}. Missing some? In new games, pay the rest in gold.`],
-    [1, 'Potential: choose two paths', `A hero follows ${POTENTIAL_PATHS} paths, bought with the Insight it earns by fighting. Leave one between waves for a refund.`],
+    [1, 'Two paths for each hero', `A hero follows ${POTENTIAL_PATHS} paths, bought with the Insight it earns by fighting. Leave one between waves for a refund.`],
     [6, 'New abilities all the way', `In new games, a hero picks one at Lv${Object.keys(YEAR_UNLOCKS).slice(0,4).join(', ')}. Heroes in a saved game get the picks they missed.`],
     [1, 'Abilities as picture cards', 'Up to four at a time, from the hero\'s own species and classes. Swap one for free between waves.'],
   ]},

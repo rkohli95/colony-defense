@@ -37,7 +37,7 @@ function bookLine(x,p){   // an item of the feed as a line of the engine
   if(x.title) return { nar:true, title:true, text:x.title.join('. ') };
   if(x.card){ const c=x.card, say=c.say&&bookTok(c.say); return { nar:true, card:{ ...c, say }, text:bookTok([c.top&&plainLine(c.top),plainLine(c.page),say].filter(Boolean).map(t=>/[.!?"]$/.test(t)?t:t+'.').join(' ')), page:bookTok(c.page), top:bookTok(c.top||'') }; }
   const text=storyTok(x.text); if(x.who==='n') return { nar:true, text:plainLine(text), set:text };
-  const sp=!yearCtx()&&Object.keys(LEADS_OF_WALK).find(k=>LEADS_OF_WALK[k].id===x.who), o=sp?leadOf(sp):yearCtx()?yearPerson(x.who):BOOK_FOLK[x.who]; return { ...(p.art?.heads[x.who]?{ uid:x.who }:{}), name:o.name, foe:!!o.foe, text };
+  const sp=!yearCtx()&&Object.keys(LEADS_OF_WALK).find(k=>LEADS_OF_WALK[k].id===x.who), o=sp?leadOf(sp):yearCtx()?yearPerson(x.who):BOOK_FOLK[x.who]; const at=p.art?.heads||{}, part=yearCtx()&&YEAR_PART[x.who]?.(G.year||{}), id=at[x.who]?x.who:typeof part==='string'&&at[part]?part:null; return { ...(id?{ uid:id }:{}), name:o.name, foe:!!o.foe, text };
 }
 // How long a line stays if nobody taps: lettering until it is written and read, a bubble by its words. Ravi's rule: ten seconds at most.
 function bookHold(p,l,n){ const m=panels, x=p.x, read=l.title?3.8:l.card?Math.max(...m.let?.cards?.map(c=>c.at+c.set.last)||[2])+1.1:l.nar?(m.let?.last??2)+1:(1.1+l.text.split(' ').length*.26)*(settings.bigText?1.15:1);
