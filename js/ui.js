@@ -778,7 +778,7 @@ for(const [k,f] of Object.entries(FORTS)){
   if(f.beside) b.addEventListener('pointerdown',ev=>{ if(ev.isPrimary && ev.button===0 && !S.paused) cardDrag={k, fort:true, x:ev.clientX, y:ev.clientY, touch:ev.pointerType!=='mouse', on:false}; });   // like a hero card, it can be dragged onto the map
   $('forts').appendChild(b); fortBtns[k]=b;
 }
-$('bForts').onclick=()=>{ cancelMode(true); newsClose(); S.bar=fortRow()?'other':'pieces'; msg(fortRow()?`On the road: ${FORT_MAX} at most.${runesOpen()?` Beside it: ${RUNE.max} Rune Stones.`:''} They last this region.`:barSays()); };
+$('bForts').onclick=()=>{ cancelMode(true); newsClose(); S.bar=fortRow()?'other':'pieces'; msg(fortRow()?`On the road: ${FORT_MAX} at most.${runesOpen()?` Beside it: a Rune Stone for each hero.`:''} They last this region.`:barSays()); };
 function refreshBuildCosts(){ for(const [k,b] of Object.entries(buildBtns)) b.querySelector('.pc').textContent=placeCost(k); }
 // Leave whatever mode the map is in (placing, moving, multiclass, aiming a power); with no mode, drop the selection.
 // quiet = switching straight into another mode, so no message.
@@ -1093,7 +1093,7 @@ function updateUI(){
   const row=fortRow(), swap=barHome()&&yearOn(); $('build').classList.toggle('hidden',!!t||row); $('forts').classList.toggle('hidden',!!t||!row); $('heroRow').classList.toggle('hidden',!t);
   setRich($('bForts'),swap?row?'{scroll}Chat':'{anvil}Build':row?'Heroes':'{anvil}Forts'); $('bForts').classList.toggle('hidden',!!t||S.state!=='play'||drillOn()||swap&&!S.waveActive);   // between waves of the story there is nothing to swap to
   if(row) for(const [k,b] of Object.entries(fortBtns)){ const on=S.fortPlacing===k, c=fortCost(k), free=freePiece(k), shut=k==='rune'&&!runesOpen(); b.classList.toggle('kit',free); b.classList.toggle('shut',shut); b.disabled=shut;
-    b.classList.toggle('sel',on); b.classList.toggle('poor',!on && (S.gold<c || (FORTS[k].beside?S.runes.length>=RUNE.max:S.forts.length>=FORT_MAX)));
+    b.classList.toggle('sel',on); b.classList.toggle('poor',!on && (S.gold<c || (FORTS[k].beside?S.runes.length>=runeMax():S.forts.length>=FORT_MAX)));
     const pc=b.querySelector('.pc'), lbl=on?'{close}Cancel':shut?'{lock}':free?'Free':String(c); if(pc._rich!==lbl){ setRich(pc,lbl); pc._rich=lbl; b.querySelector('.coin').classList.toggle('hidden',on||shut||free); b.querySelector('.ic').classList.toggle('hidden',on||shut); } }   // one row: hero cards, or the selected hero's actions
   setRich(bw, S.stand?(S.stand.down?'{flag}Get up!':'{shield}Hold the bridge') : S.state==='done'?(G.side?.mode==='expedition'&&!G.side.done?'{compass}March on':'{mug}Back to the tavern') : S.state==='lost'?(G.side?'Try again':S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'||S.state==='world'?'{map}Realm map' : S.waveActive?(canCallEarly()?`{play}Call early +${earlyBonus()}{coin}`:`Wave ${S.wave} · ${fieldLeft().length} left`) : S.autoT>0?`{play}Wave ${S.wave+1} in ${Math.ceil(S.autoT)}`:`{play}Start wave ${S.wave+1}`);
   bw.classList.toggle('quiet', S.state==='cleared'||S.state==='world');   // the big map button is the primary then

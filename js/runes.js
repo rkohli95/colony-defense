@@ -2,6 +2,7 @@
 // Loaded after render.js; S.runes = the stones of this region: { x, y, rx, ry (the road beside it), pick (class chosen by a tap, or null), cd, hot (glow, s) }.
 // Only x, y and pick are saved. S.runeDrag = { f, x, y, spot } while a stone is held.
 // ===================== RUNE STONES =====================
+const runeMax = () => S.towers.length;   // Ravi's rule: one for each hero
 const newRune = (x,y,pick=null) => { const [rx,ry]=posAt(pathD(x,y)); return {x,y,rx,ry,pick,cd:0,hot:0}; };
 // Why a stone can't stand at (x,y), or ''.
 function runeBad(x,y,self){
@@ -28,7 +29,7 @@ const runeSays = (f,t) => t?`{${DTYPES[CLASSES[runeKind(f,t)].dtype].icon}} ${t.
 
 function tryRune(x,y){ if(!runesOpen()) return;
   const at=runeSpot(x,y); if(!at) return msg(runeBad(x,y));
-  if(S.runes.length>=RUNE.max) return msg(`${RUNE.max} Rune Stones at most. Drag one to move it.`);
+  if(S.runes.length>=runeMax()) return msg(`One Rune Stone for each hero. Drag one to move it.`);
   const c=fortCost('rune'); if(S.gold<c) return msg(`Need ${c}{coin} for a Rune Stone`);
   payPiece('rune'); const f=newRune(...at); S.runes.push(f); f.hot=.6; emit('rune',{f}); msg(runeSays(f,runeLinks().get(f))); saveGame(); return true;
 }
@@ -89,7 +90,7 @@ const drawRunes = (() => {
   return function(){
     const D=S.runeDrag, H=S.drag, buy=S.fortPlacing==='rune' && S.hover; if(!S.runes.length && !buy) return;
     let list=S.runes, ghost=null, bad=false;
-    if(D || buy){ const [x,y]=D?[D.x,D.y]:S.hover, p=D?D.spot:runeSpot(x,y); ghost=p?newRune(...p,D?.f.pick):{x,y,hot:0}; bad=!p || (!D && S.runes.length>=RUNE.max); list=list.filter(f=>f!==D?.f); }
+    if(D || buy){ const [x,y]=D?[D.x,D.y]:S.hover, p=D?D.spot:runeSpot(x,y); ghost=p?newRune(...p,D?.f.pick):{x,y,hot:0}; bad=!p || (!D && S.runes.length>=runeMax()); list=list.filter(f=>f!==D?.f); }
     const at=t=>H && H.t===t && H.spot ? H.spot : [t.x,t.y], links=runeLinks(ghost&&!bad?[...list,ghost]:list,at);
     if(D){ ctx.save(); ctx.globalAlpha=.35; stone(D.f,null,[]); ctx.restore(); }
     const all=ghost?[...list,ghost]:list, wake=f=>{ const t=links.get(f); return t && !(t.downT>0) && !S.stand ? t : null; };

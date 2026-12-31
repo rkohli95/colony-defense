@@ -57,7 +57,7 @@ const NEWS = {
     [7, 'An answer to invisible foes', 'A Wizard can learn True Sight at any ability pick, and then hits foes that others can\'t see.'],
     [7, 'Two powers of your own', 'The round buttons on the map are yours to use; heroes use their skills by themselves. The first map now shows you how.'],
     [7, 'Everybody starts on the field', 'In new games your heroes stand spread out when a map begins. Drag them anywhere; the bar is for traps and stones.'],
-    [7, 'Rune Stones', `Your heroes find them in the second chapter. Place up to ${RUNE.max} beside the road: each copies the hero next to it.`],
+    [7, 'Rune Stones', `Your heroes find them in the second chapter. Build one for each hero, beside the road. It copies the hero next to it.`],
     [6, 'Keg throwers', 'From the fifth map, big foes throw powder kegs at heroes who stand close together. Spread them out.'],
     [1, 'Foes fight back', 'Raiders and bosses strike your heroes. Fighters draw the blows, and Clerics heal.'],
     [1, 'Outriders', 'From region 5, one fast, tough foe with a name rides ahead in some waves. Don\'t let it through.'],

@@ -363,12 +363,12 @@ const FORT_MAX = 6;
 // near / apart / sees = the ground they take: at most this far from the road, never this close to another (more than TRAITS.keg.r), judged by this share of their range.
 // runes = the map (from 0) on which the Rune Stones, found at the fire before it, can be built for the first time. The first one there is free.
 const MUSTER = { gold:60, near:62, apart:92, sees:.8, runes:2 };
-// Rune stones (js/runes.js): bought with the Forts button, at most `max`, on open ground `near` px from the middle of the road and `gap` apart, for one region. A stone
+// Rune stones (js/runes.js): one for each hero on the field (runeMax()), on open ground `near` px from the middle of the road and `gap` apart, for one region. A stone
 // wakes to the nearest hero within `link`, one hero per stone, so a crowd gains nothing by sharing one. It works the stretch of road beside it (radius r) once every
 // `every` s with that hero's class: their own first, or any other they know (a tap between waves turns it). Damage = the hero's DPS x `share` x `known` (by how many classes
 // the hero has: a stone grows with what its hero learns)
 // x `party` (by how many heroes are posted, so that one strong hero with a stone can't hold a map alone). It never makes a hero stronger: that would bring bunching back.
-const RUNE = { max:3, near:[28,64], gap:90, link:130, r:62, every:1, known:[0,1,3,7,10,12], party:[0,.05,.4,.7,1],
+const RUNE = { near:[28,64], gap:90, link:130, r:62, every:1, known:[0,1,3,7,10,12], party:[0,.05,.4,.7,1],
   share:{ fighter:.5, wizard:.16, druid:.06, sorcerer:.2, cleric:.08 }, stun:.5, slow:.6, leaps:3, mark:.15,
   does:{ fighter:'strikes', wizard:'burns', druid:'slows', sorcerer:'leaps from foe to foe', cleric:'marks foes to take more damage' } };
 const UNLOCKS = { 3:'class', 5:'ability', 6:'ability', 12:'ability' };   // level reached -> what the player picks

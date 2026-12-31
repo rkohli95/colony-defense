@@ -47,7 +47,7 @@ async function play(name, books, seed, from = 1) {
         const up = S.towers.filter(t => t.level < levelCap(t)).sort((a, b) => upCost(a) - upCost(b))[0]; if (up && S.gold >= upCost(up)) { train(up); shut(); continue; }
         break; } };
     // One stone per hero, the strongest first, where it reaches the most road that no stone has yet.
-    const stones = () => { if (S.regionIdx < 2 || !runesOpen() || S.stand) return; while (S.runes.length < RUNE.max && S.gold >= fortCost('rune')) { const n = runeLinks().size; let b = null;
+    const stones = () => { if (S.regionIdx < 2 || !runesOpen() || S.stand) return; while (S.runes.length < runeMax() && S.gold >= fortCost('rune')) { const n = runeLinks().size; let b = null;
       for (let x = 20; x < W; x += 14) for (let y = 40; y < H; y += 14) { if (runeBad(x, y)) continue; const f = newRune(x, y), L = runeLinks([...S.runes, f]); if (L.size <= n || !L.get(f)) continue; let q = 0; for (let d = 0; d < S.path.total; d += 12) { const [px, py] = posAt(d); if (dist(px, py, f.rx, f.ry) < RUNE.r && !S.runes.some(o => dist(px, py, o.rx, o.ry) < RUNE.r)) q++; } q *= dps(towerStats(L.get(f))); if (!b || q > b.q) b = { x, y, q }; }
       if (!b || !tryRune(b.x, b.y)) break; } };
     const cast = () => { const PW = powersNow(); for (const k of Object.keys(PW)) { if (S.cd[k] > 0 || S.noPowers) continue; let best = null; for (const e of S.enemies) { const n = S.enemies.filter(o => dist(o.x, o.y, e.x, e.y) < PW[k].r).length; if (!best || n > best.n) best = { e, n }; } if (best && (best.n >= (prof.sloppy ? 8 : 4) || best.e.role === 'boss')) castPower(k, best.e.x, best.e.y); } };

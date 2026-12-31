@@ -28,6 +28,7 @@ run('muster', async ({ page }) => {
     o.saved = was(() => {}); o.placed = was(c => { c.S.regionIdx = 1; c.S.runes = []; }); o.first = was(c => { c.S.regionIdx = 0; c.S.runes = []; c.S.towers = c.S.towers.slice(0, 2); }); o.cards = fortRow(); return o; });
   check(on.scene && on.two.join() === '1,false,false' && on.three.join() === '2,true,true', 'found after the second map, and the first one is free on the third ' + JSON.stringify(on));
   check(on.apart > 75 && on.stone, 'everybody is spread out on a new map too, and the free stone can be placed');
+  check(await page.evaluate(() => { const T = S.towers, R = S.runes, o = []; S.gold = 9999; S.gift = false; for (const n of [1, 2]) { S.towers = T.slice(0, n); S.runes = []; for (let x = 20; x < W; x += 12) for (let y = 40; y < H; y += 12) if (!runeBad(x, y)) tryRune(x, y); o.push(S.runes.length); } S.towers = T; S.runes = R; return o.join(); }) === '1,2', 'one stone for each hero on the field, never more');
   check(on.saved[0] && on.saved[1] === 4 && !on.saved[2], 'a run saved on map 3 with a stone keeps it, and no second one is free');
   check(!on.placed[0] && !on.first[0] && on.first[1] === 2 && !on.cards, 'one saved earlier finds them later, and can still post the heroes it has not bought');
 });
