@@ -1235,7 +1235,7 @@ const SFX_GAP = 0.05;         // the same sound plays at most once per 50 ms (sh
 const SHAKE = { leak:[0.25,4], boss:[0.4,5], bossKill:[0.5,6], power:[0.3,4] };   // [seconds, pixels]
 const SETTINGS_KEY = 'wardens-watch:settings';
 // Player settings (device-wide, separate from the run save and the profile). motion: auto follows the OS setting.
-const SETTINGS_DEFAULT = { muted:false, volume:0.8, motion:'auto', scenes:true, icons:true, bigText:false, autoWave:false, autoSkills:true };
+const SETTINGS_DEFAULT = { muted:false, volume:0.8, music:true, motion:'auto', scenes:true, icons:true, bigText:false, autoWave:false, autoSkills:true };
 const settings = (()=>{ try{ return {...SETTINGS_DEFAULT, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}; }catch(e){ return {...SETTINGS_DEFAULT}; } })();
 const saveSettings = () => { try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }catch(e){} applySettings(); };
 const osReduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1255,7 +1255,7 @@ function audioUnlock(){   // browsers only allow audio after a user gesture
     for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
     audio.noise=n;
   }
-  if(audio.ctx.state==='suspended') audio.ctx.resume();
+  if(audio.ctx.state!=='running') audio.ctx.resume();   // an iPhone also says 'interrupted', after a call or another app
 }
 function tone(sd, f0, f1, at){
   const c=audio.ctx, g=c.createGain(); let src, sweep;
@@ -1321,8 +1321,7 @@ on('keg', d=>{ sfx('flameStrike'); shake('power'); burst(d.x,d.y,'#ff8a2a',22); 
 on('power', d=>{ sfx(d.k); if(d.k==='flameStrike') shake('power'); });
 for(const k of ['place','clear','regionClear','lost','laurel']) on(k, ()=>{ if(!(k==='regionClear' && yearHold())) sfx(k); });   // no fanfare on the bridge
 on('star', d=>{ audio.last.star=-1; sfx('star'); });
-window.addEventListener('pointerdown', audioUnlock, true);
-window.addEventListener('keydown', audioUnlock, true);
+for(const ev of ['pointerdown','pointerup','touchend','click','keydown']) window.addEventListener(ev, audioUnlock, true);   // a finger going down may not count as a tap on an iPhone; lifting it does
 $('bMute').onclick=()=>openSettings();
 
 // Picks that were open when the game was closed: class at Lv3, abilities at their unlock levels.

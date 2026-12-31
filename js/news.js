@@ -12,6 +12,7 @@
 const NEWS_DATES = ['December 25', 'December 26', 'December 27', 'December 28', 'December 29', 'December 30', 'December 31'];
 const NEWS = {
   story:{ name:'Story', icon:'book', rows:[
+    [7, 'Music in the opening', 'An old song follows the first night, from the feast to the wall. Settings has a switch for it.'],
     [6, 'Travel across the map', 'Watch your heroes walk or sail to each new region, from high above the known world. A tap skips it.'],
     [6, 'Bigger, clearer scenes', 'Larger words and larger people fill the picture, and nothing that is said covers a face.'],
     [6, 'A last stand on the bridge', 'The end of Book One is a new kind of fight. Nobody can win it. Hold on until everybody is across.'],
