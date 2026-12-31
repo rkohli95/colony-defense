@@ -2,10 +2,12 @@
 // in js/year-art.js and js/year-scenes.js. Loaded right after books.js, because a saved profile names its books while sim.js loads.
 // ===================== THE THOUSANDTH YEAR =====================
 // The grammar of a shot, a line and a pick is the one in the header of books.js. What is new here:
+//   Insight    = how clearly a hero hears the thrum, a path = where they follow it (Ravi's pick, December 31, 2026). On map 7 the thrum turns out to be the dragon's heartbeat
 //   speakers   the four of the book by id (YEAR_FOUR), x1 / x2 = the two most grown heroes, fallen = who held the bridge, old1..old3 = the survivors, fifth = the guest
 //   words      [x1] [x2] [why1] [why2] [fallen] [old1]..[old3] [fifth] [lit] (who took the last thrum) are filled in by yearTok()
 //   conditions side=a (with the goblins) | b (with the city), fell=<id>, and every pick of the earlier books
-//   picks      chord: a class, or fell = the first chord of the fallen that somebody lacks: one tap on a hero who learns it. two:true = x1 or x2
+//   picks      path: the first step of a path, for `heard` (who listened to the thrum after the first battle: the one most grown).
+//              chord: a class, or fell = the first chord of the fallen that somebody lacks: one tap on a hero who learns it. two:true = x1 or x2
 //   lettering  one size for every word (Ravi: large words looked random). ' / ' starts a new row; no *marks*
 //   battle     [wave, who, text, seconds, condition]
 //   chat       { wave: lines } in place of battle: a conversation while the wave comes, in the grammar of a shot (js/chat.js). Up to 86 characters a line
@@ -91,6 +93,12 @@ brokk: This is a road.
 tora: It was a kitchen.` },
         fire:[K('wood',`gerda: Go home!
 tora: We are home.`,{ d:1, tail:.6 },{ pre:1 }),K('wood',`n: Tora raised one hand, / and every torch in the valley / went out.`,{ cut:1, d:.2, tail:2.2 },{ fade:2.6 }),
+          Y('camp','night',camp(),four('brokk','jack','gerda','puck',1500),`n: That night / [heard] sat very still / and listened to the thrum.`,{ d:.6, tail:.8 }),
+          Y('camp','night',camp(),[['bodkin',250,1560,1.35,'f'],['heard',830,1560,1.35,'f']],`heard: It is clearer than it was this morning.
+bodkin: That's insight. You get some from every fight.
+heard: And now it is pulling at me.
+bodkin: Then follow it. That's how you find your path.
+@path`,{ tail:.6 }),
           Y('plain','dawn',[['fence',0,1330,1]],[['brokk',330,1700,1.4],['bodkin',720,1700,1.3]],`n: In the morning / the goblins were gone. / Not one fence was broken. / Not one barn had burned.
 brokk: There were forty thousand of them. Where do you hide forty thousand people?
 bodkin: Follow the tracks and find out. And take a coat.`)] },
@@ -306,6 +314,7 @@ brokk: Dragons are a bedtime story.
 regin: We made them one. His name's Fafnir. That hum in your chest is his heartbeat.
 brokk: You told us it was in our blood.
 regin: If people knew where the power slept, somebody would come and take it.`,{ d:1, tail:.6 }),
+          Y('cave','night',[['sleeper',540,1432,1,'steel']],[['heard',540,1805,.86]],`heard: Then every time I listened, I was listening to him.`,{ d:.4, tail:1.2 }),
           K('table',`n: Humans, elves, dwarves / and goblins together / put the dragons to sleep. / That night they held a feast.
 n: The human, elf and dwarf kings / wanted the dragons kept secret. / The goblins thanked the dragons / out loud, every sunrise.
 n: So the kings did not drink. / The goblins drank, / and slept for a thousand years.
@@ -433,6 +442,7 @@ n: On the far bank / the goblins and the kings' soldiers / sat down in the grass
 lupa: It's warm. Why is it warm?`,{ d:.8, title:['The Uninvited','End of Book One'] })] },
     ],
     picks:{
+      path:{ path:true, ask:'[heard] hears the thrum more clearly. Where does it lead?', say:'heard: There. That is much better.\nbodkin: The others will hear theirs soon. Mind you listen.' },
       hoshi:{ ask:'She is shivering. What do you do?', o:{ a:{ label:'Give her your blanket', fx:{hp:.9,n:2}, say:'hoshi: Thank you. The last people who were this kind to us were kings.' }, b:{ label:'Keep the lantern on her', fx:{range:1.12,n:2}, say:'hoshi: You\'re right to be careful. We weren\'t.' } } },
       side:{ ask:'Where do you stand?', o:{ a:{ label:'With the goblins', note:'{sun}Ibara the healer joins you. The kings\' soldiers are next.', act:()=>addGuest('ibara') }, b:{ label:'With the city', note:'{sun}Una the healer joins you. The goblins are next.', act:()=>addGuest('una') } } },
       light:{ ask:'Who carries the light?', chord:'cleric', say:'n: The Light settled / in [lit]\'s hands / as if it had been waiting.' },
@@ -471,7 +481,7 @@ kay: Right. I'm in charge.
 balin: Who says?
 kay: Nobody else was doing it.`,{ tail:.5 })],
         battle:[[3,'balin','He knocked. The dead one. He knocked first.',3],[6,'gareth','I cooked for some of these people.',3],[8,'isolde','That is somebody\'s grandfather. I am sorry, grandfather.',4]],
-        fire:[Y('camp','night',camp(),four('kay','old1','old2','gareth'),`old1: You've each got one thrum. Stand beside somebody for long enough, and you'll hear theirs.
+        fire:[Y('camp','night',camp(),four('kay','old1','old2','gareth'),`old1: You've each got one thrum, and every fight makes it clearer. Stand beside somebody for long enough, and you'll hear theirs.
 kay: Is that how you learned it?
 old2: There was one more of us then.`,{ tail:.5 }),
           Y('camp','night',[['fire',540,1690,.8],['helm',540,1500,.8]],[['balin',220,1560,1.2,'f'],['isolde',860,1560,1.2,'f']],`n: The three from the bridge / always kept a place empty / at their fire. / It was [fallen]'s.
@@ -609,6 +619,7 @@ rip: I guide. I never said where.`,{ tail:.5 })],
         fire:[Y('camp','night',[['fire',540,1720,.7],['egg',385,1760,.42]],four('sancho','lupa','rip','sindri',1540),`sancho: We ought to sell it.
 lupa: I've tried to give it back twice. I keep getting the wrong house.
 n: The egg had gone quiet. / It seemed to be / listening.
+sindri: It's not quiet in here, though. After every fight I hear it clearer.
 @talk
 @t1`,{ tail:.7 })] },
       { title:'So Much Rather Ask', by:'One year later', boss:'Father Thorn', turn:'He is polite and he is patient, BUT he is getting older by the day.',

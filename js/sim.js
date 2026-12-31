@@ -190,7 +190,7 @@ function ascend(t){ if(notHere()) return false;
   t.sig=sigilsSpent(t)+nx.sigils-miss; G.sigils-=nx.sigils-miss; if(miss) t.bought=(t.bought|0)+miss; S.gold-=cost; t.spent+=nx.gold; t.rank=(t.rank|0)+1;
   burst(t.x,t.y,nx.color,22); S.fx.push({k:'ring',x:t.x,y:t.y,r:56,c:nx.color,t:0.6,m:0.6});
   emit('ascend',{t, rank:nx, before, after:dps(towerStats(t))});   // the ascension scene plays from this (ui.js)
-  msg(`${t.look.name} ascends to ${nx.name}! Level cap ${nx.cap}, +${Math.round((nx.mul-1)*100)}% damage, new Potential nodes open.${nx.form?' '+nx.form:''}`);
+  msg(`${t.look.name} ascends to ${nx.name}! Level cap ${nx.cap}, +${Math.round((nx.mul-1)*100)}% damage, each path goes a step further.${nx.form?' '+nx.form:''}`);
   saveGame(); return true;
 }
 const partyCapAt = n => Math.min(PARTY.max, PARTY.base + Math.floor(n/PARTY.every));   // n = regions cleared, over every phase

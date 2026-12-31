@@ -3,7 +3,7 @@
 // ===================== THE THOUSANDTH YEAR =====================
 // Every new campaign is this story: G.tale = 'year'. A run saved before it has no G.tale and goes on under the rules it began with, as do the daily quest
 // and the Expedition. One phase = one book of ten regions; from Phase 4 on the road goes on without a story (Quest Board, decrees), with the same party.
-//   G.year   { names (hero id -> name), p (picks of finished books), fallen, old (who held the bridge, who walked away), two, hold, guest, lit }, saved
+//   G.year   { names (hero id -> name), p (picks of finished books), fallen, old (who held the bridge, who walked away), two, hold, guest, lit, heard (who first listened to the thrum) }, saved
 //   t.who    which person of the story a hero is (YEAR_ALL). One hero per species card; a guest (YEAR_GUESTS) costs nothing and has no card
 //   yearNew  { names } between the title film and the first region: nothing of the run before is touched until startYear()
 // Heroes never merge here. One learns what another knows and both stay: a chord, doChord(). In Book Three only the egg teaches (picks with `chord`).
@@ -42,9 +42,10 @@ const yearLook = id => ({ ...YEAR_ALL[id].look, name:yearName(id) });
 const cleanName = v => String(v||'').replace(/[<>&"]/g,'').trim().slice(0,12);
 function keepNames(){ if(yearOn()) for(const t of S.towers) if(t.who) G.year.names[t.who]=t.look.name; return G.year; }
 const recordOf = t => ({ id:t.who, sp:t.sp, name:t.look.name, look:{...t.look}, cls:[...t.cls], level:t.level, rank:t.rank|0, perk:t.perk||null });
+const topTwo = n => originals().sort((a,b)=>!!a.absent-!!b.absent||b.rank-a.rank||b.level-a.level||b.cls.length-a.cls.length||(b.renown||0)-(a.renown||0)).slice(0,n).map(t=>t.who);   // the most grown of the four
 const originals = () => Object.values(yearFour()).map(h=>heroWho(h.id)||{ who:h.id, sp:YEAR_ALL[h.id].sp, cls:h.cls?[h.cls]:[], level:1, rank:0, look:yearLook(h.id), absent:true });
 // Whoever speaks: { name, sp, look, hero (a hero to draw, or null), foe }. The four, the guests, and the names a scene gives to a part.
-const YEAR_PART = { x1:y=>y.two?.[0], x2:y=>y.two?.[1], fifth:y=>y.guest, fallen:y=>y.fallen, old1:y=>y.old?.[0], old2:y=>y.old?.[1], old3:y=>y.old?.[2] };
+const YEAR_PART = { x1:y=>y.two?.[0], x2:y=>y.two?.[1], fifth:y=>y.guest, fallen:y=>y.fallen, old1:y=>y.old?.[0], old2:y=>y.old?.[1], old3:y=>y.old?.[2], heard:y=>y.heard||topTwo(1)[0] };
 function yearPerson(who){
   const y=G.year||{}, q=YEAR_PART[who]?.(y), id=typeof q==='string'?q:YEAR_ALL[who]&&!q?who:null;
   if(q && typeof q==='object') return { name:q.name, sp:q.sp, look:q.look, hero:q };
@@ -296,9 +297,12 @@ function chordCard(learn,teach,o={}){   // what one ability would do for the her
 // A story choice that hands out a thrum: who lacks it can learn it. 'fell' = the first of the fallen friend's that somebody lacks.
 const chordClass = K => K.chord==='fell' ? (G.year?.fallen?.cls||[]).find(k=>S.towers.some(t=>!t.cls.includes(k))) : K.chord;
 const chordLearners = K => { const k=chordClass(K); return k?S.towers.filter(t=>!t.cls.includes(k)):[]; };
-const pickOpen = K => !(K?.chord && !chordLearners(K).length) && !(K?.hero && !S.towers.length);   // false = there is nobody to ask about, so the question is passed over
+const pickOpen = K => !(K?.path && !pathOffer().length) && !(K?.chord && !chordLearners(K).length) && !(K?.hero && !S.towers.length);   // false = there is nobody to ask about, so the question is passed over
+// The first step of a path (after map 1): a gift, on one of the two paths only this hero's species has. Free, so nobody pays for the lesson.
+const pathOffer = () => { const t=heroWho(YEAR_PART.heard(G.year||{})); return t?boardOf(t).filter(r=>!t.pot?.[r]).sort((a,b)=>!!POTENTIAL[b].sp-!!POTENTIAL[a].sp).slice(0,2):[]; };
 function askYear(p,key,K,took){   // a question answered with a hero. false = an ordinary question
   if(K.chord){ const k=chordClass(K), T=chordLearners(K).slice(0,5); askCards(yearTok(K.ask),T.map(t=>({ art:portraitSVG({...t,cls:[...new Set([...t.cls,k])].sort()}), label:t.look.name, note:t.cls.length?`{${DTYPES[CLASSES[k].dtype].icon}}${className([...new Set([...t.cls,k])].sort())}`:`{${DTYPES[CLASSES[k].dtype].icon}}${THRUM[k]}` })),i=>{ const t=T[i]; chordLearn(t,[k]); G.year.lit=t.who; emit('chord',{ t, quiet:true }); sfx('fuseChord'); took(t.who); }); return true; }
+  if(K.path){ const R=pathOffer(), t=heroWho(YEAR_PART.heard(G.year)); askCards(yearTok(K.ask),R.map(r=>({ art:ic(POTENTIAL[r].icon), label:POTENTIAL[r].name, note:POTENTIAL[r].nodes[0].blurb })),i=>{ G.year.heard=t.who; t.pot={ ...(t.pot||{}), [R[i]]:1 }; emit('potential',{ t, r:R[i], n:1 }); took(R[i],{ note:'gift' }); }); return true; }
   if(K.two){ const L=G.year.two.map(id=>originals().find(t=>t.who===id)); askCards(yearTok(K.ask),L.map(t=>({ art:portraitSVG(t), label:t.look.name, note:'Does not come back' })),i=>{ setFallen(L[i].who); took(L[i].who); }); return true; }
   return false;
 }
@@ -323,7 +327,7 @@ function addGuest(id){   // stands beside the four from now on, and free
 const onBridge = () => yearOn() && S.region.scene==='bridge';
 const yearHold = () => onBridge() && G.year.hold || null;
 const BRIDGE = { wave:6, people:2000 };   // after this wave the bridge breaks; how many are still to cross then. What follows is js/stand.js
-function pickTwo(){ G.year.two=originals().sort((a,b)=>!!a.absent-!!b.absent||b.rank-a.rank||b.level-a.level||b.cls.length-a.cls.length||(b.renown||0)-(a.renown||0)).slice(0,2).map(t=>t.who); }
+function pickTwo(){ G.year.two=topTwo(2); }
 function setFallen(id){ keepNames(); const L=originals(); G.year.fallen=recordOf(L.find(t=>t.who===id)); G.year.old=L.filter(t=>t.who!==id).map(recordOf); foeSprites.clear(); for(const k in unitImgs) if(k.startsWith('fallen')) delete unitImgs[k]; }
 const yearFilm = (shots,end,last,o) => openFilm(yearShots(shots).map(bookShot),end,{ last, scene:true, ...o });
 // With Story scenes off only the questions are left, because the game needs their answers.
@@ -397,14 +401,14 @@ function yearMarch(i){   // before region i is loaded with today's party
   if(G.phase===2 && i===9 && G.year.old?.length) addGuest([...G.year.old].sort((a,b)=>b.level-a.level)[0].id);   // one of the old four comes along to the last house
 }
 function yearArrive(){ const B=yearBook(), i=S.regionIdx, L=[...(i&&settings.scenes?[KW.trip()]:[]),...yearShots([...(i?[]:B.open),...B.ch[i].arrive]).map(bookShot)], end=()=>{ S.paused=!$('modal').classList.contains('hidden'); saveGame(); if(!S.paused) pendingPick(); }; if(!L.length) return end(); openFilm(L,end,{ last:'Tap to defend', scene:true }); }
-function yearFire(after){ const L=yearShots(yearBook().ch[S.regionIdx].fire); if(!L.length) return endCamp(after); openFilm(L.map(bookShot),()=>endCamp(after),{ last:after?'Tap to march on':'Tap to go on' }); }
+function yearFire(after){ if(G.phase===1 && !G.year.heard) G.year.heard=topTwo(1)[0]; const L=yearShots(yearBook().ch[S.regionIdx].fire); if(!L.length) return endCamp(after); openFilm(L.map(bookShot),()=>endCamp(after),{ last:after?'Tap to march on':'Tap to go on' }); }
 function retrySay(){ const B=yearBook(); if(B) (S.says||=[]).push({ t:1.6, who:'boss', text:B.broke[S.regionIdx>5?1:0] }); if(B && yearMercy()) msg(`Once more. The foe is worn down too: {heart}-${Math.round(yearMercy()*100)}%`); }   // after a loss, in place of a scene: one line from the other side
 function cleanYear(y){   // from a save
   if(!y || typeof y!=='object') return { names:{}, p:{} }; const o=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{}, id=v=>typeof v==='string'&&Object.hasOwn(YEAR_ALL,v)?v:null;
   const rec=r=>r&&id(r.id)?{ id:r.id, sp:YEAR_ALL[r.id].sp, name:cleanName(r.name)||YEAR_ALL[r.id].name, look:{...YEAR_ALL[r.id].look,...o(r.look)}, cls:(Array.isArray(r.cls)?r.cls:[]).filter(k=>Object.hasOwn(CLASSES,k)), level:num(r.level,1,MAX_LEVEL,1)|0, rank:num(r.rank,0,ASCENSION.length-1,0)|0, perk:MULTICLASS_PERKS[r.perk]?r.perk:null }:null;
   foeSprites.clear(); const two=(Array.isArray(y.two)?y.two:[]).filter(id);
   return { names:Object.fromEntries(Object.entries(o(y.names)).filter(([k,v])=>id(k)&&cleanName(v)).map(([k,v])=>[k,cleanName(v)])), p:Object.fromEntries(Object.entries(o(y.p)).filter(([k,v])=>/^\w{1,12}$/.test(k)&&typeof v==='string').slice(0,60).map(([k,v])=>[k,v.slice(0,24)])),
-    fallen:rec(y.fallen), old:(Array.isArray(y.old)?y.old:[]).map(rec).filter(Boolean).slice(0,3), two:two.length===2?two:null, guest:id(y.guest), lit:id(y.lit), torn:cleanTorn(y.torn), quests:cleanQuests(y.quests), hold:id(y.hold?.id)?{ id:y.hold.id, mul:num(y.hold.mul,1,40,2) }:null };
+    fallen:rec(y.fallen), old:(Array.isArray(y.old)?y.old:[]).map(rec).filter(Boolean).slice(0,3), two:two.length===2?two:null, guest:id(y.guest), lit:id(y.lit), heard:id(y.heard), torn:cleanTorn(y.torn), quests:cleanQuests(y.quests), hold:id(y.hold?.id)?{ id:y.hold.id, mul:num(y.hold.mul,1,40,2) }:null };
 }
 
 // ===================== THE DRILL =====================
