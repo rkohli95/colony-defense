@@ -73,6 +73,14 @@ function battle(m){
     if(!hot){ line((t,n,d)=>I.lute(b,t,n,d*1.5,.2,.2,true),L,t,s); return; }   // between waves: only a lute, thinking of it
     const [who,up,v]=m.leads[(Math.floor(r/6)+(second?1:0))%m.leads.length]; line((t,n,d)=>I[who](b,t,n,d,v,.15),L,t,s,up,.92); if(hot===2) line((t,n,d)=>I.horn(b,t,n,d,.09,-.25),L,t,s,low,.92); };
   return { flow:true, beats:N, cues:{ calm:{ db:m.db+.5, bar:m.bar, play:write(0) }, fight:{ db:m.db, bar:m.bar, play:write(1) }, boss:{ db:m.db-1, bar:m.bar, play:write(2) } } }; }
+// The drill in the ring (Ravi: just drums and a light fanfare): a drum line, and every eighth bar two horns answer each other. Quieter between the waves.
+const CALL = tune('D4:.5 D4:.5 A4:1 D5:1 | A4:1 D5:2'), REPLY = tune('F4:.5 F4:.5 A4:1 A4:1 | F4:1 A4:2');
+const drill = hot => (I,b,t,i,s) => { const k=i%8;
+  if(hot){ I.drum(b,t,.62,80,.34); I.drum(b,t+s*1.5,.3,118,.2); I.drum(b,t+s*2,.42,96,.24); if(k%4===3) for(let j=0;j<4;j++) I.drum(b,t+s*(2+j/4),.16+j*.06,150,.1); }
+  else { I.drum(b,t,.4,80,.34); if(k%2) I.drum(b,t+s*2,.22,118,.2); }
+  for(let j=0;j<(hot?6:3);j++) I.drum(b,t+j*s/(hot?2:1),j?.09:.15,230,.05,1.6);   // the snare
+  if(k<2){ line((t,n,d)=>I.horn(b,t,n,d,hot?.13:.09,.2),CALL[k],t,s,0,.8); line((t,n,d)=>I.horn(b,t,n,d,hot?.09:.06,-.25),REPLY[k],t,s,0,.8); } };
+TRACKS.drill={ flow:true, cues:{ calm:{ db:-3, bar:1.5, play:drill(0) }, fight:{ db:-3, bar:1.5, play:drill(1) } } };
 for(const k in BATTLE_MUSIC) TRACKS[k]=battle(BATTLE_MUSIC[k]);
 
 function make(c,out,level=1){
@@ -100,10 +108,11 @@ function musicCue(){   // the opening: the cue of the shot and line on the scree
 // The row of BATTLE_MUSIC for the map in play. Older runs, side modes, quests and the endless road stand on the roads the books borrow, so they get that
 // map's music: the same road if a book has it, else the same region.
 function mapMusic(){
-  if(drillOn()) return null; if(yearOn() && !questOn() && G.phase<=3) return YEAR_MUSIC[YEAR_IDS[G.phase-1]][S.regionIdx];
+  if(drillOn()) return 'drill'; if(yearOn() && !questOn() && G.phase<=3) return YEAR_MUSIC[YEAR_IDS[G.phase-1]][S.regionIdx];
   const [i,m]=questOn()?questOf().road:[S.regionIdx,S.map|0], all=YEAR_IDS.flatMap(b=>YEAR_MAPS[b].map((r,k)=>[r.from,YEAR_MUSIC[b][k]])).filter(([f])=>f&&f[0]===i); return (all.find(([f])=>f[1]===m)||all[0])[1]; }
 function battleCue(){   // the state of the battle, or null where there is none
-  if(G.home || !G.started&&!G.side || panels || nameRowOpen() || S.state==='lost') return null; return S.stand||S.enemies.some(e=>e.role==='boss') ? 'boss' : S.waveActive ? 'fight' : 'calm'; }
+  if(G.home || !G.started&&!G.side || panels || nameRowOpen() || S.state==='lost' || drillOn()&&(merge||S.fallT>0)) return null;   // the first chord is heard alone
+  if(drillOn()) return S.waveActive?'fight':'calm'; return S.stand||S.enemies.some(e=>e.role==='boss') ? 'boss' : S.waveActive ? 'fight' : 'calm'; }
 function musicWant(){ const c=musicCue(); if(c) return ['song',c]; const b=battleCue(), k=b&&mapMusic(); return k?[k,b]:null; }
 function musicTick(){   // a timer and not the drawing loop: a heavy picture must not leave a hole in the tune, and the speed of the battle must not reach it
   const want=!settings.muted && settings.music && !document.hidden ? musicWant() : null;
