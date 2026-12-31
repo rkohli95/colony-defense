@@ -671,11 +671,11 @@ function waveInfo(q){
   const units=['boss',...Object.keys(f.units).filter(k=>k!=='boss')].filter(k=>by[k]).map(k=>by[k]);
   for(const u of units) u.main=!!th && (th.k==='boss'?u.role==='boss':th.k==='tank'?u.role==='tank':th.k==='rush'?u.role==='swarm':!!u.traits[th.k]);
   const boss=units[0]?.role==='boss'?units[0]:null;
-  const name=!th?'':th.k==='boss'?(boss.n>1?`${boss.n} ${boss.unit.name}s`:boss.unit.name):`${th.n} ${THREAT_NAME[th.k]}`;
+  const name=!th?'':th.k==='boss'?(boss.n>1?`${boss.n} ${boss.unit.name}s`:boss.unit.name):`${th.n} ${th.n===1?THREAT_NAME[th.k].replace(/s$/,''):THREAT_NAME[th.k]}`;
   return {f, th, units, boss, name, icon:th&&(TRAITS[th.k]?.icon||THREAT_ICON[th.k]||'warn')};
 }
 function renderNext(){
-  const w=waveShown(), el=$('next'), key=S.state+G.faction+G.mutator+(w?.now?w.q.map(e=>e.role+(e.traits||[])).sort().join():'');
+  const w=waveShown(), el=$('next'), seers=seerNames(), key=S.state+seers+(newsIn(w?.q)[0]||'')+G.faction+G.mutator+(w?.now?w.q.map(e=>e.role+(e.traits||[])).sort().join():'');
   if(el._q===S.nextQueue && el._s===key) return; el._q=S.nextQueue; el._s=key;
   const on=!!(w&&w.q.length); el.classList.toggle('idle',!on); el.classList.toggle('tap',on);
   if(!on){   // never leave the strip blank: say what the region is waiting on
@@ -688,7 +688,7 @@ function renderNext(){
     <div class="foes">${units.map(u=>`<span class="foe${u.main?' main':''}" title="${u.unit.name}"><img src="${unitImg(u.role)}" alt="${u.unit.name}"><b>${u.role==='boss'&&u.n===1?'':u.n}</b>${
       Object.keys(u.traits).length?`<span class="tr">${Object.keys(u.traits).map(k=>ic(TRAITS[k].icon)).join('')}</span>`:''}</span>`).join('')}</div>
     <div class="side">${mu.name?`<span title="${esc(mu.name)}: ${esc(mu.blurb)}">${ic(mu.icon)}<span class="sr">${mu.name}</span></span>`:''}<span title="Scout the wave">${ic('spyglass')}</span></div>
-    <div class="threat">${S.stand?`${ic('shield')}<b>They keep coming</b> · Hold until everybody is across`:th?`${ic(icon)}<b>${name}</b> · ${rich(answer(THREAT_COUNTER[th.k]))}`:`<b>${f.name}</b> · ${f.weak.length?`weak to ${f.weak.map(dtText).join(', ')}`:f.blurb}`}</div>`;
+    <div class="threat">${S.stand?`${ic('shield')}<b>They keep coming</b> · Hold until everybody is across`:th?`${ic(icon)}<b>${name}</b> · ${th.k==='invisible'&&seers?`${esc(seers)} can hit them`:rich(answer(THREAT_COUNTER[th.k]))}`:`<b>${f.name}</b> · ${f.weak.length?`weak to ${f.weak.map(dtText).join(', ')}`:f.blurb}`}</div>`;
 }
 // One segment per wave, filled by the share of its foes already gone.
 function renderTrack(){
@@ -796,7 +796,7 @@ const MIGRATIONS = {
 const STATES = ['play','lost','cleared','world'];
 function serialize(){
   return { v:SAVE_VERSION, savedAt:Date.now(),
-    G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction, sigils:G.sigils|0, mutator:G.mutator||null, needMutator:!!G.needMutator, tale:G.tale||null, year:keepNames(), mc:mcData(), story:G.story, told:G.told, said:G.said, losses:G.losses, heart:G.heart },
+    G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction, sigils:G.sigils|0, mutator:G.mutator||null, needMutator:!!G.needMutator, tale:G.tale||null, year:keepNames(), mc:mcData(), story:G.story, told:G.told, said:G.said, losses:G.losses, warned:G.warned||{}, heart:G.heart },
     S:{ regionIdx:S.regionIdx, map:S.map, wave:S.wave, lives:S.lives, breath:S.breath|0, gold:Math.floor(S.gold), state:S.state,
         towers:S.towers.map(saveTower), field:cleanTally(S.field.tally?.r),
         forts:S.forts.map(f=>({k:f.k, x:f.x, y:f.y, d:f.d, cost:f.cost, uses:f.uses, hp:f.hp, maxHp:f.maxHp})), runes:S.runes.map(f=>({x:f.x, y:f.y, pick:f.pick})),
@@ -828,7 +828,7 @@ function hydrate(d){
   G.needFaction=!!g.needFaction;
   G.mutator=MUTATORS[g.mutator]?g.mutator:null; G.tale=g.tale==='year'?'year':null; G.year=G.tale?cleanYear(g.year):null; G.needMutator=!!g.needMutator || (G.phase>=(G.tale?4:2) && !G.mutator);
   G.sigils=num(g.sigils,0,1e6,0)|0;
-  G.mc=cleanMC(g.mc); G.story=cleanStory(g.story); G.said={}; for(const [k,n] of Object.entries(g.said||{}).slice(0,300)) if(/^[a-z]{1,14}$/i.test(k)&&n>0) G.said[k]=n|0; G.told=typeof g.told==='string'?g.told.slice(0,8):''; G.heart=cleanHeart(g.heart); G.losses=cleanLosses(g.losses);
+  G.mc=cleanMC(g.mc); G.story=cleanStory(g.story); G.said={}; for(const [k,n] of Object.entries(g.said||{}).slice(0,300)) if(/^[a-z]{1,14}$/i.test(k)&&n>0) G.said[k]=n|0; G.told=typeof g.told==='string'?g.told.slice(0,8):''; G.heart=cleanHeart(g.heart); G.losses=cleanLosses(g.losses); G.warned=cleanWarned(g.warned);
   // G.started is still false here, so this doesn't save. A save from before the remixed maps has no `map`: it finishes its
   // region on the first roads (map 0), with heroes and forts where they stood, and the next region uses its phase's map.
   loadRegion(num(s.regionIdx,0,REGIONS.length-1,0)|0, null, num(s.map,0,MAPS.length-1,0)|0);
@@ -865,6 +865,7 @@ function hydrate(d){
   const ac=s.afterClear&&typeof s.afterClear==='object'?s.afterClear:null;
   S.afterClear=ac?{ gold:num(ac.gold,0,1e9,0), sigils:num(ac.sigils,0,1e6,G.sigils)|0, towers:heroList(ac.towers) }:null;
   if(S.heroic && S.state==='play') S.lives=Math.min(S.lives,HEROIC.lives);
+  if(!g.warned) G.warned=warnedBefore();
   adoptMC(); S.nextQueue=rollNext();
   msg(`${S.region.name}, wave ${S.wave}/${WAVES_PER_REGION}.`);
   G.started=true;
@@ -878,7 +879,7 @@ function loadSave(){   // true if a saved run was restored
     console.warn('Save ignored:', e);
     try{ const b=localStorage.getItem(BACKUP_KEY); if(b){ hydrate(JSON.parse(b)); G.saveNote='Your latest save couldn\'t be read, so the one before it was restored.'; return true; } }
     catch(e2){ console.warn('Backup ignored:', e2); }
-    G.started=false; G.phase=1; G.faction='goblins'; G.needFaction=false; G.tale=null; G.year=null; G.mc=null; G.story=null; G.told=''; G.said={}; G.heart=null; G.losses=null;
+    G.started=false; G.phase=1; G.faction='goblins'; G.needFaction=false; G.tale=null; G.year=null; G.mc=null; G.story=null; G.told=''; G.said={}; G.heart=null; G.losses=null; G.warned=null;
     G.saveNote="Your saved run couldn't be read, so a new one will start.";
     loadRegion(0); return false;
   }
@@ -1280,7 +1281,7 @@ on('crit', ()=>sfx('crit'));
 on('leak', ()=>{ sfx('leak'); shake('leak'); });
 on('wave', d=>sfx(d.early?'coin':'wave'));
 on('boss', ()=>{ sfx('boss'); shake('boss'); });
-on('newTrait', d=>{ const tr=TRAITS[d.k]; msg(`New foe: {${tr.icon}} ${tr.name}. ${tr.blurb}`); sfx('boss');
+on('newTrait', d=>{ if(!G.side && !S.stand && G.warned?.[newsKey(d.k)]) return; const tr=TRAITS[d.k]; msg(`New foe: {${tr.icon}} ${tr.name}. ${tr.blurb}`); sfx('boss');
   const stack=S.fx.filter(f=>f.newTrait).length;
   S.fx.push({k:'txt',newTrait:true,x:W/2,y:H*0.2+stack*20,s:`{${tr.icon}} New: ${tr.name}!`,c:'#ffd27a',t:2.5,m:2.5}); });
 on('kill', d=>addRenown(d.t, d.e.role==='boss'?RENOWN.gain.boss:RENOWN.gain.kill));
@@ -1337,7 +1338,9 @@ function abilityOffer(t, swap){
     return [0,1,2,3].flatMap(i=>L.map(g=>g.cards[i]).filter(Boolean)); };
   const sp=deal([t.sp,...(t.kin||[])]), cl=deal(t.cls), size=ABILITY_CARDS-(swap?1:0), half=ABILITY_CARDS/2;
   const a=Math.min(sp.length, Math.max(half-(swap&&ABILITIES[swap].sp?1:0), size-cl.length));
-  return [...sp.slice(0,a), ...cl.slice(0,size-a)];
+  const cards=cl.slice(0,size-a), must=cl.find(k=>ABILITIES[k].shown);
+  if(must && cards.length && !cards.includes(must)) cards[cards.length-1]=must;
+  return [...sp.slice(0,a), ...cards];
 }
 const canRespec = t => !S.waveActive && abilityPool(t).length>0;   // free swaps between waves
 const abilityUnlocks = lv => Object.entries(unlocks()).filter(([l,u])=>u==='ability' && +l<=lv).length;
@@ -1512,7 +1515,7 @@ function update(dt){
     if(!S.enemies.length) S.spawnT=Math.min(S.spawnT,PACING.emptyGap);   // nothing to shoot at: hurry the rest along
     if(S.spawnT<=0){ spawn(S.queue.shift()); S.spawnT=S.queue[0]?.role==='swarm'?PACING.swarmGap:PACING.gap; }
   }
-  if(S.autoT>0 && !S.waveActive && !S.drag){ if(!settings.autoWave || S.moveMode) S.autoT=0; else if((S.autoT-=dt)<=0){ S.autoT=0; startWave(); } }
+  if(S.autoT>0 && !S.waveActive && !S.drag && !foeNews()){ if(!settings.autoWave || S.moveMode) S.autoT=0; else if((S.autoT-=dt)<=0){ S.autoT=0; startWave(); } }
   for(const e of S.enemies){
     if(e.dead) continue;   // burned by a story's fire earlier in this step
     if(S.stand && standFoe(e,dt)) continue;   // it has reached the hero on the bridge

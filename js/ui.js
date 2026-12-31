@@ -777,7 +777,7 @@ for(const [k,f] of Object.entries(FORTS)){
   if(f.beside) b.addEventListener('pointerdown',ev=>{ if(ev.isPrimary && ev.button===0 && !S.paused) cardDrag={k, fort:true, x:ev.clientX, y:ev.clientY, touch:ev.pointerType!=='mouse', on:false}; });   // like a hero card, it can be dragged onto the map
   $('forts').appendChild(b); fortBtns[k]=b;
 }
-$('bForts').onclick=()=>{ cancelMode(true); G.fortRow=!G.fortRow; msg(G.fortRow?`On the road: ${FORT_MAX} at most. Beside it: ${RUNE.max} Rune Stones. They last this region.`:'Pick a hero card to post a hero'); };
+$('bForts').onclick=()=>{ cancelMode(true); newsClose(); G.fortRow=!G.fortRow; msg(G.fortRow?`On the road: ${FORT_MAX} at most. Beside it: ${RUNE.max} Rune Stones. They last this region.`:'Pick a hero card to post a hero'); };
 function refreshBuildCosts(){ for(const [k,b] of Object.entries(buildBtns)) b.querySelector('.pc').textContent=placeCost(k); }
 // Leave whatever mode the map is in (placing, moving, multiclass, aiming a power); with no mode, drop the selection.
 // quiet = switching straight into another mode, so no message.
@@ -817,7 +817,7 @@ $('bWave').onclick=()=>{
   else if(S.state==='lost' && S.heroic) endHeroic();
   else if(S.state==='lost') openBroke(()=>loadRegion(S.regionIdx,S.start,S.map));
   else if(S.state==='cleared'||S.state==='world') openWorldMap();
-  else startWave();
+  else if(!newsHoldsEarly()) startWave();
 };
 $('bStars').onclick=()=>openCamp(closeModal);
 $('bNext').onclick=()=>{ if(S.state==='cleared'||S.state==='world') marchOn(); else if(S.state==='done') $('bWave').click(); };
@@ -1299,7 +1299,7 @@ function frame(now){
   else { if(!S.paused) simAdvance(dt); fitView(); draw(); }
   dragCheck();
   bookStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); mergeStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt))); panelStep(Math.min(SIM_MAX_FRAME,Math.max(0,dt)));
-  updateUI();
+  updateUI(); newsStep();
   requestAnimationFrame(frame);
 }
 window.addEventListener('resize',()=>{ resize(); if(G.home) resizeHome(); });
