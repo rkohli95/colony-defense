@@ -156,7 +156,7 @@ function panelOn(){   // the next line of this panel, or a question. false = not
     if(x.late){ p.feed.unshift(...storyLines(x.late)); continue; }   // read only now: it may depend on a choice made earlier in this film
     if(x.name){ askName(p); return true; }
     if(x.star){ p.feed.unshift(...starLines(x.star)); continue; }
-    if(x.pick){ if(was===undefined&&!pickOpen(K)) continue; if(was!==undefined){ p.feed.unshift(...storyLines(K.o[was]?.say||K.say||'')); continue; }   // chosen before the game was closed
+    if(x.pick){ if(was===undefined&&!pickOpen(K)) continue; if(was!==undefined){ p.feed.unshift(...storyLines(K.o?.[was]?.say||K.say||'')); continue; }   // chosen before the game was closed
       if(K.hero && !S.towers.length) continue; askPick(p,x.pick,K); return true; }
     p.lines.push({ ...(p.kind==='book'?bookLine(x,p):lineOf(x,p.seats||[])), ...(p.dark?{dark:true}:{}) }); panelSay(p.lines.length-1); return true; }
   return false;
