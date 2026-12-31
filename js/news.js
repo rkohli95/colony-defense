@@ -50,6 +50,7 @@ const NEWS = {
     [1, 'Every foe has its own body', 'Wolf riders ride, drakes walk on four legs, and bosses look as they do in the story.'],
   ]},
   battle:{ name:'Battle', icon:'swords', rows:[
+    [7, 'A warning before a new foe', 'A card shows each new kind of foe before its first wave. Your heroes who can deal with it are marked on the map.'],
     [7, 'An answer to invisible foes', 'A Wizard can learn True Sight at the first ability pick, and then hits foes that others can\'t see.'],
     [6, 'Rune Stones', `Tap Forts to place up to ${RUNE.max} beside the road. Each copies the hero next to it. Tap one to turn it, drag it to move it.`],
     [6, 'Keg throwers', 'From the fifth map, big foes throw powder kegs at heroes who stand close together. Spread them out.'],

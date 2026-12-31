@@ -620,6 +620,7 @@ function draw(){
 
   for(const t of S.towers) if(t.downT>0) drawDownRing(t);   // above every figure
 
+  drawNews();
   if(D) drawDragOver(D);
   else if(S.moveMode && sel && S.hover){ const p=snapSpot(...S.hover,sel); if(p) drawStandTag(sel,p); }
   else if(S.state==='play'){ drawSkillBubbles(sel); drawHeroBadges(); }
