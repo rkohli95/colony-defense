@@ -388,13 +388,13 @@ function startYear(){   // from here on the run before is gone
   const names=yearNew.names, st=G.side?.stash; document.body.classList.remove('lesson'); document.querySelectorAll('.coachAt').forEach(e=>e.classList.remove('coachAt'));
   if(st){ G.side=null; Object.assign(G,{ phase:st.phase, faction:st.faction, build:st.build, sigils:st.sigils, started:false }); if(st.started) loadSave(); }
   if(G.started) syncRoster(); clearSave(); P.lessons.drill=2; saveProfile();
-  Object.assign(G,{ saveNote:'', phase:1, sigils:0, started:false, needFaction:false, mutator:null, needMutator:false, story:null, told:'', said:{}, losses:null, warned:null, heart:null, mc:null, tale:'year', year:{ names, p:{} }, build:'dwarf', fortRow:false }); yearNew=null;
-  loadRegion(0); leaveHome(); G.started=true; S.paused=false; saveGame(); resize(); arrive(); if(!panels) msg('Hold the gate. Each post costs gold, so choose who goes first.');
+  Object.assign(G,{ saveNote:'', phase:1, sigils:0, started:false, needFaction:false, mutator:null, needMutator:false, story:null, told:'', said:{}, losses:null, warned:null, heart:null, mc:null, tale:'year', year:{ names, p:{} }, build:'dwarf' }); yearNew=null;
+  loadRegion(0); muster(); leaveHome(); G.started=true; S.paused=false; saveGame(); resize(); arrive();
 }
 function nextBook(){   // the last fire of a book has been read: new names, new heroes, the same world
   const p=G.phase+1, id=YEAR_IDS[p-1], B=YEAR_BOOKS[id]; closeModal(); keepNames();
   nameRow(id,names=>{ const y=G.year; syncRoster(); y.p={ ...y.p, ...G.story?.p }; y.names={ ...y.names, ...names }; y.guest=null; y.hold=null; y.lit=null;
-    Object.assign(G,{ phase:p, sigils:0, mutator:null, needMutator:false, needFaction:false, story:null, told:'', losses:null, build:'dwarf' }); loadRegion(0); S.arrive=true; S.paused=false; saveGame(); resumePending(); },
+    Object.assign(G,{ phase:p, sigils:0, mutator:null, needMutator:false, needFaction:false, story:null, told:'', losses:null, build:'dwarf' }); loadRegion(0); muster(); S.arrive=true; S.paused=false; saveGame(); resumePending(); },
     { title:B.name, sub:`${B.title}. New faces: tap a name to change it.`, go:`Begin ${B.title}` });
 }
 function yearMarch(i){   // before region i is loaded with today's party
@@ -408,7 +408,7 @@ function cleanYear(y){   // from a save
   const rec=r=>r&&id(r.id)?{ id:r.id, sp:YEAR_ALL[r.id].sp, name:cleanName(r.name)||YEAR_ALL[r.id].name, look:{...YEAR_ALL[r.id].look,...o(r.look)}, cls:(Array.isArray(r.cls)?r.cls:[]).filter(k=>Object.hasOwn(CLASSES,k)), level:num(r.level,1,MAX_LEVEL,1)|0, rank:num(r.rank,0,ASCENSION.length-1,0)|0, perk:MULTICLASS_PERKS[r.perk]?r.perk:null }:null;
   foeSprites.clear(); const two=(Array.isArray(y.two)?y.two:[]).filter(id);
   return { names:Object.fromEntries(Object.entries(o(y.names)).filter(([k,v])=>id(k)&&cleanName(v)).map(([k,v])=>[k,cleanName(v)])), p:Object.fromEntries(Object.entries(o(y.p)).filter(([k,v])=>/^\w{1,12}$/.test(k)&&typeof v==='string').slice(0,60).map(([k,v])=>[k,v.slice(0,24)])),
-    fallen:rec(y.fallen), old:(Array.isArray(y.old)?y.old:[]).map(rec).filter(Boolean).slice(0,3), two:two.length===2?two:null, guest:id(y.guest), lit:id(y.lit), heard:id(y.heard), torn:cleanTorn(y.torn), quests:cleanQuests(y.quests), hold:id(y.hold?.id)?{ id:y.hold.id, mul:num(y.hold.mul,1,40,2) }:null };
+    fallen:rec(y.fallen), old:(Array.isArray(y.old)?y.old:[]).map(rec).filter(Boolean).slice(0,3), two:two.length===2?two:null, guest:id(y.guest), lit:id(y.lit), heard:id(y.heard), runes:!!y.runes, torn:cleanTorn(y.torn), quests:cleanQuests(y.quests), hold:id(y.hold?.id)?{ id:y.hold.id, mul:num(y.hold.mul,1,40,2) }:null };
 }
 
 // ===================== THE DRILL =====================
@@ -423,7 +423,7 @@ hideIn(LESSONS,'drill',{ name:'The drill', icon:'swords', gold:0, hp:1, heroes:[
 const drillStep = ev => { if(lessonStep()?.done!==ev) return; G.side.step++; sfx('coin'); G.side.seen=null; };
 const strawWave = L => L.flatMap(([role,n])=>Array.from({length:n},()=>({ role, j:.5, traits:[] })));
 function startDrill(){
-  closeModal(); enterSide('lesson',{ k:'drill', step:0, back:'home', faces:[] }); G.faction='straw'; G.speed=1; G.fortRow=false; sideSetup(0,{ gold:0, hpMul:1, seed:3, noPowers:true }); S.banner=0; S.paused=false; S.nextQueue=strawWave([['grunt',7]]); msg('');
+  closeModal(); enterSide('lesson',{ k:'drill', step:0, back:'home', faces:[] }); G.faction='straw'; G.speed=1; sideSetup(0,{ gold:0, hpMul:1, seed:3, noPowers:true }); S.banner=0; S.paused=false; S.nextQueue=strawWave([['grunt',7]]); msg('');
   document.body.classList.add('lesson'); lessonUi(); resize();
 }
 on('place',({t})=>{ if(!drillOn()) return; S.gold=0; if(t.sp==='dwarf'){ G.side.a=t; drillStep('yr:a'); } else { G.side.b=t; drillStep('yr:b'); } });

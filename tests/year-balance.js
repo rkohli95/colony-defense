@@ -6,11 +6,12 @@
 // casual = posts and trains, never makes a chord or uses a power. chords = makes chords and uses the powers too.
 // bunched = the same, but every hero stands where most of the road is in reach, side by side: with keg throwers on the road this must cost it far more.
 // learner = a less skilled player: finds only a fair spot (the best of a few they happen to look at), takes any chord, keeps the powers for large packs, and spreads out only after kegs have cost them a map.
+// stays = learner, who leaves everybody where the map puts them (js/muster.js): must do no worse than learner did when heroes were posted by hand (2.4 losses in Book One).
 // Every seed answers the questions differently, so each run is also a test that the story can be played to its end.
 const { chromium } = require('playwright'), { films, URL } = require('./lib');
 const SEEDS = process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : [1, 2, 3, 4, 5, 6];
-// stones, builder, pack = chords, learner and bunched, who also buy Rune Stones from map 4 on: builder should lose clearly less than learner, stones about as rarely as chords, and pack far more often than either.
-const PROFILES = { casual: { chord: false, powers: false }, chords: { chord: true, powers: true, apart: true }, bunched: { chord: true, powers: true }, stones: { chord: true, powers: true, apart: true, stones: true }, pack: { chord: true, powers: true, stones: true }, builder: { chord: true, powers: true, sloppy: true, stones: true },
+// stones, builder, pack = chords, learner and bunched, who also build Rune Stones from map 3 on: builder should lose clearly less than learner, stones about as rarely as chords, and pack far more often than either.
+const PROFILES = { stays: { chord: true, powers: true, sloppy: true, stay: true }, casual: { chord: false, powers: false }, chords: { chord: true, powers: true, apart: true }, bunched: { chord: true, powers: true }, stones: { chord: true, powers: true, apart: true, stones: true }, pack: { chord: true, powers: true, stones: true }, builder: { chord: true, powers: true, sloppy: true, stones: true },
   learner: { chord: true, powers: true, sloppy: true } };
 
 async function play(name, books, seed, from = 1) {
@@ -36,7 +37,7 @@ async function play(name, books, seed, from = 1) {
         if (b) { t.x = b.x; t.y = b.y; pts.forEach((p, i) => { if (dist(p[0], p[1], b.x, b.y) < r) seen[i] = (seen[i] || 0) + 1; }); } else { const p = spot(); if (p) [t.x, t.y] = [p.x, p.y]; } } };
     let at = '', chords = 0;
     const spend = () => {
-      const key = G.phase + ':' + S.regionIdx + ':' + S.towers.length; if (key !== at) { at = key; if ((prof.apart || learnt) && keggers()) apart(); else for (const t of S.towers) { const x = t.x, y = t.y; t.x = t.y = -999; const p = spot(); [t.x, t.y] = p ? [p.x, p.y] : [x, y]; } }
+      const key = G.phase + ':' + S.regionIdx + ':' + S.towers.length; if (key !== at) { at = key; if (prof.stay) ; else if ((prof.apart || learnt) && keggers()) apart(); else for (const t of S.towers) { const x = t.x, y = t.y; t.x = t.y = -999; const p = spot(); [t.x, t.y] = p ? [p.x, p.y] : [x, y]; } }
       for (let guard = 0; guard < 300; guard++) { shut();
         for (const t of S.towers) { if (ascReady(t)) { ascend(t); shut(); } for (const r of [SPECIES[t.sp].routes[0], SPECIES[t.sp].routes[2]]) while (canBuyNode(t, r)) buyNode(t, r); }
         const next = !G.year.hold && YEAR_ORDER.filter(sp => !yearPosted(sp)).sort((a, b) => placeCost(a) - placeCost(b))[0];
@@ -46,7 +47,7 @@ async function play(name, books, seed, from = 1) {
         const up = S.towers.filter(t => t.level < levelCap(t)).sort((a, b) => upCost(a) - upCost(b))[0]; if (up && S.gold >= upCost(up)) { train(up); shut(); continue; }
         break; } };
     // One stone per hero, the strongest first, where it reaches the most road that no stone has yet.
-    const stones = () => { if (S.regionIdx < 3 || S.stand) return; while (S.runes.length < RUNE.max && S.gold >= fortCost('rune')) { const n = runeLinks().size; let b = null;
+    const stones = () => { if (S.regionIdx < 2 || !runesOpen() || S.stand) return; while (S.runes.length < RUNE.max && S.gold >= fortCost('rune')) { const n = runeLinks().size; let b = null;
       for (let x = 20; x < W; x += 14) for (let y = 40; y < H; y += 14) { if (runeBad(x, y)) continue; const f = newRune(x, y), L = runeLinks([...S.runes, f]); if (L.size <= n || !L.get(f)) continue; let q = 0; for (let d = 0; d < S.path.total; d += 12) { const [px, py] = posAt(d); if (dist(px, py, f.rx, f.ry) < RUNE.r && !S.runes.some(o => dist(px, py, o.rx, o.ry) < RUNE.r)) q++; } q *= dps(towerStats(L.get(f))); if (!b || q > b.q) b = { x, y, q }; }
       if (!b || !tryRune(b.x, b.y)) break; } };
     const cast = () => { const PW = powersNow(); for (const k of Object.keys(PW)) { if (S.cd[k] > 0 || S.noPowers) continue; let best = null; for (const e of S.enemies) { const n = S.enemies.filter(o => dist(o.x, o.y, e.x, e.y) < PW[k].r).length; if (!best || n > best.n) best = { e, n }; } if (best && (best.n >= (prof.sloppy ? 8 : 4) || best.e.role === 'boss')) castPower(k, best.e.x, best.e.y); } };

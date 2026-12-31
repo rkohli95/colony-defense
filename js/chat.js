@@ -30,7 +30,7 @@ const cardsSpent = () => Object.keys(yearFour()).every(cardShut);
 function chatMode(){
   if(!yearOn() || panels || G.home || merge || S.placing || S.fortPlacing || S.moveMode || S.drag || S.aim || S.state==='lost') return '';
   if(S.state!=='play' && !chat.q.length && chat.t<=0 && !chat.ask) return '';   // the fight is over and everything is said: the bar is its own again
-  if(!S.selected && !G.fortRow && cardsSpent()) return chat.log.length||chat.ask?'log':'';
+  if(!S.selected && !fortRow() && cardsSpent()) return chat.log.length||chat.ask?'log':'';
   return (chat.ask || chat.now && chat.t>0) && performance.now()>=msgUntil ? 'line' : '';   // a message about what the player just did goes first
 }
 function chatDraw(){

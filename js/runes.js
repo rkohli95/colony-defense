@@ -26,11 +26,11 @@ const runeKind = (f,t) => { const K=runeKinds(t); return K.includes(f.pick)?f.pi
 const runeName = k => yearCtx()?THRUM[k]:CLASSES[k].name;
 const runeSays = (f,t) => t?`{${DTYPES[CLASSES[runeKind(f,t)].dtype].icon}} ${t.look.name}'s ${runeName(runeKind(f,t))}: this stone ${RUNE.does[runeKind(f,t)]}.`:'This stone sleeps. It wakes with a hero close by.';
 
-function tryRune(x,y){
+function tryRune(x,y){ if(!runesOpen()) return;
   const at=runeSpot(x,y); if(!at) return msg(runeBad(x,y));
   if(S.runes.length>=RUNE.max) return msg(`${RUNE.max} Rune Stones at most. Drag one to move it.`);
   const c=fortCost('rune'); if(S.gold<c) return msg(`Need ${c}{coin} for a Rune Stone`);
-  S.gold-=c; const f=newRune(...at); S.runes.push(f); f.hot=.6; emit('rune',{f}); msg(runeSays(f,runeLinks().get(f))); saveGame(); return true;
+  payPiece('rune'); const f=newRune(...at); S.runes.push(f); f.hot=.6; emit('rune',{f}); msg(runeSays(f,runeLinks().get(f))); saveGame(); return true;
 }
 on('rune',({f})=>{ sfx('place'); burst(f.x,f.y,'#c98b4a',10); });
 function runeAt(x,y){   // the stone under a tap, unless a hero is closer
@@ -76,13 +76,15 @@ const drawRunes = (() => {
       else if(i<6){ path([px-4,py+2],[px+1,py-11],[px+5,py+2]); ctx.closePath(); inked('#d5dce4',1.6); } }
   }
   function cord([hx,hy],f,c){ ctx.save(); ctx.beginPath(); ctx.moveTo(hx,hy-12); ctx.quadraticCurveTo((hx+f.x)/2,Math.min(hy,f.y)-34,f.x,f.y-24); ctx.lineWidth=5; ctx.strokeStyle='rgba(30,14,40,.45)'; ctx.stroke(); ctx.lineWidth=2.6; ctx.strokeStyle=c; ctx.setLineDash([3,8]); ctx.lineDashOffset=-T()*26; ctx.stroke(); ctx.restore(); }
-  function stone({x,y,hot},k,K){
-    ell(x,y+3,17,7); ctx.fillStyle='rgba(20,12,8,.32)'; ctx.fill(); for(const [dx,s] of [[-13,4],[12,5],[4,3.5]]){ circle(x+dx,y+4,s); inked('#7d7690',1.8); }
-    ctx.beginPath(); ctx.moveTo(x-11,y+4); ctx.lineTo(x-13,y-22); ctx.quadraticCurveTo(x-9,y-37,x+2,y-38); ctx.quadraticCurveTo(x+13,y-34,x+12,y-20); ctx.lineTo(x+11,y+4); ctx.closePath(); inked(k?'#8d86a0':'#6d6878',2.6);
-    ctx.beginPath(); ctx.moveTo(x+4,y-36); ctx.quadraticCurveTo(x+12,y-32,x+10.5,y-20); ctx.lineTo(x+9.5,y+2); ctx.lineTo(x+4,y+2); ctx.closePath(); ctx.fillStyle='rgba(30,16,50,.24)'; ctx.fill();
-    if(!k){ path([x-4,y-27],[x+3,y-21],[x-4,y-16],[x+3,y-10]); ctx.strokeStyle='#4a4456'; ctx.lineWidth=2.6; ctx.stroke(); return; }
-    const c=tint(k); ctx.save(); ctx.globalAlpha*=.3+hot*.6; circle(x-1,y-19,14+hot*8); ctx.fillStyle=c; ctx.fill(); ctx.restore(); circle(x-1,y-19,9.5); inked(c,2); drawIc(DTYPES[CLASSES[k].dtype].icon,x-1,y-19,15);
-    if(K.length>1) K.forEach((q,i)=>{ circle(x-1+(i-(K.length-1)/2)*6,y-3,q===k?3.4:2.4); inked(tint(q),1.3); });   // what a tap can turn it to
+  function stone({x,y,hot},k,K){   // the split stone of the story (PROPS.rune, year-scenes.js): it hangs over a ring of light, with splinters round it
+    const c=k?tint(k):'#8f9ad0', q=k&&!reducedMotion()?Math.sin(S.time*2+x)*1.4:0, rock=k?'#5c4f8c':'#4a4566'; ell(x,y+3,17,7); ctx.fillStyle='rgba(20,12,30,.4)'; ctx.fill();
+    ctx.save(); ctx.globalAlpha*=k?.95:.45; ctx.strokeStyle=c; ctx.lineWidth=2; ell(x,y+3,17,6.5); ctx.stroke(); ctx.lineWidth=1.2; ell(x,y+3,12,4.4); ctx.stroke(); ctx.restore();
+    y+=q; if(k){ ctx.save(); ctx.globalAlpha*=.32+hot*.5; circle(x,y-22,19+hot*8); ctx.fillStyle=c; ctx.fill(); ctx.restore(); }
+    path([x-2,y-1],[x-11,y-13],[x-13,y-32],[x-5,y-47],[x,y-31]); ctx.closePath(); inked(rock,2.4); path([x+2,y-3],[x,y-31],[x+2,y-42],[x+11,y-35],[x+13,y-19],[x+8,y-8]); ctx.closePath(); inked(k?'#46396f':'#38344e',2.4);
+    ctx.save(); ctx.globalAlpha*=k?1:.5; ctx.strokeStyle=c; ctx.lineWidth=k?2.6:1.6; path([x,y-3],[x-1,y-16],[x+1,y-31],[x-1,y-43]); ctx.stroke(); ctx.strokeStyle=k?'#fff6e4':c; ctx.lineWidth=1.3; path([x-6,y-39],[x-8,y-35],[x-5,y-33]); ctx.stroke(); path([x+7,y-34],[x+9,y-31],[x+6,y-29]); ctx.stroke(); if(!k){ path([x-8,y-24],[x-5,y-20],[x-8,y-16]); ctx.stroke(); path([x+5,y-24],[x+8,y-20],[x+5,y-15]); ctx.stroke(); } ctx.restore();
+    for(const [dx,dy,r] of [[-18,-34,3.4],[18,-39,3],[-17,-15,2.4],[19,-15,2.6]]){ const v=k?Math.sin(T()*2.4+dx)*2:6; path([x+dx,y+dy-r*1.5+v],[x+dx+r,y+dy+v],[x+dx,y+dy+r*1.5+v],[x+dx-r,y+dy+v]); ctx.closePath(); inked(k?c:rock,1.5); }
+    if(!k) return; circle(x,y-20,9.5); inked(c,2); drawIc(DTYPES[CLASSES[k].dtype].icon,x,y-20,15);
+    if(K.length>1) K.forEach((q,i)=>{ circle(x+(i-(K.length-1)/2)*6,y-3,q===k?3.4:2.4); inked(tint(q),1.3); });   // what a tap can turn it to
   }
   return function(){
     const D=S.runeDrag, H=S.drag, buy=S.fortPlacing==='rune' && S.hover; if(!S.runes.length && !buy) return;

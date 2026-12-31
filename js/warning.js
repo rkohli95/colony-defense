@@ -22,7 +22,7 @@ const kegClose = t => S.towers.some(o=>o!==t&&dist(o.x,o.y,t.x,t.y)<=TRAITS.keg.
 const seerNames = () => { const L=S.towers.filter(t=>towerStats(t).sees).map(t=>t.look.name), n=L.join(' and '); return !L.length ? '' : n.length<=16 ? n : L.length>1 ? `${L.length} heroes` : 'one hero'; };   // for the wave strip, which is one row on the smallest phone
 
 const newsEl=document.createElement('div'); newsEl.id='foeNews'; newsEl.className='hidden'; newsEl.setAttribute('role','status'); $('panel').appendChild(newsEl);
-newsEl.addEventListener('click',()=>{ newsClose(newsEl._k); newsStep(); });
+newsEl.addEventListener('click',()=>{ newsClose(newsEl._k); newsStep(); if(S.gift && !newsShown()) msg(GIFT_SAYS); });
 function newsStep(){   // every frame; rebuilt only when what it shows changes
   const k=newsShown(); if(!k){ if(newsEl._key){ newsEl._key=''; newsEl.classList.add('hidden'); } return; }
   const N=FOE_NEWS[k], T=S.towers.map(t=>({ t, ok:newsAnswer(k,t) })), key=[k,settings.bigText,$('panel').clientWidth,...T.map(o=>o.t.uid+o.ok+o.t.level+o.t.cls)].join(); 

@@ -22,9 +22,10 @@ const { open, newRun, tapWorld, films, sim, check } = require('./lib'), { play }
     await page.evaluate(() => { closeMerge(); for (let i = 0; i < 200; i++) update(1 / 60); }); const chord = await page.evaluate(() => readFilm());
     check(chord.some(l => l[1].includes('in my hands') && l[0] === 'Wren'), 'the people speak under the names you gave them');
     const wall = await page.evaluate(() => { while (panels) readFilm(); return { t: G.tale, r: S.region.name, n: S.towers.length, cap: partyCap(), one: S.towers.every(t => t.cls.length === 1), gold: S.gold, cost: placeCost('dwarf') }; });
-    check(wall.t === 'year' && wall.r === 'East Wall' && wall.n === 0 && wall.cap === 4 && wall.gold >= wall.cost, 'the east wall: nobody posted yet, and the first post can be paid ' + JSON.stringify(wall));
+    check(wall.t === 'year' && wall.r === 'East Wall' && wall.n === 4 && wall.cap === 4 && wall.gold === 60, 'the east wall: all four are there ' + JSON.stringify(wall));
 
-    // buying, and saving
+    // a run saved while heroes were still bought one by one can go on buying, and saving
+    await page.evaluate(() => { S.towers = []; S.gold = 200; updateUI(); });
     await page.click('#build [data-sp="elf"]'); await tapWorld(page, 220, 200); await page.waitForTimeout(60);
     check(await page.evaluate(() => S.towers[0].who === 'puck' && S.gold < 200 && buildBtns.elf.disabled && cardSays('elf') === 'Posted'), 'a hero is paid for, and can be posted once');
     await page.evaluate(() => { S.gold = 9999; for (const sp of ['dwarf', 'human', 'halfling']) { G.build = sp; tryPlace(...freeSpot(200, 300)); } for (const t of S.towers) t.level = 5; doChord(heroWho('gerda'), heroWho('puck')); closeMerge(); G.build = 'elf'; });
@@ -72,7 +73,7 @@ const { open, newRun, tapWorld, films, sim, check } = require('./lib'), { play }
     await page.evaluate(() => { P.research.drill = 1; S.waveActive = false; S.enemies = []; S.queue = []; S.state = 'world'; marchOn(); while (panels) readFilm(); }); if (await page.evaluate(() => !nameRowOpen())) await page.evaluate(() => nextBook());
     await page.click('#yrRow .go'); await page.evaluate(() => { while (panels) readFilm(); });
     const b2 = await page.evaluate(() => ({ ph: G.phase, id: G.story.id, n: S.towers.length, r: S.region.name, pw: Object.values(powersNow()).map(p => p.name), side: yearFacts().side, res: P.research.drill, foe: G.faction }));
-    check(b2.ph === 2 && b2.id === 'river' && b2.n === 0 && b2.pw.length === 3 && b2.pw.some(n => n.startsWith('Wren')) && b2.side === 'b' && b2.res === 1 && b2.foe === 'undead', 'Book Two: a new four, the old ones as powers, choices and research kept ' + JSON.stringify(b2));
+    check(b2.ph === 2 && b2.id === 'river' && b2.n === 4 && b2.pw.length === 3 && b2.pw.some(n => n.startsWith('Wren')) && b2.side === 'b' && b2.res === 1 && b2.foe === 'undead', 'Book Two: a new four, the old ones as powers, choices and research kept ' + JSON.stringify(b2));
     await page.evaluate(() => { loadRegion(6); G.started = true; saveGame(); }); await page.reload(); await page.waitForTimeout(150);
     check(await page.evaluate(() => isFallenBoss() && bossName() === 'Jo' && yearBossUnit(FACTIONS.undead.units.boss).phases.length >= 1), 'the friend who stayed behind is the one who waits in the temple, also after a reload');
 

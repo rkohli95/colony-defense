@@ -35,7 +35,7 @@ const ICONS = {
   bolt:    '<path d="M13.5 2.5L5 13.5h6l-1.5 8 8.5-11h-6z" fill="#ffd23a"/>',
   sun:     '<path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke-width="2.2"/><circle cx="12" cy="12" r="4.8" fill="#ffd23a"/>',
   comet:   '<path d="M3 4l9 6M6 2.5l7.5 7.5M2.5 7.5l8 4.5" stroke="#f08a24" stroke-width="2.2"/><circle cx="15" cy="15" r="6" fill="#f08a24"/><circle cx="14" cy="14" r="2.5" fill="#ffd27a" stroke-width="1.2"/>',
-  runestone: '<path d="M7 21L6 8l5-6 6 4 1 15z" fill="#a79fbd"/><path d="M10 8l4 3-4 3 4 3" stroke="#fff0a8" stroke-width="2"/><path d="M4 21h16"/>',
+  runestone: '<ellipse cx="12" cy="20.5" rx="8" ry="2.3" fill="none" stroke="#8fe0ff" stroke-width="1.5"/><path d="M11 19.5L6 13 5.5 6 10 1.5 12.5 7 11.5 13z" fill="#a78fe0"/><path d="M13.5 18.5L13 13 14.5 6 19 9.5 18 15.5z" fill="#7a62b8"/><path d="M12.3 18V13l1-6" stroke="#fff6d0" stroke-width="1.6"/>',
   keg:     '<path d="M7 7.5c-1.8 4-1.8 8.5 0 13h9c1.8-4.5 1.8-9 0-13z" fill="#c0762f"/><path d="M5.9 11.2h11.2M5.9 16.8h11.2" stroke-width="2.2"/><path d="M11.5 7.5c0-3 1.5-4 4-3.800"/><circle cx="17.3" cy="3.9" r="2.2" fill="#ffd24a" stroke="#e8502a" stroke-width="1.4"/>',
   cross:   '<path d="M9 3.5h6v5.5h5.5v6H15v5.5H9V15H3.5V9H9z" fill="#6fe07a"/>',
   wing:    '<path d="M3 17c4-1 7-4 9-11 3 3 6 9 9 10-5 3-12 3-18 1z" fill="#fff8ea"/><path d="M9.5 13.5c2.3.5 5 .4 7.5-.3M8 16.2c3 .6 6 .5 9-.1" stroke-width="1.2"/>',
@@ -251,7 +251,7 @@ const TIPS = {
   skill:  { on:'skillReady', when:d=>!d.t || !isAuto(d.t), text:'{star} A skill is ready: tap the bubble over the hero.' },
   auto:   { on:'skill',      when:d=>d.auto, text:'{star} Heroes use their skills by themselves. To choose the moment, open a Sheet.' },
   down:   { on:'heroDown',   text:'{heart} A hero fell! They stand up in a few seconds. Clerics heal.' },
-  rune:   { on:'clear',      when:()=>S.regionIdx>0 && !S.runes.length && !S.stand && partyFull() && S.gold>=fortCost('rune'), text:'{runestone} Forts sells Rune Stones. Each copies the hero beside it.' },
+  rune:   { on:'clear',      when:()=>S.regionIdx>0 && runesOpen() && !S.runes.length && !S.stand && partyFull() && S.gold>=fortCost('rune'), text:'{runestone} A Rune Stone copies the hero beside it. Build one.' },
   battle: { on:'clear',      when:()=>S.wave>=2, text:'{flag} Tap the party flag up top to see what each hero did.' },
   heroic: { on:'regionClear',when:()=>!S.heroic && !G.side, text:'{swords} Cleared! Try Heroic: 5 lives, tougher foes, a laurel.' },
 };
@@ -359,6 +359,10 @@ const FORTS = {
   rune:      { name:'Rune Stone', icon:'runestone', cost:40, grow:.25, beside:true, blurb:'Copies the magic of the nearest hero.' },   // stands beside the road, see RUNE
 };
 const FORT_MAX = 6;
+// How a map of the three books begins (js/muster.js): the four heroes are there already. gold = at the start of a book, instead of START_GOLD, because nobody has to be bought;
+// near / apart / sees = the ground they take: at most this far from the road, never this close to another (more than TRAITS.keg.r), judged by this share of their range.
+// runes = the map (from 0) on which the Rune Stones, found at the fire before it, can be built for the first time. The first one there is free.
+const MUSTER = { gold:60, near:62, apart:92, sees:.8, runes:2 };
 // Rune stones (js/runes.js): bought with the Forts button, at most `max`, on open ground `near` px from the middle of the road and `gap` apart, for one region. A stone
 // wakes to the nearest hero within `link`, one hero per stone, so a crowd gains nothing by sharing one. It works the stretch of road beside it (radius r) once every
 // `every` s with that hero's class: their own first, or any other they know (a tap between waves turns it). Damage = the hero's DPS x `share` x `known` (by how many classes

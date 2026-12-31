@@ -197,7 +197,7 @@ const partyCapAt = n => Math.min(PARTY.max, PARTY.base + Math.floor(n/PARTY.ever
 const partyCap = () => yearCtx() ? 4+(G.year?.guest?1:0) : lessonOn() ? S.towers.length : G.side ? PARTY.side : partyCapAt((G.phase-1)*REGIONS.length + S.regionIdx);
 const newSlot = (n=(G.phase-1)*REGIONS.length+S.regionIdx) => !yearOn() && n>0 && partyCapAt(n)>partyCapAt(n-1) ? partyCapAt(n) : 0;   // the party limit if it grew on reaching this region, else 0
 const fortScale = () => 1 + (globalWave(Math.max(1,S.wave+(S.waveActive?0:1)))-1)/8;   // +1x per region of the campaign
-const fortCost = k => Math.round(FORTS[k].cost*(1+(fortScale()-1)*(FORTS[k].grow??1))*(S.tale?.forts||1));
+const fortCost = k => freePiece(k) ? 0 : Math.round(FORTS[k].cost*(1+(fortScale()-1)*(FORTS[k].grow??1))*(S.tale?.forts||1));
 const partyFull = () => S.towers.length >= partyCap();
 const placeCost = sp => drillOn() ? 0 : Math.round(SPECIES[sp].cost*(1-R('placeCost')));
 const mergeRule = n => flatRules() ? SIDE_MERGE : (yearOn()?YEAR_CHORDS:MERGE_RULES)[Math.max(2,Math.min(5,n))];   // n = classes after the merge
@@ -263,13 +263,15 @@ function tryPlace(x,y){
   const cost=placeCost(G.build);
   if(!mc && S.gold<cost) return msg(`Need ${cost}{coin} for a ${sp.name}`);
   if(!mc) S.gold-=cost;
-  const t={x,y,sp:G.build,target:'first',cls:[],abil:[],level:1,baseCost:cost,spent:cost,cd:0,shot:0,look:mc?{...mc.look}:who?yearLook(who.id):newLook(G.build),
-    uid:mc?mc.uid:newUid(), renown:0, rank:0, pot:{}, ins:0, ...(who?{who:who.id, cls:who.cls?[who.cls]:[]}:{})};
+  const t=newHero(G.build,x,y,{ cost, mc, who });
   S.towers.push(t);
   burst(x,y,sp.color,8); emit('place',{t});
   msg(who?`${t.look.name}${who.cls?` of ${who.land}`:''} takes the post. ${who.cls?`${THRUM[who.cls]}: `:''}${who.say}.`:`${t.look.name} the ${sp.name} joins. ${sp.trait}`);
   return true;
 }
+
+const newHero = (sp,x,y,{ cost=placeCost(sp), mc, who }={}) => ({ x,y,sp,target:'first',cls:[],abil:[],level:1,baseCost:cost,spent:cost,cd:0,shot:0,look:mc?{...mc.look}:who?yearLook(who.id):newLook(sp),
+  uid:mc?mc.uid:newUid(), renown:0, rank:0, pot:{}, ins:0, ...(who?{ who:who.id, cls:who.cls?[who.cls]:[] }:{}) });
 
 const unlocks = () => yearOn() ? YEAR_UNLOCKS : UNLOCKS;
 // What a hero picks on reaching a level. One who began under the older levels may be a pick ahead: in the Thousandth Year it waits until the levels catch up.
@@ -714,7 +716,7 @@ function loadRegion(i, carry, map=mapFor(G.phase)){
   S={ regionIdx:i, map, region:r, path:buildPath(r.path), wave:0, lives:20, gold:carry?carry.gold:Math.round(START_GOLD*(1+R('startGold'))),
       towers:[], enemies:[], fx:[], queue:[], spawnT:0, autoT:0, waveActive:false,
       selected:null, moveMode:false, drag:null, placing:false, hover:null, state:'play', banner:3, time:0, paused:false,
-      cd:Object.fromEntries(Object.keys(powersNow()).map(k=>[k,0])), aim:null, aimAt:null, zones:[], kegs:[], field:{}, forts:[], runes:[], fortPlacing:null, rand:Math.random, crand:rng((Math.random()*2147483647)|0) };   // rand rolls waves; crand is combat luck (crits, rockslides)
+      cd:Object.fromEntries(Object.keys(powersNow()).map(k=>[k,0])), aim:null, aimAt:null, zones:[], kegs:[], field:{}, forts:[], runes:[], bar:null, gift:false, fortPlacing:null, rand:Math.random, crand:rng((Math.random()*2147483647)|0) };   // rand rolls waves; crand is combat luck (crits, rockslides)
   S.props=r.scene==='ring'?[]:makeProps(mapSeed());
   S.tale=taleMods(); S.lives=Math.max(5,S.lives+S.tale.lives); S.breath=S.tale.breath;   // what story choices changed (story.js)
   if(Number.isFinite(carry?.sigils)) G.sigils=carry.sigils;   // Retry and Heroic restore the sigils of their snapshot
@@ -723,7 +725,7 @@ function loadRegion(i, carry, map=mapFor(G.phase)){
     t.uid||=newUid(); t.renown=Math.max(t.renown||0, P.roster[t.uid]?.renown||0);   // a retry keeps renown from the lost attempt
     [t.x,t.y]=freeSpot(t.x,t.y); S.towers.push(t);
   }
-  S.start={ gold:S.gold, sigils:G.sigils|0, towers:structuredClone(S.towers) };   // what Retry restores
+  S.gift=newGift(); S.start={ gold:S.gold, sigils:G.sigils|0, towers:structuredClone(S.towers) };   // what Retry restores
   S.nextQueue=rollNext();
   msg(`${r.place?`${r.name}, ${r.place}`:r.name}: ${r.desc}${r.hazard?'{warn} '+r.hazard:''}${S.towers.length?` Your ${S.towers.length} hero${S.towers.length>1?"es march":" marches"} with you.`:''}`);
   saveGame();
@@ -799,7 +801,7 @@ function serialize(){
     G:{ phase:G.phase, faction:G.faction, speed:G.speed, build:G.build, needFaction:!!G.needFaction, sigils:G.sigils|0, mutator:G.mutator||null, needMutator:!!G.needMutator, tale:G.tale||null, year:keepNames(), mc:mcData(), story:G.story, told:G.told, said:G.said, losses:G.losses, warned:G.warned||{}, heart:G.heart },
     S:{ regionIdx:S.regionIdx, map:S.map, wave:S.wave, lives:S.lives, breath:S.breath|0, gold:Math.floor(S.gold), state:S.state,
         towers:S.towers.map(saveTower), field:cleanTally(S.field.tally?.r),
-        forts:S.forts.map(f=>({k:f.k, x:f.x, y:f.y, d:f.d, cost:f.cost, uses:f.uses, hp:f.hp, maxHp:f.maxHp})), runes:S.runes.map(f=>({x:f.x, y:f.y, pick:f.pick})),
+        forts:S.forts.map(f=>({k:f.k, x:f.x, y:f.y, d:f.d, cost:f.cost, uses:f.uses, hp:f.hp, maxHp:f.maxHp})), runes:S.runes.map(f=>({x:f.x, y:f.y, pick:f.pick})), gift:!!S.gift,
         start:{ gold:Math.floor(S.start.gold), sigils:S.start.sigils|0, towers:S.start.towers.map(saveTower) },   // what Retry restores
         heroic:!!S.heroic, afterClear:S.afterClear?{ gold:Math.floor(S.afterClear.gold), sigils:S.afterClear.sigils|0, towers:S.afterClear.towers.map(saveTower) }:null } };
 }
@@ -858,6 +860,7 @@ function hydrate(d){
     d:num(f.d,0,S.path.total,0), x:num(f.x,0,W,0), y:num(f.y,0,H,0), cost:num(f.cost,0,1e9,0),
     ...(FORTS[f.k].uses?{uses:num(f.uses,0,FORTS[f.k].uses,0)|0}:{}), ...(FORTS[f.k].hp?{hp:num(f.hp,0,1e12,0), maxHp:num(f.maxHp,1,1e12,1)}:{})}));
   S.runes=[]; for(const f of Array.isArray(s.runes)?s.runes:[]) if(f && Number.isFinite(f.x) && Number.isFinite(f.y) && !runeBad(f.x,f.y)) S.runes.push(newRune(f.x,f.y,CLASSES[f.pick]?f.pick:null));
+  findRunes(); S.gift=typeof s.gift==='boolean'?s.gift:newGift()&&!S.runes.length;
   for(const t of S.towers) if(!canStand(t.x,t.y,t)) [t.x,t.y]=freeSpot(t.x,t.y,t);   // saves from before hazards, or from another map (v3)
   const st=s.start&&typeof s.start==='object'?s.start:null;   // older saves have no retry snapshot: use the current heroes
   S.start={ gold:num(st?st.gold:S.gold,0,1e9,S.gold), sigils:num(st?.sigils,0,1e6,G.sigils)|0, towers:st?heroList(st.towers):structuredClone(S.towers) };
@@ -1403,7 +1406,7 @@ function tryFort(x,y){
   const d=pathD(x,y), [px,py]=posAt(d);
   if(S.forts.some(o=>Math.abs(o.d-d)<26)) return msg('Too close to another fortification');
   const c=fortCost(k); if(S.gold<c) return msg(`Need ${c}{coin} for a ${f.name}`);
-  S.gold-=c;
+  payPiece(k);
   const fo={k, x:px, y:py, d, cost:c};
   if(f.uses) fo.uses=f.uses;
   if(f.hp) fo.hp=fo.maxHp=f.hp*hpScale(Math.max(1,S.wave+(S.waveActive?0:1)));

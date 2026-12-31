@@ -6,9 +6,9 @@ function marchOn(){
   if(talkDue()){ closeModal(); return openPanels(marchOn); }   // the story panels first (panels.js)
   closeModal();
   if(S.state==='cleared'){ if(S.region.stronghold && !bookNow()) G.needFaction=true;   // past a stronghold the player picks the next foe
-    if(yearOn()) yearMarch(S.regionIdx+1); loadRegion(S.regionIdx+1,carryOver()); }
+    if(yearOn()) yearMarch(S.regionIdx+1); loadRegion(S.regionIdx+1,carryOver()); muster(); }
   else if(S.state==='world' && yearOn() && G.phase<3) return nextBook();
-  else if(S.state==='world'){ G.phase++; G.needFaction=true; G.needMutator=true; G.mutator=null; loadRegion(0,carryOver()); }
+  else if(S.state==='world'){ G.phase++; G.needFaction=true; G.needMutator=true; G.mutator=null; loadRegion(0,carryOver()); muster(); }
   S.arrive=true; resumePending();
 }
 // The road between two stops: a gentle bend along a row; between rows it swings outside the stops, clear of their names.
@@ -763,7 +763,7 @@ function pickCard(k){   // hold a hero card: the next tap on the map (or the end
     cancelMode(true); S.selected=null; G.build=k; S.placing=true;
     msg(yearCtx()?`Tap beside the road to post ${yearName(yearFour()[k].id)}.`:`Tap the map to post ${/^[AEIOU]/.test(s.name)?'an':'a'} ${s.name} ({close} or Esc cancels). ${s.trait}`); return true;
 }
-// Fortification cards share the build row: the Forts button swaps hero cards for trap cards and back (G.fortRow).
+// Fortification cards share the build row: the Forts button swaps hero cards for trap cards and back (S.bar, fortRow() in muster.js).
 const fortBtns={};
 for(const [k,f] of Object.entries(FORTS)){
   const b=document.createElement('button');
@@ -776,19 +776,20 @@ for(const [k,f] of Object.entries(FORTS)){
   if(f.beside) b.addEventListener('pointerdown',ev=>{ if(ev.isPrimary && ev.button===0 && !S.paused) cardDrag={k, fort:true, x:ev.clientX, y:ev.clientY, touch:ev.pointerType!=='mouse', on:false}; });   // like a hero card, it can be dragged onto the map
   $('forts').appendChild(b); fortBtns[k]=b;
 }
-$('bForts').onclick=()=>{ cancelMode(true); newsClose(); G.fortRow=!G.fortRow; msg(G.fortRow?`On the road: ${FORT_MAX} at most. Beside it: ${RUNE.max} Rune Stones. They last this region.`:'Pick a hero card to post a hero'); };
+$('bForts').onclick=()=>{ cancelMode(true); newsClose(); S.bar=fortRow()?'other':'pieces'; msg(fortRow()?`On the road: ${FORT_MAX} at most.${runesOpen()?` Beside it: ${RUNE.max} Rune Stones.`:''} They last this region.`:barSays()); };
 function refreshBuildCosts(){ for(const [k,b] of Object.entries(buildBtns)) b.querySelector('.pc').textContent=placeCost(k); }
 // Leave whatever mode the map is in (placing, moving, multiclass, aiming a power); with no mode, drop the selection.
 // quiet = switching straight into another mode, so no message.
 function cancelMode(quiet){
   const was=S.placing?'Placing':S.fortPlacing?FORTS[S.fortPlacing].name:S.drag||S.moveMode?'Move':S.aim?powersNow()[S.aim].name:null;
-  if(!was && !quiet){ if(S.selected){ S.selected=null; msg('Pick a hero card to post a hero, or tap a hero to train it'); } return; }
+  if(!was && !quiet){ if(S.selected){ S.selected=null; msg(barSays()); } return; }
   S.placing=false; S.fortPlacing=null; S.hover=null; S.moveMode=false; S.drag=null; S.runeDrag=null; S.aim=null; S.aimAt=null;
   if(!quiet) msg(`${was} cancelled`);
 }
+const barSays = () => barHome() ? 'Tap a hero to train it, or build something' : 'Pick a hero card to post a hero, or tap a hero to train it';
 refreshBuildCosts();
 $('bUp').onclick=()=>{ if(S.selected) train(S.selected); };
-$('bDesel').onclick=()=>{ cancelMode(true); S.selected=null; msg('Pick a hero card to post a hero, or tap a hero to train it'); };
+$('bDesel').onclick=()=>{ cancelMode(true); S.selected=null; msg(barSays()); };
 $('bFuse').onclick=()=>{ if(S.selected) openPartners(S.selected); };
 $('bSheet').onclick=()=>{ if(S.selected) openSheet(S.selected); };
 $('bSell').onclick=()=>{ if(S.selected) askDismiss(S.selected); };
@@ -933,13 +934,13 @@ function mapTap(ev){
   if(S.selected){ S.selected=null; return; }
   if(S.fortPlacing && S.state==='play'){ if(tryFort(x,y)){ S.fortPlacing=null; S.hover=null; } return; }
   if(S.placing && S.state==='play'){ if(tryPlace(x,y)){ S.placing=false; S.hover=null; } return; }
-  msg('Pick a hero card below to post a hero');
+  msg(barSays());
 }
 cv.addEventListener('contextmenu',ev=>{ ev.preventDefault(); if(!S.paused && !drag?.touch) cancelMode(); });   // right-click cancels on desktop
 window.addEventListener('keydown',ev=>{
   if(G.home || !$('modal').classList.contains('hidden') || ev.target.tagName==='INPUT') return;   // modals keep their own buttons
   if(ev.key==='Escape') return cancelMode();
-  if(ev.key==='f'||ev.key==='F') return $('bForts').click();
+  if(ev.key==='f'||ev.key==='F'){ if($('bForts').offsetParent) $('bForts').click(); return; }
   if(ev.key==='m'||ev.key==='M'){ settings.muted=!settings.muted; saveSettings(); return msg(settings.muted?'Sound off':'Sound on'); }
   const sp=Object.keys(SPECIES)[+ev.key-1];
   if(sp && /^[1-9]$/.test(ev.key)) return buildBtns[sp].click();
@@ -1087,11 +1088,11 @@ function updateUI(){
   bs.disabled=!t; bs.classList.toggle('hidden',!!t&&(isMC(t)||!!t.who));   // the main character stays, and so do the people of the story
   bw.disabled=S.state==='play'&&S.waveActive&&!canCallEarly()&&!S.stand?.down; bw.classList.toggle('hot',!!S.stand?.down);
   const h=canHeroic(); $('bHeroic').classList.toggle('hidden',!h); $('bDesel').classList.toggle('hidden',!t);
-  $('build').classList.toggle('hidden',!!t||!!G.fortRow); $('forts').classList.toggle('hidden',!!t||!G.fortRow); $('heroRow').classList.toggle('hidden',!t);
-  setRich($('bForts'),G.fortRow?'Heroes':'{anvil}Forts'); $('bForts').classList.toggle('hidden',!!t||S.state!=='play'||drillOn());
-  if(G.fortRow) for(const [k,b] of Object.entries(fortBtns)){ const on=S.fortPlacing===k, c=fortCost(k);
+  const row=fortRow(), swap=barHome()&&yearOn(); $('build').classList.toggle('hidden',!!t||row); $('forts').classList.toggle('hidden',!!t||!row); $('heroRow').classList.toggle('hidden',!t);
+  setRich($('bForts'),swap?row?'{scroll}Chat':'{anvil}Build':row?'Heroes':'{anvil}Forts'); $('bForts').classList.toggle('hidden',!!t||S.state!=='play'||drillOn()||swap&&!S.waveActive);   // between waves of the story there is nothing to swap to
+  if(row) for(const [k,b] of Object.entries(fortBtns)){ const on=S.fortPlacing===k, c=fortCost(k), free=freePiece(k), shut=k==='rune'&&!runesOpen(); b.classList.toggle('kit',free); b.classList.toggle('shut',shut); b.disabled=shut;
     b.classList.toggle('sel',on); b.classList.toggle('poor',!on && (S.gold<c || (FORTS[k].beside?S.runes.length>=RUNE.max:S.forts.length>=FORT_MAX)));
-    const pc=b.querySelector('.pc'), lbl=on?'{close}Cancel':String(c); if(pc._rich!==lbl){ setRich(pc,lbl); b.querySelector('.coin').classList.toggle('hidden',on); b.querySelector('.ic').classList.toggle('hidden',on); } }   // one row: hero cards, or the selected hero's actions
+    const pc=b.querySelector('.pc'), lbl=on?'{close}Cancel':shut?'{lock}':free?'Free':String(c); if(pc._rich!==lbl){ setRich(pc,lbl); pc._rich=lbl; b.querySelector('.coin').classList.toggle('hidden',on||shut||free); b.querySelector('.ic').classList.toggle('hidden',on||shut); } }   // one row: hero cards, or the selected hero's actions
   setRich(bw, S.stand?(S.stand.down?'{flag}Get up!':'{shield}Hold the bridge') : S.state==='done'?(G.side?.mode==='expedition'&&!G.side.done?'{compass}March on':'{mug}Back to the tavern') : S.state==='lost'?(G.side?'Try again':S.heroic?'Leave Heroic':'Retry region') : S.state==='cleared'||S.state==='world'?'{map}Realm map' : S.waveActive?(canCallEarly()?`{play}Call early +${earlyBonus()}{coin}`:`Wave ${S.wave} · ${fieldLeft().length} left`) : S.autoT>0?`{play}Wave ${S.wave+1} in ${Math.ceil(S.autoT)}`:`{play}Start wave ${S.wave+1}`);
   bw.classList.toggle('quiet', S.state==='cleared'||S.state==='world');   // the big map button is the primary then
   $('bStats').classList.toggle('hidden',!!t||S.state==='play'); $('bSpeed').classList.toggle('hidden',!t&&S.state!=='play');   // the fight is over: stats, not speed

@@ -132,6 +132,12 @@ jack: We win. It's not a very good song.`,
 jack: Four hundred. I stopped at four hundred.
 brokk: Nobody sleeps for four hundred years.
 gerda: Then who made the bed?`,{ tail:.6 }),
+          Y('wood','night',[['hollows',0,1240,1],['trunks',0,0,1],['rune',540,1540,.85]],[['gerda',230,1700,1.3],['jack',860,1700,1.3]],`n: Beside every hollow / stood an old stone. / Gerda knelt down by one.`,{ tail:.6 }),
+          Y('wood','night',[['hollows',0,1240,1],['trunks',0,0,1],['rune',540,1540,.85,'#8fe0ff']],[['gerda',230,1700,1.3],['jack',860,1700,1.3]],`n: It opened, / and light came out, / and it began to hum.
+gerda: It knows my thrum.
+jack: It's a night light. Somebody left them a night light.`,{ cut:1, tail:.5 }),
+          Y('wood','dusk',[['trunks',0,0,2],['rune',540,1430,.85,'#8fe0ff']],[['brokk',200,1710,1.3],['gerda',540,1740,1.25],['puck',890,1700,1.3]],`n: Gerda, Brokk, Puck and Jack / took some of the stones along, / and left the others / where they stood.
+gerda: We're borrowing them. I want that written down.`,{ tail:.8 }),
           Y('wood','dusk',[['trunks',0,0,2]],[['tam',540,1690,1.4,'f'],['puck',210,1700,1.3],['gerda',880,1700,1.3]],`tam: I followed you! It's twelve to nothing, by the way.
 puck: Who is nothing?
 tam: They're all going north, past the villages. And nobody up there knows.`,{ tail:.6 })] },
