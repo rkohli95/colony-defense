@@ -1327,7 +1327,9 @@ function abilityOffer(t, swap){
     return [0,1,2,3].flatMap(i=>L.map(g=>g.cards[i]).filter(Boolean)); };
   const sp=deal([t.sp,...(t.kin||[])]), cl=deal(t.cls), size=ABILITY_CARDS-(swap?1:0), half=ABILITY_CARDS/2;
   const a=Math.min(sp.length, Math.max(half-(swap&&ABILITIES[swap].sp?1:0), size-cl.length));
-  return [...sp.slice(0,a), ...cl.slice(0,size-a)];
+  const cards=cl.slice(0,size-a), must=cl.find(k=>ABILITIES[k].shown);
+  if(must && cards.length && !cards.includes(must)) cards[cards.length-1]=must;
+  return [...sp.slice(0,a), ...cards];
 }
 const canRespec = t => !S.waveActive && abilityPool(t).length>0;   // free swaps between waves
 const abilityUnlocks = lv => Object.entries(unlocks()).filter(([l,u])=>u==='ability' && +l<=lv).length;

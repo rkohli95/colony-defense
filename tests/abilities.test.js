@@ -14,12 +14,12 @@ run('abilities', async ({ page }) => {
     chooseAbility(t);
     return { offered: [...document.querySelectorAll('#card .opt')].map(b => b.dataset.k), pics: document.querySelectorAll('#card .opt .abArt').length };
   });
-  check(r.offered.join() === 'longShot,starArrow,keenEye,fireball' && r.pics === 4, 'four cards: two of the Elf, two of the Wizard, each with a picture');
-  const eye = await page.evaluate(() => Object.keys(SPECIES).filter(sp => !abilityOffer({ sp, kin: [], cls: ['wizard'], abil: [] }).includes('keenEye')));
-  check(!eye.length, 'every Wizard is offered True Sight on the first pick, before invisible foes come ' + eye);
+  check(r.offered.join() === 'longShot,starArrow,fireball,keenEye' && r.pics === 4, 'four cards: two of the Elf, two of the Wizard, each with a picture');
+  const eye = await page.evaluate(() => Object.keys(SPECIES).flatMap(sp => [['wizard'], ['druid', 'wizard'], ['cleric', 'druid', 'fighter', 'sorcerer', 'wizard']].flatMap(cls => [[], ['fireball'], ['evocation'], ['fireball', 'deepFreeze']].filter(abil => !abilityOffer({ sp, kin: [], cls, abil }).includes('keenEye')).map(abil => [sp, cls, abil].join('/')))));
+  check(!eye.length, 'every Wizard is offered True Sight on every pick until it is learned ' + eye);
   await page.click('#card .opt[data-k="fireball"]');
   const s = await page.evaluate(() => { const t = S.towers[0], next = abilityOffer(t); openSheet(t); return { next, abil: [...t.abil], swaps: document.querySelectorAll('#card button.swap').length }; });
-  check(s.next.join() === 'longShot,starArrow,keenEye,evocation', 'the next pick deals a new card for the one taken');
+  check(s.next.join() === 'longShot,starArrow,evocation,keenEye', 'the next pick deals a new card for the one taken');
   check(s.abil[0] === 'fireball' && s.swaps === 1, 'the sheet offers a Swap button between waves');
   await page.click('#card button.swap');
   const sw = await page.evaluate(() => [...document.querySelectorAll('#card .opt')].map(b => b.dataset.k));
@@ -27,13 +27,13 @@ run('abilities', async ({ page }) => {
   await page.click('#card .opt[data-k="fireball"]');
   check(await page.evaluate(() => S.towers[0].abil.join() === 'fireball' && !!document.querySelector('#card #shClose')), 'tapping the current one keeps it');
   await page.click('#card button.swap');
-  await page.click('#card .opt[data-k="evocation"]');
+  await page.click('#card .opt[data-k="keenEye"]');
   const after = await page.evaluate(() => ({ abil: [...S.towers[0].abil], sheet: !!document.querySelector('#card #shClose') }));
-  check(after.abil.length === 1 && after.abil[0] === 'evocation' && after.sheet, 'swapping replaces the ability and returns to the sheet');
+  check(after.abil.length === 1 && after.abil[0] === 'keenEye' && after.sheet, 'swapping replaces the ability and returns to the sheet');
 
   // Every hero there can be, with any abilities learned so far: never more than four cards, all its own, and no pick runs dry.
   const all = await page.evaluate(() => { const bad = []; let n = 0; const sub = a => a.reduce((s, x) => [...s, ...s.map(y => [...y, x])], [[]]);
-    for (const sp in SPECIES) for (const kin of sub(Object.keys(SPECIES).filter(k => k !== sp))) for (const cls of sub(Object.keys(CLASSES)).filter(c => c.length)) {
+    for (const sp in SPECIES) for (const kin of sub(Object.keys(SPECIES).filter(k => k !== sp))) for (const cls of sub(Object.keys(CLASSES)).filter(c => c.length).map(c => c.sort())) {   // a hero's classes are always in this order
       const t = { sp, kin, cls, abil: [] }, want = Math.min(4, 6);
       for (let i = 0; i < 3; i++) { const o = abilityOffer(t); n++; if (o.length !== want || new Set(o).size !== 4 || o.some(k => t.abil.includes(k) || ![sp, ...kin, ...cls].includes(abilitySrc(k)))) bad.push([sp, kin, cls, o].join('/'));
         if (!i && kin.length && cls.length > 1 && new Set(o.map(abilitySrc)).size !== 4) bad.push('same source twice ' + o); t.abil.push(o[(n * 7) % 4]); }
