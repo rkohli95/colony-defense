@@ -1026,7 +1026,7 @@ function openScout(){
   const up=w.n>1?Math.round((hpScale(w.n)/hpScale(w.n-1)-1)*100):0, dts=(l,a)=>a.length?`${l} ${a.map(dtText).join(', ')}. `:'';
   openModal(`<h2>${ic(boss?'skull':'spyglass')}${boss?'Boss wave':`Wave ${w.n}`}</h2>
     <div class="sub">${f.name} · ${w.q.length} foes${w.now?' left':''}${up>0?` · each ${up}% tougher than wave ${w.n-1}`:''}</div>
-    ${th?`<div class="wthreat${boss?' boss':''}">${ic(icon)} <b>${name}</b><br>${AAR_TIPS[th.k]}</div>`:''}
+    ${th?`<div class="wthreat${boss?' boss':''}">${ic(icon)} <b>${name}</b><br>${rich(answer(AAR_TIPS[th.k]))}</div>`:''}
     ${units.map(u=>`<div class="wfoe"><img src="${unitImg(u.role)}" alt=""><div><b>${u.n} × ${u.unit.name}</b>
       <small>${shortNum(u.unit.hp*hpScale(w.n))} HP, ${pace(u.unit.speed)}${u.unit.armor?', armoured':''}. ${u.unit.weak?dts('Weak to',u.unit.weak):''}</small>
       ${Object.entries(u.traits).map(([k,c])=>`<small>${ic(TRAITS[k].icon)} <b style="font-size:inherit">${c} ${TRAITS[k].name.toLowerCase()}</b>: ${TRAITS[k].blurb}</small>`).join('')}</div></div>`).join('')}
