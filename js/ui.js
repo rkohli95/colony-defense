@@ -715,6 +715,8 @@ function openSettings(){
   openModal(`<h2>${ic('gear')}Settings</h2><div class="sub">Saved on this device.</div>
     <div class="set"><span>Sound</span>${chips('muted',[[false,ic('sound')+'On'],[true,ic('mute')+'Off']])}</div>
     <div class="set"><span>Volume</span><input id="setVol" type="range" min="0" max="1" step="0.05" value="${settings.volume}"></div>
+    <div class="set"><span>Music</span>${chips('music',[[true,'On'],[false,'Off']])}</div>
+    <div class="set"><span>Battle sounds<small>Shots, hits, falling foes, rocks and kegs.</small></span>${chips('battleSounds',[[true,'On'],[false,'Off']])}</div>
     <div class="set"><span>Motion<small>Reduced: no screen shake, no popping words or tumbling dice, no pulsing glows.${osReduced()?' Your device asks for reduced motion.':''}</small></span>${chips('motion',[['auto','Auto'],['full','Full'],['reduce','Reduced']])}</div>
     <div class="set"><span>Story scenes<small>The campaign story: villains, campfires and choices. Off plays without a story.</small></span>${chips('scenes',[[true,'On'],[false,'Off']])}</div>
     <div class="set"><span>Damage icons on the map<small>${Object.keys(DTYPES).map(dtText).join(' ')}, beside each classed hero.</small></span>${chips('icons',[[true,'On'],[false,'Off']])}</div>

@@ -352,21 +352,21 @@ on('level',({t})=>{ if(yearOn()&&G.phase===1&&!S.towers.some(o=>o.cls.length>1&&
 // ===================== FROM BOOK TO BOOK =====================
 const YEAR_FILM = {
   start:[['k',{ p:'victory' },`n: A thousand years ago / the goblins attacked. / Humans, elves and dwarves / beat them together.
-n: There has been peace ever since. / That is what every child / in Dawnmere learns.`,{ tail:1 }],
+n: There has been peace ever since. / That is what every child / in Dawnmere learns.`,{ tail:1, music:'legend' }],
     ['yr',{ at:'plain', t:'night', p:[['town',540,1130,1],['crowd',0,1300,.9]], who:[['bodkin',330,1690,1.6,'f'],['tam',760,1700,1.6,'f']] },`n: Every year, on this night, / all of Dawnmere / comes out to celebrate.
 n: Bodkin the drillmaster / trains the four / who stand in the front row.
 bodkin: Backs straight! They've been drinking since noon, and they can still see you.
 n: Tam sells chestnuts / and keeps the score. / He has never once / got it right.
 tam: Nine to nothing!
-bodkin: We haven't started, Tam.`,{ tail:.6 }],
-    ['k',{ p:'drill', pre:1 },`bodkin: Front row, step up! Tell them your names, and make it loud.`,{ tail:.4 }]],
+bodkin: We haven't started, Tam.`,{ tail:.6, music:'feast' }],
+    ['k',{ p:'drill', pre:1 },`bodkin: Front row, step up! Tell them your names, and make it loud.`,{ tail:.4, music:'ring' }]],
   chord:[['k',{ p:'drill', crack:1 },`puck: That was your Steel, Brokk. I had it in my hands.
 brokk: Then why is there lightning in my beard?
 gerda: It's fading. Look.
-bodkin: It isn't gone. You're just not strong enough to hold it yet.`,{ d:2.2, tail:.5 }],
+bodkin: It isn't gone. You're just not strong enough to hold it yet.`,{ d:2.2, tail:.5, music:'crack' }],
     ['k',{ p:'feast' },`n: The crowd thought / the lightning was / part of the show.
 tam: Bodkin? Who are all those people outside the wall?
-bodkin: Nobody we invited. East wall, all four of you. *Run!*`,{ tail:.6 }]],
+bodkin: Nobody we invited. East wall, all four of you. *Run!*`,{ tail:.6, music:['after','outside','run'] }]],
 };
 for(const L of [...Object.values(YEAR_FILM),...Object.values(YEAR_BOOKS).flatMap(B=>[B.open,...B.ch.flatMap(c=>[c.arrive,c.fire,c.mid||[]])])]) for(const s of L) if(s[2]) s[2]=s[2].split('\n').map(l=>/^(\([^)]*\) )?n:/.test(l)?l:l.replaceAll('*','')).join('\n');   // *large words* belong to the narrator's lettering only
 
