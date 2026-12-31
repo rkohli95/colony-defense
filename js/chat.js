@@ -7,12 +7,12 @@
 //   'line'  one line in the message row, while cards are still for sale or a hero is selected, so Train, Chord and Move stay in reach. A tap puts it away
 const CHAT = { gap:.8, base:1.3, word:.3, rush:.65, hurry:4, keep:80, show:6 };   // seconds: before the first line, per line, per word; x rush when more than `hurry` lines wait
 const CHAT_TINT = { hoshi:'#c8d0ff', tam:'#ffe27a', bodkin:'#c9d2dc', nestor:'#d8c0ff', regin:'#ffc07a', bryn:'#ffa06a', ibara:'#b8e08a', una:'#ffeaa0' };
-const chat = { q:[], log:[], t:0, now:null, ask:null, S:null, at:'', mode:'', faces:{}, key:'' };
+const chat = { q:[], log:[], t:0, now:null, ask:null, wave:0, S:null, at:'', mode:'', faces:{}, key:'' };
 
 const chatEl=document.createElement('div'); chatEl.id='chat'; chatEl.className='hidden'; chatEl.setAttribute('aria-live','polite'); $('panel').appendChild(chatEl);
 const chatRows = n => { const q=questOf(), s=q?(G.faction==='kings'?q.kings:q.chat)[n]:yearBook()?.ch[S.regionIdx].chat?.[n]; if(!s) return []; return s.split('\n').map(l=>{ const c=l.match(/^\(([^)]*)\) /), r=c?l.slice(c[0].length):l; return r[0]==='@'?{ if:c?.[1], ask:r.slice(1) }:{ if:c?.[1], who:r.slice(0,r.indexOf(':')), text:r.slice(r.indexOf(':')+2) }; }); };
 const chatPick = k => yearBook()?.picks[k];
-on('wave',({n})=>{ if(!yearOn() || (questOn()?G.side.tries:lossesHere()) || S.heroic) return; const L=chatRows(n); if(L.length){ chat.q.push(...L); chat.t=Math.max(chat.t,CHAT.gap); } });
+on('wave',({n})=>{ if(!yearOn() || (questOn()?G.side.tries:lossesHere()) || S.heroic) return; const L=chatRows(n); if(L.length){ chat.wave=n; chat.q.push(...L); chat.t=Math.max(chat.t,CHAT.gap); } });
 
 // ---- who speaks ----
 function chatFace(who){   // the hero as dressed now, the boss as on the map, anyone else from the painted scenes (painted once, small)
@@ -30,7 +30,7 @@ const cardsSpent = () => Object.keys(yearFour()).every(cardShut);
 function chatMode(){
   if(!yearOn() || panels || G.home || merge || S.placing || S.fortPlacing || S.moveMode || S.drag || S.aim || S.state==='lost') return '';
   if(S.state!=='play' && !chat.q.length && chat.t<=0 && !chat.ask) return '';   // the fight is over and everything is said: the bar is its own again
-  if(!S.selected && !G.fortRow && cardsSpent()) return chat.log.length||chat.ask?'log':'';
+  if(!S.selected && !fortRow() && cardsSpent()) return chat.log.length||chat.ask?'log':'';
   return (chat.ask || chat.now && chat.t>0) && performance.now()>=msgUntil ? 'line' : '';   // a message about what the player just did goes first
 }
 function chatDraw(){
@@ -39,7 +39,7 @@ function chatDraw(){
   chatPlace(); chatEl.querySelectorAll('.chAsk button').forEach(b=>b.onclick=e=>{ e.stopPropagation(); chatAnswer(b.dataset.k); });
 }
 function chatPlace(){ const r=$('msgRow'), b=$('bForts').offsetParent?$('bForts').parentElement:$('bWave').parentElement; chatEl.style.top=r.offsetTop+'px'; chatEl.style.height=(chat.mode==='log'?b.offsetTop-1-r.offsetTop:r.offsetHeight)+'px'; const L=chatEl.querySelector('.chLog'); if(L) L.scrollTop=9999; }
-function chatSay(l){ chat.now=l; chat.log.push(l); if(chat.log.length>CHAT.keep) chat.log.shift(); chat.t=(CHAT.base+(l.text||l.you).split(' ').length*CHAT.word)*(chat.q.length>CHAT.hurry?CHAT.rush:1); }
+function chatSay(l){ chat.now=l; chat.wave=S.wave; chat.log.push(l); if(chat.log.length>CHAT.keep) chat.log.shift(); chat.t=(CHAT.base+(l.text||l.you).split(' ').length*CHAT.word)*(chat.q.length>CHAT.hurry?CHAT.rush:1); }
 function chatAnswer(k){
   const key=chat.ask, K=chatPick(key), o=K?.o[k]; if(!o) return; chat.ask=null; G.story.p[key]=k;
   G.story.fx.push({ at:taleAt(), n:1, ...o.fx }); S.lives+=o.fx.lives|0; S.tale=taleMods();   // from now to the end of this map, also after a loss
@@ -47,7 +47,7 @@ function chatAnswer(k){
 }
 const chatAt = () => questOn() ? 'q:'+G.side.id : `${G.phase}:${S.regionIdx}`;
 function chatNew(){   // another map, or the same one after a loss or a reload: what was said on it stays in the log
-  const at=chatAt(), same=chat.at===at&&chat.S; chat.S=S; chat.q=[]; chat.ask=null; chat.now=null; chat.t=0; if(same) return; chat.at=at; chat.log=[];
+  const at=chatAt(), same=chat.at===at&&chat.S; chat.S=S; chat.wave=0; chat.q=[]; chat.ask=null; chat.now=null; chat.t=0; if(same) return; chat.at=at; chat.log=[];
   for(let n=1;n<=S.wave;n++) for(const l of chatRows(n)){ if(!condOk(l.if)) continue; if(!l.ask) chat.log.push(l); else { const o=chatPick(l.ask).o[G.story.p[l.ask]]; if(o) chat.log.push({ you:o.label }); } }
 }
 function chatStep(dt){   // every frame, with real seconds: a faster game does not talk faster

@@ -3,7 +3,7 @@ const { open, check } = require('./lib'), SHOTS = process.env.SHOTS;
 
 const setUp = () => {   // Book One on a map, everybody posted, no film in the way
   P.tutorial = 999; P.tips.stars = 1; P.lessons = { merge: 1, ascend: 1, drill: 2 }; for (const k in TIPS) P.tips[k] = 1; requestAnimationFrame = () => 0;
-  window.go = (i, posted = 4) => { settings.scenes = false; yearNew = { names: {} }; startYear(); S.gold = 9e4; for (const sp of YEAR_ORDER.slice(0, posted)) { G.build = sp; tryPlace(...freeSpot(200, 300)); } S.towers.forEach((t, n) => { t.level = 5 + n; }); loadRegion(i, carryOver()); S.arrive = false; S.gold = 9e4; S.paused = false; S.placing = false; S.selected = null; msgUntil = 0; closeModal(); chatStep(0); updateUI(); };
+  window.go = (i, posted = 4) => { settings.scenes = false; yearNew = { names: {} }; startYear(); S.towers = []; S.gold = 9e4; for (const sp of YEAR_ORDER.slice(0, posted)) { G.build = sp; tryPlace(...freeSpot(200, 300)); } S.towers.forEach((t, n) => { t.level = 5 + n; }); loadRegion(i, carryOver()); S.arrive = false; S.gold = 9e4; S.paused = false; S.placing = false; S.selected = null; msgUntil = 0; closeModal(); chatStep(0); updateUI(); };
   window.talk = (s, stop) => { for (let t = 0; t < s && !stop?.(); t += .1) { msgUntil = 0; chatStep(.1); } updateUI(); };
   window.wave = n => { S.waveActive = false; S.enemies = []; S.queue = []; S.wave = n - 1; startWave(); msgUntil = 0; };
 };

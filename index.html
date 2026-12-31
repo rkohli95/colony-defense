@@ -77,20 +77,22 @@
   #bWave .ic{width:1.05em;height:1.05em}
   #hud .ic{vertical-align:-.2em;width:1.2em;height:1.2em;margin-top:-4px;margin-bottom:-4px}
   #panel .ic{width:1.2em;height:1.2em;vertical-align:-.25em;margin-top:-4px;margin-bottom:-4px}
-  #msgRow{display:flex;align-items:center;gap:5px;min-height:32px} #msg{flex:1;min-width:0} #bDesel{flex:none;width:36px;height:31px;padding:0;font-size:var(--t4)}
+  #msgRow{display:flex;align-items:center;gap:5px;height:32px} #msg{flex:1;min-width:0} #bDesel{flex:none;width:36px;height:31px;padding:0;font-size:var(--t4)}
   /* the selected hero at a glance: level, name, DPS, and who it attacks first. A message takes its place for a few seconds */
   #plate{flex:1;min-width:0;display:flex;align-items:center;gap:7px;line-height:1.1;text-shadow:0 1px 0 #000}
   #plLv,#plDps b{font-family:Arial,Helvetica,sans-serif;font-weight:900}
   #plLv{flex:none;box-sizing:border-box;min-width:36px;height:30px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:2px;font-size:var(--t7);color:#fff;background:#2a1608;border:2px solid var(--rc,#ffd84a);border-radius:var(--r2)} #plLv small{font-size:var(--t1);color:var(--rc,#ffd84a)}
   #plLv.up{animation:plUp .5s ease-out} @keyframes plUp{30%{transform:scale(1.25);background:#8a5a14}} body.calm #plLv.up{animation:none}
-  #plWho{flex:1;min-width:0} #plWho b,#plWho small{display:block} #plWho b{font-size:var(--t3);color:#fff3d6} #plWho small{font-size:var(--t1);color:#e0c896} #plWho.say small{color:#ffd27a}
-  #plDps{flex:none;text-align:center} #plDps b{display:block;font-size:var(--t6);color:#ffe27a} #plDps small{display:block;font-size:var(--t0);color:#e0c896}
-  #msgRow #bAim{flex:none;width:82px;height:31px;padding:0 5px;display:flex;align-items:center;justify-content:center;gap:5px;text-align:left;font-size:var(--t4);line-height:1.05} #bAim small{display:block;font-size:var(--t0);font-weight:normal;color:#e0c896} #panel #bAim .ic{flex:none;width:18px;height:18px;margin:0}
+  #plInfo{flex:1;min-width:0} #plWho b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #plWho.say+#plDps{display:none} #plWho b,#plWho small{display:block} #plWho b{font-size:var(--t3);color:#fff3d6} #plWho small{font-size:var(--t1);color:#e0c896} #plWho.say small{color:#ffd27a}
+  #plDps b{font-size:var(--t5);color:#ffe27a} #plDps small{margin-left:3px;font-size:var(--t0);color:#e0c896}
+  #chat.line.sel{left:calc(var(--face) + 12px)} #chat.line.sel .chL p{font-size:var(--t1);line-height:1.05}
+  #msgRow #bAim{flex:none;width:80px;height:31px;padding:0 5px;display:flex;align-items:center;justify-content:center;gap:5px;text-align:left;font-size:var(--t4);line-height:1.05} #bAim small{display:block;font-size:var(--t0);font-weight:normal;color:#e0c896} #panel #bAim .ic{flex:none;width:18px;height:18px;margin:0}
   #msgRow.wide #bAim{display:none}
   #build button,#forts button{touch-action:none}
-  #heroRow #bSheet{flex:none;width:44px;height:40px;padding:0;position:relative;overflow:hidden} #bSheet svg{width:100%;height:100%;display:block} #bSheet span{position:absolute;left:0;right:0;bottom:0;font-size:var(--t0);line-height:12px;background:rgba(18,10,4,.82);color:#ffe9b8} #bSheet .dotNew{position:absolute;right:3px;top:3px;width:9px;height:9px;border-radius:50%;background:#ff7b54;border:1.5px solid #1a0f07}
-  #heroRow #bUp{flex:1.5}
-  #heroRow #bSell{flex:none;width:50px;height:40px;padding:2px 0 0;font-size:var(--t0)} #panel #bSell .ic{display:block;width:18px;height:18px;margin:0 auto 1px}
+  #panel.hero{--face:84px} #panel.hero #msgRow,#panel.hero #heroRow{padding-left:calc(var(--face) + 6px)}   /* the hero's picture, two rows tall, opens the sheet */
+  #heroRow #bSheet{position:absolute;left:6px;top:3px;width:var(--face);height:82px;padding:0;overflow:hidden} #bSheet svg{width:100%;height:100%;display:block} #bSheet span{position:absolute;left:0;right:0;bottom:0;font-size:var(--t2);line-height:17px;background:rgba(18,10,4,.82);color:#ffe9b8} #bSheet .dotNew{position:absolute;right:3px;top:3px;width:9px;height:9px;border-radius:50%;background:#ff7b54;border:1.5px solid #1a0f07}
+  #heroRow #bUp{flex:1.05} #heroRow #bFuse{flex:1.2;letter-spacing:-.02em}
+  #heroRow #bSell{flex:none;width:44px;letter-spacing:-.03em;height:40px;padding:2px 0 0;font-size:var(--t0)} #panel #bSell .ic{display:block;width:18px;height:18px;margin:0 auto 1px}
   button{flex:1;background:linear-gradient(#4f3a22,#2e2214);color:#fff3d6;border:2px solid #120c06;border-radius:var(--r3);padding:7px 3px;font-size:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:bold;line-height:1.2;font-family:inherit;box-shadow:inset 0 1px 0 rgba(255,230,180,.25),0 3px 0 #0a0603;text-shadow:0 1px 0 #000}
   button:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,230,180,.25),0 1px 0 #0a0603}
   button.sel{border-color:#ffd27a;box-shadow:0 0 10px #ffd27a88}
@@ -141,7 +143,7 @@
      status bar's own colour so it doesn't read as an empty plank */
   @supports (-webkit-touch-callout:none){ #hud{padding-top:calc(3px + max(env(safe-area-inset-top),26px));
     background:linear-gradient(#1a1009 8px,rgba(26,16,9,0) 30px),repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 2px,transparent 2px 13px),linear-gradient(#6b4423,#3a2414)} }
-  #msg{text-align:center;font-size:var(--t1);line-height:1.25;min-height:28px;color:#c9b48a;display:flex;align-items:center;justify-content:center;padding:0 6px}
+  #msg{text-align:center;font-size:var(--t4);line-height:1.12;min-height:28px;color:#ffedc4;text-shadow:0 1px 0 #000;display:flex;align-items:center;justify-content:center;padding:0 6px}
   /* practice lessons: the coach takes the wave strip's place, and cards open below it */
   #coach{display:none} body.lesson #next,body.lesson #track,body.lesson #bForts{display:none}
   body.lesson #coach{display:flex;align-items:center;gap:8px;box-sizing:border-box;height:84px;padding:6px 6px 6px 12px;background:#f0dcae;color:#4a2510;border-bottom:3px solid #1a0f07}
@@ -347,7 +349,7 @@
   @media (prefers-reduced-motion:reduce){ .wm .pulse{animation:none} }
   body.calm .wm .pulse,body.calm button.tut{animation:none}
   body.calm button.tut{box-shadow:0 0 10px #ffd27a}
-  body.bigText button{font-size:var(--t4)} body.bigText #msg{font-size:var(--t5)} body.bigText #next{font-size:var(--t2)} body.bigText .wfoe,body.bigText .wthreat{font-size:var(--t5)} body.bigText .wfoe small{font-size:var(--t4)} 
+  body.bigText button{font-size:var(--t4)} body.bigText #next{font-size:var(--t2)} body.bigText .wfoe,body.bigText .wthreat{font-size:var(--t5)} body.bigText .wfoe small{font-size:var(--t4)} 
   body.bigText .opt{font-size:var(--t5)} body.bigText .opt small,body.bigText .stats,body.bigText #card .sub{font-size:var(--t4)}
   .set{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;font-size:var(--t3)}
   .set small{display:block;color:#6b4a2e;font-size:var(--t1)}
@@ -604,7 +606,7 @@
   body.bigText .mode small{font-size:var(--t3)} body.bigText #hDock button{font-size:var(--t2);letter-spacing:0}
   body.bigText #heroRow button{font-size:var(--t3)} body.bigText #hud{font-size:var(--t3);gap:4px} body.bigText #hud #region{font-size:var(--t1)} body.bigText #hud #region .bsub{font-size:var(--t1)} body.bigText #hSub{font-size:var(--t4)}
   @media (max-width:399px){ #heroRow button{padding-left:1px;padding-right:1px} #hud,body.bigText #hud{gap:3px;font-size:var(--t2)} #hud #bHome,#hud #bMute{min-width:31px;padding:0 3px} #hud .st{padding:0 5px 0 4px;gap:3px} #hud #region{font-size:var(--t1)} #hud #region .bsub{font-size:var(--t0)} }
-  @media (max-width:374px){ #heroRow #bFuse{flex:1.2} #heroRow #bSheet{width:40px} #plate{gap:5px} #plWho b{font-size:var(--t2)} #plDps b{font-size:var(--t5)} #msgRow #bAim{width:74px;gap:3px;padding:0 3px} }
+  @media (max-width:374px){ #panel.hero{--face:72px} #plate{gap:5px} #plWho b{font-size:var(--t2)} #msgRow #bAim{width:74px;gap:3px;padding:0 3px} }
   @media (min-width:386px) and (max-width:399px){ body.bigText #hud{font-size:var(--t3)} }
   .orb{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;border:2px solid #1c1016;background:radial-gradient(circle at 34% 28%,#fffdf0,var(--c) 48%,color-mix(in srgb,var(--c) 62%,#1c1016));box-shadow:0 0 10px var(--c);flex:none} .orb .ic{width:17px;height:17px;margin:0!important} .orb.big{width:62px;height:62px;box-shadow:0 0 22px var(--c)} .orb.big .ic{width:40px;height:40px}
   .orb.none{background:none;border:2px dashed #c9a46a;box-shadow:none;color:#ffd27a;font-weight:bold;font-size:var(--t4)} .orbs{display:flex;align-items:center;gap:6px} .mgCls.orbs .orb{width:34px;height:34px;padding:0} .mgCls.orbs .orb .ic{width:22px;height:22px} .mgCls.orbs .orb.new{width:50px;height:50px;box-shadow:0 0 24px var(--c),0 0 0 3px #fff3d6} .mgCls.orbs .orb.new .ic{width:32px;height:32px}
@@ -629,11 +631,14 @@
   #build .yrC.out{opacity:.5} #build .yrC:disabled:not(.out){opacity:.45}
   @media (max-width:374px){ #build .yrC{grid-template-columns:28px 1fr} #build .yrC .yrF{width:28px;height:28px} #yrRow h1{font-size:36px} }
   /* the narrowest phones (under 360 px): tighter type and fewer columns, so nothing is cut */
+  #panel #build,#panel #forts,#panel #heroRow{min-height:48px} #panel #heroRow{align-items:center}   /* one height, so that the map never jumps when the bar changes */
+  #forts button.kit{background:linear-gradient(#ffe08a,#e0a83a);color:#2a1608;text-shadow:none;box-shadow:inset 0 0 0 2px #fff3c8,0 3px 0 #7a4a12} #forts button.shut{opacity:.45}
   #forts button{letter-spacing:-.02em;padding-left:2px;padding-right:2px} body.bigText #forts button{font-size:var(--t2);letter-spacing:-.03em}
   @media (max-width:359px){
+    #chat.line.sel .chL i{display:none} #chat.line.sel .chL p{letter-spacing:-.02em} #panel #chat.line.sel .chAsk .ic{display:none} #panel #chat.line.sel .chAsk button{padding:0 1px;letter-spacing:-.02em}
     #hud,body.bigText #hud{gap:3px;font-size:var(--t1);padding-left:4px;padding-right:4px} #hud #bHome,#hud #bMute{min-width:27px;padding:0 2px;font-size:var(--t3)} #hud .st{padding:0 4px 0 3px;gap:2px} #hud #region{font-size:var(--t0)} #hud #region .bsub{font-size:var(--t0)}
-    #plate{gap:5px} #plWho b{font-size:var(--t1);letter-spacing:-.02em} #plWho small{font-size:var(--t0);letter-spacing:-.02em} #plDps b{font-size:var(--t5)} #msgRow #bAim{width:58px;padding:0;text-align:center} #panel #bAim .ic{display:none} #msgRow #bDesel{width:30px}
-    #heroRow button{font-size:var(--t0);padding-left:1px;padding-right:1px} #heroRow #bSell{width:47px} #heroRow #bSheet{width:38px} #heroRow #bUp{flex:1.2} #heroRow #bFuse{flex:1.3}
+    #plate{gap:5px} #plWho b{font-size:var(--t1);letter-spacing:-.02em} #plWho small{font-size:var(--t0);letter-spacing:-.02em} #msgRow #bAim{width:58px;padding:0;text-align:center} #panel #bAim .ic{display:none} #msgRow #bDesel{width:30px}
+    #heroRow button{font-size:var(--t0);padding-left:1px;padding-right:1px} #panel #heroRow{gap:3px} #heroRow #bSell{width:46px} #heroRow #bFuse{letter-spacing:-.05em} #panel.hero{--face:64px} #heroRow #bUp{flex:1.2}
     #build button,#forts button{font-size:var(--t1);padding-left:1px;padding-right:1px} #bHeroic,#bForts,#bSpeed{font-size:var(--t1);padding-left:1px;padding-right:1px}
     #next,body.bigText #next{font-size:var(--t0);column-gap:5px;padding-left:5px;padding-right:5px} #next .foes{gap:1px} #next .foe img,#next .foe b{width:31px} #next .foe img{height:31px;margin:0} #next.idle{font-size:var(--t1)}
     .camp{grid-template-columns:minmax(0,1fr)} .codex{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -663,7 +668,7 @@
   <canvas id="cv"></canvas>
   <button id="bNext" class="hidden"></button><button id="bStars" class="hidden"></button>
   <div id="panel">
-    <div id="msgRow"><div id="msg"></div><div id="plate" class="hidden"><div id="plLv"></div><div id="plWho"></div><div id="plDps"></div></div><button id="bAim" class="hidden" title="Who this hero attacks first: tap to change"></button><button id="bDesel" class="hidden" title="Back to posting heroes (Esc)" aria-label="Deselect hero" data-ic="close"></button></div>
+    <div id="msgRow"><div id="msg"></div><div id="plate" class="hidden"><div id="plLv"></div><div id="plInfo"><div id="plWho"></div><div id="plDps"></div></div></div><button id="bAim" class="hidden" title="Who this hero attacks first: tap to change"></button><button id="bDesel" class="hidden" title="Back to posting heroes (Esc)" aria-label="Deselect hero" data-ic="close"></button></div>
     <div class="row" id="build"></div>
     <div class="row hidden" id="forts"></div>
     <div class="row hidden" id="heroRow">
@@ -705,6 +710,7 @@
 <script src="js/sim.js"></script>
 <script src="js/render.js"></script>
 <script src="js/runes.js"></script>
+<script src="js/muster.js"></script>
 <script src="js/foes.js"></script>
 <script src="js/tavern.js"></script>
 <script src="js/scene.js"></script>

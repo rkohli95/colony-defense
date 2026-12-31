@@ -142,7 +142,7 @@ function startQuest(id){
   enterSide('quest',{ id, run, at, towers, tries:0, won:false, known:Math.max(QUESTS[id].from,historyAt()), hpMult:S.region.hpMult, foe:yearFoe() }); questBattle();
 }
 function questBattle(){
-  const X=G.side, q=QUESTS[X.id]; S.waveActive=false; loadRegion(q.road[0],{ gold:QUEST.gold, towers:heroesFrom(X.towers) }); S.banner=3; G.fortRow=false; S.arrive=false; resize();
+  const X=G.side, q=QUESTS[X.id]; S.waveActive=false; loadRegion(q.road[0],{ gold:QUEST.gold, towers:heroesFrom(X.towers) }); S.banner=3; S.arrive=false; resize();
   msg(`{scroll} ${q.title}. Your heroes fight as they are, and the gold here is for traps.`);
 }
 SIDE.quest={ start:()=>{}, retry:()=>{ G.side.tries++; questBattle(); }, clear:()=>questWon() };
