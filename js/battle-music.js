@@ -4,7 +4,8 @@
 // the speed of the battle never touches tempo or pitch, Ravi's rule) | A, B (two tunes of eight bars, note:beats) over the chords CA, CB | leads (who plays
 // them in turn: [instrument, half tones up, loudness]) | db (evened out for a phone's speaker).
 // Ravi's pick "Both": the tune comes and goes (FORM), with stretches of drums and color between, so a long map or a retry does not wear it out.
-// Three states share one running count of bars, so the piece never starts over: calm between waves, fight, and boss (deeper drums, a horn under the tune).
+// Calm (between waves) and fight share one running count of bars, so the piece never starts over. A boss plays the same two tunes its own way: battle() in
+// music.js.
 // After writing one: node tests/music.test.js checks the beats of every bar and that every long note belongs to its chord.
 const FORM = ['-','A','B','-','A','-'];   // six rounds of eight bars; the next time through, the leads change places
 const roll = (i,j) => { const x=Math.sin(i*127.1+j*311.7)*43758.5; return x-Math.floor(x); };   // small changes from bar to bar, the same each time

@@ -1351,7 +1351,7 @@ on('boon', ()=>sfx('laurel'));
 on('rockslide', d=>{ battleSfx('flameStrike'); shake('power'); if(d.hit.length) msg(`${slideKind(hz().slides).say} ${d.hit.map(t=>t.look.name).join(', ')} stunned.`); });
 on('keg', d=>{ battleSfx('flameStrike'); shake('power'); burst(d.x,d.y,'#ff8a2a',22); burst(d.x,d.y,'#5a4a44',12); comicWord(d.x,d.y-20,'BOOM!','#ffb04a'); if(d.hit.length>1) msg(`{keg} A keg hit ${d.hit.map(t=>t.look.name).join(', ')}. Between waves, drag them apart.`); });
 on('power', d=>{ sfx(d.k); if(d.k==='flameStrike') shake('power'); });
-for(const k of ['place','clear','regionClear','lost','laurel']) on(k, ()=>{ if(!(k==='regionClear' && yearHold())) sfx(k); });   // no fanfare on the bridge
+for(const k of ['place','clear','regionClear','lost','laurel']) on(k, ()=>{ if(!(k==='regionClear' && yearHold()) && !(music.win && k!=='place')) sfx(k); });   // no fanfare on the bridge, nor over the chord when a boss falls (js/music.js)
 on('star', d=>{ audio.last.star=-1; sfx('star'); });
 for(const ev of ['pointerdown','pointerup','touchend','click','keydown']) window.addEventListener(ev, audioUnlock, true);   // a finger going down may not count as a tap on an iPhone; lifting it does
 $('bMute').onclick=()=>openSettings();
