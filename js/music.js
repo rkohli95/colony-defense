@@ -43,13 +43,14 @@ function band(c){
 }
 
 // ---- the music ----
-// A section: { db: louder or softer, bar: seconds, cut?, rest? (silence before it), play(I, b, t, i, s) } writes bar i at time t; s = seconds of one beat (three to a bar)
+// A section: { db: louder or softer, bar: seconds, cut?, rest? (silence before it), play(I, b, t, i, s, j) } writes bar i at time t; s = seconds of one beat (three to a bar), j = bars since this cue began
 const SONG = tune(`D4:2 F4:1 | A4:2 G4:1 | F4:1 G4:1 E4:1 | D4:3 | F4:2 G4:1 | A4:1 C5:1 A4:1 | G4:2 E4:1 | A4:3 | D5:2 C5:1 | A4:2 G4:1 | F4:1 A4:1 G4:1 | E4:2 C4:1 | D4:2 F4:1 | A4:1 G4:1 F4:1 | E4:2 C4:1 | D4:3`),
   SONG_CH = chord('Dm F C Dm F Am C Am Dm F Bb C Dm F C Dm');
 const line = (f,L,t,s,up=0,d=1) => { for(const [m,k] of L){ if(m!=null) f(t,m+up,k*s*d); t+=k*s; } };
 const strum = (I,b,t,c,s,v) => { I.lute(b,t,c[0]-12,s*2.6,v,-.3); [c[1],c[2]].forEach((m,j)=>I.lute(b,t+s*(j+1),m,s*1.6,v*.62,-.15)); };
 const pulse = (I,b,t,v,f=58) => { I.drum(b,t,v,f,.4,.35); I.drum(b,t+.26,v*.62,f*.92,.36,.25); };
 
+const WIN_SECS = 5.6;   // the call and the chord when a boss falls
 const TRACKS = {
   song:{ name:'The Old Song', cues:{
     legend:{ db:-5, bar:2.1, play(I,b,t,i,s){ const k=i%16, c=SONG_CH[k]; I.choir(b,t,[c[0]-12,...c],2.1,.5,0); line((t,m,d)=>I.horn(b,t,m,d,.2,.1),SONG[k],t,s); strum(I,b,t,c,s,.3); if(!(k%4)) I.bell(b,t,c[0]+24,.05,3.5,-.3); if(!(k%2)) I.drum(b,t,.34,72,.6,.3); } },
@@ -63,16 +64,36 @@ const TRACKS = {
 };
 
 
-// ---- battle music: a row of BATTLE_MUSIC as a track with the cues calm, fight and boss ----
+// ---- battle music: a row of BATTLE_MUSIC as a track with the cues calm, fight, boss, last and win ----
+// A boss has "The last stand" (Ravi's pick out of three, 2026-12-31): the music stops, one deep drum hits, and the map's own tune comes back over war drums
+// and low horns (boss); when the boss is nearly beaten it goes up a step and the drums double (last); when the boss falls, one chord in major (win).
+const WAR = {   // by beats of the bar: big = the war drum [beat, loudness], snap = the answer, horn = the low horns, run = strokes of the fiddle, roll = strokes of the doubled drums, two = where the jingles fall
+  3:{ big:[[0,.95],[.75,.45],[1.5,.55],[2,.85],[2.5,.5]], snap:[1], horn:[0,.75,1.5,2], run:6, roll:12, two:[1,2] },
+  4:{ big:[[0,.95],[.75,.5],[1.5,.6],[2,.9],[2.75,.5],[3.5,.6]], snap:[1,3], horn:[0,.75,1.5,2.5,3], run:8, roll:16, two:[1,3] },
+  6:{ big:[[0,.95],[1,.45],[2,.55],[3,.9],[4,.45],[5,.6]], snap:[1.5,4.5], horn:[0,1,2,3,5], run:12, roll:12, two:[1.5,4.5] } };
+const LIFT = 2;   // half tones the tune goes up when the boss is nearly beaten
+const mid = T => { const L=T.flat().filter(x=>x[0]!=null); return L.reduce((a,x)=>a+x[0]*x[1],0)/L.reduce((a,x)=>a+x[1],0); };   // how high a tune lies
+function bossFalls(I,b,t,R){ const r=R+LIFT+(R+LIFT<43?12:0), s=.56;   // a short call, then the chord
+  [[0,12,.5],[.5,16,.5],[1,19,1]].forEach(([j,n,d])=>{ I.horn(b,t+j*s,r+n,d*s*.85,.22,.15); I.horn(b,t+j*s,r+n-12,d*s*.85,.16,-.15); }); I.drum(b,t,.8,64,.5); for(let j=0;j<4;j++) I.drum(b,t+s*(1+j/4),.2+j*.12,92,.18);
+  const u=t+s*2; I.choir(b,u,[r,r+12,r+16,r+19,r+24],s*5.5,.6,0); for(const n of [0,7,12,16]) I.horn(b,u,r+n,s*5,.15,n%2?.3:-.3); I.whistle(b,u,r+36,s*5,.09); for(const [f,v] of [[50,1],[78,.8]]) I.drum(b,u,v,f,1.1,1.3); I.jingle(b,u,.12,.5); [24,28,31,36].forEach((n,j)=>I.bell(b,u+j*s/4,r+n,.07,4,j%2?.4:-.4)); }
 function battle(m){
-  const A=tune(m.A), B=tune(m.B), CA=chord(m.CA), CB=chord(m.CB), F=FEEL[m.feel], N=F.beats, low=Math.min(...A.flat().filter(x=>x[0]!=null).map(x=>x[0]))>=64?-12:0;
+  const A=tune(m.A), B=tune(m.B), CA=chord(m.CA), CB=chord(m.CB), F=FEEL[m.feel], N=F.beats, W=WAR[N], R=CA[0][0]-12, upA=12*Math.round((71-mid(A))/12), upB=12*Math.round((71-mid(B))/12);
   const write=hot=>(I,b,t,i,s)=>{ const r=Math.floor(i/8), k=i%8, f=FORM[r%6], second=f==='B', c=(second?CB:CA)[k], L=(second?B:A)[k];
     F.play(I,b,t,i,s,c,hot); for(const q of m.color) COLOR[q](I,b,t,i,s,c,hot,N);
-    if(hot===2){ I.horn(b,t,c[0]-12,s*N*.9,.15,-.2); I.drum(b,t+s*(N-.5),.5,62,.3); I.drum(b,t+s*(N-1),.4,62,.3); I.choir(b,t,[c[0]-12,c[2]-12,c[1]],s*N,.3,0,true); }
-    if(f==='-' && hot<2) return;
+    if(f==='-') return;
     if(!hot){ line((t,n,d)=>I.lute(b,t,n,d*1.5,.2,.2,true),L,t,s); return; }   // between waves: only a lute, thinking of it
-    const [who,up,v]=m.leads[(Math.floor(r/6)+(second?1:0))%m.leads.length]; line((t,n,d)=>I[who](b,t,n,d,v,.15),L,t,s,up,.92); if(hot===2) line((t,n,d)=>I.horn(b,t,n,d,.09,-.25),L,t,s,low,.92); };
-  return { flow:true, beats:N, cues:{ calm:{ db:m.db+.5, bar:m.bar, play:write(0) }, fight:{ db:m.db, bar:m.bar, play:write(1) }, boss:{ db:m.db-1, bar:m.bar, play:write(2) } } }; }
+    const [who,up,v]=m.leads[(Math.floor(r/6)+(second?1:0))%m.leads.length]; line((t,n,d)=>I[who](b,t,n,d,v,.15),L,t,s,up,.92); };
+  const arrives=(I,b,t,s)=>{ for(const [f,v] of [[46,.85],[70,.77],[104,.5]]) I.drum(b,t,v,f,1.3,1.4); I.bell(b,t,R,.16,4.5); I.horn(b,t,R,m.bar*.6,.22,-.2); I.horn(b,t,R,m.bar*.6,.2,.2); I.choir(b,t+m.bar*.25,[R,R+1,R+7],m.bar*.6,.4,0,true); for(let j=0;j<8;j++) I.drum(b,t+m.bar*(.5+j/16),.15+j*.075,84+j*4,.2); };
+  const war=(I,b,t,i,s,k,last)=>{ const second=k%16>7, up=last?LIFT:0, c=(second?CB:CA)[k%8].map(x=>x+up), L=(second?B:A)[k%8], hi=up+(second?upB:upA), anvil=m.feel==='forge';
+    for(const [j,v] of W.big) I.drum(b,t+j*s,v,58,.4,1.1); for(const j of W.snap){ I.drum(b,t+j*s,.6,132,.16,1.5); if(anvil) I.anvil(b,t+j*s,.055); } for(const q of m.color) COLOR[q](I,b,t,i,s,c,2,N);
+    if(last){ for(let j=0;j<W.roll;j++) if(j%(W.roll/4)) I.drum(b,t+j*s*N/W.roll,j%2?.16:.28,112,.12,1.3); if(anvil) for(const j of [0,2]) I.anvil(b,t+j*s,.05,2600); for(const j of W.two) I.jingle(b,t+j*s,.09,.14); }
+    for(const j of W.horn){ I.horn(b,t+j*s,c[0]-12,s*.5,.2,-.35); I.horn(b,t+j*s,c[2]-12,s*.5,.15,.35); }
+    for(let j=0;j<W.run;j++) I.fiddle(b,t+j*s*N/W.run,(j%2?c[1]:c[0])+(last?12:0),s*N/W.run*.76,last?.06:.045,.45);
+    I.choir(b,t,last?[c[0]-12,...c,c[0]+12]:[c[0]-12,c[2]-12,c[1]],s*N,last?.42:.32,0,!last);
+    line((t,n,d)=>I.fiddle(b,t,n,d,.12,.1),L,t,s,hi,.92); line((t,n,d)=>I.horn(b,t,n,d,.18,-.1),L,t,s,hi-12,.92); if(last) line((t,n,d)=>I.whistle(b,t,n,d,.09,.3),L,t,s,hi+(hi-up+mid(second?B:A)>73?0:12),.92); };
+  return { flow:true, beats:N, cues:{ calm:{ db:m.db+.5, bar:m.bar, play:write(0) }, fight:{ db:m.db, bar:m.bar, play:write(1) },
+    boss:{ db:-3, bar:m.bar, cut:true, rest:.45, play:(I,b,t,i,s,j)=>j?war(I,b,t,i,s,j-1,false):arrives(I,b,t,s) }, last:{ db:-2.5, bar:m.bar, play:(I,b,t,i,s,j)=>war(I,b,t,i,s,j,true) },
+    win:{ db:-2, bar:WIN_SECS, cut:true, play:(I,b,t,i,s,j)=>{ if(!j) bossFalls(I,b,t,R); } } } }; }
 // The drill in the ring (Ravi: just drums and a light fanfare): a drum line, and every eighth bar two horns answer each other. Quieter between the waves.
 const CALL = tune('D4:.5 D4:.5 A4:1 D5:1 | A4:1 D5:2'), REPLY = tune('F4:.5 F4:.5 A4:1 A4:1 | F4:1 A4:2');
 const drill = hot => (I,b,t,i,s) => { const k=i%8;
@@ -87,22 +108,23 @@ function make(c,out,level=1){
   const I=band(c), master=c.createGain(), wet=c.createGain(), comp=c.createDynamicsCompressor(), rv=c.createConvolver(), len=Math.floor(c.sampleRate*2.3), ir=c.createBuffer(2,len,c.sampleRate);
   for(let ch=0;ch<2;ch++){ const d=ir.getChannelData(ch); let lp=0; for(let i=0;i<len;i++){ const u=i/len; lp+=(.55-.4*u)*((Math.random()*2-1)-lp); d[i]=lp*(1-u)**3.2; } }
   rv.buffer=ir; master.gain.value=level; wet.gain.value=.55; comp.threshold.value=-16; comp.ratio.value=3; comp.attack.value=.003; comp.release.value=.2; master.connect(comp); rv.connect(wet); wet.connect(master); const trim=c.createGain(); trim.gain.value=.8; comp.connect(trim); trim.connect(out);
-  let tr=null, cue=null, want=null, bus=null, was=1, last=null, at=0, i=0;
+  let tr=null, cue=null, want=null, bus=null, was=1, last=null, at=0, i=0, from=0;
   const newBus=()=>{ const g=c.createGain(); g.connect(master); g.connect(rv); return g; }, drop=(s,t=c.currentTime)=>{ if(!bus) return; const b=bus; b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value,t); b.gain.linearRampToValueAtTime(0,t+s); setTimeout(()=>b.disconnect(),(s+3)*1000); bus=null; };
   const api={ TRACKS,
     play(k){ if(tr===TRACKS[k]) return; drop(.5); tr=TRACKS[k]||null; cue=null; i=0; at=c.currentTime+(tr?.35:0); },
     cue(k){ want=k; },
     stop(s=1.2){ drop(s); tr=null; cue=null; want=null; },
-    tick(now=c.currentTime,ahead=.3){ if(!tr||!want) return; if(want!==cue && tr.cues[want]){ const q=tr.cues[want]; if(q.cut&&cue){ drop(.12,now); at=now+.05+(q.rest||0); cue=want; i=0; } }
+    tick(now=c.currentTime,ahead=.3){ if(!tr||!want) return; if(want!==cue && tr.cues[want]){ const q=tr.cues[want]; if(q.cut&&cue){ drop(.12,now); at=now+.05+(q.rest||0); cue=want; if(!tr.flow) i=0; from=i; } }
       if(at<now-.5) at=now+.05;   // the page was asleep
-      while(at<now+ahead){ if(want!==cue){ cue=want; if(!tr.flow) i=0; } const q=tr.cues[cue], fresh=q!==last; last=q; const t=Math.max(at,now), v=10**((q.db||0)/20); if(!bus){ bus=newBus(); bus.gain.value=v; } else if(fresh){ const t0=Math.max(now,t-.12); bus.gain.setValueAtTime(was,t0); bus.gain.linearRampToValueAtTime(v,Math.max(t,t0+.01)); } was=v; q.play(I,bus,Math.max(at,now),i,q.bar/(tr.beats||3), i); at+=q.bar; i++; } } };
+      while(at<now+ahead){ if(want!==cue){ cue=want; if(!tr.flow) i=0; from=i; } const q=tr.cues[cue], fresh=q!==last; last=q; const t=Math.max(at,now), v=10**((q.db||0)/20); if(!bus){ bus=newBus(); bus.gain.value=v; } else if(fresh){ const t0=Math.max(now,t-.12); bus.gain.setValueAtTime(was,t0); bus.gain.linearRampToValueAtTime(v,Math.max(t,t0+.01)); } was=v; q.play(I,bus,Math.max(at,now),i,q.bar/(tr.beats||3), i-from); at+=q.bar; i++; } } };
   return api;
 }
-return { make, TRACKS, tune, chord };
+return { make, TRACKS, WIN_SECS, tune, chord };
 })();
 
 // ---- what plays now ----
-const music = { m:null };
+const BOSS_WEAK = .3;   // share of a boss's health below which the music lifts; two bosses count together
+const music = { m:null, weak:null, win:null };   // weak = the boss it lifted for, win = { k, until }: the chord of a map, until when on the sound card's clock
 function musicCue(){   // the opening: the cue of the shot and line on the screen, or null
   const m=panels, c=m?.list[m.i]?.x?.music; return Array.isArray(c) ? c[clampN(m.line,0,c.length-1)] : c||null; }
 // The row of BATTLE_MUSIC for the map in play. Older runs, side modes, quests and the endless road stand on the roads the books borrow, so they get that
@@ -112,8 +134,15 @@ function mapMusic(){
   const [i,m]=questOn()?questOf().road:[S.regionIdx,S.map|0], all=YEAR_IDS.flatMap(b=>YEAR_MAPS[b].map((r,k)=>[r.from,YEAR_MUSIC[b][k]])).filter(([f])=>f&&f[0]===i); return (all.find(([f])=>f[1]===m)||all[0])[1]; }
 function battleCue(){   // the state of the battle, or null where there is none
   if(G.home || !G.started&&!G.side || panels || nameRowOpen() || S.state==='lost' || drillOn()&&(merge||S.fallT>0)) return null;   // the first chord is heard alone
-  if(drillOn()) return S.waveActive?'fight':'calm'; return S.stand||S.enemies.some(e=>e.role==='boss') ? 'boss' : S.waveActive ? 'fight' : 'calm'; }
-function musicWant(){ const c=musicCue(); if(c) return ['song',c]; const b=battleCue(), k=b&&mapMusic(); return k?[k,b]:null; }
+  if(drillOn()) return S.waveActive?'fight':'calm'; return bossCue() || (S.waveActive?'fight':'calm'); }
+const bossesHere = () => S.enemies.filter(e=>e.role==='boss' && !e.dead);
+function bossCue(){   // once it has lifted for a boss it stays up, also when the boss heals
+  if(S.stand) return 'boss'; const L=bossesHere(); if(!L.length) return null; if(L.includes(music.weak)) return 'last';
+  if(S.queue.some(q=>q.role==='boss') || L.reduce((a,e)=>a+e.hp,0)>BOSS_WEAK*L.reduce((a,e)=>a+e.maxHp,0)) return 'boss'; music.weak=L[0]; return 'last'; }
+// The last boss of the map falls: the chord, which also rings on into the scene that follows.
+on('kill', d=>{ if(d.e.role!=='boss' || S.stand || !music.on || audio.ctx?.state!=='running' || bossesHere().some(e=>e!==d.e) || S.queue.some(q=>q.role==='boss')) return; music.win={ k:mapMusic(), until:audio.ctx.currentTime+Music.WIN_SECS-.4 }; });
+on('lost', ()=>{ music.win=null; });
+function musicWant(){ const c=musicCue(); if(c) return ['song',c]; if(music.win){ if(audio.ctx.currentTime<music.win.until && !G.home) return [music.win.k,'win']; music.win=null; } const b=battleCue(), k=b&&mapMusic(); return k?[k,b]:null; }
 function musicTick(){   // a timer and not the drawing loop: a heavy picture must not leave a hole in the tune, and the speed of the battle must not reach it
   const want=!settings.muted && settings.music && !document.hidden ? musicWant() : null;
   if(!want){ if(music.m && music.on){ music.on=false; music.m.stop(settings.muted||!settings.music?.2:2.5); } return; }
