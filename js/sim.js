@@ -817,6 +817,33 @@ function saveGame(){
   catch(e){ /* storage full or blocked (private mode): play on without saving */ }
 }
 function clearSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
+// Two campaigns side by side: one from before the three books ('old') and one of the new story ('year'). SAVE_KEY holds the one
+// being played, SHELF_KEY the other, in the same format. Only shelveRun() and swapRun() write the shelf.
+const SHELF_KEY = 'wardens-watch:save:shelf';
+const readKey = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
+function runInfo(raw){   // what the tavern says about a saved run, without loading it; null if there is none or it can't be read
+  try{ const d=JSON.parse(raw), g=d.G, s=d.S, kind=g.tale==='year'?'year':'old', p=Math.max(1,g.phase|0), i=num(s.regionIdx,0,REGIONS.length-1,0)|0, book=kind==='year'&&p<=YEAR_IDS.length;
+    const T=(Array.isArray(s.towers)?s.towers:[]).filter(t=>t&&SPECIES[t.sp]), t=T.find(t=>t.uid===g.mc?.uid)||T[0];
+    return { kind, region:(book?yearMap(i,p):regionMap(i,num(s.map,0,MAPS.length-1,0)|0)).name, wave:num(s.wave,0,WAVES_PER_REGION,0)|0, phase:book?YEAR_BOOKS[YEAR_IDS[p-1]].title:`Phase ${p}`,
+      face:t?{ sp:t.sp, cls:(Array.isArray(t.cls)?t.cls:[]).filter(k=>CLASSES[k]), look:{...newLook(t.sp),...t.look}, level:num(t.level,1,MAX_LEVEL,1)|0, rank:num(t.rank,0,ASCENSION.length-1,0)|0, kin:[] }:null }; }catch(e){ return null; }
+}
+const shelfRun = () => runInfo(readKey(SHELF_KEY));
+function shelveRun(){   // a new story is about to begin: an older campaign goes on the shelf, the story run before (played or shelved) ends
+  saveGame(); const raw=readKey(SAVE_KEY);
+  try{ if(runInfo(raw)?.kind==='old'){ localStorage.removeItem(BACKUP_KEY);   // the spare copy was of this run, and makes room for the move
+      try{ localStorage.setItem(SHELF_KEY,raw); }catch(e){ localStorage.removeItem(SAVE_KEY); localStorage.setItem(SHELF_KEY,raw); } }
+    else if(shelfRun()?.kind==='year') localStorage.removeItem(SHELF_KEY); }catch(e){ console.warn('Run not shelved:',e); }
+  clearSave();
+}
+function swapRun(){   // play the campaign on the shelf and put the one under way there. False, with nothing changed, if it can't be read
+  if(G.side) return false; saveGame(); const other=readKey(SHELF_KEY), now=G.started?readKey(SAVE_KEY):null; if(!other || G.started&&!now) return false;
+  const back=()=>{ G.started=false; if(now) hydrate(JSON.parse(now)); else loadRegion(0); return false; };
+  if(G.started) syncRoster(); G.started=false;
+  try{ hydrate(JSON.parse(other)); }catch(e){ console.warn('Shelf not read:',e); return back(); }
+  try{ localStorage.removeItem(BACKUP_KEY); if(now) localStorage.setItem(SHELF_KEY,now); else localStorage.removeItem(SHELF_KEY); localStorage.setItem(SAVE_KEY,other); }
+  catch(e){ try{ localStorage.setItem(SHELF_KEY,other); if(now) localStorage.setItem(SAVE_KEY,now); }catch(e2){} return back(); }
+  G.saveNote=''; foeSprites.clear(); for(const k in unitImgs) if(k.startsWith('fallen')) delete unitImgs[k]; return true;
+}
 const num = (v, lo, hi, d) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
 function hydrate(d){
   if(!d || typeof d!=='object' || !Number.isInteger(d.v)) throw new Error('not a save');
@@ -921,9 +948,9 @@ function playStat(won){
 }
 on('regionClear',()=>playStat(true));
 on('lost',()=>playStat(false));
-// Save code (F38): profile, run and settings in one copyable string ('WW1.' + base64 JSON). Restoring one keeps the
+// Save code (F38): profile, both campaigns and settings in one copyable string ('WW1.' + base64 JSON). Restoring one keeps the
 // replaced data under ':before-restore' keys, then reloads.
-const SAVE_CODE_KEYS = () => ({ profile:PROFILE_KEY, save:SAVE_KEY, settings:SETTINGS_KEY });
+const SAVE_CODE_KEYS = () => ({ profile:PROFILE_KEY, save:SAVE_KEY, shelf:SHELF_KEY, settings:SETTINGS_KEY });
 function saveCode(){
   const d={game:'wardens-watch', v:1, at:new Date().toISOString()};
   for(const [k,key] of Object.entries(SAVE_CODE_KEYS())){ try{ const v=localStorage.getItem(key); if(v) d[k]=JSON.parse(v); }catch(e){} }
@@ -942,7 +969,7 @@ function restoreSaveCode(d){
 }
 function openSaveCode(){
   const code=saveCode();
-  openModal(`<h2>${ic('scroll')}Save code</h2><div class="sub">Your profile, run and settings in one code. Keep it somewhere safe, or paste it on another device.</div>
+  openModal(`<h2>${ic('scroll')}Save code</h2><div class="sub">Your profile, campaigns and settings in one code. Keep it somewhere safe, or paste it on another device.</div>
     <textarea id="codeOut" readonly style="width:100%;height:90px;font:10px monospace;background:#1a120a;color:#e8dcc0;border:1px solid #5a4028;border-radius:6px;word-break:break-all">${esc(code)}</textarea>
     <div class="row"><button id="codeCopy">Copy code</button></div>
     <div class="sub" style="margin-top:10px">Restore: paste a code. It replaces everything on this device (the old data is kept as a backup).</div>
@@ -954,7 +981,7 @@ function openSaveCode(){
   $('codeRestore').onclick=()=>{ const d=readSaveCode($('codeIn').value);
     if(typeof d==='string') return setRich($('codeTip'),d);
     const b=$('codeRestore'); if(!b.dataset.armed){ b.dataset.armed='1'; b.textContent='Tap again to replace';
-      return setRich($('codeTip'),`Code from ${d.at?.slice(0,10)||'an unknown date'}: ${Object.keys(d.profile.stars||{}).length} regions starred${d.save?', with a run in progress':''}.`); }
+      return setRich($('codeTip'),`Code from ${d.at?.slice(0,10)||'an unknown date'}: ${Object.keys(d.profile.stars||{}).length} regions starred${d.save&&d.shelf?', with two campaigns':d.save||d.shelf?', with a run in progress':''}.`); }
     restoreSaveCode(d); };
   $('codeDone').onclick=openSettings;
 }

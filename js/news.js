@@ -25,7 +25,7 @@ const NEWS = {
     [5, 'Notices with your names on', 'Tap the board in the tavern. Somebody asks for one of your heroes, and that hero brings something home to wear.'],
     [4, 'Four heroes you name', 'Each book has its own four. Tap a name to change it. All four are on the field from the first wave.'],
     [4, 'Your choices matter', 'Each answer shows what it does: weaker foes, more lives, longer range. Your side decides who joins as a fifth hero.'],
-    [4, 'Older games go on as they were', 'A campaign you had already started keeps its heroes, its story and its rules to the end.'],
+    [8, 'Two campaigns side by side', 'Start the new story and keep your older campaign. Both are in the tavern: tap one to go on with it.'],
     [5, 'The story goes on in battle', 'Your heroes talk in the bottom bar while the waves come. Tap to read it all. Some questions change that very battle.'],
     [3, 'Read a chapter again', 'Open the realm map and tap Story. Every chapter you have reached is in the list.'],
     [2, 'Shorter scenes, at your pace', 'About half as long as before. A line waits for you: tap, or use the arrow, to go on.'],

@@ -402,7 +402,7 @@ function drawTavernSign(t){
 function showHome(){
   G.home=true; home.last=0; home.party=tavernParty();
   $('hGreet').textContent=`"${nextGreeting()}"`;
-  $('home').classList.remove('hidden'); resizeHome();
+  saveGame(); showOther(); $('home').classList.remove('hidden'); resizeHome();
   $('hPlay').querySelector('.pt').textContent=G.started?'Continue':'Take a quest';
   const ts=totalStars(), st=ts?` · {star}${ts}`:'';
   setRich($('hSub'),G.started?`${S.region.name} · wave ${S.wave}/${WAVES_PER_REGION} · ${phaseName()}${st}`:(G.saveNote||`The Thousandth Year${st}`));
@@ -411,15 +411,25 @@ function showHome(){
   $('hExpSub').textContent=P.expedition.best?`Best ${P.expedition.best} waves`:'Roguelite run';
   $('hNewGame').classList.toggle('hidden',!G.started);
   newsDot();
-  saveGame(); home.rumor=pick([...TAVERN_RUMORS,...taleRumors(),...taleRumors()]);
+  home.rumor=pick([...TAVERN_RUMORS,...taleRumors(),...taleRumors()]);
 }
-function confirmNewGame(){   // New game from the tavern dock: a confirm card, since it ends the run in progress
-  openModal(`<h2>${ic('flag')}New campaign?</h2><div class="sub">Your current run ends here.</div>
+// The second sign of the menu: the campaign on the shelf, one tap away, or the new story for somebody who is still in an older campaign.
+function showOther(){
+  const o=shelfRun(), e=$('hOther'), fresh=!o && G.started && G.tale!=='year'; e.classList.toggle('hidden',!o&&!fresh); if(!o&&!fresh) return;
+  e.querySelector('.of').innerHTML=o?.face?portraitSVG(o.face):ic('book');
+  $('hOtherName').textContent=o?.kind==='old'?'Earlier campaign':'The Thousandth Year';
+  $('hOtherSub').textContent=o?`${o.region} · wave ${o.wave}/${WAVES_PER_REGION} · ${o.phase}`:'New story. Your campaign stays.';
+}
+$('hOther').onclick=()=>{ if(!shelfRun()) return confirmNewGame(); if(!swapRun()){ $('hOtherSub').textContent="This campaign couldn't be read."; return; } leaveHome(); resize(); resumePending(); };
+function confirmNewGame(){   // before a new campaign: what ends and what stays. Only a run of the new story ends; an older campaign goes on the shelf
+  const L=[runInfo(readKey(SAVE_KEY)),shelfRun()], ends=L.find(r=>r?.kind==='year'), stays=L.find(r=>r?.kind==='old'), at=r=>`${r.region}, wave ${r.wave}/${WAVES_PER_REGION}, ${r.phase}.`;
+  openModal(`<h2>${ic('flag')}New campaign?</h2><div class="sub">${ends?'The Thousandth Year starts over.':'Play both. Switch in the tavern any time.'}</div>
     <div class="facts">
-      <div class="fact">${ic('heart')}<span>Lost: this run's region, gold and party.<small>${S.region.name}, wave ${S.wave}/${WAVES_PER_REGION}, ${phaseName()}.</small></span></div>
-      <div class="fact">${ic('medal')}<span>Kept: stars, laurels, camp upgrades and the codex.<small>Your heroes join the Hall of Legends.</small></span></div>
+      ${ends?`<div class="fact">${ic('heart')}<span>Lost: this story's region, gold and party.<small>${at(ends)}</small></span></div>`:''}
+      ${stays?`<div class="fact">${ic('shield')}<span>Stays: your earlier campaign, as it is.<small>${at(stays)}</small></span></div>`:''}
+      <div class="fact">${ic('medal')}<span>${stays?'Shared':'Kept'}: stars, laurels, camp upgrades and the codex.<small>Your heroes join the Hall of Legends.</small></span></div>
     </div>
-    <div class="row"><button id="hNewGo" class="pri">${ic('flag')}Start a new campaign</button></div>`,'parch',{close:true});
+    <div class="row"><button id="hNewGo" class="pri">${ic('flag')}Start ${stays&&!ends?'the new story':'a new campaign'}</button></div>`,'parch',{close:true});
   $('hNewGo').onclick=()=>{ closeModal(); newCampaign(); };
 }
 function leaveHome(){ G.home=false; $('home').classList.add('hidden'); }
@@ -432,7 +442,7 @@ function newCampaign(){ if(!oldCampaign) return newYear(); G.tale=null; G.year=n
     S.gold-=placeCost(mc.sp); S.start.gold=S.gold;   // your hero's cost comes out of the starting gold, as if posted first
     G.started=true; S.banner=3; msg(`${S.region.name}: ${S.region.desc}`); saveGame(); arrive(); }; if(book){ G.faction=book.foe; go(); } else chooseFaction(go,newCampaign); }, closeModal);   // the first time, the saga says who you fight
 }
-$('hPlay').onclick=()=>{ if(G.started){ leaveHome(); resumePending(); } else newCampaign(); };
+$('hPlay').onclick=()=>{ if(G.started){ leaveHome(); resumePending(); } else if(shelfRun()?.kind==='year') confirmNewGame(); else newCampaign(); };
 document.querySelectorAll('[data-ic]').forEach(e=>e.insertAdjacentHTML('afterbegin',ic(e.dataset.ic)));
 function openCodex(){
   const keys=[...Object.keys(MULTICLASS_NAMES),'champion','legend'], found=keys.filter(k=>P.codex[k]).length;
