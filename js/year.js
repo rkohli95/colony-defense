@@ -384,10 +384,10 @@ function nameRow(book,go,o){
   e.querySelector('.go').onclick=done(go); if(o.skip) e.querySelector('.alt').onclick=done(o.skip); if(o.back) e.querySelector('.x').onclick=done(o.back);
 }
 const nameRowOpen = () => !!$('yrRow') && !$('yrRow').hidden;
-function startYear(){   // from here on the run before is gone
+function startYear(){   // from here on the story run before is gone; an older campaign is on the shelf (shelveRun)
   const names=yearNew.names, st=G.side?.stash; document.body.classList.remove('lesson'); document.querySelectorAll('.coachAt').forEach(e=>e.classList.remove('coachAt'));
   if(st){ G.side=null; Object.assign(G,{ phase:st.phase, faction:st.faction, build:st.build, sigils:st.sigils, started:false }); if(st.started) loadSave(); }
-  if(G.started) syncRoster(); clearSave(); P.lessons.drill=2; saveProfile();
+  if(G.started) syncRoster(); shelveRun(); P.lessons.drill=2; saveProfile();
   Object.assign(G,{ saveNote:'', phase:1, sigils:0, started:false, needFaction:false, mutator:null, needMutator:false, story:null, told:'', said:{}, losses:null, warned:null, heart:null, mc:null, tale:'year', year:{ names, p:{} }, build:'dwarf' }); yearNew=null;
   loadRegion(0); muster(); leaveHome(); G.started=true; S.paused=false; saveGame(); resize(); arrive();
 }
